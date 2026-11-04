@@ -103,6 +103,8 @@ export interface FormSubmissionReview extends FormSubmission {
   parentName: string
   templateTitle: string
   className: string | null
+  /** Pool-local day for a daily BUDS check-in; null for seasonal forms. */
+  sessionDate: string | null
 }
 
 export interface BudsAnswerGroup {

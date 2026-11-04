@@ -4,7 +4,6 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -38,20 +37,6 @@ type AuthContextValue = {
   ) => Promise<{ needsEmailConfirmation: boolean }>
   signOut: () => Promise<void>
   refresh: () => Promise<void>
-  bypassAuth: (role: UserRole) => void
-}
-
-const DEV_BYPASS_USERS: Record<UserRole, AuthUser> = {
-  parent: {
-    id: '00000000-0000-4000-8000-000000000001',
-    fullName: 'Test Parent',
-    role: 'parent',
-  },
-  instructor: {
-    id: '00000000-0000-4000-8000-000000000002',
-    fullName: 'Test Instructor',
-    role: 'instructor',
-  },
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -80,16 +65,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const bypassUser = useRef<AuthUser | null>(null)
 
   const refresh = useCallback(async () => {
-    if (bypassUser.current) {
-      setUser(bypassUser.current)
-      setError(null)
-      setLoading(false)
-      return
-    }
-
     try {
       const nextUser = await loadAuthUser()
       setUser(nextUser)
@@ -111,7 +88,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refresh])
 
   const signIn = useCallback(async (email: string, password: string) => {
-    bypassUser.current = null
     setError(null)
     try {
       await signInRequest(email, password)
@@ -128,7 +104,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUp = useCallback(
     async (fullName: string, email: string, password: string, role: UserRole) => {
-      bypassUser.current = null
       setError(null)
       try {
         const result = await signUpRequest(fullName, email, password, role)
@@ -152,21 +127,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const signOut = useCallback(async () => {
-    const wasBypass = Boolean(bypassUser.current)
-    bypassUser.current = null
     setError(null)
     setUser(null)
-    if (!wasBypass) {
-      await signOutRequest()
-    }
-  }, [])
-
-  const bypassAuth = useCallback((role: UserRole) => {
-    if (!import.meta.env.DEV) return
-    bypassUser.current = DEV_BYPASS_USERS[role]
-    setUser(bypassUser.current)
-    setError(null)
-    setLoading(false)
+    await signOutRequest()
   }, [])
 
   const value = useMemo(
@@ -180,9 +143,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUp,
       signOut,
       refresh,
-      bypassAuth,
     }),
-    [user, loading, error, signIn, signUp, signOut, refresh, bypassAuth],
+    [user, loading, error, signIn, signUp, signOut, refresh],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

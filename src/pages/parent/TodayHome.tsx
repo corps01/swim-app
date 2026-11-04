@@ -161,7 +161,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
   return (
     <ParentShell activePath={PARENT_HOME_PATH} onNavigate={onNavigate} screenTitle="Today">
       <div className="flex flex-col gap-stack-loose pb-8 pt-2">
-        <section className="relative overflow-hidden rounded-lg bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(8,145,178,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]">
+        <section className="relative overflow-hidden rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(8,145,178,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]">
           <div
             className="pointer-events-none absolute -right-12 -top-12 size-44 rounded-full bg-primary-fixed/20 blur-2xl"
             aria-hidden

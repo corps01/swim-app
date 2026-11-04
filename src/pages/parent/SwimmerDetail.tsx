@@ -7,8 +7,7 @@ import { FormComplianceBadge } from '../../components/instructor/FormComplianceB
 import { leaveClassEnrollment } from '../../lib/api/parentEnrollment'
 import { fetchParentSwimmers } from '../../lib/api/swimmers'
 import { ageFromDateOfBirth, formatDateOfBirth, swimmerHasActiveClass, type SwimmerRosterEntry } from '../../lib/swimmers'
-import { formatProgressLogWhen, splitProgressNote } from '../../lib/progressLogDisplay'
-import { formatSeasonRangeLabel } from '../../lib/classSchedule'
+import { formatSeasonRangeLabel, parentEnrollmentTimeLabel } from '../../lib/classSchedule'
 import { formatAppError } from '../../lib/errors'
 import {
   parentBackTarget,
@@ -21,12 +20,12 @@ import {
 } from '../../lib/appNavigation'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
-import { WavyImageFrame } from '../../components/common/WavyImageFrame'
+import { ProgressTimeline } from '../../components/progress/ProgressTimeline'
+import { HealthNotesCard } from '../../components/common/HealthNotesCard'
 import { Badge, Button, MaterialIcon, ProfileAvatar } from '../../components/ui'
 import { cn } from '../../lib/cn'
 
 type HubTab = 'activity' | 'classes' | 'waivers'
-type ActivityFilter = 'all' | 'photos' | 'notes'
 
 interface SwimmerDetailProps {
   childId: string
@@ -57,8 +56,6 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
   const [dailyOpen, setDailyOpen] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [filter, setFilter] = useState<ActivityFilter>('all')
-  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     if (!parentId) return
@@ -142,20 +139,6 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
   const waivers = forms.filter((row) => !row.daily)
   const dailyLogs = forms.filter((row) => row.daily)
 
-  const counts = useMemo(
-    () => ({
-      all: logs.length,
-      photos: logs.filter((row) => Boolean(row.photoUrl)).length,
-      notes: logs.filter((row) => Boolean(row.note?.trim())).length,
-    }),
-    [logs],
-  )
-  const filteredLogs = useMemo(() => {
-    if (filter === 'photos') return logs.filter((row) => row.photoUrl)
-    if (filter === 'notes') return logs.filter((row) => row.note?.trim())
-    return logs
-  }, [logs, filter])
-
   const tabs: { id: HubTab; label: string }[] = [
     { id: 'activity', label: 'Activity & photos' },
     { id: 'classes', label: 'Classes & schedule' },
@@ -219,6 +202,15 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
           </div>
         </section>
 
+        {swimmer ? (
+          <HealthNotesCard
+            className="mt-3"
+            notes={swimmer.notes}
+            emptyText="No health notes yet. Add allergies, medications, or anything the coach should know."
+            onEdit={() => onNavigate(parentEditSwimmerPath(childId))}
+          />
+        ) : null}
+
         <div className="mt-3 flex gap-2 overflow-x-auto py-1" role="tablist">
           {tabs.map((item) => (
             <button
@@ -248,109 +240,45 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
         {loading ? <p className="py-8 text-body-md text-on-surface-variant">Loading swimmer…</p> : null}
 
         {!loading && tab === 'activity' ? (
-          <section className="mt-3 flex flex-col gap-3" aria-label="Activity and photos">
-            <div className="flex gap-2 overflow-x-auto py-1">
-              {(
-                [
-                  { id: 'all' as const, label: 'All', count: counts.all },
-                  { id: 'photos' as const, label: 'Photos', count: counts.photos },
-                  { id: 'notes' as const, label: 'Notes', count: counts.notes },
-                ]
-              ).map((pill) => (
-                <button
-                  key={pill.id}
-                  type="button"
-                  className={cn(
-                    'shrink-0 rounded-full px-3 py-1.5 text-label-md',
-                    filter === pill.id ? 'bg-primary-fixed text-on-primary-fixed' : 'bg-surface-container-low text-on-surface-variant',
-                  )}
-                  onClick={() => setFilter(pill.id)}
-                >
-                  {pill.label} {pill.count}
-                </button>
-              ))}
-            </div>
-            {filteredLogs.length === 0 ? (
-              <p className="rounded-3xl border border-dashed border-outline-variant/50 px-4 py-8 text-center text-body-sm text-on-surface-variant">
-                {logs.length === 0
-                  ? 'No updates yet. Your instructor will post notes and photos from the deck.'
-                  : 'Nothing matches this filter.'}
-              </p>
-            ) : (
-              <ul className="flex flex-col gap-3 pb-8">
-                {filteredLogs.map((log) => {
-                  const when = formatProgressLogWhen(log.createdAt)
-                  const sessionLabel = new Date(log.createdAt).toLocaleDateString(undefined, {
-                    month: 'short',
-                    day: 'numeric',
-                  })
-                  const place = classes.find((row) => row.classId === log.classId)
-                  const placeLabel = [place?.location?.trim(), place?.className?.trim()].filter(Boolean).join(' · ')
-                  const cheer = cheers.get(log.id) ?? { count: 0, cheeredByMe: false }
-                  return (
-                    <li key={log.id}>
-                      <article className="flex flex-col overflow-hidden rounded-2xl bg-surface-container-lowest shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
-                        {log.photoUrl ? (
-                          <button
-                            type="button"
-                            className="relative block w-full bg-surface-container-high"
-                            onClick={() => setLightboxUrl(log.photoUrl)}
-                          >
-                            <WavyImageFrame src={log.photoUrl} alt="Progress photo" />
-                            <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-surface-container-lowest/90 px-2.5 py-1 text-label-sm font-semibold text-on-surface shadow-sm backdrop-blur-md">
-                              <MaterialIcon name="stars" size={16} className="text-secondary" filled />
-                              Deck photo
-                            </span>
-                            <span className="absolute bottom-3 right-3 rounded-full bg-on-background/70 px-2.5 py-1 text-label-sm font-medium text-surface-container-lowest backdrop-blur-md">
-                              {sessionLabel}
-                            </span>
-                          </button>
-                        ) : null}
-                        <div className="flex flex-col gap-2 p-4">
-                          <p className="text-label-sm uppercase tracking-wide text-outline">
-                            {log.instructorName}
-                            {' · '}
-                            {placeLabel || `${when.dateLine} · ${when.timeLine}`}
-                          </p>
-                          {(() => {
-                            const note = splitProgressNote(log.note)
-                            const title = note.title || (log.photoUrl ? 'Progress photo' : 'Deck update')
-                            return (
-                              <>
-                                <h3 className="text-headline-sm text-on-surface">{title}</h3>
-                                {note.body ? (
-                                  <p className="text-body-md leading-relaxed text-on-surface-variant">{note.body}</p>
-                                ) : null}
-                              </>
-                            )
-                          })()}
-                          <button
-                            type="button"
-                            disabled={!parentId || cheerBusyId === log.id}
-                            className={cn(
-                              'inline-flex h-10 items-center justify-center gap-1.5 self-start rounded-full px-3.5 text-label-md font-semibold disabled:opacity-60',
-                              cheer.cheeredByMe
-                                ? 'bg-secondary-container text-on-secondary-container'
-                                : 'bg-surface-container-high text-primary',
-                            )}
-                            onClick={() => void toggleCheer(log.id)}
-                          >
-                            <MaterialIcon name="celebration" size={16} filled={cheer.cheeredByMe} />
-                            {cheer.cheeredByMe
-                              ? cheer.count === 1
-                                ? 'Cheered'
-                                : `Cheered · ${cheer.count}`
-                              : cheer.count > 0
-                                ? `Cheer · ${cheer.count}`
-                                : 'Cheer'}
-                          </button>
-                        </div>
-                      </article>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
+          <section className="mt-3 pb-8" aria-label="Activity and photos">
+            <ProgressTimeline
+              logs={logs}
+              emptyTitle="No updates yet"
+              emptyDescription="Your instructor will post notes and photos from the deck."
+              contextFor={(log) => classes.find((row) => row.classId === log.classId)?.className?.trim() || null}
+              footerFor={(log) => {
+                const cheer = cheers.get(log.id) ?? { count: 0, cheeredByMe: false }
+                return (
+                  <>
+                    <p className="text-sm text-slate-600">
+                      {cheer.count === 0
+                        ? 'Be the first to cheer'
+                        : `${cheer.count} ${cheer.count === 1 ? 'cheer' : 'cheers'}`}
+                    </p>
+                    <button
+                      type="button"
+                      aria-pressed={cheer.cheeredByMe}
+                      disabled={!parentId || cheerBusyId === log.id}
+                      onClick={() => void toggleCheer(log.id)}
+                      className={cn(
+                        'inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold disabled:opacity-60',
+                        cheer.cheeredByMe
+                          ? 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+                          : 'border border-slate-200 bg-white text-cyan-800 hover:bg-slate-50',
+                      )}
+                    >
+                      <MaterialIcon
+                        name="favorite"
+                        size={16}
+                        filled={cheer.cheeredByMe}
+                        className={cheer.cheeredByMe ? 'text-rose-500' : undefined}
+                      />
+                      {cheer.cheeredByMe ? 'Cheered' : 'Cheer'}
+                    </button>
+                  </>
+                )
+              }}
+            />
           </section>
         ) : null}
 
@@ -377,7 +305,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
                   return (
                     <li
                       key={classId}
-                      className="flex flex-col gap-2 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]"
+                      className="flex flex-col gap-2 rounded-xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]"
                     >
                       <div className="flex items-center justify-between gap-2">
                         {classId ? (
@@ -400,7 +328,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
                         {enrollment.status === 'pending' ? <Badge tone="warning" size="sm">Pending</Badge> : null}
                       </div>
                       <p className="text-body-sm text-on-surface-variant">Coach {enrollment.instructorName?.trim() || 'not set'}</p>
-                      <p className="text-body-sm text-on-surface-variant">{enrollment.scheduleDetails?.trim() || 'Schedule not set'}</p>
+                      <p className="text-body-sm text-on-surface-variant">{parentEnrollmentTimeLabel(enrollment)}</p>
                       <p className="text-body-sm text-on-surface-variant">{enrollment.location?.trim() || 'Location not set'}</p>
                       {season ? <p className="text-body-sm text-on-surface-variant">{season}</p> : null}
                       {classId ? (
@@ -525,23 +453,6 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
         ) : null}
       </main>
 
-      {lightboxUrl ? (
-        <div className="fixed inset-0 z-[60] flex flex-col bg-inverse-surface/90 p-4" role="dialog" aria-label="Progress photo">
-          <div className="flex justify-end pt-safe">
-            <button
-              type="button"
-              aria-label="Close photo"
-              className="flex size-10 items-center justify-center rounded-full bg-on-surface/20 text-surface-bright"
-              onClick={() => setLightboxUrl(null)}
-            >
-              <MaterialIcon name="close" size={24} />
-            </button>
-          </div>
-          <div className="flex flex-1 items-center justify-center">
-            <img src={lightboxUrl} alt="Enlarged progress photo" className="max-h-[70vh] max-w-full rounded-2xl object-contain" />
-          </div>
-        </div>
-      ) : null}
     </div>
   )
 }

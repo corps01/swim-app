@@ -19,7 +19,11 @@ import {
   instructorClassDetailPath,
   matchInstructorClassDetailPath,
   matchInstructorDeckPath,
+  matchInstructorManageClassPath,
+  matchInstructorTimeSlotPath,
   matchInstructorSwimmerPath,
+  legacyInstructorSwimmerTab,
+  instructorSwimmerPath,
   matchLegacyClassDetailPath,
   PARENT_ACCOUNT_PATH,
   PARENT_CLASSES_PATH,
@@ -44,7 +48,7 @@ import { ParentClassesPage } from './pages/parent/ParentClassesPage'
 import { ClassDetail as ParentClassDetail } from './pages/parent/ClassDetail'
 import { InstructorAccountPage } from './pages/instructor/InstructorAccountPage'
 import { InstructorCreateClassPage } from './pages/InstructorCreateClassPage'
-import { InstructorShareInvitePage } from './pages/InstructorShareInvitePage'
+import { InstructorTimeSlotPage } from './pages/instructor/slots/InstructorTimeSlotPage'
 import { InstructorAgendaPage } from './pages/instructor/InstructorAgendaPage'
 import { InstructorClassesPage } from './pages/instructor/InstructorClassesPage'
 import { InstructorEditClassPage } from './pages/instructor/InstructorEditClassPage'
@@ -88,6 +92,16 @@ export default function App() {
       const legacyClassId = matchLegacyClassDetailPath(pathname)
       if (legacyClassId) {
         replace(`${instructorClassDetailPath(legacyClassId)}${search}`)
+        return
+      }
+      const swimmerRoute = matchInstructorSwimmerPath(pathname)
+      if (swimmerRoute && !swimmerRoute.tab) {
+        replace(
+          instructorSwimmerPath(swimmerRoute.childId, {
+            tab: legacyInstructorSwimmerTab(search) ?? 'activity',
+            from: new URLSearchParams(search).get('from') ?? undefined,
+          }),
+        )
         return
       }
       if (!isKnownInstructorPath(pathname)) {
@@ -141,27 +155,46 @@ export default function App() {
       return <InstructorSessionPage classId={deckClassId} onNavigate={navigate} />
     }
 
+    const timeSlotRoute = matchInstructorTimeSlotPath(pathname)
+    if (timeSlotRoute) {
+      return (
+        <InstructorTimeSlotPage
+          key={`${timeSlotRoute.classId}-${timeSlotRoute.slotStart}`}
+          classId={timeSlotRoute.classId}
+          slotStart={timeSlotRoute.slotStart}
+          onNavigate={navigate}
+        />
+      )
+    }
+
+    const slotsClassId = pathname.match(/^\/instructor\/classes\/([^/]+)\/slots\/?$/)?.[1]
+    if (slotsClassId) {
+      replace(instructorClassDetailPath(slotsClassId, { tab: 'schedule', from: 'classes' }))
+      return <RouteResolvingScreen />
+    }
+
     const classDetailId = matchInstructorClassDetailPath(pathname)
     if (classDetailId) {
       return (
         <ClassDetail
           key={classDetailId}
           classId={classDetailId}
-          onBack={() => goBack(classDetailBackPath(search))}
+          onBack={() => goBack(classDetailBackPath(search, classDetailId))}
           onNavigate={navigate}
         />
       )
     }
 
+    const manageClassId = matchInstructorManageClassPath(pathname)
+    if (manageClassId) {
+      replace(instructorClassDetailPath(manageClassId, { tab: 'roster', from: 'classes' }))
+      return <RouteResolvingScreen />
+    }
+
     const shareClassMatch = pathname.match(/^\/instructor\/classes\/([^/]+)\/share\/?$/)
     if (shareClassMatch?.[1]) {
-      return (
-        <InstructorShareInvitePage
-          classId={shareClassMatch[1]}
-          onNavigate={navigate}
-          onBack={() => goBack(instructorBackTarget(search, instructorClassDetailPath(shareClassMatch[1], { from: 'classes' })))}
-        />
-      )
+      replace(instructorClassDetailPath(shareClassMatch[1], { tab: 'share', from: 'classes' }))
+      return <RouteResolvingScreen />
     }
 
     const editClassMatch = pathname.match(/^\/instructor\/classes\/([^/]+)\/edit\/?$/)
@@ -169,8 +202,17 @@ export default function App() {
       return (
         <InstructorEditClassPage
           classId={editClassMatch[1]}
-          onBack={() => goBack(instructorClassDetailPath(editClassMatch[1], { from: 'classes' }))}
-          onSaved={() => goBack(instructorClassDetailPath(editClassMatch[1], { from: 'classes' }))}
+          onBack={() => {
+            const params = new URLSearchParams(search)
+            const from = params.get('from')
+            return goBack(
+              instructorClassDetailPath(editClassMatch[1], {
+                from: from === 'classes' || from === 'swimmers' ? from : undefined,
+                date: params.get('date') ?? undefined,
+                tab: 'schedule',
+              }),
+            )
+          }}
         />
       )
     }
@@ -192,9 +234,15 @@ export default function App() {
       return <RouteResolvingScreen />
     }
 
-    const instructorSwimmerId = matchInstructorSwimmerPath(pathname)
-    if (instructorSwimmerId) {
-      return <InstructorSwimmerDetail childId={instructorSwimmerId} onNavigate={navigate} />
+    const instructorSwimmer = matchInstructorSwimmerPath(pathname)
+    if (instructorSwimmer) {
+      return (
+        <InstructorSwimmerDetail
+          childId={instructorSwimmer.childId}
+          tab={instructorSwimmer.tab ?? 'activity'}
+          onNavigate={navigate}
+        />
+      )
     }
 
     if (pathname === INSTRUCTOR_SWIMMERS_PATH) {
@@ -207,10 +255,7 @@ export default function App() {
 
     if (pathname === INSTRUCTOR_FORMS_PATH) {
       return (
-        <InstructorFormsPage
-          onBack={() => goBack(instructorBackTarget(search, INSTRUCTOR_ACCOUNT_PATH))}
-          onNavigate={navigate}
-        />
+        <InstructorFormsPage onNavigate={navigate} />
       )
     }
 

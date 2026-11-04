@@ -42,5 +42,13 @@ function enrichMessage(message: string, err: SupabaseLikeError): string {
   ) {
     return `${message} Run docs/sql/01-core-rls.sql in Supabase SQL Editor (profiles policies + GRANTs), then sign in again.`
   }
+  if (
+    lower.includes('slot_interval_minutes') ||
+    lower.includes('slot_start_time') ||
+    lower.includes('class_slot_assignments') ||
+    lower.includes('assign_class_slot')
+  ) {
+    return `${message} Run docs/sql/12-class-slots.sql in Supabase SQL Editor to add lesson time slots.`
+  }
   return message
 }

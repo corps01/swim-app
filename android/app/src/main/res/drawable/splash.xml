@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launch window background before Android 12, matching the web splash. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/splash_background" />
+    <item
+        android:width="96dp"
+        android:height="96dp"
+        android:bottom="52dp"
+        android:gravity="center">
+        <shape android:shape="oval">
+            <solid android:color="@color/splash_mark" />
+        </shape>
+    </item>
+    <item
+        android:width="56dp"
+        android:height="56dp"
+        android:bottom="52dp"
+        android:drawable="@drawable/ic_splash_waves"
+        android:gravity="center" />
+</layer-list>

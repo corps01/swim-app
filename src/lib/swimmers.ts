@@ -1,3 +1,4 @@
+import type { LessonSlotAssignment } from './classSchedule'
 import { ageFromDateOnly, formatDateOnlyForDisplay } from './dateOnly'
 
 export type ParentEnrollmentBadge = 'enrolled' | 'not_enrolled'
@@ -10,7 +11,13 @@ export interface SwimmerClassEnrollment {
   instructorName: string | null
   seasonStart: string | null
   seasonEnd: string | null
+  slotStartTime: string | null
+  slotIntervalMinutes: number | null
+  slotAssignments: LessonSlotAssignment[]
   status: 'active' | 'pending' | 'inactive'
+  price: number | null
+  currency: string
+  paymentTermsNotes: string | null
 }
 
 export interface SwimmerRosterEntry {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DeckRoster, type DeckRosterFilter } from './DeckRoster'
+import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
 import { fetchInstructorAgenda, type AgendaSession } from '../../lib/api/agenda'
@@ -9,16 +10,18 @@ import { formatAppError } from '../../lib/errors'
 import {
   INSTRUCTOR_HOME_PATH,
   instructorBackTarget,
+  instructorClassDetailPath,
   instructorProgressLogPath,
   instructorSessionPath,
   instructorShareClassPath,
+  instructorSubmissionPath,
   instructorSwimmerPath,
 } from '../../lib/appNavigation'
 import {
   fetchSwimmerFormCompliance,
   formComplianceKey,
 } from '../../lib/api/forms'
-import { fetchDeckFitness, recordDeckVerbalClearance, type DeckFitness } from '../../lib/api/budsClearance'
+import { fetchDeckFitness, type DeckFitness } from '../../lib/api/budsClearance'
 import { attendanceTableMissing, loadSessionAttendance, persistAttendanceMark } from '../../lib/api/attendance'
 import type { SwimmerFormCompliance } from '../../types/questionnaire'
 import {
@@ -32,7 +35,7 @@ import {
   formatCalendarDateKey,
   isCalendarDateKey,
 } from '../../lib/timeZone/calendar'
-import { MaterialIcon } from '../../components/ui'
+import { AlertMessage, MaterialIcon, PageTopBar } from '../../components/ui'
 
 
 interface InstructorSessionPageProps {
@@ -57,7 +60,6 @@ export function InstructorSessionPage({ classId, onNavigate }: InstructorSession
   const [swimmers, setSwimmers] = useState<SessionDeckSwimmer[]>([])
   const [complianceByKey, setComplianceByKey] = useState<Map<string, SwimmerFormCompliance>>(new Map())
   const [fitnessByChild, setFitnessByChild] = useState<Map<string, DeckFitness>>(new Map())
-  const [overrideChildId, setOverrideChildId] = useState<string | null>(null)
   const [marks, setMarks] = useState<Record<string, AttendanceMark>>({})
   const [attendanceWarning, setAttendanceWarning] = useState<string | null>(null)
   const [filter, setFilter] = useState<DeckRosterFilter>('all')
@@ -73,12 +75,17 @@ export function InstructorSessionPage({ classId, onNavigate }: InstructorSession
         ? dateParam
         : formatCalendarDateKey(new Date(), meta?.timezone || 'UTC')
       const [roster, agenda] = await Promise.all([
-        fetchSessionDeckSwimmers(classId),
+        fetchSessionDeckSwimmers(classId, sessionDate),
         fetchInstructorAgenda(sessionDate),
       ])
       setClassMeta(meta)
       setDateKey(sessionDate)
-      setSwimmers(roster)
+      setSwimmers(
+        roster.filter((swimmer) => {
+          if (!swimmer.slotIntervalMinutes || swimmer.slotAssignments.length === 0) return true
+          return Boolean(swimmer.slotStartTime)
+        }),
+      )
       setSessionSlot(pickSessionForClass(agenda.sessions, classId))
       const attendance = await loadSessionAttendance(classId, sessionDate)
       setMarks(attendance.marks)
@@ -117,29 +124,6 @@ export function InstructorSessionPage({ classId, onNavigate }: InstructorSession
       cancelled = true
     }
   }, [classId, classMeta, dateKey, sessionSlot?.startTime, swimmers])
-
-  async function handleVerbalClearance(childId: string, reason: string) {
-    if (!dateKey) return
-    setOverrideChildId(childId)
-    setError(null)
-    try {
-      await recordDeckVerbalClearance({ classId, childId, sessionDate: dateKey, reason })
-      setFitnessByChild((current) => {
-        const next = new Map(current)
-        next.set(childId, {
-          childId,
-          status: 'DECK_CLEARED',
-          canOverride: false,
-          detail: reason.trim() || 'Verbal deck clearance',
-        })
-        return next
-      })
-    } catch (err) {
-      setError(formatAppError(err))
-    } finally {
-      setOverrideChildId(null)
-    }
-  }
 
   useEffect(() => {
     if (swimmers.length === 0) {
@@ -211,110 +195,134 @@ export function InstructorSessionPage({ classId, onNavigate }: InstructorSession
 
   const footerDateLabel = dateKey && poolTimeZone ? calendarMonthDayLabel(dateKey, poolTimeZone) : ''
 
-  return (
-    <div className="flex min-h-svh flex-col bg-surface text-on-surface">
-      <header className="fixed inset-x-0 top-0 z-50 bg-surface/90 pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-2 px-margin-screen">
-          <button
-            type="button"
-            aria-label="Back"
-            className="flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-primary transition-all hover:bg-surface-container active:scale-95"
-            onClick={() =>
-              goBack(
-                instructorBackTarget(
-                  search,
-                  dateKey ? `${INSTRUCTOR_HOME_PATH}?date=${dateKey}` : INSTRUCTOR_HOME_PATH,
-                ),
-              )
-            }
-          >
-            <MaterialIcon name="arrow_back" size={20} />
-            <span className="text-label-lg font-bold">Back</span>
-          </button>
-          <h1 className="min-w-0 flex-1 truncate text-headline-sm">Deck roster</h1>
-        </div>
-      </header>
+  const presentPercent = swimmers.length === 0 ? 0 : Math.round((counts.present / swimmers.length) * 100)
 
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-margin-screen pb-safe pt-[calc(4rem+env(safe-area-inset-top))]">
-        <section className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-30 -mx-margin-screen bg-surface/95 px-margin-screen pb-4 pt-2 shadow-sm backdrop-blur-md">
-          {loading ? (
-            <p className="py-4 text-body-md text-on-surface-variant">Loading deck…</p>
-          ) : (
-            <div className="flex flex-col gap-3">
-              <h2 className="text-headline-lg-mobile text-on-surface">{classMeta?.name ?? 'Class session'}</h2>
-              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-container-high px-3 py-1 text-label-sm font-bold uppercase tracking-wider text-on-surface-variant">
-                    <MaterialIcon name="calendar_today" size={15} className="text-primary" />
-                    {dateHeading}
-                  </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-primary-fixed px-3 py-1 text-label-sm text-on-primary-fixed-variant">
-                    <MaterialIcon name="schedule" size={15} />
-                    {timeLabel}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-label-md font-semibold text-on-primary shadow-sm">
-                    <MaterialIcon name="pool" size={16} />
-                    {locationLabel}
-                  </span>
+  return (
+    <InstructorShell
+      activeTab="agenda"
+      onNavigate={onNavigate}
+      instructorName={user?.fullName ?? 'Coach'}
+    >
+      <div className="flex flex-col gap-4 px-margin-screen">
+        <PageTopBar
+          backLabel="Back"
+          onBack={() =>
+            goBack(
+              instructorBackTarget(search, dateKey ? `${INSTRUCTOR_HOME_PATH}?date=${dateKey}` : INSTRUCTOR_HOME_PATH),
+            )
+          }
+        />
+        {loading ? (
+          <p className="py-10 text-center text-sm text-slate-500">Loading deck…</p>
+        ) : (
+          <section aria-label="Session" className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="text-2xl font-bold tracking-tight text-slate-900">{classMeta?.name ?? 'Class session'}</h1>
+              <button
+                type="button"
+                onClick={() =>
+                  onNavigate(
+                    instructorClassDetailPath(classId, {
+                      date: dateKey ?? undefined,
+                      from: 'deck',
+                    }),
+                  )
+                }
+                className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-cyan-800"
+              >
+                Class details
+                <MaterialIcon name="arrow_forward" size={18} />
+              </button>
+            </div>
+            <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
+              <span className="inline-flex items-center gap-1">
+                <MaterialIcon name="calendar_today" size={16} className="text-cyan-700" />
+                {dateHeading}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <MaterialIcon name="schedule" size={16} className="text-cyan-700" />
+                {timeLabel}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <MaterialIcon name="pool" size={16} className="text-cyan-700" />
+                {locationLabel}
+              </span>
+            </p>
+            {swimmers.length > 0 ? (
+              <div className="mt-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                  <p className="text-slate-600">
+                    <span className="font-semibold text-slate-900">{counts.present}</span> of {swimmers.length} present
+                    {counts.absent > 0 ? ` · ${counts.absent} absent` : ''}
+                  </p>
+                  <p className="text-xs text-slate-500">Unmarked swimmers don't count toward attendance</p>
                 </div>
-                <div className="flex flex-col sm:items-end">
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-secondary-container px-3 py-1.5 text-label-lg font-bold text-on-secondary-container shadow-sm">
-                    <MaterialIcon name="verified" size={18} />
-                    {counts.present}/{swimmers.length} Present
-                  </div>
-                  <span className="mt-0.5 text-body-sm text-outline">
-                    Unmarked do not count towards attendance
-                  </span>
+                <div
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={presentPercent}
+                  aria-label="Swimmers present"
+                  className="mt-2 h-2 overflow-hidden rounded bg-slate-100"
+                >
+                  <div className="h-full bg-cyan-700" style={{ width: `${presentPercent}%` }} />
                 </div>
               </div>
+            ) : null}
+          </section>
+        )}
 
-            </div>
-          )}
-        </section>
+        {error ? <AlertMessage>{error}</AlertMessage> : null}
 
-        <div className="flex flex-col gap-4 py-5">
-          {error ? <p className="text-body-md text-error">{error}</p> : null}
-          {!loading ? (
-            <DeckRoster
-              swimmers={swimmers}
-              marks={marks}
-              fitnessByChild={fitnessByChild}
-              formPendingByChild={formPendingByChild}
-              filter={filter}
-              onFilter={setFilter}
-              overrideChildId={overrideChildId}
-              onOpenSwimmer={(childId) =>
-                onNavigate(
-                  instructorSwimmerPath(childId, {
-                    from: instructorSessionPath(classId, dateKey ?? undefined),
-                  }),
-                )
-              }
-              onMarkAttendance={(childId, mark) => void setAttendance(childId, mark)}
-              onVerbalClearance={(childId, reason) => void handleVerbalClearance(childId, reason)}
-              onShare={() =>
-                onNavigate(
-                  `${instructorShareClassPath(classId)}?from=${encodeURIComponent(
-                    instructorSessionPath(classId, dateKey ?? undefined),
-                  )}`,
-                )
-              }
-              onLogProgress={(childId) =>
-                onNavigate(instructorProgressLogPath({ childId, classId, date: dateKey }))
-              }
-            />
-          ) : null}
-        </div>
+        {!loading ? (
+          <DeckRoster
+            swimmers={swimmers}
+            marks={marks}
+            fitnessByChild={fitnessByChild}
+            formPendingByChild={formPendingByChild}
+            filter={filter}
+            onFilter={setFilter}
+            onOpenSwimmer={(childId) =>
+              onNavigate(
+                instructorSwimmerPath(childId, {
+                  from: instructorSessionPath(classId, dateKey ?? undefined),
+                }),
+              )
+            }
+            onOpenSignedForm={(childId) => {
+              const submissionId = fitnessByChild.get(childId)?.submissionId
+              if (!submissionId) return
+              onNavigate(
+                instructorSubmissionPath(submissionId, {
+                  from: 'deck',
+                  classId,
+                  date: dateKey,
+                }),
+              )
+            }}
+            onMarkAttendance={(childId, mark) => void setAttendance(childId, mark)}
+            onShare={() =>
+              onNavigate(
+                `${instructorShareClassPath(classId)}?from=${encodeURIComponent(
+                  instructorSessionPath(classId, dateKey ?? undefined),
+                )}`,
+              )
+            }
+            onLogProgress={(childId) => onNavigate(instructorProgressLogPath({ childId, classId, date: dateKey }))}
+          />
+        ) : null}
 
         {!loading && swimmers.length > 0 ? (
-          <footer className="mt-2 flex flex-col items-center gap-1 border-t border-outline-variant/15 pt-4 text-center text-on-surface-variant">
-            <div className="flex items-center gap-1.5 text-label-sm">
-              <MaterialIcon name={attendanceWarning ? 'cloud_off' : 'cloud_done'} size={16} className="text-secondary" />
-              {attendanceWarning ?? `Attendance for ${footerDateLabel} is saved to the class.`}
-            </div>
+          <footer className="flex items-center justify-center gap-1.5 pb-8 pt-2 text-xs text-slate-500">
+            <MaterialIcon
+              name={attendanceWarning ? 'cloud_off' : 'cloud_done'}
+              size={16}
+              className={attendanceWarning ? 'text-amber-600' : 'text-cyan-700'}
+            />
+            {attendanceWarning ?? `Attendance for ${footerDateLabel} is saved to the class.`}
           </footer>
         ) : null}
-      </main>
-    </div>
+      </div>
+    </InstructorShell>
   )
 }

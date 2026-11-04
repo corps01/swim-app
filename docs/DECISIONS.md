@@ -19,6 +19,24 @@ One entry per decision that someone will later ask "why on earth…" about. Not 
 
 **Rules out:** maintaining rules in `CLAUDE.md`, `.cursorrules`, or any second copy.
 
+**Superseded 2026-11-04 by:** `AGENTS.md` remains the sole canonical agent guide; `CLAUDE.md` and `.zcode/` are no longer used and have been removed.
+
+## 2026-11-04 · `CLAUDE.md` removed
+
+**user decided.** `AGENTS.md` is the sole agent guide; remove the unused Claude-specific pointer.
+
+**Why:** the user works in Codex and wants one project guide to avoid stale or duplicate instructions.
+
+**Rules out:** restoring `CLAUDE.md` unless the user chooses to use Claude Code again.
+
+## 2026-11-04 · `.zcode/` is no longer used
+
+**user decided.** Remove the repository's `.zcode/` folder and its stale plan.
+
+**Why:** the folder is no longer part of the user's workflow, and keeping its plan/configuration adds clutter.
+
+**Rules out:** recreating `.zcode/` project configuration unless the user later chooses to use it again.
+
 ## 2026-11-04 · Memory lives in git, not in a tool
 
 **user decided.** The agent docs are tracked files in this repo; the log and decisions ship with the code.

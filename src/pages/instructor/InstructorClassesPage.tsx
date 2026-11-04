@@ -69,7 +69,7 @@ export function InstructorClassesPage({ onNavigate, onNewClass }: InstructorClas
               ? 'Loading…'
               : classes.length === 0
                 ? 'Add a class to get a code for parents'
-                : 'Open a class to share its code, edit the schedule, or assign a form'}
+                : 'Open a class to manage its roster and invite parents'}
           </p>
         </div>
       </section>
@@ -100,7 +100,6 @@ export function InstructorClassesPage({ onNavigate, onNewClass }: InstructorClas
               key={classRow.id}
               classRow={classRow}
               listIndex={index}
-              instructorName={instructorName}
               swimmerCount={swimmerCountByClass.get(classRow.id) ?? 0}
               hasScheduleRules={seasonByClassId.has(classRow.id)}
               seasonStart={seasonByClassId.get(classRow.id)?.seasonStart ?? null}

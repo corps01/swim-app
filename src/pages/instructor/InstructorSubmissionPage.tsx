@@ -5,6 +5,7 @@ import { fetchFormSubmissionReview } from '../../lib/api/forms'
 import { formatAppError } from '../../lib/errors'
 import { formatAnswer } from '../../lib/formQuestions'
 import { ageFromDateOfBirth } from '../../lib/swimmers'
+import { useAuth } from '../../hooks/useAuth'
 import type { AnswerSnapshot, FormSubmissionReview } from '../../types/questionnaire'
 
 interface InstructorSubmissionPageProps {
@@ -31,7 +32,7 @@ function AnswerCard({ answer, index }: { answer: AnswerSnapshot; index: number }
   const compact = Boolean(label) && (answer.input_type === 'yes_no' || answer.input_type === 'select' || label.length <= 40)
 
   return (
-    <li className="flex flex-col gap-2.5 rounded-xl bg-surface-container-lowest p-card-padding shadow-[0_2px_10px_rgba(0,100,124,0.05)]">
+    <li className="flex flex-col gap-2.5 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_2px_10px_rgba(0,100,124,0.05)]">
       <div className="flex items-start gap-2.5">
         <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-container text-label-sm text-primary">
           {index + 1}
@@ -57,9 +58,12 @@ function AnswerCard({ answer, index }: { answer: AnswerSnapshot; index: number }
 }
 
 export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSubmissionPageProps) {
+  const { user } = useAuth()
   const [review, setReview] = useState<FormSubmissionReview | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -87,6 +91,20 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
     }
   }, [submissionId])
 
+  async function downloadPdf() {
+    if (!review) return
+    setExporting(true)
+    setExportError(null)
+    try {
+      const { downloadFormSubmissionPdf } = await import('../../services/budsPdfService')
+      await downloadFormSubmissionPdf(review, { instructorName: user?.fullName })
+    } catch (err) {
+      setExportError(formatAppError(err))
+    } finally {
+      setExporting(false)
+    }
+  }
+
   const age = review?.swimmerDateOfBirth ? ageFromDateOfBirth(review.swimmerDateOfBirth) : null
   const answered = review?.answers.filter((answer) => answer.answer.trim()).length ?? 0
 
@@ -104,7 +122,7 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
           {error ?? 'This signed form could not be found.'}
         </p>
       ) : (
-        <article className="submission-sheet flex flex-col pb-36">
+        <article className="flex flex-col pb-36">
           <div className="flex items-center justify-end py-2">
             <div className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-secondary-container px-3 text-on-secondary-container shadow-sm">
               <MaterialIcon name="verified" size={16} filled />
@@ -124,7 +142,7 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
             </div>
           </div>
 
-          <section className="relative mb-stack-loose overflow-hidden rounded-lg bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]">
+          <section className="relative mb-stack-loose overflow-hidden rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]">
             <div className="pointer-events-none absolute -bottom-6 -right-6 size-24 rounded-full bg-secondary-container/20" />
             <div className="absolute right-0 top-0 flex h-7 items-center gap-1 rounded-bl-xl bg-surface-container px-3 text-label-sm text-on-surface-variant">
               <MaterialIcon name="lock" size={14} />
@@ -189,7 +207,7 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
             )}
           </section>
 
-          <section className="submission-signature mb-4">
+          <section className="mb-4">
             <div className="mb-3 flex items-center justify-between gap-2 px-1">
               <div className="flex items-center gap-2">
                 <MaterialIcon name="draw" size={20} className="text-primary" />
@@ -200,7 +218,7 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
                 Read-only
               </div>
             </div>
-            <div className="flex flex-col gap-3 rounded-lg bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
+            <div className="flex flex-col gap-3 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
               {review.legalTextSnapshot ? (
                 <div className="rounded-xl bg-surface-container-low p-3">
                   <p className="whitespace-pre-wrap text-body-sm italic leading-relaxed text-on-surface-variant">
@@ -235,14 +253,20 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
       )}
 
       {review ? (
-        <div className="no-print fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-md flex-col gap-2 bg-surface/90 p-margin-screen pb-safe shadow-[0_-8px_24px_rgba(0,100,124,0.08)] backdrop-blur-xl print:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-md flex-col gap-2 bg-surface/90 p-margin-screen pb-safe shadow-[0_-8px_24px_rgba(0,100,124,0.08)] backdrop-blur-xl">
+          {exportError ? (
+            <p role="alert" className="text-center text-body-sm text-error">
+              {exportError}
+            </p>
+          ) : null}
           <button
             type="button"
-            className="flex h-touch-action w-full items-center justify-center gap-2 rounded-full bg-primary text-label-lg text-on-primary shadow-[0_12px_28px_-4px_rgba(0,100,124,0.28)] active:scale-95"
-            onClick={() => window.print()}
+            disabled={exporting}
+            className="flex h-touch-action w-full items-center justify-center gap-2 rounded-full bg-primary text-label-lg text-on-primary shadow-[0_12px_28px_-4px_rgba(0,100,124,0.28)] active:scale-95 disabled:opacity-60"
+            onClick={() => void downloadPdf()}
           >
-            <MaterialIcon name="print" size={22} />
-            Print / Save PDF
+            <MaterialIcon name="download" size={22} />
+            {exporting ? 'Preparing PDF…' : 'Download PDF'}
           </button>
           <button
             type="button"

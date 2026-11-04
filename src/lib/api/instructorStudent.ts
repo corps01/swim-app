@@ -2,7 +2,8 @@ import { fetchDeckFitness, type DeckFitness } from './budsClearance'
 import { fetchParentClassForms } from './forms'
 import { fetchProgressLogsForChild, type ProgressLog } from './progressLogs'
 import { fitnessAnswersFromSnapshots } from '../budsFitness'
-import { formatTime12h } from '../classSchedule'
+import { formatTime12h, parentEnrollmentTimeLabel } from '../classSchedule'
+import { fetchSlotAssignments } from './classSlots'
 import { ISR_BUDS_CATEGORY } from '../formQuestions'
 import { throwIfSupabaseError } from '../errors'
 import { getSupabaseClient } from '../supabase'
@@ -12,7 +13,6 @@ import type { AnswerSnapshot, FormInputType } from '../../types/questionnaire'
 export interface InstructorStudentClass {
   classId: string
   name: string
-  coachName: string
   schedule: string | null
   location: string | null
   timeZone: string
@@ -35,8 +35,7 @@ export interface InstructorHealthDay {
   mealLabel: string | null
   illness: string | null
   signedAt: string | null
-  overrideName: string | null
-  overrideReason: string | null
+  submissionId: string
 }
 
 export interface InstructorWaiverItem {
@@ -85,7 +84,6 @@ function worstFitness(rows: DeckFitness[]): DeckFitness | null {
     HOLD_DIET: 2,
     FLAGGED_CAUTION: 3,
     CLEARED: 4,
-    DECK_CLEARED: 5,
   }
   return rows.reduce<DeckFitness | null>((best, row) => {
     if (!best || rank[row.status] < rank[best.status]) return row
@@ -104,13 +102,14 @@ export async function fetchInstructorStudent(childId: string): Promise<Instructo
 
   const { data: links, error: linksError } = await supabase
     .from('child_instructor_relationships')
-    .select('class_id')
+    .select('class_id, slot_start_time')
     .eq('instructor_id', user.id)
     .eq('child_id', childId)
     .eq('status', 'active')
   throwIfSupabaseError(linksError)
 
   const classIds = [...new Set((links ?? []).map((row) => row.class_id).filter((id): id is string => Boolean(id)))]
+  const assignmentsByClass = await fetchSlotAssignments(classIds, [childId])
 
   const { data: child, error: childError } = await supabase
     .from('children')
@@ -146,27 +145,18 @@ export async function fetchInstructorStudent(childId: string): Promise<Instructo
   if (classIds.length > 0) {
     const { data: classRows, error: classError } = await supabase
       .from('classes')
-      .select('id, name, location, schedule_details, timezone, instructor_id')
+      .select('id, name, location, schedule_details, timezone, slot_interval_minutes')
       .in('id', classIds)
     throwIfSupabaseError(classError)
-    const coachIds = [...new Set((classRows ?? []).map((row) => row.instructor_id).filter(Boolean))]
-    const coachNames = new Map<string, string>()
-    if (coachIds.length > 0) {
-      const { data: coaches, error: coachError } = await supabase
-        .from('profiles')
-        .select('id, full_name')
-        .in('id', coachIds)
-      throwIfSupabaseError(coachError)
-      for (const coach of coaches ?? []) {
-        if (coach.full_name?.trim()) coachNames.set(coach.id, coach.full_name.trim())
-      }
-    }
     for (const row of classRows ?? []) {
       classes.push({
         classId: row.id,
         name: row.name,
-        coachName: coachNames.get(row.instructor_id) ?? 'Coach',
-        schedule: row.schedule_details,
+        schedule: parentEnrollmentTimeLabel({
+          scheduleDetails: row.schedule_details,
+          slotAssignments: assignmentsByClass.get(`${childId}:${row.id}`) ?? [],
+          slotIntervalMinutes: typeof row.slot_interval_minutes === 'number' ? row.slot_interval_minutes : null,
+        }),
         location: row.location,
         timeZone: row.timezone || 'UTC',
       })
@@ -223,51 +213,19 @@ export async function fetchInstructorStudent(childId: string): Promise<Instructo
     }
   }
 
-  const overrides = await supabase
-    .from('buds_deck_overrides')
-    .select('session_date, deck_override_by, deck_override_reason, class_id')
-    .eq('child_id', childId)
-    .order('session_date', { ascending: false })
-  const overrideRows = overrides.error ? [] : (overrides.data ?? [])
-  const overrideNames = new Map<string, string>()
-  const overrideIds = [...new Set(overrideRows.map((row) => row.deck_override_by))]
-  if (overrideIds.length > 0) {
-    const { data: people } = await supabase.from('profiles').select('id, full_name').in('id', overrideIds)
-    for (const person of people ?? []) {
-      if (person.full_name?.trim()) overrideNames.set(person.id, person.full_name.trim())
-    }
-  }
-
   const healthByDate = new Map<string, InstructorHealthDay>()
+  // Rows are newest first; keep the latest check-in when a swimmer signed for two classes that day.
   for (const row of submissions.data ?? []) {
-    if (!row.session_date) continue
+    if (!row.session_date || healthByDate.has(row.session_date)) continue
     const answers = fitnessAnswersFromSnapshots(asAnswers(row.answers_json))
-    const meal = answers.lastMealTime ? formatTime12h(answers.lastMealTime) : null
-    const existing = healthByDate.get(row.session_date)
-    const day: InstructorHealthDay = {
+    healthByDate.set(row.session_date, {
       date: row.session_date,
       sleepHours: answers.sleepHours,
-      mealLabel: meal,
+      mealLabel: answers.lastMealTime ? formatTime12h(answers.lastMealTime) : null,
       illness: illnessLabel(answers.fever, answers.vomiting, answers.diarrhea),
       signedAt: row.signed_at,
-      overrideName: existing?.overrideName ?? null,
-      overrideReason: existing?.overrideReason ?? null,
-    }
-    healthByDate.set(row.session_date, day)
-  }
-  for (const row of overrideRows) {
-    const current = healthByDate.get(row.session_date) ?? {
-      date: row.session_date,
-      sleepHours: null,
-      mealLabel: null,
-      illness: null,
-      signedAt: null,
-      overrideName: null,
-      overrideReason: null,
-    }
-    current.overrideName = overrideNames.get(row.deck_override_by) ?? 'Coach'
-    current.overrideReason = row.deck_override_reason
-    healthByDate.set(row.session_date, current)
+      submissionId: row.id,
+    })
   }
   const healthDays = [...healthByDate.values()].sort((a, b) => b.date.localeCompare(a.date))
 

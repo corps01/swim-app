@@ -25,6 +25,7 @@ const initialScheduleValues = (): ClassScheduleFormValues => ({
   endTime: '16:45',
   seasonStart: '',
   seasonEnd: '',
+  slotIntervalMinutes: 10,
 })
 
 export function InstructorCreateClassPage({ onBack, onCreated }: InstructorCreateClassPageProps) {
@@ -71,7 +72,7 @@ export function InstructorCreateClassPage({ onBack, onCreated }: InstructorCreat
   return (
     <AppLayout
       title="New class"
-      subtitle="Name, pool, and weekly session times"
+      subtitle="Name, pool, weekly times, and lesson slots"
       onBack={onBack}
       variant="flow"
     >

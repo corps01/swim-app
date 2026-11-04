@@ -3,7 +3,7 @@ import { AppLayout } from '../../components/layout'
 import { useAuth } from '../../hooks/useAuth'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
 import { updateChildForParent } from '../../lib/api/children'
-import { formatSeasonRangeLabel } from '../../lib/classSchedule'
+import { formatSeasonRangeLabel, parentEnrollmentTimeLabel } from '../../lib/classSchedule'
 import { normalizeDateOnlyString } from '../../lib/dateOnly'
 import { formatAppError } from '../../lib/errors'
 import {
@@ -65,7 +65,7 @@ function EnrollmentSummary({ enrollments }: { enrollments: SwimmerClassEnrollmen
           <li key={row.classId} className="text-body-sm text-on-surface-variant">
             <p className="font-semibold text-on-surface">{row.className ?? 'Class'}</p>
             <p>Instructor: {row.instructorName ?? '—'}</p>
-            <p>{row.scheduleDetails?.trim() || 'Schedule not set'}</p>
+            <p>{parentEnrollmentTimeLabel(row)}</p>
             {seasonLabel ? <p>{seasonLabel}</p> : null}
           </li>
         )

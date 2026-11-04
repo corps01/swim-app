@@ -41,7 +41,7 @@ export function ClassContextBanner({
 
   return (
     <div
-      className={`overflow-hidden rounded-2xl shadow-[0_4px_20px_-2px_rgba(15,23,42,0.12)] ${className ?? ''}`}
+      className={`overflow-hidden rounded-xl shadow-[0_4px_20px_-2px_rgba(15,23,42,0.12)] ${className ?? ''}`}
     >
       <div className={`relative overflow-hidden text-white ${compact ? 'px-3.5 py-2.5' : 'p-4'}`} style={{ background: style.gradient }}>
         <DriftWaves
@@ -77,11 +77,15 @@ export function ClassContextBanner({
 
 interface ClassDetailRowsProps {
   accent: ClassAccentKey
-  schedule: string
+  schedule?: string
   location: string
-  instructor: string
+  /** Omit when the viewer is the instructor. */
+  instructor?: string
   seasonStart?: string | null
   seasonEnd?: string | null
+  price?: number | null
+  currency?: string
+  paymentTermsNotes?: string | null
 }
 
 export function ClassDetailRows({
@@ -91,16 +95,21 @@ export function ClassDetailRows({
   instructor,
   seasonStart,
   seasonEnd,
+  price,
+  currency,
+  paymentTermsNotes,
 }: ClassDetailRowsProps) {
   const iconClass = CLASS_ACCENT_STYLES[accent].detailIconClass
   const seasonLabel = formatSeasonRangeLabel(seasonStart, seasonEnd)
 
   return (
     <ul className="flex flex-col gap-2">
-      <li className="flex items-start gap-2 text-body-sm text-on-surface-variant">
-        <MaterialIcon name="schedule" size={18} className={`mt-0.5 shrink-0 ${iconClass}`} />
-        <span>{schedule}</span>
-      </li>
+      {schedule ? (
+        <li className="flex items-start gap-2 text-body-sm text-on-surface-variant">
+          <MaterialIcon name="schedule" size={18} className={`mt-0.5 shrink-0 ${iconClass}`} />
+          <span>{schedule}</span>
+        </li>
+      ) : null}
       <li className="flex items-start gap-2 text-body-sm text-on-surface-variant">
         <MaterialIcon name="location_on" size={18} className={`mt-0.5 shrink-0 ${iconClass}`} />
         <span>{location}</span>
@@ -111,10 +120,18 @@ export function ClassDetailRows({
           <span>{seasonLabel}</span>
         </li>
       ) : null}
-      <li className="flex items-start gap-2 text-body-sm text-on-surface-variant">
-        <MaterialIcon name="sports" size={18} className={`mt-0.5 shrink-0 ${iconClass}`} />
-        <span>{instructor}</span>
-      </li>
+      {instructor ? (
+        <li className="flex items-start gap-2 text-body-sm text-on-surface-variant">
+          <MaterialIcon name="person" size={18} className={`mt-0.5 shrink-0 ${iconClass}`} />
+          <span>{instructor}</span>
+        </li>
+      ) : null}
+      {price ? (
+        <li className="flex items-start gap-2 text-body-sm text-on-surface-variant">
+          <MaterialIcon name="attach_money" size={18} className={`mt-0.5 shrink-0 ${iconClass}`} />
+          <span>{`${price.toFixed(2)} ${currency}`}{paymentTermsNotes ? ` (${paymentTermsNotes})` : ''}</span>
+        </li>
+      ) : null}
     </ul>
   )
 }

@@ -2,8 +2,9 @@ import { useState } from 'react'
 import type { SessionDeckSwimmer } from '../../lib/api/sessionDeck'
 import type { DeckFitness } from '../../lib/api/budsClearance'
 import type { AttendanceMark } from '../../lib/sessionAttendance'
-import { getDeckClearanceState } from '../../utils/healthClearance'
-import { MaterialIcon, ProfileAvatar } from '../ui'
+import { getDeckClearanceState, type DeckClearanceStatus } from '../../utils/healthClearance'
+import { assignedSlotLabel, formatSlotAssignments } from '../../lib/classSchedule'
+import { MaterialIcon, ProfileAvatar, StatusBadge, type StatusTone } from '../ui'
 import { cn } from '../../lib/cn'
 
 interface DeckSwimmerCardProps {
@@ -11,11 +12,17 @@ interface DeckSwimmerCardProps {
   mark: AttendanceMark
   formPending: boolean
   fitness?: DeckFitness | null
-  overridePending?: boolean
   onOpenSwimmer?: () => void
+  onOpenSignedForm?: () => void
   onMarkAttendance: (mark: 'present' | 'absent') => void
   onLogProgress: () => void
-  onVerbalClearance?: (reason: string) => void
+}
+
+const STATUS_STYLES: Record<DeckClearanceStatus, { tone: StatusTone; rail: string; text: string }> = {
+  CLEARED: { tone: 'positive', rail: 'border-l-cyan-700', text: 'text-cyan-800' },
+  BARRED: { tone: 'danger', rail: 'border-l-red-500', text: 'text-red-700' },
+  FORM_PENDING: { tone: 'attention', rail: 'border-l-amber-400', text: 'text-amber-800' },
+  CAUTION: { tone: 'attention', rail: 'border-l-amber-400', text: 'text-amber-800' },
 }
 
 export function DeckSwimmerCard({
@@ -23,153 +30,136 @@ export function DeckSwimmerCard({
   mark,
   formPending,
   fitness,
-  overridePending = false,
   onOpenSwimmer,
+  onOpenSignedForm,
   onMarkAttendance,
   onLogProgress,
-  onVerbalClearance,
 }: DeckSwimmerCardProps) {
   const [notesOpen, setNotesOpen] = useState(false)
-  const [overrideOpen, setOverrideOpen] = useState(false)
-  const [reason, setReason] = useState('')
   const clearance = getDeckClearanceState({ formPending }, fitness)
+  const status = STATUS_STYLES[clearance.status]
   const fullName = `${swimmer.firstName} ${swimmer.lastName}`.trim()
   const phone = swimmer.parentPhone?.replace(/\s/g, '') || null
   const hasNotes = swimmer.notes.trim().length > 0
+  const slotLabel =
+    assignedSlotLabel(swimmer.slotStartTime, swimmer.slotIntervalMinutes) ??
+    formatSlotAssignments(swimmer.slotAssignments, swimmer.slotIntervalMinutes)
+  const meta = [slotLabel, `Parent: ${swimmer.parentName}`, phone ? null : 'No phone on file'].filter(Boolean).join(' · ')
 
   return (
-    <article className="flex flex-col gap-3 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(8,145,178,0.08)]">
-      <div className={cn('flex flex-col gap-1.5 rounded-md px-3 py-3', clearance.color)}>
-        <div className="flex items-center gap-1.5">
-          <MaterialIcon name={clearance.icon} size={22} className={clearance.accent} />
-          <p className={cn('text-label-lg font-black uppercase tracking-wider', clearance.accent)}>{clearance.label}</p>
-        </div>
-        <p className="text-body-sm leading-tight">{clearance.detail}</p>
-        {clearance.canOverride && onVerbalClearance ? (
-          overrideOpen ? (
-            <form
-              className="mt-1 flex flex-col gap-2"
-              onSubmit={(event) => {
-                event.preventDefault()
-                onVerbalClearance(reason.trim() || 'Verbal deck clearance')
-                setOverrideOpen(false)
-              }}
-            >
-              <input
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-                placeholder="Override note"
-                className="h-11 rounded-xl bg-surface-container-lowest px-3 text-body-md text-on-surface"
-                aria-label={`Override note for ${fullName}`}
-              />
-              <button
-                type="submit"
-                disabled={overridePending}
-                className="flex h-11 items-center justify-center gap-2 rounded-full bg-primary text-label-md font-bold text-on-primary active:scale-95 disabled:opacity-60"
-              >
-                <MaterialIcon name="bolt" size={18} />
-                {overridePending ? 'Saving…' : 'Save verbal clearance'}
-              </button>
-            </form>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setOverrideOpen(true)}
-              className="mt-1 flex h-11 items-center justify-center gap-2 rounded-full bg-primary text-label-md font-bold text-on-primary active:scale-95"
-            >
-              <MaterialIcon name="bolt" size={18} />
-              Verbal deck clearance
-            </button>
-          )
-        ) : null}
-      </div>
-
+    <article
+      aria-label={`${fullName}, ${clearance.label}`}
+      className={cn(
+        'flex flex-col gap-4 rounded-2xl border border-l-4 border-slate-100 bg-white p-5 shadow-sm',
+        status.rail,
+      )}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} size="lg" />
+          <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} size="md" />
           <div className="min-w-0">
             {onOpenSwimmer ? (
               <button
                 type="button"
                 onClick={onOpenSwimmer}
-                className="truncate text-left text-headline-sm text-on-surface"
+                className="block max-w-full truncate text-left text-lg font-bold text-slate-900 hover:text-cyan-800"
               >
                 {fullName}
               </button>
             ) : (
-              <h3 className="truncate text-headline-sm text-on-surface">{fullName}</h3>
+              <h3 className="truncate text-lg font-bold text-slate-900">{fullName}</h3>
             )}
-            <p className="truncate text-body-sm text-on-surface-variant">Parent: {swimmer.parentName}</p>
+            <p className="truncate text-sm text-slate-600">{meta}</p>
           </div>
         </div>
-        {phone ? (
-          <a
-            href={`tel:${phone}`}
-            aria-label={`Call ${swimmer.parentName}`}
-            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface-container-high text-primary active:scale-95"
-          >
-            <MaterialIcon name="call" size={22} />
-          </a>
-        ) : (
-          <span
-            aria-label="No parent phone on file"
-            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-surface-container-high text-outline"
-          >
-            <MaterialIcon name="call" size={22} />
-          </span>
-        )}
+        <StatusBadge tone={status.tone}>{clearance.label}</StatusBadge>
       </div>
+
+      <p className={cn('flex items-start gap-1.5 text-sm', status.text)}>
+        <MaterialIcon name={clearance.icon} size={18} className="mt-px shrink-0" />
+        {clearance.detail}
+      </p>
 
       <div className="flex flex-wrap items-center gap-2">
         {hasNotes ? (
           <button
             type="button"
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-surface-container px-3.5 text-label-md text-on-surface"
             aria-expanded={notesOpen}
             onClick={() => setNotesOpen((open) => !open)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 text-sm font-semibold text-amber-900 hover:bg-amber-100"
           >
-            <MaterialIcon name="business_center" size={18} className="text-error" />
-            Medical note
+            <MaterialIcon name="health_and_safety" size={16} className="text-amber-600" />
+            Health notes
+            <MaterialIcon
+              name="expand_more"
+              size={16}
+              className={cn('transition-transform duration-200', notesOpen && 'rotate-180')}
+            />
+          </button>
+        ) : null}
+        {onOpenSignedForm ? (
+          <button
+            type="button"
+            onClick={onOpenSignedForm}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-emerald-400 bg-emerald-50 px-3 text-sm font-semibold text-cyan-800 hover:bg-emerald-100"
+          >
+            <MaterialIcon name="picture_as_pdf" size={16} />
+            Signed form
           </button>
         ) : null}
         <button
           type="button"
           onClick={onLogProgress}
-          className="inline-flex h-10 items-center gap-1.5 rounded-full bg-surface-container px-3.5 text-label-md font-semibold text-primary active:scale-95"
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-cyan-800 hover:bg-slate-50"
         >
-          <MaterialIcon name="assignment_add" size={18} />
+          <MaterialIcon name="photo_camera" size={16} />
           Log progress
         </button>
+        {phone ? (
+          <a
+            href={`tel:${phone}`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-cyan-800 hover:bg-slate-50"
+          >
+            <MaterialIcon name="call" size={16} />
+            Call parent
+          </a>
+        ) : null}
       </div>
+
       {hasNotes && notesOpen ? (
-        <p className="rounded-xl bg-surface-container-low px-3 py-2 text-body-sm text-on-surface">{swimmer.notes}</p>
+        <p className="whitespace-pre-wrap rounded-xl bg-amber-50 px-4 py-3 text-sm leading-relaxed text-slate-800">
+          {swimmer.notes}
+        </p>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => onMarkAttendance('present')}
-          className={cn(
-            'flex h-14 items-center justify-center gap-1.5 rounded-full text-label-lg font-bold active:scale-95',
-            mark === 'present' ? 'bg-secondary text-on-secondary' : 'bg-primary text-on-primary',
-          )}
-        >
-          <MaterialIcon name="check" size={20} />
-          Present
-        </button>
-        <button
-          type="button"
-          onClick={() => onMarkAttendance('absent')}
-          className={cn(
-            'flex h-14 items-center justify-center gap-1.5 rounded-full text-label-lg font-bold active:scale-95',
-            mark === 'absent' ? 'bg-error text-on-error' : 'bg-surface-container-high text-on-surface',
-          )}
-        >
-          <MaterialIcon name="close" size={20} />
-          Absent
-        </button>
+      <div role="group" aria-label={`Attendance for ${fullName}`} className="grid grid-cols-2 gap-2">
+        {(
+          [
+            { value: 'present', label: 'Present', icon: 'check', color: 'bg-cyan-700 hover:bg-cyan-700', ring: 'ring-cyan-700' },
+            { value: 'absent', label: 'Absent', icon: 'close', color: 'bg-red-600 hover:bg-red-700', ring: 'ring-red-300' },
+          ] as const
+        ).map((option) => {
+          const selected = mark === option.value
+          const faded = mark !== 'unmarked' && !selected
+          return (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onMarkAttendance(option.value)}
+              className={cn(
+                'flex h-14 items-center justify-center gap-1.5 rounded-lg text-base font-bold text-white shadow-sm transition-all active:scale-[0.98]',
+                option.color,
+                selected && `ring-4 ${option.ring}`,
+                faded && 'opacity-40',
+              )}
+            >
+              <MaterialIcon name={selected ? 'check_circle' : option.icon} size={22} filled={selected} />
+              {selected ? `Marked ${option.label.toLowerCase()}` : option.label}
+            </button>
+          )
+        })}
       </div>
-
     </article>
   )
 }

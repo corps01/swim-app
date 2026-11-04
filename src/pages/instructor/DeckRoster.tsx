@@ -3,7 +3,7 @@ import type { DeckFitness } from '../../lib/api/budsClearance'
 import type { AttendanceMark } from '../../lib/sessionAttendance'
 import { getDeckClearanceState, type DeckClearanceStatus } from '../../utils/healthClearance'
 import { DeckSwimmerCard } from '../../components/instructor/DeckSwimmerCard'
-import { Button, MaterialIcon } from '../../components/ui'
+import { EmptyState, MaterialIcon } from '../../components/ui'
 import { cn } from '../../lib/cn'
 
 export type DeckRosterFilter = 'all' | 'cleared' | 'alert' | 'missing'
@@ -15,11 +15,10 @@ interface DeckRosterProps {
   formPendingByChild: Map<string, boolean>
   filter: DeckRosterFilter
   onFilter: (filter: DeckRosterFilter) => void
-  overrideChildId: string | null
   onOpenSwimmer: (childId: string) => void
+  onOpenSignedForm: (childId: string) => void
   onMarkAttendance: (childId: string, mark: 'present' | 'absent') => void
   onLogProgress: (childId: string) => void
-  onVerbalClearance: (childId: string, reason: string) => void
   onShare: () => void
 }
 
@@ -37,11 +36,10 @@ export function DeckRoster({
   formPendingByChild,
   filter,
   onFilter,
-  overrideChildId,
   onOpenSwimmer,
+  onOpenSignedForm,
   onMarkAttendance,
   onLogProgress,
-  onVerbalClearance,
   onShare,
 }: DeckRosterProps) {
   const states = swimmers.map((swimmer) =>
@@ -57,73 +55,91 @@ export function DeckRoster({
     missing: states.filter((state) => state.status === 'FORM_PENDING').length,
   }
   const visible = swimmers.filter((_, index) => matches(filter, states[index].status))
-  const pills: { id: DeckRosterFilter; label: string; count: number; dot?: string }[] = [
+  const filters: { id: DeckRosterFilter; label: string; count: number; dot?: string }[] = [
     { id: 'all', label: 'All', count: counts.all },
-    { id: 'cleared', label: 'Cleared', count: counts.cleared, dot: 'bg-emerald-500' },
-    { id: 'alert', label: 'Barred / Alert', count: counts.alert, dot: 'bg-rose-500' },
-    { id: 'missing', label: 'Missing BUDS', count: counts.missing, dot: 'bg-amber-500' },
+    { id: 'cleared', label: 'Cleared', count: counts.cleared, dot: 'bg-cyan-700' },
+    { id: 'alert', label: 'Alerts', count: counts.alert, dot: 'bg-red-500' },
+    { id: 'missing', label: 'Missing BUDS', count: counts.missing, dot: 'bg-amber-400' },
   ]
+
+  if (swimmers.length === 0) {
+    return (
+      <EmptyState
+        title="No swimmers enrolled in this class yet"
+        description="Share the class code so parents can join."
+        action={
+          <button
+            type="button"
+            onClick={onShare}
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-cyan-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-cyan-800"
+          >
+            <MaterialIcon name="ios_share" size={18} />
+            Share invite
+          </button>
+        }
+      />
+    )
+  }
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filter swimmers">
-        {pills.map((pill) => {
-          const active = filter === pill.id
+      <div role="group" aria-label="Filter swimmers" className="flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1">
+        {filters.map((item) => {
+          const active = filter === item.id
           return (
             <button
-              key={pill.id}
+              key={item.id}
               type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => onFilter(pill.id)}
+              aria-pressed={active}
+              onClick={() => onFilter(item.id)}
               className={cn(
-                'flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-label-md font-semibold active:scale-95',
-                active ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-variant',
+                'inline-flex h-9 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-semibold',
+                active ? 'bg-white text-cyan-800 shadow-sm' : 'text-slate-600 hover:text-slate-900',
               )}
             >
-              {pill.dot ? <span className={cn('size-2 rounded-full', pill.dot)} /> : null}
-              {pill.label}
-              <span className={cn('rounded-full px-1.5 text-label-sm', active ? 'bg-white/20' : 'bg-surface-container-high')}>
-                {pill.count}
-              </span>
+              {item.dot ? <span aria-hidden className={cn('size-2 rounded-full', item.dot)} /> : null}
+              {item.label}
+              <span className="font-normal text-slate-500">{item.count}</span>
             </button>
           )
         })}
       </div>
 
-      {swimmers.length === 0 ? (
-        <div className="flex flex-col items-center rounded-3xl bg-surface-container-low px-6 py-10 text-center">
-          <p className="text-headline-sm text-on-surface">No swimmers enrolled in this class yet</p>
-          <Button type="button" className="mt-4 h-11 rounded-full" onClick={onShare}>
-            <MaterialIcon name="ios_share" size={20} />
-            Share options
-          </Button>
-        </div>
-      ) : null}
-
-      {swimmers.length > 0 && visible.length === 0 ? (
-        <div className="rounded-3xl bg-surface-container-low px-6 py-10 text-center">
-          <p className="text-headline-sm text-on-surface">No swimmers match this filter</p>
-          <Button type="button" className="mt-4 rounded-full" onClick={() => onFilter('all')}>
-            Show everyone
-          </Button>
-        </div>
-      ) : null}
-
-      {visible.map((swimmer) => (
-        <DeckSwimmerCard
-          key={swimmer.childId}
-          swimmer={swimmer}
-          mark={marks[swimmer.childId] ?? 'unmarked'}
-          formPending={formPendingByChild.get(swimmer.childId) ?? false}
-          fitness={fitnessByChild.get(swimmer.childId) ?? null}
-          overridePending={overrideChildId === swimmer.childId}
-          onOpenSwimmer={() => onOpenSwimmer(swimmer.childId)}
-          onMarkAttendance={(mark) => onMarkAttendance(swimmer.childId, mark)}
-          onLogProgress={() => onLogProgress(swimmer.childId)}
-          onVerbalClearance={(reason) => onVerbalClearance(swimmer.childId, reason)}
+      {visible.length === 0 ? (
+        <EmptyState
+          title="No swimmers match this filter"
+          action={
+            <button
+              type="button"
+              onClick={() => onFilter('all')}
+              className="inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-cyan-800 hover:bg-slate-50"
+            >
+              Show everyone
+            </button>
+          }
         />
-      ))}
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {visible.map((swimmer) => (
+            <li key={swimmer.childId}>
+              <DeckSwimmerCard
+                swimmer={swimmer}
+                mark={marks[swimmer.childId] ?? 'unmarked'}
+                formPending={formPendingByChild.get(swimmer.childId) ?? false}
+                fitness={fitnessByChild.get(swimmer.childId) ?? null}
+                onOpenSwimmer={() => onOpenSwimmer(swimmer.childId)}
+                onOpenSignedForm={
+                  fitnessByChild.get(swimmer.childId)?.submissionId
+                    ? () => onOpenSignedForm(swimmer.childId)
+                    : undefined
+                }
+                onMarkAttendance={(mark) => onMarkAttendance(swimmer.childId, mark)}
+                onLogProgress={() => onLogProgress(swimmer.childId)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

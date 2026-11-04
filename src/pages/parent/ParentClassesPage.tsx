@@ -5,10 +5,10 @@ import { InstructorInviteCodeBanner } from '../../components/home/InstructorInvi
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { useAuth } from '../../hooks/useAuth'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
-import { PARENT_CLASSES_PATH, parentEnrollPath, parentSwimmerClassPath, parentSwimmerPath } from '../../lib/appNavigation'
+import { PARENT_CLASSES_PATH, parentEnrollPath, parentSwimmerClassPath } from '../../lib/appNavigation'
 import { accentForClass } from '../../lib/classAccent'
 import { ageFromDateOfBirth } from '../../lib/swimmers'
-import { formatSeasonRangeLabel } from '../../lib/classSchedule'
+import { formatSeasonRangeLabel, parentEnrollmentTimeLabel } from '../../lib/classSchedule'
 import { normalizeClassCodeInput } from '../../lib/classCode'
 import { setStoredPendingInviteCode } from '../../lib/pendingInvite'
 import type { SwimmerClassEnrollment, SwimmerRosterEntry } from '../../lib/swimmers'
@@ -88,28 +88,43 @@ export function ParentClassesPage({ onNavigate }: ParentClassesPageProps) {
           </Card>
         ) : (
           <ul className="grid grid-cols-1 gap-stack-base lg:grid-cols-2">
-            {classes.map(({ classId, enrollment, swimmers: kids }, index) => (
+            {classes.map(({ classId, enrollment, swimmers: kids }, index) => {
+              const swimmerRows = kids.map((swimmer) => {
+                const childEnrollment =
+                  swimmer.enrollments.find((row) => row.classId === classId) ?? enrollment
+                return {
+                  id: swimmer.id,
+                  name: `${swimmer.firstName} ${swimmer.lastName}`.trim(),
+                  age: ageFromDateOfBirth(swimmer.dateOfBirth),
+                  slot:
+                    kids.length > 1 ? parentEnrollmentTimeLabel(childEnrollment) : undefined,
+                }
+              })
+              const soloEnrollment =
+                kids.length === 1
+                  ? (kids[0].enrollments.find((row) => row.classId === classId) ?? enrollment)
+                  : null
+
+              return (
               <li key={classId}>
                 <ClassOverviewCard
                   accent={accentForClass(classId, index)}
                   title={enrollment.className ?? 'Class'}
                   status={enrollment.status === 'pending' ? 'pending' : 'active'}
                   instructor={enrollment.instructorName?.trim() || 'Coach not set'}
-                  schedule={enrollment.scheduleDetails?.trim() || 'Schedule not set'}
+                  schedule={
+                    soloEnrollment ? parentEnrollmentTimeLabel(soloEnrollment) : undefined
+                  }
+                  scheduleLabel="Lesson time"
                   location={enrollment.location?.trim() || 'Location not set'}
                   season={formatSeasonRangeLabel(enrollment.seasonStart, enrollment.seasonEnd)}
                   wavePhase={wavePhaseFor(classId, index)}
-                  openLabel="Open class"
                   onOpen={() => onNavigate(parentSwimmerClassPath(kids[0].id, classId))}
-                  swimmers={kids.map((swimmer) => ({
-                    id: swimmer.id,
-                    name: `${swimmer.firstName} ${swimmer.lastName}`.trim(),
-                    age: ageFromDateOfBirth(swimmer.dateOfBirth),
-                    onOpen: () => onNavigate(parentSwimmerPath(swimmer.id, { from: PARENT_CLASSES_PATH })),
-                  }))}
+                  swimmers={swimmerRows}
                 />
               </li>
-            ))}
+              )
+            })}
           </ul>
         )}
       </div>

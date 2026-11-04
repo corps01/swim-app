@@ -12,5 +12,10 @@
 --   9. docs/sql/09-push-reminders.sql
 --   10. docs/sql/10-buds-fitness.sql
 --   11. docs/sql/11-attendance.sql
+--   12. docs/sql/12-class-slots.sql
+--   13. docs/sql/13-enrollment-unique-fix.sql
+--   14. docs/sql/14-remove-deck-overrides.sql
+--   15. docs/sql/15-instructor-class-roster.sql
+--   16. docs/sql/16-time-slot-invites.sql
 --
 -- See docs/sql/README.md

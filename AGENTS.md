@@ -15,9 +15,9 @@ Rules use **MUST** / **NEVER** / **PREFER**. Every rule carries a *why* — a ru
 - **Stack:** React 19 · Vite 8 · TypeScript 6 (`strict` **off**, unused locals/params **on**) · Tailwind 3 (Material 3 tokens) · Supabase (Postgres + RLS, Storage, Edge Functions) · Capacitor 8 · OneSignal + local notifications · oxlint · **no tests**.
 - **Where things live:** `src/pages/{parent,instructor}` screens · `src/components` (+ `ui/` primitives) · `src/lib/api` — *all* Supabase access · `src/lib` domain + time-zone helpers · `src/services` on-device alarms · `docs/sql/01..16` migrations · `supabase/functions/send-form-reminders` cron push.
 - **Routing:** no router library. `src/hooks/useAppPath.ts` + the if-chain in `src/App.tsx`, paths built in `src/lib/appNavigation.ts`.
-- **Last status (2026-11-04):** BUDS clearance, deck roster, swimmer-360 views, questionnaires, notification settings shipped (Oct 21–22). Docs, migrations 12–16 and a large block of `src/` were untracked/uncommitted until today.
-- **⚠️ HEAD is a stale snapshot.** Last code commit is `fdac207` (2026-10-27), but the working tree holds **96 modified files (+3094/−2222), 33 untracked, 11 deleted**, with sources touched as late as 2026-11-03. **Do not assume committed code matches what runs.** Check `git status` before reasoning about "current" behaviour.
-- **Open right now:** uncommitted app work (see above); waiver/form table still faked via `cir.status <> active`; per-class pool timezone picker missing; `docs/sql/` number collisions (two `12-`, two `13-`).
+- **Last status (2026-11-04):** BUDS clearance, deck roster, swimmer-360 views, questionnaires, notification settings shipped (Oct 21–22). Current branch work adds class pricing and slots, payment settings, BUDS report exports, and related UI and database changes. Deployment state is unverified. `.zcode/` and `CLAUDE.md` have been removed.
+- **Branch caveat:** A local checkout may contain commits or changes that are not on `origin`. Check `git status` and `git log` before reasoning about what is deployed.
+- **Open right now:** waiver/form table still faked via `cir.status <> active`; per-class pool timezone picker missing; `docs/sql/` number collisions (two `12-`, two `13-`).
 
 ---
 
@@ -25,7 +25,9 @@ Rules use **MUST** / **NEVER** / **PREFER**. Every rule carries a *why* — a ru
 
 Newest first. A reversal gets a new line; the old one stays, marked `superseded`. Full narrative: [docs/DECISIONS.md](docs/DECISIONS.md).
 
-- **2026-11-04 — user decided:** `AGENTS.md` is canonical for all agents; `CLAUDE.md` is a pointer. *Why: hooks are tool-specific but the markdown survives a switch; you have `.zcode/` in the repo, so more than one agent reads this.*
+- **2026-11-04 — user decided:** `AGENTS.md` is the sole canonical agent guide. *Why: the user works in Codex; a second tool-specific guide is unused and can drift.*
+- **2026-11-04 — user decided:** `.zcode/` is no longer used and was removed. *Why: its stale plan and configuration only added clutter.*
+- **2026-11-04 — user decided:** `CLAUDE.md` is no longer used and was removed. *Why: the user works in Codex and wants one project guide.*
 - **2026-10-27 — user decided:** `android/app/google-services.json` is untracked and ignored. *Why: it carries a Firebase API key.*
 - **2026-10-06 — user decided:** no router library; routing is a hand-rolled `history.pushState` hook. *Why: the if-chain in `App.tsx` is small enough, and it kept deep links working in the Capacitor WebView.*
 

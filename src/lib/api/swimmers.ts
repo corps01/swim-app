@@ -1,7 +1,9 @@
 import type { ChildInstructorStatus } from '../../types/database'
 import { normalizeDateOnlyString } from '../dateOnly'
 import type { SwimmerClassEnrollment, SwimmerRosterEntry } from '../swimmers'
+import type { LessonSlotAssignment } from '../classSchedule'
 import { fetchClassSeasonRanges } from './classSchedule'
+import { fetchSlotAssignments } from './classSlots'
 import { throwIfSupabaseError } from '../errors'
 import { getSupabaseClient } from '../supabase'
 
@@ -10,6 +12,10 @@ type ClassRow = {
   name: string
   schedule_details: string | null
   location: string | null
+  slot_interval_minutes: number | null
+  price: number | null
+  currency: string | null
+  payment_terms_notes: string | null
 }
 
 type InstructorLinkRow = {
@@ -17,6 +23,7 @@ type InstructorLinkRow = {
   status: ChildInstructorStatus
   instructor_id: string
   class_id: string | null
+  slot_start_time: string | null
   classes: ClassRow | ClassRow[] | null
 }
 
@@ -30,9 +37,12 @@ function mapLinkToEnrollment(
   link: InstructorLinkRow,
   instructorNameById: Map<string, string>,
   seasonByClassId: Map<string, { seasonStart: string; seasonEnd: string | null }>,
+  assignmentsByKey: Map<string, LessonSlotAssignment[]>,
 ): SwimmerClassEnrollment {
   const swimClass = normalizeEmbeddedClass(link.classes)
   const season = link.class_id ? seasonByClassId.get(link.class_id) : undefined
+  const assignments =
+    link.class_id ? (assignmentsByKey.get(`${link.child_id}:${link.class_id}`) ?? []) : []
   return {
     classId: link.class_id,
     className: swimClass?.name ?? null,
@@ -41,7 +51,14 @@ function mapLinkToEnrollment(
     instructorName: instructorNameById.get(link.instructor_id) ?? null,
     seasonStart: season?.seasonStart ?? null,
     seasonEnd: season?.seasonEnd ?? null,
+    slotStartTime: assignments[0]?.slotStartTime ?? (typeof link.slot_start_time === 'string' ? link.slot_start_time : null),
+    slotIntervalMinutes:
+      typeof swimClass?.slot_interval_minutes === 'number' ? swimClass.slot_interval_minutes : null,
+    slotAssignments: assignments,
     status: link.status,
+    price: swimClass?.price ?? null,
+    currency: swimClass?.currency ?? 'USD',
+    paymentTermsNotes: swimClass?.payment_terms_notes ?? null,
   }
 }
 
@@ -73,11 +90,16 @@ export async function fetchParentSwimmers(parentId: string): Promise<SwimmerRost
       status,
       instructor_id,
       class_id,
+      slot_start_time,
       classes (
         id,
         name,
         schedule_details,
-        location
+        location,
+        slot_interval_minutes
+        , price
+        , currency
+        , payment_terms_notes
       )
     `,
     )
@@ -111,12 +133,15 @@ export async function fetchParentSwimmers(parentId: string): Promise<SwimmerRost
   const classIds = [
     ...new Set(links.map((link) => link.class_id).filter((id): id is string => Boolean(id))),
   ]
-  const seasonByClassId = await fetchClassSeasonRanges(classIds)
+  const [seasonByClassId, assignmentsByKey] = await Promise.all([
+    fetchClassSeasonRanges(classIds),
+    fetchSlotAssignments(classIds, childIds),
+  ])
 
   return (children ?? []).map((child) => {
     const childLinks = linksByChild.get(child.id) ?? []
     const enrollments = childLinks.map((link) =>
-      mapLinkToEnrollment(link, instructorNameById, seasonByClassId),
+      mapLinkToEnrollment(link, instructorNameById, seasonByClassId, assignmentsByKey),
     )
     const hasActiveClass = enrollments.some((row) => row.status === 'active' && row.classId)
 

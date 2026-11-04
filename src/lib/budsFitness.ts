@@ -26,7 +26,7 @@ export type BudsFitnessStatus = 'CLEARED' | 'NOT_FIT' | 'HOLD_DIET' | 'FLAGGED_C
 
 export type ParentClearanceStatus = BudsFitnessStatus | 'MISSING'
 
-export type DeckFitnessStatus = ParentClearanceStatus | 'DECK_CLEARED'
+export type DeckFitnessStatus = ParentClearanceStatus
 
 /** Structured intake the decision engine reads. Meal time is a pool-local clock. */
 export interface BudsFitnessAnswers {

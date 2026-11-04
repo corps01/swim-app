@@ -1,3 +1,5 @@
+import type { NewClassScheduleInput } from '../lib/classSchedule'
+
 export interface SwimClass {
   id: string
   instructor_id: string
@@ -7,15 +9,20 @@ export interface SwimClass {
   timezone: string
   class_code: string
   max_capacity: number | null
+  slot_interval_minutes: number | null
+  price: number | null
+  currency: string
+  payment_terms_notes: string | null
   created_at: string
 }
-
-import type { NewClassScheduleInput } from '../lib/classSchedule'
 
 export interface SwimClassInsert {
   name: string
   location?: string | null
   max_capacity?: number | null
+  price?: number | null
+  currency?: string
+  payment_terms_notes?: string | null
   schedule: NewClassScheduleInput
 }
 
@@ -27,4 +34,7 @@ export interface ResolvedClassInvite {
   classCode: string
   location: string | null
   scheduleDetails: string | null
+  price: number | null
+  currency: string
+  paymentTermsNotes: string | null
 }

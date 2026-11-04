@@ -20,8 +20,12 @@ import {
 import {
   clearPendingInviteIfMatches,
   clearStoredPendingInviteCode,
+  getStoredPendingSlot,
   setStoredPendingInviteCode,
+  setStoredPendingSlot,
 } from '../../lib/pendingInvite'
+import { claimClassSlot, fetchSlotOpenDays } from '../../lib/api/classSlots'
+import { clockFromSlotParam, formatTime12h, weekdayListLabel } from '../../lib/classSchedule'
 import type { ChildEnrollmentDraft, EnrollChildResult } from '../../types/enrollment'
 import type { ResolvedClassInvite } from '../../types/class'
 import { Button, Card, MaterialIcon } from '../../components/ui'
@@ -65,6 +69,13 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
   const [resolvingClass, setResolvingClass] = useState(false)
   const [showCodeEntry, setShowCodeEntry] = useState(() => initialCode.length !== CLASS_CODE_LENGTH)
   const [inviteLinkHint, setInviteLinkHint] = useState<string | null>(null)
+  /** Lesson time from a time slot invite link (`&slot=HHMM`), kept through sign-in. */
+  const [slotStart, setSlotStart] = useState<string | null>(() =>
+    initialCode ? clockFromSlotParam(new URLSearchParams(window.location.search).get('slot') ?? getStoredPendingSlot()) : null,
+  )
+  const [slotOpenDays, setSlotOpenDays] = useState<number[] | null>(null)
+  const [slotChecking, setSlotChecking] = useState(false)
+  const [claimedDays, setClaimedDays] = useState<number[] | null>(null)
   const classCodeInputRef = useRef<ClassCodeInputHandle>(null)
   const submitLockRef = useRef(false)
 
@@ -78,6 +89,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
       clearStoredPendingInviteCode()
       deepLinkInviteRef.current = ''
       setClassCode('')
+      setSlotStart(null)
       setShowCodeEntry(true)
       setInviteLinkHint('That invite link was not valid. Enter the class code from your instructor.')
       return
@@ -86,6 +98,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
     deepLinkInviteRef.current = normalized
     setClassCode(normalized)
     setStoredPendingInviteCode(normalized)
+    setStoredPendingSlot(new URLSearchParams(window.location.search).get('slot'))
     setShowCodeEntry(false)
     setInviteLinkHint(null)
   }, [])
@@ -178,6 +191,41 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
     }
   }, [normalizedClassCode])
 
+  useEffect(() => {
+    if (!resolvedClass || !slotStart) {
+      setSlotOpenDays(null)
+      return
+    }
+    let cancelled = false
+    setSlotChecking(true)
+    void fetchSlotOpenDays(resolvedClass.classCode, slotStart)
+      .then((days) => {
+        if (!cancelled) setSlotOpenDays(days ?? [])
+      })
+      .catch(() => {
+        // Time slot invites need docs/sql/16; fall back to a plain class invite.
+        if (!cancelled) {
+          setSlotOpenDays(null)
+          setSlotStart(null)
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setSlotChecking(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [resolvedClass, slotStart])
+
+  function joinWithoutSlot() {
+    setSlotStart(null)
+    setSlotOpenDays(null)
+    setStoredPendingSlot(null)
+    const url = new URL(window.location.href)
+    url.searchParams.delete('slot')
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
+  }
+
   function resetFlow() {
     setModeOverride(hasSwimmers ? 'existing' : 'new')
     setSelectedChildId(hasSwimmers ? (swimmers[0]?.id ?? null) : null)
@@ -191,6 +239,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
     setCodeError(null)
     setFormError(null)
     setSuccessResult(null)
+    setClaimedDays(null)
     clearError()
     setStep('form')
   }
@@ -204,6 +253,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
   function handleChangeClass() {
     clearInviteQueryParam()
     clearStoredPendingInviteCode()
+    setSlotStart(null)
     deepLinkInviteRef.current = ''
     setShowCodeEntry(true)
     setResolvedClass(null)
@@ -265,6 +315,17 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
     try {
       const outcome = await submitEnrollment(input)
       if ('result' in outcome) {
+        if (slotStart && slotOpenDays && slotOpenDays.length > 0) {
+          try {
+            setClaimedDays(
+              await claimClassSlot({ classCode: normalizedCode, childId: outcome.result.childId, slotStart }),
+            )
+          } catch {
+            setClaimedDays([])
+          }
+        } else {
+          setClaimedDays(null)
+        }
         setSuccessResult(outcome.result)
         setStep('success')
         return
@@ -288,6 +349,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
   }
 
   const displayError = codeError
+  const slotBlocked = Boolean(slotStart) && (slotChecking || (slotOpenDays !== null && slotOpenDays.length === 0))
 
   const selectedSwimmer = swimmers.find((swimmer) => swimmer.id === selectedChildId)
 
@@ -372,6 +434,9 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
                 }
                 location={resolvedClass.location || 'Ask your instructor for the pool location'}
                 instructor={resolvedClass.instructorName}
+                price={resolvedClass.price}
+                currency={resolvedClass.currency}
+                paymentTermsNotes={resolvedClass.paymentTermsNotes}
               />
             </ClassContextBanner>
           ) : (
@@ -411,6 +476,36 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
               </Card>
             </div>
           )}
+
+          {resolvedClass && !showCodeEntry && !resolvingClass && slotStart ? (
+            slotChecking ? (
+              <p className="text-sm text-slate-500">Checking your lesson time…</p>
+            ) : slotOpenDays && slotOpenDays.length > 0 ? (
+              <div className="flex items-start gap-3 rounded-xl border border-emerald-400 bg-emerald-50 px-4 py-3">
+                <MaterialIcon name="schedule" size={20} className="mt-0.5 shrink-0 text-cyan-700" />
+                <div>
+                  <p className="font-semibold text-cyan-800">
+                    Lesson time: {formatTime12h(slotStart)} on {weekdayListLabel(slotOpenDays)}
+                  </p>
+                  <p className="text-sm text-cyan-800">Your swimmer takes this time when you finish enrolling.</p>
+                </div>
+              </div>
+            ) : slotOpenDays ? (
+              <div className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+                <p className="text-sm text-amber-900">
+                  The {formatTime12h(slotStart)} lesson time is already taken. Ask your coach for a new link, or join
+                  the class without a lesson time and your coach will choose one.
+                </p>
+                <button
+                  type="button"
+                  onClick={joinWithoutSlot}
+                  className="inline-flex h-9 items-center self-start rounded-lg border border-amber-300 bg-white px-3 text-sm font-semibold text-amber-900 hover:bg-amber-100"
+                >
+                  Join without a lesson time
+                </button>
+              </div>
+            ) : null
+          ) : null}
 
           {swimmersLoading ? (
             <p className="text-body-md text-on-surface-variant">Loading swimmers…</p>
@@ -508,7 +603,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
             <Button
               type="submit"
               fullWidth
-              disabled={submitting || !childIsValid() || !classReady}
+              disabled={submitting || !childIsValid() || !classReady || slotBlocked}
             >
               {submitButtonLabel}
             </Button>
@@ -549,6 +644,19 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
                   </dd>
                 </div>
               </div>
+              {claimedDays !== null && slotStart ? (
+                <div className="flex gap-3 px-4 py-3">
+                  <MaterialIcon name="alarm" size={20} className="mt-0.5 text-primary" />
+                  <div>
+                    <dt className="text-label-sm text-on-surface-variant">Lesson time</dt>
+                    <dd className="text-body-md font-medium text-on-surface">
+                      {claimedDays.length > 0
+                        ? `${formatTime12h(slotStart)} on ${weekdayListLabel(claimedDays)}`
+                        : 'That time filled up just now — your coach will choose a lesson time.'}
+                    </dd>
+                  </div>
+                </div>
+              ) : null}
               <div className="flex gap-3 px-4 py-3">
                 <MaterialIcon name="location_on" size={20} className="mt-0.5 text-primary" />
                 <div>

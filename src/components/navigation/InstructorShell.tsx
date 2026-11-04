@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import {
   INSTRUCTOR_ACCOUNT_PATH,
   INSTRUCTOR_CLASSES_PATH,
+  INSTRUCTOR_FORMS_PATH,
   INSTRUCTOR_HOME_PATH,
   INSTRUCTOR_SWIMMERS_PATH,
   type InstructorTab,
@@ -15,6 +16,7 @@ const INSTRUCTOR_TABS: TabNavItem[] = [
   { id: 'agenda', label: 'Today', icon: 'today', href: INSTRUCTOR_HOME_PATH },
   { id: 'classes', label: 'Classes', icon: 'menu_book', href: INSTRUCTOR_CLASSES_PATH },
   { id: 'swimmers', label: 'Swimmers', icon: 'pool', href: INSTRUCTOR_SWIMMERS_PATH },
+  { id: 'forms', label: 'Forms', icon: 'assignment', href: INSTRUCTOR_FORMS_PATH },
   { id: 'account', label: 'Account', icon: 'account_circle', href: INSTRUCTOR_ACCOUNT_PATH },
 ]
 
@@ -57,7 +59,9 @@ export function InstructorShell({
         ? 'Classes'
         : activeTab === 'swimmers'
           ? 'Swimmers'
-          : 'Account'
+          : activeTab === 'forms'
+            ? 'Forms'
+            : 'Account'
 
   return (
     <div className="flex min-h-svh flex-col bg-surface text-on-surface">

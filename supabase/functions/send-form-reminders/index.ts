@@ -167,7 +167,12 @@ async function findDueReminders(supabase: SupabaseClient, now: Date): Promise<Du
   }
 
   const windowEnd = now.getTime() + WINDOW_MS
-  const dueSessions: Array<{ classId: string; sessionDate: string; startsAt: Date; timeZone: string }> = []
+  const blockSessions: Array<{
+    classId: string
+    sessionDate: string
+    blockStart: string
+    timeZone: string
+  }> = []
 
   for (const classId of classIds) {
     const timeZone = zoneByClass.get(classId)
@@ -189,29 +194,38 @@ async function findDueReminders(supabase: SupabaseClient, now: Date): Promise<Du
             ? exception.override_start_time
             : rule.start_time
           if (typeof startTime !== 'string') continue
-          const startsAt = zonedWallTimeToUtc(dateKey, startTime, timeZone)
-          const startsMs = startsAt.getTime()
-          if (startsMs > now.getTime() && startsMs <= windowEnd) {
-            dueSessions.push({ classId, sessionDate: dateKey, startsAt, timeZone })
-          }
+          blockSessions.push({ classId, sessionDate: dateKey, blockStart: startTime, timeZone })
         }
       }
       dateKey = addDays(dateKey, timeZone)
     }
   }
-  if (dueSessions.length === 0) return []
+  if (blockSessions.length === 0) return []
 
-  const dueClassIds = new Set(dueSessions.map((session) => session.classId))
   const childIds = new Set<string>()
   const enrollments: Array<{ childId: string; classId: string }> = []
   for (const row of enrollmentsResult.data ?? []) {
     const record = asRecord(row)
     if (!record || typeof record.child_id !== 'string' || typeof record.class_id !== 'string') continue
-    if (!dueClassIds.has(record.class_id)) continue
     childIds.add(record.child_id)
     enrollments.push({ childId: record.child_id, classId: record.class_id })
   }
   if (childIds.size === 0) return []
+
+  const { data: assignmentRows } = await supabase
+    .from('class_slot_assignments')
+    .select('class_id, child_id, day_of_week, slot_start_time')
+    .in('class_id', [...new Set(enrollments.map((row) => row.classId))])
+  const assignmentsByKey = new Map<string, Array<{ dayOfWeek: number; start: string }>>()
+  for (const row of assignmentRows ?? []) {
+    const record = asRecord(row)
+    if (!record || typeof record.class_id !== 'string' || typeof record.child_id !== 'string') continue
+    if (typeof record.day_of_week !== 'number' || typeof record.slot_start_time !== 'string') continue
+    const key = `${record.child_id}:${record.class_id}`
+    const list = assignmentsByKey.get(key) ?? []
+    list.push({ dayOfWeek: record.day_of_week, start: record.slot_start_time })
+    assignmentsByKey.set(key, list)
+  }
 
   const ids = [...childIds]
   const [childrenResult, parentsResult] = await Promise.all([
@@ -287,10 +301,17 @@ async function findDueReminders(supabase: SupabaseClient, now: Date): Promise<Du
 
   const reminders: DueReminder[] = []
   const seen = new Set<string>()
-  for (const session of dueSessions) {
+  for (const session of blockSessions) {
     const templateIdsForClass = templatesByClass.get(session.classId) ?? []
     for (const enrollment of enrollments) {
       if (enrollment.classId !== session.classId) continue
+      const childAssignments = assignmentsByKey.get(`${enrollment.childId}:${enrollment.classId}`) ?? []
+      const match = childAssignments.find((row) => row.dayOfWeek === isoDayOfWeek(session.sessionDate))
+      if (childAssignments.length > 0 && !match) continue
+      const startTime = match?.start ?? session.blockStart
+      const startsAt = zonedWallTimeToUtc(session.sessionDate, startTime, session.timeZone)
+      const startsMs = startsAt.getTime()
+      if (startsMs <= now.getTime() || startsMs > windowEnd) continue
       const missing = templateIdsForClass.some(
         (templateId) => !signedToday.has(`${enrollment.childId}:${session.classId}:${templateId}:${session.sessionDate}`),
       )
@@ -304,7 +325,7 @@ async function findDueReminders(supabase: SupabaseClient, now: Date): Promise<Du
           timeZone: session.timeZone,
           hour: 'numeric',
           minute: '2-digit',
-        }).format(session.startsAt)
+        }).format(startsAt)
         reminders.push({
           userId: parentId,
           childId: enrollment.childId,

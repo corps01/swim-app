@@ -21,6 +21,7 @@ export function schedulePayloadForRpc(schedule: NewClassScheduleInput): Record<s
     location_detail: schedule.locationDetail?.trim() || null,
     effective_from: schedule.seasonStart || formatDeviceCalendarDateKey(),
     effective_until: schedule.seasonEnd || null,
+    slot_interval_minutes: schedule.slotIntervalMinutes ?? null,
   }
 }
 

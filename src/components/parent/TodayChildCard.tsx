@@ -50,8 +50,8 @@ const zones: Record<
   },
   CLEARED: {
     capsule: 'bg-emerald-50',
-    dot: 'bg-emerald-600',
-    text: 'text-emerald-800',
+    dot: 'bg-cyan-700',
+    text: 'text-cyan-800',
     marker: 'bg-secondary-container text-on-secondary-container',
     markerIcon: 'check',
     title: 'Cleared to swim',

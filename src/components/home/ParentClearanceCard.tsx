@@ -115,7 +115,7 @@ export function ParentClearanceCard({
 
   return (
     <article className="flex flex-col gap-stack-base" aria-label={`${clearance.swimmerName} fitness clearance`}>
-      <div className="flex items-center justify-between gap-3 rounded-lg bg-surface-container-low p-card-padding shadow-sm">
+      <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-low p-card-padding shadow-sm">
         <div className="flex min-w-0 items-center gap-stack-base">
           <div className="relative shrink-0">
             <ProfileAvatar name={clearance.swimmerName} size="lg" />
@@ -157,7 +157,7 @@ export function ParentClearanceCard({
         </span>
       </div>
 
-      <div className={cn('relative overflow-hidden rounded-lg p-card-padding shadow-sm', hero.wash)}>
+      <div className={cn('relative overflow-hidden rounded-2xl p-card-padding shadow-sm', hero.wash)}>
         <div className="pointer-events-none absolute -right-8 -top-8 size-32 rounded-full bg-primary/5 blur-2xl" />
         <div className="relative z-10 flex items-start gap-stack-base">
           <div
@@ -178,7 +178,7 @@ export function ParentClearanceCard({
             {clearance.reasons.map((reason) => (
               <li
                 key={reason}
-                className="flex items-center gap-2 rounded-lg bg-surface-container-lowest/80 px-3 py-2 text-on-surface backdrop-blur-sm"
+                className="flex items-center gap-2 rounded-xl bg-surface-container-lowest/80 px-3 py-2 text-on-surface backdrop-blur-sm"
               >
                 <MaterialIcon
                   name={clearance.status === 'HOLD_DIET' ? 'restaurant' : clearance.status === 'FLAGGED_CAUTION' ? 'bedtime' : 'thermostat'}
@@ -252,7 +252,7 @@ function NotFitFollowUp({
 
   return (
     <>
-      <div className="flex flex-col gap-stack-tight rounded-lg bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
+      <div className="flex flex-col gap-stack-tight rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <div className="flex size-9 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
@@ -275,7 +275,7 @@ function NotFitFollowUp({
       </div>
 
       {coach ? (
-        <div className="flex items-start gap-stack-base rounded-lg bg-surface-container p-card-padding">
+        <div className="flex items-start gap-stack-base rounded-xl bg-surface-container p-card-padding">
           <ProfileAvatar name={coach} size="md" />
           <div className="min-w-0">
             <h4 className="text-headline-sm text-on-surface">On Coach {coach}&apos;s deck</h4>
@@ -286,7 +286,7 @@ function NotFitFollowUp({
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-stack-base rounded-lg bg-surface-container-low p-card-padding">
+      <div className="flex flex-col gap-stack-base rounded-xl bg-surface-container-low p-card-padding">
         <div className="flex items-center gap-2">
           <MaterialIcon name="event_available" size={20} className="text-primary" />
           <h3 className="text-headline-sm text-on-surface">When can {name} splash back?</h3>

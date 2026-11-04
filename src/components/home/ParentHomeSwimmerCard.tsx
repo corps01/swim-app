@@ -1,11 +1,11 @@
-import { formatSeasonRangeLabel } from '../../lib/classSchedule'
+import { parentEnrollmentTimeLabel } from '../../lib/classSchedule'
 import {
   ageFromDateOfBirth,
   formatDateOfBirth,
   type SwimmerClassEnrollment,
   type SwimmerRosterEntry,
 } from '../../lib/swimmers'
-import { Badge, Button, MaterialIcon, ProfileAvatar } from '../ui'
+import { MaterialIcon, ProfileAvatar, StatusBadge, type StatusTone } from '../ui'
 
 interface ParentHomeSwimmerCardProps {
   swimmer: SwimmerRosterEntry
@@ -14,45 +14,35 @@ interface ParentHomeSwimmerCardProps {
   onViewActivity?: () => void
 }
 
-function CompactClass({
-  enrollment,
-  onOpen,
-}: {
-  enrollment: SwimmerClassEnrollment
-  onOpen?: () => void
-}) {
-  const schedule = enrollment.scheduleDetails?.trim() || 'Schedule not set'
-  const location = enrollment.location?.trim() || 'Location not set'
-  const instructor = enrollment.instructorName?.trim() || 'Coach'
-  const season = formatSeasonRangeLabel(enrollment.seasonStart, enrollment.seasonEnd)?.replace(/^Season:\s*/, '')
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Enrolled program</p>
-          {onOpen ? (
-            <button type="button" onClick={onOpen} className="truncate text-left text-label-lg text-primary">
-              {enrollment.className ?? 'Class'}
-            </button>
-          ) : (
-            <h4 className="truncate text-label-lg text-on-surface">{enrollment.className ?? 'Class'}</h4>
-          )}
-        </div>
-        <span className="inline-flex max-w-[45%] shrink-0 items-center gap-1 text-[11px] font-medium text-on-surface-variant">
-          <MaterialIcon name="location_on" size={14} />
-          <span className="truncate">{location}</span>
+function ClassRow({ enrollment, onOpen }: { enrollment: SwimmerClassEnrollment; onOpen?: () => void }) {
+  const meta = [enrollment.location?.trim(), enrollment.instructorName?.trim() && `Coach ${enrollment.instructorName.trim()}`]
+    .filter(Boolean)
+    .join(' · ')
+  const content = (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2">
+          <span className="truncate font-semibold text-cyan-800">{enrollment.className ?? 'Class'}</span>
+          {enrollment.status === 'pending' ? <StatusBadge tone="attention">Pending</StatusBadge> : null}
         </span>
-      </div>
-      <p className="truncate text-label-md text-on-surface">
-        <span className="text-on-surface-variant">Coach </span>
-        {instructor}
-      </p>
-      <p className="truncate text-label-md text-on-surface">{schedule}</p>
-      {season ? <p className="truncate text-[11px] font-medium text-on-surface-variant">{season}</p> : null}
-      {enrollment.status === 'pending' ? (
-        <p className="text-[11px] font-extrabold uppercase tracking-wide text-amber-800">Pending enrollment</p>
-      ) : null}
-    </div>
+        <span className="block truncate text-sm text-slate-700">{parentEnrollmentTimeLabel(enrollment)}</span>
+        {meta ? <span className="block truncate text-xs text-slate-500">{meta}</span> : null}
+      </span>
+      {onOpen ? <MaterialIcon name="chevron_right" size={20} className="shrink-0 text-slate-400" /> : null}
+    </>
+  )
+
+  if (!onOpen) {
+    return <div className="flex items-center gap-3 rounded-lg bg-slate-50 px-4 py-3">{content}</div>
+  }
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex w-full items-center gap-3 rounded-lg bg-slate-50 px-4 py-3 text-left hover:bg-slate-100"
+    >
+      {content}
+    </button>
   )
 }
 
@@ -62,63 +52,72 @@ export function ParentHomeSwimmerCard({ swimmer, onEnroll, onOpenClass, onViewAc
   const fullName = `${swimmer.firstName} ${swimmer.lastName}`.trim()
   const linked = swimmer.enrollments.filter((row) => row.classId && (row.status === 'active' || row.status === 'pending'))
   const enrolled = linked.some((row) => row.status === 'active')
-  const pending = !enrolled && linked.length > 0
+  const status: { tone: StatusTone; label: string } = enrolled
+    ? { tone: 'positive', label: 'Enrolled' }
+    : linked.length > 0
+      ? { tone: 'attention', label: 'Pending' }
+      : { tone: 'neutral', label: 'Not enrolled' }
 
   return (
     <article
       id={`swimmer-${swimmer.id}`}
-      className="flex h-full flex-col overflow-hidden rounded-2xl border border-outline-variant/30 bg-surface-container-lowest shadow-[0_12px_28px_-16px_rgba(15,23,42,0.18)]"
+      aria-label={fullName}
+      className="flex h-full flex-col rounded-2xl border border-slate-100 bg-white shadow-sm"
     >
-      <div className="flex items-start justify-between gap-3 border-b border-outline-variant/20 px-4 py-3.5">
-        <button type="button" className="flex min-w-0 items-center gap-3 text-left" onClick={onViewActivity}>
+      <div className="flex items-start justify-between gap-3 p-5 pb-4">
+        <div className="flex min-w-0 items-center gap-3">
           <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} />
-          <span className="min-w-0">
-            <span className="block truncate text-headline-sm text-on-surface">{fullName}</span>
-            <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-body-sm text-on-surface-variant">
-              <span>{age != null ? `${age} years old` : 'Age not set'}</span>
-              {born ? (
-                <span className="inline-flex items-center gap-1">
-                  <span aria-hidden>·</span>
-                  <MaterialIcon name="cake" size={14} />
-                  {born}
-                </span>
-              ) : null}
-            </span>
-          </span>
-        </button>
-        <Badge tone={enrolled ? 'success' : 'warning'}>
-          {enrolled ? 'Enrolled' : pending ? 'Pending' : 'Not enrolled'}
-        </Badge>
+          <div className="min-w-0">
+            <h3 className="truncate text-lg font-bold text-slate-900">{fullName}</h3>
+            <p className="truncate text-sm text-slate-600">
+              {age != null ? `${age} years old` : 'Age not set'}
+              {born ? ` · Born ${born}` : ''}
+            </p>
+          </div>
+        </div>
+        <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 px-4 py-3">
+      <div className="flex flex-1 flex-col gap-2 px-5 pb-5">
         {linked.length > 0 ? (
-          linked.map((enrollment, index) => (
-            <CompactClass
-              key={`${enrollment.classId}-${index}`}
-              enrollment={enrollment}
-              onOpen={enrollment.classId && onOpenClass ? () => onOpenClass(enrollment.classId!) : undefined}
-            />
-          ))
+          <>
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              {linked.length === 1 ? 'Class' : `Classes · ${linked.length}`}
+            </p>
+            {linked.map((enrollment, index) => (
+              <ClassRow
+                key={`${enrollment.classId}-${index}`}
+                enrollment={enrollment}
+                onOpen={enrollment.classId && onOpenClass ? () => onOpenClass(enrollment.classId!) : undefined}
+              />
+            ))}
+          </>
         ) : (
-          <div className="rounded-xl border border-dashed border-outline-variant/50 bg-surface-container-lowest p-3 text-center">
-            <p className="text-body-sm text-on-surface-variant">Not linked to a class yet.</p>
+          <div className="flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-4 py-3">
+            <p className="text-sm text-slate-600">Not in a class yet.</p>
             {onEnroll ? (
-              <Button type="button" variant="secondary" size="sm" className="mt-2 rounded-full" onClick={() => onEnroll(swimmer.id)}>
+              <button
+                type="button"
+                onClick={() => onEnroll(swimmer.id)}
+                className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-cyan-800 hover:bg-slate-50"
+              >
+                <MaterialIcon name="add" size={16} />
                 Join a class
-              </Button>
+              </button>
             ) : null}
           </div>
         )}
       </div>
 
       {onViewActivity ? (
-        <div className="border-t border-outline-variant/20 px-4 py-3">
-          <Button type="button" fullWidth className="h-11 rounded-xl" onClick={onViewActivity}>
-            View swimmer details
-            <MaterialIcon name="arrow_forward" size={18} />
-          </Button>
-        </div>
+        <button
+          type="button"
+          onClick={onViewActivity}
+          className="flex items-center justify-between gap-2 rounded-b-2xl border-t border-slate-100 px-5 py-3.5 text-left text-sm font-semibold text-cyan-800 hover:bg-slate-50"
+        >
+          Progress, health notes & forms
+          <MaterialIcon name="arrow_forward" size={18} />
+        </button>
       ) : null}
     </article>
   )

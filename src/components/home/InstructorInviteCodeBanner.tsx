@@ -54,7 +54,7 @@ export function InstructorInviteCodeBanner({
               placeholder="A B C 1 2 3"
               autoComplete="off"
               spellCheck={false}
-              className="h-12 w-full rounded-2xl border border-outline-variant/30 bg-surface-container-low py-0 pl-10 pr-3 text-label-md text-on-surface uppercase tracking-wider shadow-sm outline-none transition-all placeholder:normal-case placeholder:tracking-normal placeholder:text-outline-variant focus:ring-2 focus:ring-primary"
+              className="h-12 w-full rounded-lg border border-outline-variant/30 bg-surface-container-low py-0 pl-10 pr-3 text-label-md text-on-surface uppercase tracking-wider shadow-sm outline-none transition-all placeholder:normal-case placeholder:tracking-normal placeholder:text-outline-variant focus:ring-2 focus:ring-primary"
             />
             <MaterialIcon
               name="qr_code_scanner"
@@ -65,7 +65,7 @@ export function InstructorInviteCodeBanner({
           <Button
             type="submit"
             size="md"
-            className="h-12 shrink-0 rounded-2xl px-6 shadow-sm active:scale-95"
+            className="h-12 shrink-0 rounded-lg px-6 shadow-sm active:scale-95"
           >
             Join class
             <MaterialIcon name="arrow_forward" size={18} />

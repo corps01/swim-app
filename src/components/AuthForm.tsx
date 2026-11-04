@@ -9,7 +9,7 @@ type AuthMode = 'sign-in' | 'sign-up'
 
 function roleTabClass(selected: boolean, tone: 'parent' | 'instructor') {
   return cn(
-    'flex flex-1 items-center justify-center gap-2 rounded px-3 py-3 text-label-lg transition-all',
+    'flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-3 text-label-lg transition-all',
     selected && tone === 'parent' && 'bg-surface-container-lowest text-primary shadow-sm',
     selected && tone === 'instructor' && 'bg-secondary-container text-on-secondary-container shadow-sm',
     !selected && 'text-on-surface-variant hover:text-on-surface',
@@ -17,7 +17,7 @@ function roleTabClass(selected: boolean, tone: 'parent' | 'instructor') {
 }
 
 export function AuthForm() {
-  const { signIn, signUp, bypassAuth } = useAuth()
+  const { signIn, signUp } = useAuth()
   const [mode, setMode] = useState<AuthMode>('sign-in')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -90,7 +90,7 @@ export function AuthForm() {
     <div className="relative z-10 flex flex-col pb-8">
       <div className="mt-2 mb-6 flex flex-col items-center text-center">
         <BrandMark className="mb-3.5" />
-        <Badge tone="primary" size="md" pulse className="mb-2 uppercase">
+        <Badge tone="primary" size="md" className="mb-2 uppercase">
           SplashPass
         </Badge>
         <h1 className="text-headline-lg-mobile tracking-tight text-on-surface">Dive into SplashPass</h1>
@@ -105,7 +105,7 @@ export function AuthForm() {
         </p>
       </div>
 
-      <div className="mb-5 flex items-center rounded-lg bg-surface-container-low p-1.5 shadow-sm" role="tablist">
+      <div className="mb-5 flex items-center rounded-xl bg-surface-container-low p-1.5 shadow-sm" role="tablist">
         <button
           type="button"
           role="tab"
@@ -123,7 +123,7 @@ export function AuthForm() {
           className={roleTabClass(!isParent, 'instructor')}
           onClick={() => setRole('instructor')}
         >
-          <MaterialIcon name="sports" size={19} />
+          <MaterialIcon name="badge" size={19} />
           Instructor
         </button>
       </div>
@@ -191,7 +191,7 @@ export function AuthForm() {
           {confirmationSent ? (
             <p
               role="status"
-              className="rounded bg-primary-container px-3 py-2 text-body-sm text-on-primary-container"
+              className="rounded-xl bg-primary-container px-3 py-2 text-body-sm text-on-primary-container"
             >
               Check your email to confirm your account, then sign in as{' '}
               {isParent ? 'a parent' : 'an instructor'}.
@@ -201,7 +201,7 @@ export function AuthForm() {
           {error ? (
             <p
               role="alert"
-              className="rounded bg-error-container px-3 py-2 text-body-sm text-on-error-container"
+              className="rounded-xl bg-error-container px-3 py-2 text-body-sm text-on-error-container"
             >
               {error}
             </p>
@@ -274,25 +274,6 @@ export function AuthForm() {
           </p>
         </div>
       </Card>
-
-      {import.meta.env.DEV ? (
-        <div className="mt-4 flex flex-col gap-2">
-          <p className="text-center text-body-sm text-on-surface-variant">
-            Dev only. Skips Supabase. Screens load, but saved data will not.
-          </p>
-          <Button type="button" variant="secondary" fullWidth onClick={() => bypassAuth('parent')}>
-            Skip auth as parent
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            fullWidth
-            onClick={() => bypassAuth('instructor')}
-          >
-            Skip auth as instructor
-          </Button>
-        </div>
-      ) : null}
     </div>
     </>
   )

@@ -146,7 +146,7 @@ export function SignatureCanvas({
   const signer = signerName?.trim()
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.06)]">
+    <div className="flex flex-col gap-3 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.06)]">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <MaterialIcon name="draw" size={20} className="shrink-0 text-primary" />
@@ -162,7 +162,7 @@ export function SignatureCanvas({
         </button>
       </div>
 
-      <div className="relative h-36 cursor-crosshair overflow-hidden rounded-lg bg-surface-container-low/70">
+      <div className="relative h-36 cursor-crosshair overflow-hidden rounded-xl bg-surface-container-low/70">
         {hasInk ? null : (
           <div className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center gap-1 text-outline">
             <MaterialIcon name="fingerprint" size={28} />

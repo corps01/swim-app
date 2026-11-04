@@ -1,3 +1,4 @@
+import { assignmentForWeekday, fetchSlotAssignments } from './classSlots'
 import { formatAppError } from '../errors'
 import { getSupabaseClient } from '../supabase'
 import { addCalendarDays, formatCalendarDateKey } from '../timeZone/calendar'
@@ -118,7 +119,7 @@ export async function fetchUpcomingClassReminders(options?: {
         .eq('push_notifications_enabled', true)
         .eq('reminder_frequency', 'per_class'),
       supabase.from('profiles').select('id, role'),
-      supabase.from('classes').select('id, name, timezone, instructor_id'),
+      supabase.from('classes').select('id, name, timezone, instructor_id, slot_interval_minutes'),
       supabase
         .from('class_schedule_rules')
         .select('class_id, day_of_week, start_time, effective_from, effective_until'),
@@ -127,7 +128,7 @@ export async function fetchUpcomingClassReminders(options?: {
         .select('class_id, exception_date, is_cancelled, override_start_time'),
       supabase
         .from('child_instructor_relationships')
-        .select('child_id, instructor_id, class_id, status')
+        .select('child_id, instructor_id, class_id, status, slot_start_time')
         .eq('status', 'active'),
       supabase.from('parent_child_relationships').select('parent_id, child_id'),
     ])
@@ -235,6 +236,11 @@ export async function fetchUpcomingClassReminders(options?: {
     childIdsByParent.set(record.parent_id, list)
   }
 
+  const slotAssignments = await fetchSlotAssignments(
+    [...classById.keys()],
+    [...new Set([...childrenByClass.values()].flat())],
+  )
+
   const reminders: UpcomingClassReminder[] = []
   const seen = new Set<string>()
 
@@ -270,10 +276,19 @@ export async function fetchUpcomingClassReminders(options?: {
             if (rule.dayOfWeek !== isoDayOfWeek(dateKey)) continue
             if (dateKey < rule.effectiveFrom) continue
             if (rule.effectiveUntil && dateKey > rule.effectiveUntil) continue
-            const startsAt = zonedStartToUtc(dateKey, exception?.overrideStartTime ?? rule.startTime, classRow.timezone)
-            const reminderDueAt = new Date(startsAt.getTime() - preference.notifyBeforeHours * 3_600_000)
-            if (reminderDueAt < now || reminderDueAt >= windowEnd) continue
             for (const childId of childIds) {
+              const assignments = childId ? slotAssignments.get(`${childId}:${classId}`) ?? [] : []
+              if (childId && assignments.length > 0) {
+                const match = assignmentForWeekday(assignments, rule.dayOfWeek)
+                if (!match) continue
+              }
+              const startClock =
+                (childId ? assignmentForWeekday(assignments, rule.dayOfWeek)?.slotStartTime : null) ??
+                exception?.overrideStartTime ??
+                rule.startTime
+              const startsAt = zonedStartToUtc(dateKey, startClock, classRow.timezone)
+              const reminderDueAt = new Date(startsAt.getTime() - preference.notifyBeforeHours * 3_600_000)
+              if (reminderDueAt < now || reminderDueAt >= windowEnd) continue
               const key = `${preference.userId}:${classId}:${childId ?? ''}:${startsAt.toISOString()}`
               if (seen.has(key)) continue
               seen.add(key)

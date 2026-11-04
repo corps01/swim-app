@@ -1,9 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import {
-  fetchSwimmerFormCompliance,
-  formComplianceKey,
-} from '../../lib/api/forms'
-import type { SwimmerFormCompliance } from '../../types/questionnaire'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
 import {
   InstructorSwimmersToolbar,
@@ -20,9 +15,6 @@ import { useInstructorClasses } from '../../hooks/useInstructorClasses'
 import { useInstructorSwimmers } from '../../hooks/useInstructorSwimmers'
 import {
   INSTRUCTOR_SWIMMERS_PATH,
-  instructorClassDetailPath,
-  instructorProgressLogPath,
-  instructorSubmissionPath,
   instructorSwimmerPath,
   instructorSwimmersPath,
   parseInstructorSwimmersClassId,
@@ -55,33 +47,11 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
 
   const [search, setSearch] = useState('')
   const [activeFilter, setActiveFilter] = useState<SwimmerListFilter>('all')
-  const [complianceByKey, setComplianceByKey] = useState<Map<string, SwimmerFormCompliance>>(new Map())
 
   useEffect(() => {
     setSearch('')
     setActiveFilter('all')
   }, [classIdFromUrl])
-
-  useEffect(() => {
-    const pairs = swimmers.flatMap((entry) =>
-      entry.classId ? [{ childId: entry.childId, classId: entry.classId }] : [],
-    )
-    if (pairs.length === 0) {
-      setComplianceByKey(new Map())
-      return
-    }
-    let cancelled = false
-    void fetchSwimmerFormCompliance(pairs)
-      .then((next) => {
-        if (!cancelled) setComplianceByKey(next)
-      })
-      .catch(() => {
-        if (!cancelled) setComplianceByKey(new Map())
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [swimmers])
 
   const enriched = useMemo(
     () =>
@@ -207,52 +177,13 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
           </div>
         ) : (
           <ul className="flex flex-col gap-3">
-            {filtered.map(({ entry, displayStatus }) => (
+            {filtered.map(({ entry }) => (
               <li key={entry.childId}>
                 <InstructorSwimmerCard
                   entry={entry}
-                  displayStatus={displayStatus}
-                  formCompliance={
-                    entry.classId ? (complianceByKey.get(formComplianceKey(entry.childId, entry.classId)) ?? null) : null
-                  }
-                  onOpenSubmission={() => {
-                    const submissionId = entry.classId
-                      ? complianceByKey.get(formComplianceKey(entry.childId, entry.classId))?.submissionId
-                      : null
-                    if (submissionId) {
-                      onNavigate(
-                        instructorSubmissionPath(submissionId, {
-                          from: 'swimmers',
-                          classId: classIdFromUrl,
-                        }),
-                      )
-                    }
-                  }}
                   onOpen={() =>
                     onNavigate(
                       instructorSwimmerPath(entry.childId, {
-                        from: classIdFromUrl ? instructorSwimmersPath(classIdFromUrl) : INSTRUCTOR_SWIMMERS_PATH,
-                      }),
-                    )
-                  }
-                  onOpenClass={
-                    entry.classId
-                      ? () => onNavigate(instructorClassDetailPath(entry.classId!, { from: 'swimmers' }))
-                      : undefined
-                  }
-                  onLogProgress={() =>
-                    onNavigate(
-                      instructorProgressLogPath({
-                        childId: entry.childId,
-                        classId: entry.classId ?? classIdFromUrl,
-                        from: 'swimmers',
-                      }),
-                    )
-                  }
-                  onOpenHistory={() =>
-                    onNavigate(
-                      instructorSwimmerPath(entry.childId, {
-                        tab: 'health',
                         from: classIdFromUrl ? instructorSwimmersPath(classIdFromUrl) : INSTRUCTOR_SWIMMERS_PATH,
                       }),
                     )

@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { AppLayout } from '../../components/layout'
+import { useAppPath } from '../../hooks/useAppPath'
+import { instructorClassDetailPath } from '../../lib/appNavigation'
 import {
   ClassScheduleFormFields,
   scheduleFormValuesFromInput,
@@ -12,25 +14,29 @@ import {
   scheduleInputFromRules,
 } from '../../lib/api/classSchedule'
 import { fetchInstructorClass, updateInstructorClassWithSchedule } from '../../lib/api/classes'
-import { validateClassSchedule } from '../../lib/classSchedule'
+import { parseSlotInterval, validateClassSchedule } from '../../lib/classSchedule'
 import { formatAppError } from '../../lib/errors'
 import { Button, MaterialIcon } from '../../components/ui'
 
 interface InstructorEditClassPageProps {
   classId: string
   onBack: () => void
-  onSaved: () => void
 }
 
-export function InstructorEditClassPage({ classId, onBack, onSaved }: InstructorEditClassPageProps) {
+export function InstructorEditClassPage({ classId, onBack }: InstructorEditClassPageProps) {
   const { user } = useAuth()
   const instructorId = user?.id
 
   const [name, setName] = useState('')
   const [scheduleValues, setScheduleValues] = useState<ClassScheduleFormValues | null>(null)
+  const [price, setPrice] = useState<number | null>(null)
+  const [currency, setCurrency] = useState<string>('USD')
+  const [paymentTermsNotes, setPaymentTermsNotes] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [savedMessage, setSavedMessage] = useState<string | null>(null)
+  const { navigate } = useAppPath()
 
   useEffect(() => {
     let cancelled = false
@@ -47,8 +53,14 @@ export function InstructorEditClassPage({ classId, onBack, onSaved }: Instructor
         if (cancelled) return
 
         setName(classRow.name)
+        setPrice(classRow.price)
+        setCurrency(classRow.currency || 'USD')
+        setPaymentTermsNotes(classRow.payment_terms_notes || null)
+        const interval = parseSlotInterval(classRow.slot_interval_minutes)
         if (schedule) {
-          setScheduleValues(scheduleFormValuesFromInput(schedule, classRow.location ?? ''))
+          setScheduleValues(
+            scheduleFormValuesFromInput({ ...schedule, slotIntervalMinutes: interval }, classRow.location ?? '')
+          )
         } else {
           setScheduleValues({
             location: classRow.location ?? '',
@@ -58,6 +70,7 @@ export function InstructorEditClassPage({ classId, onBack, onSaved }: Instructor
             endTime: '16:45',
             seasonStart: '',
             seasonEnd: '',
+            slotIntervalMinutes: interval,
           })
         }
       } catch (err) {
@@ -75,6 +88,7 @@ export function InstructorEditClassPage({ classId, onBack, onSaved }: Instructor
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
+    setSavedMessage(null)
 
     if (!instructorId || !scheduleValues) return
     if (!name.trim()) {
@@ -94,9 +108,12 @@ export function InstructorEditClassPage({ classId, onBack, onSaved }: Instructor
       await updateInstructorClassWithSchedule(classId, {
         name,
         location: scheduleValues.location || null,
+        price,
+        currency,
+        payment_terms_notes: paymentTermsNotes,
         schedule,
       })
-      onSaved()
+      setSavedMessage('Schedule and pricing saved.')
     } catch (err) {
       setError(formatAppError(err))
     } finally {
@@ -106,9 +123,10 @@ export function InstructorEditClassPage({ classId, onBack, onSaved }: Instructor
 
   return (
     <AppLayout
-      title="Edit class"
-      subtitle="Update pool and weekly session times"
+      title="Schedule"
+      subtitle="Class times, lesson slots, and pricing"
       onBack={onBack}
+      backLabel="← Back to class"
       variant="flow"
     >
       {loading ? (
@@ -116,24 +134,50 @@ export function InstructorEditClassPage({ classId, onBack, onSaved }: Instructor
       ) : !scheduleValues ? (
         <p className="text-body-md text-error">{error ?? 'Could not load class.'}</p>
       ) : (
-        <form className="flex flex-col gap-4 pb-8" onSubmit={(event) => void handleSubmit(event)}>
-          <ClassScheduleFormFields
-            showName
-            name={name}
-            onNameChange={setName}
-            values={scheduleValues}
-            onChange={(patch) =>
-              setScheduleValues((current) => (current ? { ...current, ...patch } : current))
-            }
-          />
+        <div className="flex flex-col gap-8 pb-10">
+          <form className="flex flex-col gap-4" onSubmit={(event) => void handleSubmit(event)}>
+            <ClassScheduleFormFields
+              showName
+              name={name}
+              onNameChange={setName}
+              values={scheduleValues}
+              onChange={(patch) =>
+                setScheduleValues((current) => (current ? { ...current, ...patch } : current))
+              }
+              price={price?.toString()}
+              onPriceChange={(value) => setPrice(value ? Number(value) : null)}
+              currency={currency}
+              onCurrencyChange={setCurrency}
+              payment_terms_notes={paymentTermsNotes ?? ''}
+              onPaymentTermsChange={(value) => setPaymentTermsNotes(value || null)}
+            />
 
-          {error ? <p className="text-body-sm text-error">{error}</p> : null}
+            {error ? <p className="text-body-sm text-error">{error}</p> : null}
+            {savedMessage ? <p className="text-body-sm text-secondary">{savedMessage}</p> : null}
 
-          <Button type="submit" fullWidth className="mt-2 h-12 rounded-2xl" disabled={submitting}>
-            {submitting ? 'Saving…' : 'Save changes'}
-            <MaterialIcon name="check" size={18} />
-          </Button>
-        </form>
+            <Button type="submit" fullWidth className="h-12 rounded-2xl" disabled={submitting}>
+              {submitting ? 'Saving…' : 'Save schedule'}
+              <MaterialIcon name="check" size={18} />
+            </Button>
+          </form>
+
+          <button
+            type="button"
+            onClick={() => navigate(instructorClassDetailPath(classId, { tab: 'schedule', from: 'classes' }))}
+            className="flex w-full items-center gap-3 rounded-2xl border border-emerald-400 bg-emerald-50 p-5 text-left shadow-sm hover:bg-emerald-50"
+          >
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white text-cyan-700">
+              <MaterialIcon name="view_timeline" size={22} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold text-cyan-800">Time slots</span>
+              <span className="block text-sm text-cyan-800">
+                Place swimmers into lesson times and share each slot's QR code.
+              </span>
+            </span>
+            <MaterialIcon name="chevron_right" size={22} className="shrink-0 text-cyan-700" />
+          </button>
+        </div>
       )}
     </AppLayout>
   )

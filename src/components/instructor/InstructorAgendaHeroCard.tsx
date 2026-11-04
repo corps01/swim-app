@@ -12,21 +12,19 @@ interface InstructorAgendaHeroCardProps {
 
 function agendaMetrics(sessions: AgendaSession[]) {
   const swimmerIds = new Set<string>()
-  let safetyFlags = 0
+  const alertedIds = new Set<string>()
 
   for (const session of sessions) {
     for (const swimmer of session.swimmers) {
       swimmerIds.add(swimmer.childId)
-      if (swimmer.hasMedicalFlag || swimmer.hasFormAlert) {
-        safetyFlags += 1
-      }
+      if (swimmer.hasHealthAlert) alertedIds.add(swimmer.childId)
     }
   }
 
   return {
     classCount: sessions.length,
     swimmerCount: swimmerIds.size,
-    safetyFlags,
+    safetyFlags: alertedIds.size,
   }
 }
 
@@ -41,7 +39,7 @@ export function InstructorAgendaHeroCard({
   const metrics = agendaMetrics(sessions)
 
   return (
-    <div className="relative overflow-hidden rounded-lg bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(8,145,178,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]">
+    <div className="relative overflow-hidden rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(8,145,178,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]">
       <div
         className="pointer-events-none absolute -right-12 -top-12 size-44 rounded-full bg-primary-fixed/20 blur-2xl"
         aria-hidden

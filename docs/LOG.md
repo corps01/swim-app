@@ -6,6 +6,16 @@ Append at the end of any task that changed project files. One entry per session 
 
 > Seeded 2026-11-04 from `git log` (12 commits, 2026-10-06 → 2026-10-27). Everything before 2026-10-06 predates the repository, so it is not recoverable. Doc files were never committed, so their dates below are file timestamps, marked *(mtime)*.
 
+## 2026-11-04 — Remove unused `CLAUDE.md`
+
+- Removed the Claude-specific pointer; `AGENTS.md` is the sole project agent guide.
+- Updated the project card and decision history to reflect the user's Codex workflow.
+
+## 2026-11-04 — Remove unused `.zcode/` folder
+
+- Removed the stale `.zcode/plans/` implementation plan because the user no longer uses `.zcode/`.
+- Kept `AGENTS.md` canonical and `CLAUDE.md` as its pointer; removed obsolete zcode references and recorded the updated decision.
+
 ---
 
 ## 2026-11-04 — Agent memory restructure *(mtime: AGENTS.md, docs/LOG.md, docs/DECISIONS.md)*
@@ -48,3 +58,10 @@ Append at the end of any task that changed project files. One entry per session 
 - `41d1cc0` SplashPass scaffolding: auth, parent enrollment, instructor signup UI.
 - `48da4a6` parent join-class flow, instructor roster, RLS-backed enrollment.
 - `abeb84d` refreshed home UIs; Supabase env vars simplified (this is when `envPrefix` dropped the `VITE_` default — see gotcha #1 in the codebase map).
+
+## 2026-11-04 — Consolidate app and documentation changes for push
+
+- User resolved the earlier decision to leave the large app/doc change set uncommitted by asking to push the current code.
+- Includes class pricing and slots, payment settings, BUDS report exports, related UI changes, SQL migrations, and Android XML splash assets.
+- `npm run build` passes. Deployment state has not been verified.
+

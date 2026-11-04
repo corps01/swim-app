@@ -5,6 +5,8 @@ import { Badge, Button, Card, MaterialIcon, Spinner } from '../components/ui'
 import { controlClass } from '../components/ui/styles'
 import { useAuth } from '../hooks/useAuth'
 import { useNotificationPreferences } from '../hooks/useNotificationPreferences'
+import { useAppPath } from '../hooks/useAppPath'
+import { InstructorPaymentSettings } from '../components/instructor/InstructorPaymentSettings'
 import { cn } from '../lib/cn'
 import {
   NOTIFY_BEFORE_HOURS_OPTIONS,
@@ -15,11 +17,12 @@ interface SettingsProps {
   onBack: () => void
 }
 
-type SettingsTab = 'notifications' | 'general'
+type SettingsTab = 'notifications' | 'general' | 'payments'
 
 const SETTINGS_TABS: Array<{ id: SettingsTab; label: string; icon: string }> = [
   { id: 'notifications', label: 'Notifications', icon: 'notifications' },
   { id: 'general', label: 'General Preferences', icon: 'tune' },
+  { id: 'payments', label: 'Payment Methods', icon: 'payment' },
 ]
 
 /** Placeholder rows for settings that are not wired yet. Add real state here later. */
@@ -55,9 +58,13 @@ const FUTURE_SETTINGS: Array<{
 
 export function Settings({ onBack }: SettingsProps) {
   const { user } = useAuth()
+  const { search } = useAppPath()
   const { preferences, loading, saving, error, saved, update, save } =
     useNotificationPreferences(user?.id)
-  const [tab, setTab] = useState<SettingsTab>('notifications')
+  const [tab, setTab] = useState<SettingsTab>(() => {
+    const requestedTab = new URLSearchParams(search).get('tab')
+    return requestedTab === 'payments' ? 'payments' : requestedTab === 'general' ? 'general' : 'notifications'
+  })
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -97,7 +104,9 @@ export function Settings({ onBack }: SettingsProps) {
           ))}
         </div>
 
-        {tab === 'general' ? (
+        {tab === 'payments' && user?.role === 'instructor' ? (
+          <InstructorPaymentSettings />
+        ) : tab === 'general' ? (
           <section aria-label="General Preferences" className="flex flex-col gap-3">
             <Card variant="outline" className="gap-1 rounded-3xl">
               <h2 className="text-headline-sm text-on-surface">General Preferences</h2>

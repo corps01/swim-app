@@ -40,6 +40,9 @@ function parseResolvedClass(data: unknown): ResolvedClassInvite | null {
         : scheduleDetails === null
           ? null
           : null,
+    price: typeof row.price === 'number' ? row.price : null,
+    currency: typeof row.currency === 'string' ? row.currency : 'USD',
+    paymentTermsNotes: typeof row.payment_terms_notes === 'string' ? row.payment_terms_notes : null,
   }
 }
 
@@ -72,6 +75,10 @@ function parseSwimClassRow(data: unknown): SwimClass | null {
         : POOL_TIMEZONE_API_FALLBACK,
     class_code,
     max_capacity: typeof row.max_capacity === 'number' ? row.max_capacity : null,
+    slot_interval_minutes: typeof row.slot_interval_minutes === 'number' ? row.slot_interval_minutes : null,
+    price: typeof row.price === 'number' ? row.price : null,
+    currency: typeof row.currency === 'string' ? row.currency : 'USD',
+    payment_terms_notes: typeof row.payment_terms_notes === 'string' ? row.payment_terms_notes : null,
     created_at,
   }
 }
@@ -92,7 +99,7 @@ export async function fetchInstructorClass(classId: string): Promise<SwimClass |
   const { data, error } = await supabase
     .from('classes')
     .select(
-      'id, instructor_id, name, location, schedule_details, timezone, class_code, max_capacity, created_at',
+      'id, instructor_id, name, location, schedule_details, timezone, class_code, max_capacity, slot_interval_minutes, price, currency, payment_terms_notes, created_at',
     )
     .eq('id', classId)
     .maybeSingle()
@@ -107,16 +114,16 @@ export async function fetchInstructorClasses(instructorId: string): Promise<Swim
   const { data, error } = await supabase
     .from('classes')
     .select(
-      'id, instructor_id, name, location, schedule_details, timezone, class_code, max_capacity, created_at',
+      'id, instructor_id, name, location, schedule_details, timezone, class_code, max_capacity, slot_interval_minutes, price, currency, payment_terms_notes, created_at',
     )
     .eq('instructor_id', instructorId)
     .order('created_at', { ascending: false })
 
   throwIfSupabaseError(error)
-  return data ?? []
+  return (data ?? []).map((row) => parseSwimClassRow(row)).filter((item): item is SwimClass => item !== null)
 }
 
-/** Creates class + schedule rules atomically via RPC. */
+/** Creates class + schedule rules atomically via RPC, then updates pricing fields. */
 export async function createInstructorClass(
   _instructorId: string,
   input: SwimClassInsert,
@@ -135,6 +142,25 @@ export async function createInstructorClass(
   if (!parsed) {
     throw new Error('Could not create class. Please try again.')
   }
+
+  if (input.price !== undefined || input.currency !== undefined || input.payment_terms_notes !== undefined) {
+    const { data: updatedData, error: updateError } = await supabase
+      .from('classes')
+      .update({
+        price: input.price ?? null,
+        currency: input.currency ?? 'USD',
+        payment_terms_notes: input.payment_terms_notes?.trim() || null,
+      })
+      .eq('id', parsed.id)
+      .select('id, instructor_id, name, location, schedule_details, timezone, class_code, max_capacity, slot_interval_minutes, price, currency, payment_terms_notes, created_at')
+      .single()
+
+    if (!updateError && updatedData) {
+      const updatedParsed = parseSwimClassRow(updatedData)
+      if (updatedParsed) return updatedParsed
+    }
+  }
+
   return parsed
 }
 
@@ -157,5 +183,24 @@ export async function updateInstructorClassWithSchedule(
   if (!parsed) {
     throw new Error('Could not update class. Please try again.')
   }
+
+  if (input.price !== undefined || input.currency !== undefined || input.payment_terms_notes !== undefined) {
+    const { data: updatedData, error: updateError } = await supabase
+      .from('classes')
+      .update({
+        price: input.price ?? null,
+        currency: input.currency ?? 'USD',
+        payment_terms_notes: input.payment_terms_notes?.trim() || null,
+      })
+      .eq('id', classId)
+      .select('id, instructor_id, name, location, schedule_details, timezone, class_code, max_capacity, slot_interval_minutes, price, currency, payment_terms_notes, created_at')
+      .single()
+
+    if (!updateError && updatedData) {
+      const updatedParsed = parseSwimClassRow(updatedData)
+      if (updatedParsed) return updatedParsed
+    }
+  }
+
   return parsed
 }

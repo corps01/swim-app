@@ -22,7 +22,7 @@ export function Card({
   return (
     <div
       className={cn(
-        'flex flex-col gap-stack-base rounded-lg text-on-surface',
+        'flex flex-col gap-stack-base rounded-2xl text-on-surface',
         variants[variant],
         className,
       )}

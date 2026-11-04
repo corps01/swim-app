@@ -18,7 +18,6 @@ import {
 import {
   INSTRUCTOR_CLASSES_PATH,
   INSTRUCTOR_HOME_PATH,
-  instructorClassDetailPath,
   instructorSessionPath,
 } from '../../lib/appNavigation'
 import { formatAppError } from '../../lib/errors'
@@ -26,7 +25,6 @@ import { groupAgendaSessions, type AgendaShiftId } from '../../lib/instructorAge
 import {
   addCalendarDays,
   calendarDayHeading,
-  calendarWeekdayLong,
   calendarWeekdayShort,
   calendarDayOfMonth,
   formatDeviceCalendarDateKey,
@@ -159,23 +157,6 @@ export function InstructorAgendaPage({ onNavigate, onNewClass }: InstructorAgend
       ) : null}
 
       <section className="mt-4 flex flex-col gap-2">
-        <div className="flex items-center justify-between px-margin-screen">
-          <div className="flex items-baseline gap-2">
-            <h3 className="text-headline-sm text-on-surface">{calendarDayHeading(selectedDate, deviceTimeZone)}</h3>
-            <span className="text-label-sm font-bold uppercase tracking-wider text-primary">
-              {calendarWeekdayLong(selectedDate, deviceTimeZone)}
-            </span>
-          </div>
-          <button
-            type="button"
-            className="flex items-center gap-1 rounded-full bg-surface-container-high px-3 py-1.5 text-label-md text-primary transition-transform active:scale-95"
-            onClick={openClasses}
-          >
-            <MaterialIcon name="calendar_view_week" size={16} />
-            Classes
-          </button>
-        </div>
-
         <div className="flex gap-2.5 overflow-x-auto scroll-smooth px-margin-screen py-1.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {dayStrip.map((day) => {
             const active = day.key === selectedDate
@@ -207,7 +188,7 @@ export function InstructorAgendaPage({ onNavigate, onNewClass }: InstructorAgend
                 <span
                   className={cn(
                     'mt-1 rounded-full',
-                    day.isToday ? 'size-2 bg-secondary' : 'size-1.5 bg-outline-variant',
+                    day.isToday ? 'size-2 bg-secondary-container' : 'size-1.5 bg-outline-variant',
                   )}
                   aria-hidden
                 />
@@ -225,7 +206,7 @@ export function InstructorAgendaPage({ onNavigate, onNewClass }: InstructorAgend
         {loading ? (
           <p className="text-body-md text-on-surface-variant">Loading agenda…</p>
         ) : error ? null : sortedSessions.length === 0 ? (
-          <div className="relative flex flex-col items-center overflow-hidden rounded-lg bg-surface-container-low p-card-padding text-center shadow-sm">
+          <div className="relative flex flex-col items-center overflow-hidden rounded-2xl bg-surface-container-low p-card-padding text-center shadow-sm">
             <div className="mb-3 flex size-14 items-center justify-center rounded-full bg-primary-fixed text-primary">
               <MaterialIcon name="water" size={30} />
             </div>
@@ -259,24 +240,21 @@ export function InstructorAgendaPage({ onNavigate, onNewClass }: InstructorAgend
                   {group.timeRangeLabel}
                 </span>
               </header>
-
+          
               {group.locationGroups.map((locationGroup) => (
-                <div key={locationGroup.locationKey} className="flex flex-col gap-3">
-                  <h5 className="flex items-center gap-2 border-l-4 border-primary bg-surface-container-high px-3 py-2 text-label-md font-bold uppercase tracking-wider text-on-surface">
-                    <MaterialIcon name="pool" size={16} className="text-primary" />
-                    {locationGroup.locationLabel}
-                  </h5>
+                <div
+                  key={locationGroup.locationKey}
+                  className="grid grid-cols-1 gap-3 lg:grid-cols-2"
+                >
                   {locationGroup.sessions.map((session) => {
                     const key = sessionCardKey(session)
+          
                     return (
                       <AgendaSessionCard
                         key={key}
                         session={session}
                         timingBadge={timingBadgeForSession(session, nextSessionKey, isToday)}
                         emphasize={nextSessionKey === key}
-                        onOpenDetails={() =>
-                          onNavigate(instructorClassDetailPath(session.classId, { date: selectedDate }))
-                        }
                         onOpenDeck={() =>
                           onNavigate(instructorSessionPath(session.classId, selectedDate))
                         }

@@ -3,6 +3,7 @@
   "appName": "Swim App",
   "webDir": "dist",
   "android": {
-    "path": "android"
+    "path": "android",
+    "backgroundColor": "#0891B2"
   }
 }

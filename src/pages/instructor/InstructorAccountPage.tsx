@@ -3,9 +3,9 @@ import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
 import { fetchProfile, updateOwnPhone } from '../../lib/api/profile'
-import { INSTRUCTOR_FORMS_PATH, SETTINGS_PATH } from '../../lib/appNavigation'
+import { PAYMENT_SETTINGS_PATH, SETTINGS_PATH } from '../../lib/appNavigation'
 import { formatAppError } from '../../lib/errors'
-import { Button, Card, MaterialIcon, ProfileAvatar } from '../../components/ui'
+import { MaterialIcon, ProfileAvatar } from '../../components/ui'
 
 interface InstructorAccountPageProps {
   onNavigate: (path: string) => void
@@ -46,88 +46,181 @@ export function InstructorAccountPage({ onNavigate, onSignOut }: InstructorAccou
   }
 
   return (
-    <InstructorShell
-      activeTab="account"
-      onNavigate={onNavigate}
-      instructorName={name}
-    >
-      <div className="flex flex-col gap-4 px-margin-screen pb-8 pt-2">
-        <Card className="flex-row items-center gap-4 rounded-3xl p-5">
-          <ProfileAvatar name={name} size="lg" />
-          <div className="min-w-0">
-            <h2 className="text-headline-md text-on-surface">{name}</h2>
-            <p className="mt-1 text-label-sm text-secondary">Instructor account</p>
-          </div>
-        </Card>
-
-        <Card variant="outline" className="gap-3 rounded-md p-4">
-          <h2 className="text-headline-sm text-on-surface">Contact</h2>
-          {phoneEditor ? (
-            <form className="flex flex-col gap-2" onSubmit={(event) => void savePhone(event)}>
-              <label className="flex items-center gap-2 rounded-md bg-surface-container px-3">
-                <MaterialIcon name="call" size={18} className="text-primary" />
-                <input
-                  value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
-                  inputMode="tel"
-                  placeholder="Phone number"
-                  className="h-11 min-w-0 flex-1 bg-transparent text-body-md text-on-surface outline-none"
-                />
-              </label>
-              {phoneError ? <p className="text-body-sm text-error">{phoneError}</p> : null}
-              <Button type="submit" disabled={savingPhone}>
-                {savingPhone ? 'Saving…' : 'Save phone'}
-              </Button>
-            </form>
-          ) : (
-            <div className="flex items-center justify-between gap-2">
-              <p className="flex items-center gap-1.5 text-body-md text-on-surface">
-                <MaterialIcon name="call" size={18} className="text-primary" />
-                <MaterialIcon name="chat" size={18} className="text-primary" />
-                {phone || 'No phone yet'}
-              </p>
-              <button type="button" className="text-label-md font-bold text-primary" onClick={() => setPhoneEditor(true)}>
-                Edit
-              </button>
+    <InstructorShell activeTab="account" onNavigate={onNavigate} instructorName={name} wideContent>
+      <div className="mx-auto max-w-4xl px-margin-screen pb-12 pt-4">
+        {/* Profile Hero Header */}
+        <div className="mb-6 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm flex items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
+            <ProfileAvatar name={name} size="lg" />
+            <div className="min-w-0">
+              <h1 className="text-2xl font-bold text-slate-900 truncate">{name}</h1>
+              <p className="text-sm font-medium text-slate-500">Instructor Account</p>
             </div>
-          )}
-        </Card>
-
-        <Card variant="outline" className="gap-3 rounded-2xl p-4">
-          <div className="flex items-start gap-3">
-            <MaterialIcon name="class" size={20} className="mt-0.5 text-primary" />
-            <p className="text-body-sm text-on-surface-variant">
-              Today is the deck. Classes holds schedules and invite codes. Swimmers holds waivers and
-              BUDS history. Form templates live here.
-            </p>
           </div>
-        </Card>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigate(SETTINGS_PATH)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-xs hover:bg-slate-50"
+                >
+                  <MaterialIcon name="settings" size={18} />
+                  Settings
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate(PAYMENT_SETTINGS_PATH)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-xs hover:bg-slate-50"
+                >
+                  <MaterialIcon name="payment" size={18} />
+                  Payment Methods
+                </button>
+              </div>
+        </div>
 
-        <Button
-          type="button"
-          variant="secondary"
-          fullWidth
-          className="rounded-2xl"
-          onClick={() => onNavigate(INSTRUCTOR_FORMS_PATH)}
-        >
-          <MaterialIcon name="assignment" size={18} />
-          Questionnaires
-        </Button>
+        {/* Desktop 2-Column Grid */}
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 items-start">
+          
+          {/* Left Column: Contact & Security */}
+          <div className="space-y-6">
+            {/* Contact Information Card */}
+            <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm space-y-4">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <MaterialIcon name="badge" size={20} className="text-teal-700" />
+                Contact Information
+              </h2>
 
-        <Button
-          type="button"
-          variant="secondary"
-          fullWidth
-          className="rounded-2xl"
-          onClick={() => onNavigate(SETTINGS_PATH)}
-        >
-          <MaterialIcon name="settings" size={18} />
-          Settings
-        </Button>
+              {phoneEditor ? (
+                <form className="flex flex-col gap-3" onSubmit={(event) => void savePhone(event)}>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-xs font-semibold text-slate-500">Phone Number</span>
+                    <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3">
+                      <MaterialIcon name="call" size={18} className="text-slate-400" />
+                      <input
+                        value={phone}
+                        onChange={(event) => setPhone(event.target.value)}
+                        inputMode="tel"
+                        placeholder="e.g. +1 (555) 000-0000"
+                        className="h-10 min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none"
+                      />
+                    </div>
+                  </label>
+                  {phoneError ? <p className="text-xs text-red-600">{phoneError}</p> : null}
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="submit"
+                      disabled={savingPhone}
+                      className="inline-flex h-9 items-center justify-center rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white shadow-xs hover:bg-teal-800 disabled:opacity-50"
+                    >
+                      {savingPhone ? 'Saving…' : 'Save phone'}
+                    </button>
+                    {phone ? (
+                      <button
+                        type="button"
+                        onClick={() => setPhoneEditor(false)}
+                        className="inline-flex h-9 items-center justify-center rounded-lg px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+                      >
+                        Cancel
+                      </button>
+                    ) : null}
+                  </div>
+                </form>
+              ) : (
+                <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3 border border-slate-100">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <MaterialIcon name="call" size={18} className="text-teal-700 shrink-0" />
+                    <span className="text-sm font-semibold text-slate-900 truncate">
+                      {phone || 'No phone number added'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="text-xs font-bold text-teal-700 hover:text-teal-800"
+                    onClick={() => setPhoneEditor(true)}
+                  >
+                    Edit
+                  </button>
+                </div>
+              )}
+            </div>
 
-        <Button type="button" variant="secondary" fullWidth className="rounded-2xl" onClick={onSignOut}>
-          Sign out
-        </Button>
+            {/* Security Section */}
+            <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm space-y-4">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <MaterialIcon name="security" size={20} className="text-teal-700" />
+                Security & Authentication
+              </h2>
+
+              <div className="space-y-3">
+                <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3 border border-slate-100">
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">Account Password</p>
+                    <p className="text-[11px] text-slate-500">Managed via auth provider</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate(SETTINGS_PATH)}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-teal-800 hover:bg-slate-50"
+                  >
+                    <MaterialIcon name="lock_reset" size={16} />
+                    Change
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between rounded-xl bg-slate-50 p-3 border border-slate-100">
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">Active Sessions</p>
+                    <p className="text-[11px] text-slate-500">Current device logged in</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                    Active
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: About Section & Sign Out */}
+          <div className="space-y-6">
+            {/* About Section */}
+            <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm space-y-4">
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <MaterialIcon name="info" size={20} className="text-teal-700" />
+                About Swim App
+              </h2>
+
+              <div className="space-y-2 text-xs text-slate-600">
+                <div className="flex items-center justify-between py-1 border-b border-slate-100">
+                  <span className="font-medium text-slate-500">Version</span>
+                  <span className="font-semibold text-slate-900">v1.2.0 (Build 2026.10)</span>
+                </div>
+                <div className="flex items-center justify-between py-1 border-b border-slate-100">
+                  <span className="font-medium text-slate-500">Runtime</span>
+                  <span className="font-semibold text-slate-900">PWA / Native Hybrid</span>
+                </div>
+                <div className="flex items-center justify-between py-1 border-b border-slate-100">
+                  <span className="font-medium text-slate-500">Compliance Engine</span>
+                  <span className="font-semibold text-teal-700">Daily BUDS & Digital Waivers</span>
+                </div>
+                <div className="flex items-center justify-between py-1">
+                  <span className="font-medium text-slate-500">Environment</span>
+                  <span className="font-semibold text-slate-900">Production (Supabase)</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Sign Out Action */}
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 text-sm font-semibold text-red-700 shadow-xs hover:bg-red-100"
+            >
+              <MaterialIcon name="logout" size={18} />
+              Sign out of account
+            </button>
+          </div>
+
+        </div>
       </div>
     </InstructorShell>
   )

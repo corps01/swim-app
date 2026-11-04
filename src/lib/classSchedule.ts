@@ -11,6 +11,14 @@ export const ISO_WEEKDAYS: { value: number; label: string; short: string }[] = [
   { value: 7, label: 'Sunday', short: 'Sun' },
 ]
 
+export const SLOT_INTERVAL_OPTIONS = [5, 10, 15, 20, 30] as const
+export type SlotIntervalMinutes = (typeof SLOT_INTERVAL_OPTIONS)[number]
+
+export interface ClassTimeSlot {
+  start: string
+  end: string
+}
+
 export interface NewClassScheduleInput {
   daysOfWeek: number[]
   startTime: string
@@ -18,6 +26,8 @@ export interface NewClassScheduleInput {
   locationDetail?: string | null
   seasonStart?: string | null
   seasonEnd?: string | null
+  /** Minutes per child lesson inside the class block. Null = whole block. */
+  slotIntervalMinutes?: SlotIntervalMinutes | null
 }
 
 export function formatTime12h(hhmm: string): string {
@@ -31,6 +41,185 @@ export function formatTime12h(hhmm: string): string {
 
 export function formatTimeRange12h(start: string, end: string): string {
   return `${formatTime12h(start)} – ${formatTime12h(end)}`
+}
+
+/** Normalize Postgres `time` or `<input type="time">` values to HH:MM. */
+export function normalizeClock(raw: string | null | undefined): string | null {
+  if (!raw?.trim()) return null
+  const parts = raw.trim().split(':')
+  const hour = Number(parts[0])
+  const minute = Number((parts[1] ?? '00').slice(0, 2))
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return null
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+}
+
+export function clockToMinutes(hhmm: string): number | null {
+  const clock = normalizeClock(hhmm)
+  if (!clock) return null
+  const [hour, minute] = clock.split(':').map(Number)
+  return hour * 60 + minute
+}
+
+export function addMinutesToClock(hhmm: string, minutes: number): string | null {
+  const start = clockToMinutes(hhmm)
+  if (start == null) return null
+  const total = start + minutes
+  if (total < 0 || total >= 24 * 60) return null
+  const hour = Math.floor(total / 60)
+  const minute = total % 60
+  return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+}
+
+export function parseSlotInterval(value: unknown): SlotIntervalMinutes | null {
+  const n = typeof value === 'number' ? value : Number(value)
+  return SLOT_INTERVAL_OPTIONS.includes(n as SlotIntervalMinutes)
+    ? (n as SlotIntervalMinutes)
+    : null
+}
+
+export function buildClassSlots(
+  startTime: string,
+  endTime: string,
+  intervalMinutes: number | null | undefined,
+): ClassTimeSlot[] {
+  const interval = parseSlotInterval(intervalMinutes)
+  const start = normalizeClock(startTime)
+  const end = normalizeClock(endTime)
+  if (!interval || !start || !end) return []
+
+  const slots: ClassTimeSlot[] = []
+  let cursor = start
+  while (true) {
+    const next = addMinutesToClock(cursor, interval)
+    if (!next || next > end) break
+    slots.push({ start: cursor, end: next })
+    cursor = next
+  }
+  return slots
+}
+
+export function assignedSlotRange(
+  slotStartTime: string | null | undefined,
+  intervalMinutes: number | null | undefined,
+): ClassTimeSlot | null {
+  const start = normalizeClock(slotStartTime)
+  const interval = parseSlotInterval(intervalMinutes)
+  if (!start || !interval) return null
+  const end = addMinutesToClock(start, interval)
+  return end ? { start, end } : null
+}
+
+export function assignedSlotLabel(
+  slotStartTime: string | null | undefined,
+  intervalMinutes: number | null | undefined,
+): string | null {
+  const range = assignedSlotRange(slotStartTime, intervalMinutes)
+  return range ? formatTimeRange12h(range.start, range.end) : null
+}
+
+export interface LessonSlotAssignment {
+  dayOfWeek: number
+  slotStartTime: string
+}
+
+export function weekdayShort(dayOfWeek: number): string {
+  return ISO_WEEKDAYS.find((day) => day.value === dayOfWeek)?.short ?? `Day ${dayOfWeek}`
+}
+
+export function weekdayLong(dayOfWeek: number): string {
+  return ISO_WEEKDAYS.find((day) => day.value === dayOfWeek)?.label ?? `Day ${dayOfWeek}`
+}
+
+/** "Mon, Wed & Fri" */
+export function weekdayListLabel(days: number[]): string {
+  const names = days.map(weekdayShort)
+  if (names.length <= 1) return names.join('')
+  return `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`
+}
+
+/** `16:00` → `1600` for URLs. */
+export function slotParamFromClock(clock: string): string {
+  return (normalizeClock(clock) ?? clock).replace(':', '')
+}
+
+/** `1600` (or `16:00`) → `16:00`; null when it isn't a valid clock time. */
+export function clockFromSlotParam(param: string | null | undefined): string | null {
+  const match = /^(\d{2}):?(\d{2})$/.exec(param?.trim() ?? '')
+  if (!match) return null
+  const hour = Number(match[1])
+  const minute = Number(match[2])
+  if (hour > 23 || minute > 59) return null
+  return `${match[1]}:${match[2]}`
+}
+
+export function assignmentLabel(
+  assignment: LessonSlotAssignment,
+  intervalMinutes: number | null | undefined,
+): string {
+  const time = assignedSlotLabel(assignment.slotStartTime, intervalMinutes) ?? formatTime12h(assignment.slotStartTime)
+  return `${weekdayShort(assignment.dayOfWeek)} · ${time}`
+}
+
+export function formatSlotAssignments(
+  assignments: LessonSlotAssignment[] | null | undefined,
+  intervalMinutes: number | null | undefined,
+): string | null {
+  if (!assignments?.length) return null
+  const ordered = [...assignments].sort(
+    (a, b) => a.dayOfWeek - b.dayOfWeek || a.slotStartTime.localeCompare(b.slotStartTime),
+  )
+  return ordered.map((row) => assignmentLabel(row, intervalMinutes)).join(' · ')
+}
+
+/** Groups by time so "Mon–Sat · 4:00 PM – 4:15 PM" instead of repeating each day. */
+export function formatDaySpanLabel(days: number[]): string {
+  const sorted = [...new Set(days)].sort((a, b) => a - b)
+  if (sorted.length === 0) return ''
+  if (sorted.length === 1) return weekdayShort(sorted[0])
+  const consecutive = sorted.every((day, index) => index === 0 || day === sorted[index - 1] + 1)
+  if (consecutive && sorted.length >= 3) {
+    return `${weekdayShort(sorted[0])}–${weekdayShort(sorted[sorted.length - 1])}`
+  }
+  return weekdayListLabel(sorted)
+}
+
+export function formatSlotAssignmentsCondensed(
+  assignments: LessonSlotAssignment[] | null | undefined,
+  intervalMinutes: number | null | undefined,
+): string | null {
+  if (!assignments?.length) return null
+  const ordered = [...assignments].sort(
+    (a, b) => a.dayOfWeek - b.dayOfWeek || a.slotStartTime.localeCompare(b.slotStartTime),
+  )
+  const byTime = new Map<string, number[]>()
+  for (const row of ordered) {
+    const time =
+      assignedSlotLabel(row.slotStartTime, intervalMinutes) ?? formatTime12h(row.slotStartTime)
+    const days = byTime.get(time) ?? []
+    days.push(row.dayOfWeek)
+    byTime.set(time, days)
+  }
+  const parts = [...byTime.entries()].map(
+    ([time, days]) => `${formatDaySpanLabel(days)} · ${time}`,
+  )
+  return parts.length === 1 ? parts[0] : parts.join('; ')
+}
+
+/** Parent-facing lesson time: assigned slots (condensed), legacy single slot, never the full class block. */
+export function parentEnrollmentTimeLabel(enrollment: {
+  scheduleDetails?: string | null
+  slotStartTime?: string | null
+  slotIntervalMinutes?: number | null
+  slotAssignments?: LessonSlotAssignment[] | null
+}): string {
+  const fromAssignments = formatSlotAssignmentsCondensed(
+    enrollment.slotAssignments,
+    enrollment.slotIntervalMinutes,
+  )
+  if (fromAssignments) return fromAssignments
+  const slot = assignedSlotLabel(enrollment.slotStartTime, enrollment.slotIntervalMinutes)
+  if (slot) return slot
+  return 'Time not assigned yet'
 }
 
 export function validateClassSchedule(schedule: NewClassScheduleInput): string | null {
@@ -49,6 +238,14 @@ export function validateClassSchedule(schedule: NewClassScheduleInput): string |
     schedule.seasonEnd < schedule.seasonStart
   ) {
     return 'Season end must be on or after season start.'
+  }
+  const interval = parseSlotInterval(schedule.slotIntervalMinutes)
+  if (interval) {
+    const start = clockToMinutes(schedule.startTime)
+    const end = clockToMinutes(schedule.endTime)
+    if (start != null && end != null && start + interval > end) {
+      return 'Slot length must fit inside the class block.'
+    }
   }
   return null
 }

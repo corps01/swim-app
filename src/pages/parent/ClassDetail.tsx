@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { SectionHeader } from '../../components/common/SectionHeader'
 import { wavePhaseFor } from '../../components/graphics/DriftWaves'
 import { ClassContextBanner, ClassDetailRows } from '../../components/home/ClassContextBanner'
 import { AppLayout } from '../../components/layout'
@@ -6,14 +7,16 @@ import { Badge, Button, MaterialIcon, ProfileAvatar } from '../../components/ui'
 import { useAuth } from '../../hooks/useAuth'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
 import { fetchParentClassForms, formComplianceKey } from '../../lib/api/forms'
+import { getPaymentMethods } from '../../lib/api/profile'
 import { leaveClassEnrollment } from '../../lib/api/parentEnrollment'
 import { getSupabaseClient } from '../../lib/supabase'
 import { PARENT_CLASSES_PATH, parentWaiverPath } from '../../lib/appNavigation'
 import { accentForClass } from '../../lib/classAccent'
-import { formatSeasonRangeLabel } from '../../lib/classSchedule'
+import { formatSeasonRangeLabel, parentEnrollmentTimeLabel } from '../../lib/classSchedule'
 import { formatAppError } from '../../lib/errors'
 import type { SwimmerClassEnrollment, SwimmerRosterEntry } from '../../lib/swimmers'
 import type { ParentClassForm } from '../../types/questionnaire'
+import type { PaymentMethod } from '../../types/database'
 import { cn } from '../../lib/cn'
 
 interface ClassDetailProps {
@@ -43,6 +46,9 @@ export function ClassDetail({ classId, onBack, onNavigate }: ClassDetailProps) {
   const [leaving, setLeaving] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([])
+  const [paymentLoading, setPaymentLoading] = useState(true)
+  const [paymentError, setPaymentError] = useState<string | null>(null)
 
   const match = useMemo(() => {
     const kids: SwimmerRosterEntry[] = []
@@ -63,6 +69,46 @@ export function ClassDetail({ classId, onBack, onNavigate }: ClassDetailProps) {
     ? seasonProgress(match.enrollment.seasonStart, match.enrollment.seasonEnd)
     : null
   const signedCount = forms.filter((form) => form.signed).length
+
+  useEffect(() => {
+    let cancelled = false
+    setPaymentLoading(true)
+    setPaymentError(null)
+    void (async () => {
+      try {
+        const { data, error } = await getSupabaseClient()
+          .from('classes')
+          .select('instructor_id')
+          .eq('id', classId)
+          .maybeSingle()
+        if (error) throw error
+        const instructorId = (data as { instructor_id?: unknown } | null)?.instructor_id
+        if (typeof instructorId !== 'string') {
+          if (!cancelled) setPaymentMethods([])
+          return
+        }
+        const methods = await getPaymentMethods(instructorId)
+        if (!cancelled) setPaymentMethods(methods.filter((method) => method.is_active))
+      } catch (err) {
+        if (!cancelled) setPaymentError(formatAppError(err))
+      } finally {
+        if (!cancelled) setPaymentLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [classId])
+
+  async function copyPaymentInfo(method: PaymentMethod) {
+    const details = [method.account_identifier, method.instructions].filter(Boolean).join('\n')
+    try {
+      await navigator.clipboard.writeText(details)
+      setToast('Payment details copied')
+    } catch {
+      setActionError('Could not copy payment details on this device.')
+    }
+  }
 
   useEffect(() => {
     if (!toast) return
@@ -192,29 +238,34 @@ export function ClassDetail({ classId, onBack, onNavigate }: ClassDetailProps) {
             accent={accentForClass(classId)}
             title={match.enrollment.className ?? 'Class'}
             pill="Class"
-            subtitle={match.enrollment.scheduleDetails?.trim() || 'Schedule not set'}
+            subtitle={parentEnrollmentTimeLabel(match.enrollment)}
             wavePhase={wavePhaseFor(classId)}
-            className="rounded-3xl"
           >
             <ClassDetailRows
               accent={accentForClass(classId)}
-              schedule={match.enrollment.scheduleDetails?.trim() || 'Schedule not set'}
               location={match.enrollment.location?.trim() || 'Location not set'}
               instructor={match.enrollment.instructorName?.trim() || 'Coach'}
               seasonStart={match.enrollment.seasonStart}
               seasonEnd={match.enrollment.seasonEnd}
+              price={match.enrollment.price}
+              currency={match.enrollment.currency}
+              paymentTermsNotes={match.enrollment.paymentTermsNotes}
             />
           </ClassContextBanner>
 
-          <section className="flex flex-col gap-2">
-            <div className="flex items-center justify-between px-1">
-              <h3 className="text-headline-sm text-on-surface">Class waivers</h3>
-              {forms.length > 0 ? (
-                <Badge tone="success" dot={false}>
-                  {signedCount} of {forms.length} signed
-                </Badge>
-              ) : null}
-            </div>
+          <section className="flex flex-col gap-3">
+            <SectionHeader
+              eyebrow="Paperwork"
+              title="Class waivers"
+              description={forms.length === 0 ? 'No waivers are assigned to this class.' : undefined}
+              meta={
+                forms.length > 0 ? (
+                  <Badge tone="success">
+                    {signedCount} of {forms.length} signed
+                  </Badge>
+                ) : null
+              }
+            />
             <div className="flex flex-col gap-3 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
               {forms.length === 0 ? (
                 <p className="text-body-sm text-on-surface-variant">No waivers are assigned to this class.</p>
@@ -259,7 +310,7 @@ export function ClassDetail({ classId, onBack, onNavigate }: ClassDetailProps) {
           </section>
 
           <section className="flex flex-col gap-3">
-            <h3 className="px-1 text-headline-sm text-on-surface">Class details</h3>
+            <SectionHeader eyebrow="About" title="Class details" description="Instructor, pool, and season." />
             <div className="flex flex-col gap-4 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
               <div className="flex items-center gap-3">
                 <ProfileAvatar name={match.enrollment.instructorName ?? 'Coach'} size="lg" />
@@ -334,8 +385,101 @@ export function ClassDetail({ classId, onBack, onNavigate }: ClassDetailProps) {
             ) : null}
           </section>
 
-          <section className="flex flex-col gap-2">
-            <h3 className="px-1 text-headline-sm text-on-surface">Enrollment</h3>
+          <section className="flex flex-col gap-3">
+            <SectionHeader
+              eyebrow="Your spot"
+              title="Enrollment"
+              description="Transfer or leave this class."
+            />
+
+            <section className="flex flex-col gap-3">
+              <SectionHeader
+                eyebrow="Payment"
+                title="Class Fee"
+                description={`Total cost for ${match.kids.length} swimmer${match.kids.length === 1 ? '' : 's'}`}
+              />
+              <div className="flex flex-col gap-4 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
+                <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-low p-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-surface-container text-primary">
+                      <MaterialIcon name="attach_money" size={22} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-label-md text-on-surface">Total Fee</p>
+                      <p className="text-body-sm text-on-surface-variant">
+                        {match.enrollment?.price ? `${match.enrollment.price.toFixed(2)} ${match.enrollment.currency}` : 'Price not set'}
+                      </p>
+                    </div>
+                  </div>
+                  {match.enrollment?.paymentTermsNotes ? (
+                    <Badge tone="neutral">
+                      {match.enrollment.paymentTermsNotes}
+                    </Badge>
+                  ) : null}
+                </div>
+
+                {paymentLoading ? (
+                  <p className="text-body-sm text-on-surface-variant">Loading payment options…</p>
+                ) : paymentError ? (
+                  <p className="text-body-sm text-error">{paymentError}</p>
+                ) : paymentMethods.length === 0 ? (
+                  <p className="text-body-sm text-on-surface-variant">No payment methods configured by the instructor.</p>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {paymentMethods.map((method, index) => (
+                      <div key={index} className="flex flex-col gap-2 rounded-2xl bg-surface-container-low p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <div className="flex size-8 items-center justify-center rounded-lg bg-surface-container-high text-primary">
+                              <MaterialIcon name={method.provider === 'paypal' ? 'paypal' : method.provider === 'square' ? 'square' : method.provider === 'venmo' ? 'alternate_email' : method.provider === 'zelle' ? 'account_balance_wallet' : method.provider === 'cashapp' ? 'attach_money' : 'payment'} size={18} />
+                            </div>
+                            <span className="text-label-md text-on-surface">{method.provider.charAt(0).toUpperCase() + method.provider.slice(1)}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => copyPaymentInfo(method)}
+                            className="inline-flex h-8 items-center gap-1 rounded-lg bg-primary-fixed px-2.5 text-label-sm text-on-primary-fixed-variant"
+                          >
+                            <MaterialIcon name="content_copy" size={16} />
+                            Copy
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-body-sm text-on-surface-variant">Account:</span>
+                          <span className="font-mono text-body-sm text-on-surface">{method.account_identifier}</span>
+                        </div>
+                        {method.instructions ? (
+                          <p className="text-body-sm text-on-surface-variant">Note: {method.instructions}</p>
+                        ) : null}
+                        {method.provider === 'paypal' || method.provider === 'square' ? (
+                          <a
+                            href={method.account_identifier.startsWith('http') ? method.account_identifier : `https://${method.account_identifier}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-label-md text-on-primary"
+                          >
+                            <MaterialIcon name="open_in_new" size={18} />
+                            Pay via {method.provider.charAt(0).toUpperCase() + method.provider.slice(1)}
+                          </a>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex flex-col gap-2 rounded-2xl bg-surface-container-low p-3">
+                  <p className="text-body-sm text-on-surface-variant">After paying, confirm your registration:</p>
+                  <button
+                    type="button"
+                    onClick={() => setToast('Mark as paid functionality coming soon.')}
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-secondary-container px-3 text-label-md text-on-secondary-container"
+                  >
+                    <MaterialIcon name="check_circle" size={18} />
+                    Mark as Paid / Submit Proof
+                  </button>
+                </div>
+              </div>
+            </section>
             <div className="flex flex-col gap-4 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
               <button
                 type="button"

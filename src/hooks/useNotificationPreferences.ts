@@ -8,9 +8,14 @@ import {
   defaultNotificationPreferences,
   type NotificationPreferences,
 } from '../types/settings'
+import type { PaymentMethod } from '../types/database'
+
+interface NotificationPreferencesWithPaymentMethods extends NotificationPreferences {
+  paymentMethods: PaymentMethod[]
+}
 
 export function useNotificationPreferences(userId: string | undefined) {
-  const [preferences, setPreferences] = useState<NotificationPreferences | null>(null)
+  const [preferences, setPreferences] = useState<NotificationPreferencesWithPaymentMethods | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -28,11 +33,11 @@ export function useNotificationPreferences(userId: string | undefined) {
     setSaved(false)
     void fetchNotificationPreferences(userId)
       .then((next) => {
-        if (!cancelled) setPreferences(next)
+        if (!cancelled) setPreferences({ ...next, paymentMethods: [] })
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setPreferences(defaultNotificationPreferences(userId))
+          setPreferences({ ...defaultNotificationPreferences(userId), paymentMethods: [] })
           setError(formatAppError(err))
         }
       })
@@ -44,7 +49,7 @@ export function useNotificationPreferences(userId: string | undefined) {
     }
   }, [userId])
 
-  const update = useCallback((patch: Partial<Omit<NotificationPreferences, 'userId'>>) => {
+  const update = useCallback((patch: Partial<Omit<NotificationPreferencesWithPaymentMethods, 'userId'>>) => {
     setSaved(false)
     setPreferences((current) => (current ? { ...current, ...patch } : current))
   }, [])
@@ -55,7 +60,7 @@ export function useNotificationPreferences(userId: string | undefined) {
     setError(null)
     try {
       const next = await saveNotificationPreferences(preferences)
-      setPreferences(next)
+      setPreferences({ ...next, paymentMethods: preferences.paymentMethods })
       setSaved(true)
     } catch (err) {
       setError(formatAppError(err))

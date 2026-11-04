@@ -26,7 +26,6 @@ function InstructorShareInviteContent({
   onBack: () => void
   onNavigate?: (path: string) => void
 }) {
-  const { user } = useAuth()
   const { swimmers, loading, error, refresh } = useInstructorSwimmers(swimClass.id)
 
   const [toast, setToast] = useState<string | null>(null)
@@ -96,9 +95,9 @@ function InstructorShareInviteContent({
               <h2 className="text-headline-md font-extrabold leading-tight text-on-primary">
                 {swimClass.name}
               </h2>
-              <p className="mt-0.5 text-body-sm text-on-primary/80">
-                Instructor: {user?.fullName ?? 'Coach'}
-              </p>
+              {swimClass.schedule_details?.trim() ? (
+                <p className="mt-0.5 text-body-sm text-on-primary/80">{swimClass.schedule_details.trim()}</p>
+              ) : null}
             </div>
             <div className="shrink-0 rounded-xl border border-on-primary/20 bg-on-primary/10 px-2.5 py-1.5 text-center backdrop-blur-sm">
               <span className="block text-[11px] font-semibold uppercase tracking-tighter text-primary-fixed">

@@ -103,7 +103,7 @@ export function BudsDailyCheckIn({
         window.scrollTo({ top: 0, behavior: 'smooth' })
       }}
     >
-      <section className="relative overflow-hidden rounded-lg bg-surface-container-low p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
+      <section className="relative overflow-hidden rounded-2xl bg-surface-container-low p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
         <div className="pointer-events-none absolute -bottom-6 -right-6 size-24 rounded-full bg-primary-fixed/30 blur-xl" />
         <div className="relative flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-fixed px-3 py-1 text-label-sm text-on-primary-fixed">
@@ -130,7 +130,7 @@ export function BudsDailyCheckIn({
         </div>
       </section>
 
-      <section className="flex items-center gap-3 rounded-lg bg-secondary-fixed/40 p-3.5">
+      <section className="flex items-center gap-3 rounded-xl bg-secondary-fixed/40 p-3.5">
         <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container shadow-sm">
           <MaterialIcon name="water_drop" size={20} filled />
         </div>
@@ -143,7 +143,7 @@ export function BudsDailyCheckIn({
         <button
           type="button"
           onClick={onCloneYesterday}
-          className="flex items-center justify-between gap-3 rounded-lg border border-primary/25 bg-primary-fixed/30 px-4 py-3 text-left"
+          className="flex items-center justify-between gap-3 rounded-xl border border-primary/25 bg-primary-fixed/30 px-4 py-3 text-left"
         >
           <span>
             <span className="block text-label-md font-bold text-on-surface">Clone yesterday</span>
@@ -161,7 +161,7 @@ export function BudsDailyCheckIn({
             <div
               role="group"
               aria-labelledby={`question-label-${question.questionId}`}
-              className="flex flex-col gap-3 rounded-lg bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.06)]"
+              className="flex flex-col gap-3 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.06)]"
             >
               <div className="flex items-start gap-2.5">
                 <MaterialIcon name={questionIcon(question.questionText)} size={22} className="mt-0.5 text-primary" />
@@ -207,7 +207,7 @@ export function BudsDailyCheckIn({
               ) : null}
             </div>
           ) : (
-            <div className="rounded-lg bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.06)]">
+            <div className="rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.06)]">
               <Field
                 id={`answer-${question.questionId}`}
                 label={question.questionText}

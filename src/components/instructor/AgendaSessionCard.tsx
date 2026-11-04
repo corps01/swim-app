@@ -12,14 +12,21 @@ function locationBadge(session: AgendaSession): string {
 
 function TimingPill({ badge }: { badge: SessionTimingBadge }) {
   if (badge === 'next_up') return <Badge tone="success">Next up</Badge>
-  if (badge === 'in_session') return <Badge tone="primary" pulse>In session</Badge>
+  if (badge === 'in_session') return <Badge tone="primary">In session</Badge>
   const label = badge === 'morning' ? 'Morning' : badge === 'evening' ? 'Evening' : 'Later'
   return <Badge tone="neutral">{label}</Badge>
 }
 
-function SwimmerDeckChip({ swimmer }: { swimmer: AgendaSwimmerSummary }) {
+function SwimmerDeckChip({
+  swimmer,
+  slotLabel,
+}: {
+  swimmer: AgendaSwimmerSummary
+  slotLabel: string | null
+}) {
   const alert = swimmer.hasMedicalFlag || swimmer.hasFormAlert
   const label = `${swimmer.firstName} ${swimmer.lastName.charAt(0)}.`
+  const time = slotLabel ? ` · ${slotLabel.replace(' – ', '–')}` : ''
 
   if (alert) {
     return (
@@ -37,6 +44,7 @@ function SwimmerDeckChip({ swimmer }: { swimmer: AgendaSwimmerSummary }) {
           className="text-tertiary"
         />
         {label}
+        {time}
       </span>
     )
   }
@@ -45,6 +53,7 @@ function SwimmerDeckChip({ swimmer }: { swimmer: AgendaSwimmerSummary }) {
     <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-container-low px-3 py-1.5 text-label-md text-on-surface shadow-sm">
       <span className="size-2 rounded-full bg-secondary" aria-hidden />
       {label}
+      {time}
     </span>
   )
 }
@@ -53,7 +62,6 @@ interface AgendaSessionCardProps {
   session: AgendaSession
   timingBadge: SessionTimingBadge
   emphasize?: boolean
-  onOpenDetails: () => void
   onOpenDeck: () => void
 }
 
@@ -61,7 +69,6 @@ export function AgendaSessionCard({
   session,
   timingBadge,
   emphasize = false,
-  onOpenDetails,
   onOpenDeck,
 }: AgendaSessionCardProps) {
   const duration =
@@ -70,13 +77,14 @@ export function AgendaSessionCard({
       : null
 
   const enrolled = session.swimmers.length
+  const formsTracked = session.formsAssigned && enrolled > 0
   const formsComplete = session.swimmers.filter((s) => !s.hasFormAlert).length
-  const formsPct = enrolled > 0 ? Math.round((formsComplete / enrolled) * 100) : 0
+  const formsPct = formsTracked ? Math.round((formsComplete / enrolled) * 100) : 0
 
   return (
     <article
       className={cn(
-        'cursor-pointer rounded-lg bg-surface-container-lowest p-card-padding text-left transition-all active:scale-[0.99]',
+        'cursor-pointer rounded-xl bg-surface-container-lowest p-card-padding text-left transition-all active:scale-[0.99]',
         emphasize
           ? 'shadow-[0_12px_28px_-4px_rgba(8,145,178,0.12),0_4px_10px_-2px_rgba(15,23,42,0.06)]'
           : 'shadow-[0_4px_16px_-2px_rgba(8,145,178,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]',
@@ -92,9 +100,9 @@ export function AgendaSessionCard({
           <div className="flex flex-wrap items-center gap-2">
             <TimingPill badge={timingBadge} />
             <span className="text-headline-sm text-on-surface">
-              {timingBadge === 'next_up' || timingBadge === 'in_session'
-                ? formatTime12h(session.startTime)
-                : formatTimeRange12h(session.startTime, session.endTime)}
+              {session.endTime
+                ? formatTimeRange12h(session.startTime, session.endTime)
+                : formatTime12h(session.startTime)}
             </span>
           </div>
           <span className="inline-flex items-center gap-1 rounded-full bg-primary-fixed px-3 py-1 text-label-md font-bold text-on-primary-fixed-variant">
@@ -109,7 +117,7 @@ export function AgendaSessionCard({
             <p className="mt-0.5 flex items-center gap-1.5 text-body-md text-on-surface-variant">
               <MaterialIcon name="groups" size={16} className="text-primary" />
               {enrolled} enrolled
-              {formsComplete === enrolled && enrolled > 0 ? (
+              {formsTracked && formsComplete === enrolled ? (
                 <span className="font-semibold text-secondary"> · Forms complete</span>
               ) : null}
             </p>
@@ -130,36 +138,33 @@ export function AgendaSessionCard({
               <span className="text-body-sm text-on-surface-variant">No swimmers enrolled yet</span>
             ) : (
               session.swimmers.map((swimmer) => (
-                <SwimmerDeckChip key={swimmer.childId} swimmer={swimmer} />
+                <SwimmerDeckChip
+                  key={swimmer.childId}
+                  swimmer={swimmer}
+                  slotLabel={swimmer.slotStartTime ? formatTime12h(swimmer.slotStartTime) : null}
+                />
               ))
             )}
           </div>
         </div>
       </button>
 
-      <div className="-mx-card-padding -mb-card-padding mt-4 flex items-center justify-between rounded-b-lg bg-surface-container-low/60 px-card-padding py-3 pt-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="h-2 w-14 overflow-hidden rounded-full bg-surface-container-highest">
-            <div
-              className="h-full rounded-full bg-secondary transition-all"
-              style={{ width: `${formsPct}%` }}
-            />
+      <div className="-mx-card-padding -mb-card-padding mt-4 flex items-center justify-between rounded-b-xl bg-surface-container-low/60 px-card-padding py-3 pt-3">
+        {formsTracked ? (
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="h-2 w-14 overflow-hidden rounded-full bg-surface-container-highest">
+              <div
+                className="h-full rounded-full bg-secondary transition-all"
+                style={{ width: `${formsPct}%` }}
+              />
+            </div>
+            <span className="truncate text-label-sm text-on-surface-variant">
+              {formsComplete}/{enrolled} forms signed
+            </span>
           </div>
-          <span className="truncate text-label-sm text-on-surface-variant">
-            {formsComplete}/{enrolled} forms signed
-          </span>
-        </div>
-        <button
-          type="button"
-          className="inline-flex shrink-0 items-center gap-1 text-label-md font-bold text-primary"
-          onClick={(event) => {
-            event.stopPropagation()
-            onOpenDetails()
-          }}
-        >
-          Class details
-          <MaterialIcon name="arrow_forward" size={18} />
-        </button>
+        ) : (
+          <span className="text-label-sm text-on-surface-variant">No forms assigned</span>
+        )}
       </div>
     </article>
   )

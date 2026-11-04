@@ -1,7 +1,10 @@
 import type { ChildInstructorStatus } from '../../types/database'
+import { normalizeClock, parseSlotInterval, type LessonSlotAssignment } from '../classSchedule'
+import { assignmentForWeekday, fetchSlotAssignments } from './classSlots'
 import { throwIfSupabaseError } from '../errors'
 import { getSupabaseClient } from '../supabase'
 import { POOL_TIMEZONE_API_FALLBACK } from '../timeZone/pool'
+import { isoWeekdayFromDateKey } from '../timeZone/calendar'
 
 export interface SessionDeckSwimmer {
   childId: string
@@ -13,6 +16,9 @@ export interface SessionDeckSwimmer {
   parentPhone: string | null
   enrollmentStatus: ChildInstructorStatus
   hasFormAlert: boolean
+  slotStartTime: string | null
+  slotIntervalMinutes: number | null
+  slotAssignments: LessonSlotAssignment[]
 }
 
 export interface SessionDeckClassMeta {
@@ -22,9 +28,17 @@ export interface SessionDeckClassMeta {
   scheduleDetails: string | null
   classCode: string
   timezone: string
+  slotIntervalMinutes: number | null
+  maxCapacity: number | null
+  price: number | null
+  currency: string
+  paymentTermsNotes: string | null
 }
 
-export async function fetchSessionDeckSwimmers(classId: string): Promise<SessionDeckSwimmer[]> {
+export async function fetchSessionDeckSwimmers(
+  classId: string,
+  dateKey?: string | null,
+): Promise<SessionDeckSwimmer[]> {
   const supabase = getSupabaseClient()
 
   const {
@@ -39,7 +53,7 @@ export async function fetchSessionDeckSwimmers(classId: string): Promise<Session
 
   const { data: links, error: linksError } = await supabase
     .from('child_instructor_relationships')
-    .select('child_id, status')
+    .select('child_id, status, slot_start_time')
     .eq('instructor_id', instructorId)
     .eq('class_id', classId)
     .in('status', ['active', 'pending'])
@@ -49,6 +63,30 @@ export async function fetchSessionDeckSwimmers(classId: string): Promise<Session
 
   const childIds = links.map((row) => row.child_id)
   const statusByChild = new Map(links.map((row) => [row.child_id, row.status as ChildInstructorStatus]))
+  const assignmentsByChild = await fetchSlotAssignments([classId], childIds)
+  const weekday = dateKey ? isoWeekdayFromDateKey(dateKey) : null
+  const slotByChild = new Map(
+    childIds.map((childId) => {
+      const assignments = assignmentsByChild.get(`${childId}:${classId}`) ?? []
+      const forDay = weekday != null ? assignmentForWeekday(assignments, weekday) : assignments[0]
+      return [
+        childId,
+        forDay?.slotStartTime ??
+          normalizeClock(
+            typeof links.find((row) => row.child_id === childId)?.slot_start_time === 'string'
+              ? (links.find((row) => row.child_id === childId)?.slot_start_time as string)
+              : null,
+          ),
+      ]
+    }),
+  )
+
+  const { data: classRow } = await supabase
+    .from('classes')
+    .select('slot_interval_minutes, price, currency, payment_terms_notes')
+    .eq('id', classId)
+    .maybeSingle()
+  const slotIntervalMinutes = parseSlotInterval(classRow?.slot_interval_minutes)
 
   const { data: children, error: childrenError } = await supabase
     .from('children')
@@ -103,16 +141,24 @@ export async function fetchSessionDeckSwimmers(classId: string): Promise<Session
         parentPhone: parent?.phone ?? null,
         enrollmentStatus: status,
         hasFormAlert: status !== 'active',
+        slotStartTime: slotByChild.get(child.id) ?? null,
+        slotIntervalMinutes,
+        slotAssignments: assignmentsByChild.get(`${child.id}:${classId}`) ?? [],
       }
     })
-    .sort((a, b) => a.firstName.localeCompare(b.firstName))
+    .sort((a, b) => {
+      if (a.slotStartTime && b.slotStartTime) return a.slotStartTime.localeCompare(b.slotStartTime)
+      if (a.slotStartTime) return -1
+      if (b.slotStartTime) return 1
+      return a.firstName.localeCompare(b.firstName)
+    })
 }
 
 export async function fetchSessionDeckClass(classId: string): Promise<SessionDeckClassMeta | null> {
   const supabase = getSupabaseClient()
   const { data, error } = await supabase
     .from('classes')
-    .select('id, name, location, schedule_details, class_code, timezone')
+    .select('id, name, location, schedule_details, class_code, timezone, slot_interval_minutes, max_capacity, price, currency, payment_terms_notes')
     .eq('id', classId)
     .maybeSingle()
 
@@ -125,5 +171,10 @@ export async function fetchSessionDeckClass(classId: string): Promise<SessionDec
     scheduleDetails: data.schedule_details,
     classCode: data.class_code,
     timezone: typeof data.timezone === 'string' && data.timezone ? data.timezone : POOL_TIMEZONE_API_FALLBACK,
+    slotIntervalMinutes: parseSlotInterval(data.slot_interval_minutes),
+    maxCapacity: typeof data.max_capacity === 'number' ? data.max_capacity : null,
+    price: typeof data.price === 'number' ? data.price : null,
+    currency: typeof data.currency === 'string' && data.currency ? data.currency : 'USD',
+    paymentTermsNotes: typeof data.payment_terms_notes === 'string' ? data.payment_terms_notes : null,
   }
 }

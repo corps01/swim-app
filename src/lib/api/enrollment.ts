@@ -79,8 +79,39 @@ async function createChildForParent(child: ChildEnrollmentDraft): Promise<string
   return childId
 }
 
+/** The only unique rule enrollments should have: one row per swimmer per class (docs/sql/02, 13). */
+const CLASS_ENROLLMENT_UNIQUE_INDEX = 'cir_child_class_unique'
+
+const LEGACY_ENROLLMENT_RULE_MESSAGE =
+  'This swimmer is already in another class with this instructor, and an old database rule allows only one. Run docs/sql/13-enrollment-unique-fix.sql in the Supabase SQL Editor, then try again.'
+
+const INACTIVE_ENROLLMENT_MESSAGE =
+  "This swimmer's enrollment in this class is paused and couldn't be reactivated. Ask the instructor to reactivate it."
+
 function isDuplicateEnrollmentError(error: { code?: string } | null): boolean {
   return error?.code === '23505'
+}
+
+/** Name of the unique rule from Postgres's duplicate-key message, if present. */
+function violatedUniqueRule(error: { message?: string }): string | null {
+  return /unique constraint "([^"]+)"/.exec(error.message ?? '')?.[1] ?? null
+}
+
+/** Prefers an active row so stray duplicates (before docs/sql/13) don't break the lookup. */
+async function findClassEnrollment(
+  childId: string,
+  classId: string,
+): Promise<{ id: string; status: string | null } | null> {
+  const supabase = getSupabaseClient()
+  const { data, error } = await supabase
+    .from('child_instructor_relationships')
+    .select('id, status')
+    .eq('child_id', childId)
+    .eq('class_id', classId)
+
+  if (error) throw new Error(formatAppError(error))
+  const rows = data ?? []
+  return rows.find((row) => row.status === 'active') ?? rows[0] ?? null
 }
 
 async function linkChildToClass(
@@ -90,14 +121,7 @@ async function linkChildToClass(
 ): Promise<void> {
   const supabase = getSupabaseClient()
 
-  const { data: existing, error: existingError } = await supabase
-    .from('child_instructor_relationships')
-    .select('id, status')
-    .eq('child_id', childId)
-    .eq('class_id', classId)
-    .maybeSingle()
-
-  if (existingError) throw new Error(formatAppError(existingError))
+  const existing = await findClassEnrollment(childId, classId)
 
   if (existing?.status === 'active') {
     return
@@ -124,15 +148,15 @@ async function linkChildToClass(
   if (!instructorLinkError) return
 
   if (isDuplicateEnrollmentError(instructorLinkError)) {
-    const { data: enrolled, error: rereadError } = await supabase
-      .from('child_instructor_relationships')
-      .select('id')
-      .eq('child_id', childId)
-      .eq('class_id', classId)
-      .maybeSingle()
+    // A double tap or second device may have enrolled the swimmer a moment ago.
+    const enrolled = await findClassEnrollment(childId, classId)
+    if (enrolled?.status === 'active') return
+    if (enrolled) throw new Error(INACTIVE_ENROLLMENT_MESSAGE)
 
-    if (rereadError) throw new Error(formatAppError(rereadError))
-    if (enrolled) return
+    const rule = violatedUniqueRule(instructorLinkError)
+    if (rule && rule !== CLASS_ENROLLMENT_UNIQUE_INDEX) {
+      throw new Error(LEGACY_ENROLLMENT_RULE_MESSAGE)
+    }
     throw new Error(DUPLICATE_CLASS_ENROLLMENT_MESSAGE)
   }
 

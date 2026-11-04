@@ -753,7 +753,7 @@ export async function fetchFormSubmissionReview(submissionId: string): Promise<F
   const { data, error } = await supabase
     .from('form_submissions')
     .select(
-      'id, child_id, class_id, template_id, signed_by, signed_at, answers_json, legal_text_snapshot, signature_data_url',
+      'id, child_id, class_id, template_id, signed_by, signed_at, session_date, answers_json, legal_text_snapshot, signature_data_url',
     )
     .eq('id', submissionId)
     .maybeSingle()
@@ -809,6 +809,7 @@ export async function fetchFormSubmissionReview(submissionId: string): Promise<F
     signedAt: record.signed_at,
     legalTextSnapshot: typeof record.legal_text_snapshot === 'string' ? record.legal_text_snapshot : null,
     signatureDataUrl: typeof record.signature_data_url === 'string' ? record.signature_data_url : null,
+    sessionDate: typeof record.session_date === 'string' ? record.session_date.slice(0, 10) : null,
     answers: parseFrozenAnswers(record.answers_json),
   }
 }

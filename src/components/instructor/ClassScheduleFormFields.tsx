@@ -1,4 +1,11 @@
-import { ISO_WEEKDAYS, type NewClassScheduleInput } from '../../lib/classSchedule'
+import {
+  ISO_WEEKDAYS,
+  SLOT_INTERVAL_OPTIONS,
+  buildClassSlots,
+  formatTimeRange12h,
+  parseSlotInterval,
+  type NewClassScheduleInput,
+} from '../../lib/classSchedule'
 import { Field, Input } from '../ui'
 import { cn } from '../../lib/cn'
 
@@ -10,6 +17,10 @@ export interface ClassScheduleFormValues {
   endTime: string
   seasonStart: string
   seasonEnd: string
+  slotIntervalMinutes: number | null
+  price?: number | null
+  currency?: string
+  payment_terms_notes?: string
 }
 
 interface ClassScheduleFormFieldsProps {
@@ -18,6 +29,12 @@ interface ClassScheduleFormFieldsProps {
   showName?: boolean
   name?: string
   onNameChange?: (name: string) => void
+  price?: string
+  onPriceChange?: (price: string) => void
+  currency?: string
+  onCurrencyChange?: (currency: string) => void
+  payment_terms_notes?: string
+  onPaymentTermsChange?: (notes: string) => void
 }
 
 export function ClassScheduleFormFields({
@@ -26,6 +43,12 @@ export function ClassScheduleFormFields({
   showName = false,
   name = '',
   onNameChange,
+  price,
+  onPriceChange,
+  currency,
+  onCurrencyChange,
+  payment_terms_notes,
+  onPaymentTermsChange,
 }: ClassScheduleFormFieldsProps) {
   function toggleDay(day: number) {
     const next = values.daysOfWeek.includes(day)
@@ -33,6 +56,21 @@ export function ClassScheduleFormFields({
       : [...values.daysOfWeek, day].sort((a, b) => a - b)
     onChange({ daysOfWeek: next })
   }
+
+  const generatedSlots = buildClassSlots(values.startTime, values.endTime, values.slotIntervalMinutes)
+  const leftover =
+    generatedSlots.length > 0
+      ? generatedSlots[generatedSlots.length - 1].end < values.endTime
+      : false
+  const slotPreview =
+    values.slotIntervalMinutes && values.startTime && values.endTime ? (
+      <p className="text-body-sm text-on-surface-variant">
+        {generatedSlots.length > 0
+          ? `${generatedSlots.length} slots of ${values.slotIntervalMinutes} minutes (${formatTimeRange12h(generatedSlots[0].start, generatedSlots[generatedSlots.length - 1].end)}). Assign one child per slot after parents enroll.`
+          : 'Slot length must fit inside the class block.'}
+        {leftover ? ' Remaining minutes at the end of the block stay unused.' : ''}
+      </p>
+    ) : null
 
   return (
     <>
@@ -53,6 +91,41 @@ export function ClassScheduleFormFields({
         onChange={(event) => onChange({ location: event.target.value })}
         placeholder="e.g. Pool A"
       />
+      <Field id="price" label="Price per session">
+        <input
+          id="price"
+          type="number"
+          value={price ? price.toString() : ''}
+          onChange={(event) => onPriceChange?.(event.target.value)}
+          placeholder="e.g. 15.99"
+          className="h-12 w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest px-4 text-body-md text-on-surface"
+        />
+      </Field>
+
+      <Field id="currency" label="Currency">
+        <select
+          id="currency"
+          value={currency || 'USD'}
+          onChange={(event) => onCurrencyChange?.(event.target.value)}
+          className="h-12 w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest px-4 text-body-md text-on-surface"
+        >
+          <option value="USD">USD</option>
+          <option value="EUR">EUR</option>
+          <option value="GBP">GBP</option>
+        </select>
+      </Field>
+
+      <Field id="payment-terms" label="Payment terms notes (optional)">
+        <input
+          id="payment-terms"
+          type="text"
+          value={payment_terms_notes || ''}
+          onChange={(event) => onPaymentTermsChange?.(event.target.value)}
+          placeholder="e.g. 50% deposit required"
+          className="h-12 w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest px-4 text-body-md text-on-surface"
+        />
+      </Field>
+
       <Input
         label="Lane or area (optional)"
         value={values.laneDetail}
@@ -107,6 +180,31 @@ export function ClassScheduleFormFields({
         </Field>
       </div>
 
+      <Field
+        id="slot-interval"
+        label="Lesson slot length"
+        hint="Parents see the class block until you assign a slot"
+      >
+        <select
+          id="slot-interval"
+          value={values.slotIntervalMinutes ?? ''}
+          onChange={(event) =>
+            onChange({
+              slotIntervalMinutes: parseSlotInterval(event.target.value ? Number(event.target.value) : null),
+            })
+          }
+          className="h-12 w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest px-4 text-body-md text-on-surface"
+        >
+          <option value="">Whole class (no per-child slots)</option>
+          {SLOT_INTERVAL_OPTIONS.map((minutes) => (
+            <option key={minutes} value={minutes}>
+              {minutes} minutes
+            </option>
+          ))}
+        </select>
+      </Field>
+      {slotPreview}
+
       <div className="grid grid-cols-2 gap-3">
         <Field id="season-start" label="Season start (optional)">
           <input
@@ -143,6 +241,7 @@ export function scheduleFormValuesFromInput(
     endTime: schedule.endTime,
     seasonStart: schedule.seasonStart ?? '',
     seasonEnd: schedule.seasonEnd ?? '',
+    slotIntervalMinutes: schedule.slotIntervalMinutes ?? null,
   }
 }
 
@@ -154,5 +253,6 @@ export function scheduleInputFromFormValues(values: ClassScheduleFormValues): Ne
     locationDetail: values.laneDetail || null,
     seasonStart: values.seasonStart || null,
     seasonEnd: values.seasonEnd || null,
+    slotIntervalMinutes: parseSlotInterval(values.slotIntervalMinutes),
   }
 }

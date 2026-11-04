@@ -1,3 +1,4 @@
+import { assignmentForWeekday, fetchSlotAssignments } from '../lib/api/classSlots'
 import { POOL_TIMEZONE_API_FALLBACK } from '../lib/timeZone/pool'
 import { addCalendarDays, formatCalendarDateKey } from '../lib/timeZone/calendar'
 import { formatAppError } from '../lib/errors'
@@ -52,7 +53,7 @@ export async function fetchUpcomingClassAlarms(userId: string): Promise<Upcoming
       supabase.from('children').select('id, first_name, last_name').in('id', childIds),
       supabase
         .from('child_instructor_relationships')
-        .select('child_id, class_id, status')
+        .select('child_id, class_id, status, slot_start_time')
         .in('child_id', childIds)
         .eq('status', 'active'),
     ])
@@ -138,6 +139,7 @@ export async function fetchUpcomingClassAlarms(userId: string): Promise<Upcoming
     })
   }
 
+  const slotAssignments = await fetchSlotAssignments([...classIds], childIds)
   const alarms: UpcomingClassAlarm[] = []
   const seen = new Set<string>()
 
@@ -146,6 +148,7 @@ export async function fetchUpcomingClassAlarms(userId: string): Promise<Upcoming
     const classRules = rulesByClass.get(pair.classId) ?? []
     if (!timeZone || classRules.length === 0) continue
     const childName = nameByChild.get(pair.childId) ?? 'your swimmer'
+    const assignments = slotAssignments.get(`${pair.childId}:${pair.classId}`) ?? []
 
     let dateKey = formatCalendarDateKey(new Date(), timeZone)
     for (let day = 0; day < HORIZON_DAYS; day += 1) {
@@ -155,6 +158,8 @@ export async function fetchUpcomingClassAlarms(userId: string): Promise<Upcoming
           if (rule.dayOfWeek !== isoDayOfWeek(dateKey)) continue
           if (dateKey < rule.effectiveFrom) continue
           if (rule.effectiveUntil && dateKey > rule.effectiveUntil) continue
+          const match = assignmentForWeekday(assignments, rule.dayOfWeek)
+          if (assignments.length > 0 && !match) continue
           const key = `${pair.classId}:${pair.childId}:${dateKey}`
           if (seen.has(key)) continue
           seen.add(key)
@@ -163,7 +168,7 @@ export async function fetchUpcomingClassAlarms(userId: string): Promise<Upcoming
             childId: pair.childId,
             childName,
             sessionDate: dateKey,
-            startTime: exception?.overrideStartTime ?? rule.startTime,
+            startTime: match?.slotStartTime ?? exception?.overrideStartTime ?? rule.startTime,
             timeZone,
           })
         }

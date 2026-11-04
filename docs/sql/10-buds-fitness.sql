@@ -1,6 +1,6 @@
 -- BUDS fitness-for-attendance. Run after 07.
 -- Daily check-ins are one row per swimmer, class, template, and pool-local day.
--- Instructors log a verbal deck clearance in buds_deck_overrides.deck_override_by.
+-- buds_deck_overrides (verbal deck clearance) is retired; 14-remove-deck-overrides.sql drops it.
 
 ALTER TABLE public.form_submissions
   ADD COLUMN IF NOT EXISTS session_date date;

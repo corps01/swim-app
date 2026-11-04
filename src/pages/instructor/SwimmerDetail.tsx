@@ -1,48 +1,46 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { deleteProgressLog } from '../../lib/api/progressLogs'
 import { fetchInstructorStudent, type InstructorStudentRecord } from '../../lib/api/instructorStudent'
 import { ageFromDateOfBirth, formatDateOfBirth } from '../../lib/swimmers'
-import { formatProgressLogWhen, splitProgressNote } from '../../lib/progressLogDisplay'
-import { formatDateOnlyForDisplay } from '../../lib/dateOnly'
 import { formatAppError } from '../../lib/errors'
-import { getDeckClearanceState } from '../../utils/healthClearance'
 import {
-  INSTRUCTOR_ACCOUNT_PATH,
   INSTRUCTOR_SWIMMERS_PATH,
   instructorBackTarget,
   instructorClassDetailPath,
   instructorProgressLogPath,
   instructorSubmissionPath,
   instructorSwimmerPath,
-  parseInstructorStudentTab,
   type InstructorStudentTab,
 } from '../../lib/appNavigation'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
-import { WavyImageFrame } from '../../components/common/WavyImageFrame'
-import { Badge, MaterialIcon, ProfileAvatar } from '../../components/ui'
+import { HealthNotesCard } from '../../components/common/HealthNotesCard'
+import { InstructorShell } from '../../components/navigation/InstructorShell'
+import { AlertMessage, MaterialIcon, PageTopBar, ProfileAvatar, SectionCard } from '../../components/ui'
 import { cn } from '../../lib/cn'
+import { ActivityTab } from './swimmer/ActivityTab'
+import { BudsHealthTab } from './swimmer/BudsHealthTab'
+import { WaiversTab } from './swimmer/WaiversTab'
 
 interface InstructorSwimmerDetailProps {
   childId: string
+  tab: InstructorStudentTab
   onNavigate: (path: string) => void
 }
 
-export function InstructorSwimmerDetail({ childId, onNavigate }: InstructorSwimmerDetailProps) {
+const TABS: { id: InstructorStudentTab; label: string; icon: string }[] = [
+  { id: 'activity', label: 'Activity', icon: 'photo_library' },
+  { id: 'buds', label: 'BUDS & Health', icon: 'health_and_safety' },
+  { id: 'waivers', label: 'Waivers', icon: 'description' },
+]
+
+export function InstructorSwimmerDetail({ childId, tab, onNavigate }: InstructorSwimmerDetailProps) {
   const { search, replace, goBack } = useAppPath()
   const { user } = useAuth()
-  const tab = parseInstructorStudentTab(search)
-  const backTarget = useMemo(
-    () => instructorBackTarget(search, INSTRUCTOR_SWIMMERS_PATH),
-    [search],
-  )
+  const backTarget = useMemo(() => instructorBackTarget(search, INSTRUCTOR_SWIMMERS_PATH), [search])
 
   const [record, setRecord] = useState<InstructorStudentRecord | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [filter, setFilter] = useState<'all' | 'photos' | 'notes'>('all')
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
-  const [deletingId, setDeletingId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -62,371 +60,180 @@ export function InstructorSwimmerDetail({ childId, onNavigate }: InstructorSwimm
   }, [load])
 
   function selectTab(next: InstructorStudentTab) {
+    if (next === tab) return
     const from = new URLSearchParams(search).get('from')?.trim()
     replace(instructorSwimmerPath(childId, { tab: next, from: from || undefined }))
   }
 
-  async function removeLog(logId: string) {
-    setDeletingId(logId)
-    setError(null)
-    try {
-      await deleteProgressLog(logId)
-      setConfirmDeleteId(null)
-      await load()
-    } catch (err) {
-      setError(formatAppError(err))
-    } finally {
-      setDeletingId(null)
-    }
+  function openSubmission(submissionId: string) {
+    onNavigate(instructorSubmissionPath(submissionId, { from: 'student', childId }))
   }
 
   const profile = record?.profile ?? null
   const fullName = profile ? `${profile.firstName} ${profile.lastName}`.trim() : 'Swimmer'
   const age = profile?.dateOfBirth ? ageFromDateOfBirth(profile.dateOfBirth) : null
   const phone = profile?.parentPhone?.replace(/\s/g, '') || null
-  const logs = record?.logs ?? []
-  const counts = {
-    all: logs.length,
-    photos: logs.filter((row) => row.photoUrl).length,
-    notes: logs.filter((row) => row.note?.trim()).length,
-  }
-  const visibleLogs = logs.filter((row) => {
-    if (filter === 'photos') return Boolean(row.photoUrl)
-    if (filter === 'notes') return Boolean(row.note?.trim())
-    return true
-  })
-  const clearance = profile
-    ? getDeckClearanceState(
-        { formPending: record?.todayFitness?.status === 'MISSING' },
-        record?.todayFitness ?? null,
-      )
-    : null
-  const signedWaivers = (record?.waivers ?? []).filter((row) => row.signed).length
-  const classId = profile?.classes[0]?.classId ?? null
-
-  const tabs: { id: InstructorStudentTab; label: string; icon: string }[] = [
-    { id: 'activity', label: 'Activity', icon: 'photo_library' },
-    { id: 'health', label: 'BUDS & health', icon: 'health_and_safety' },
-    { id: 'waivers', label: 'Waivers', icon: 'description' },
-  ]
+  const firstClassId = profile?.classes[0]?.classId ?? null
 
   return (
-    <div className="flex min-h-svh flex-col bg-surface text-on-surface">
-      <header className="fixed inset-x-0 top-0 z-50 bg-surface/90 pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.04)] backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-3xl items-center gap-2 px-margin-screen">
-          <button
-            type="button"
-            aria-label="Back to swimmers"
-            className="flex h-11 shrink-0 items-center gap-1 rounded-full px-2 text-primary active:scale-95"
-            onClick={() => goBack(backTarget)}
-          >
-            <MaterialIcon name="arrow_back" size={22} />
-            <span className="text-label-md">Swimmers</span>
-          </button>
-          <h1 className="min-w-0 flex-1 truncate text-headline-sm">Swimmer</h1>
-        </div>
-      </header>
-
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-margin-screen pb-safe pt-[calc(4rem+env(safe-area-inset-top))]">
-        <div className="flex items-center justify-end py-3">
-          <button
-            type="button"
-            className="inline-flex h-11 items-center gap-1.5 rounded-full bg-primary px-4 text-label-md font-bold text-on-primary active:scale-95"
-            onClick={() =>
-              onNavigate(
-                instructorProgressLogPath({
-                  childId,
-                  classId,
-                  from: 'student',
-                }),
-              )
-            }
-          >
-            <MaterialIcon name="add" size={18} />
-            Log progress
-          </button>
-        </div>
-
-        {error ? <p className="mb-3 text-body-md text-error">{error}</p> : null}
-        {loading ? <p className="py-6 text-body-md text-on-surface-variant">Loading swimmer…</p> : null}
-        {!loading && !profile ? (
-          <p className="py-6 text-body-md text-on-surface-variant">This swimmer is not on your roster.</p>
+    <InstructorShell
+      activeTab="swimmers"
+      onNavigate={onNavigate}
+      instructorName={user?.fullName ?? 'Coach'}
+      wideContent
+    >
+      <div className="flex flex-col px-margin-screen">
+        <PageTopBar backLabel="Swimmers" onBack={() => goBack(backTarget)} />
+        {error ? <AlertMessage className="mb-4">{error}</AlertMessage> : null}
+        {loading && !record ? <p className="py-10 text-center text-sm text-slate-500">Loading swimmer…</p> : null}
+        {!loading && !profile && !error ? (
+          <p className="rounded-2xl border border-slate-100 bg-white p-6 text-sm text-slate-600 shadow-sm">
+            This swimmer is not on your roster.
+          </p>
         ) : null}
 
         {profile ? (
-          <>
-            <section className="rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(8,145,178,0.08)]">
-              <div className="flex items-start gap-3">
+          <div className="flex flex-col gap-4 pb-10">
+            <section
+              aria-label="Swimmer profile"
+              className="flex flex-col gap-5 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm md:flex-row md:items-center md:justify-between"
+            >
+              <div className="flex min-w-0 items-center gap-4">
                 <ProfileAvatar firstName={profile.firstName} lastName={profile.lastName} size="xl" />
                 <div className="min-w-0">
-                  <h2 className="truncate text-headline-lg-mobile text-on-surface">{fullName}</h2>
-                  <p className="text-body-sm text-on-surface-variant">
+                  <h1 className="truncate text-2xl font-bold tracking-tight text-slate-900">{fullName}</h1>
+                  <p className="mt-0.5 text-sm text-slate-600">
                     {age != null ? `${age} years old` : 'Age unknown'}
-                    {profile.dateOfBirth ? ` · ${formatDateOfBirth(profile.dateOfBirth)}` : ''}
+                    {profile.dateOfBirth ? ` · Born ${formatDateOfBirth(profile.dateOfBirth)}` : ''}
                   </p>
                 </div>
               </div>
 
-              {profile.classes.length > 0 ? (
-                <ul className="mt-3 flex flex-col gap-2">
-                  {profile.classes.map((swimClass) => (
-                    <li key={swimClass.classId} className="rounded-xl bg-surface-container px-3 py-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onNavigate(instructorClassDetailPath(swimClass.classId, { from: 'swimmers' }))
-                        }
-                        className="text-left text-label-md font-bold text-primary"
-                      >
-                        {swimClass.name}
-                      </button>
-                      <p className="text-body-sm text-on-surface-variant">Coach {swimClass.coachName}</p>
-                      <p className="text-body-sm text-on-surface-variant">
-                        {swimClass.schedule?.trim() || 'Schedule not set'}
-                        {swimClass.location?.trim() ? ` · ${swimClass.location}` : ''}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-3 text-body-sm text-on-surface-variant">No active class on your roster.</p>
-              )}
-
-              <div className="mt-3 flex flex-col gap-3 rounded-md bg-surface-container-low p-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <p className="text-label-sm uppercase tracking-wide text-outline">Parent contact</p>
-                  <p className="mt-0.5 flex items-center gap-1.5 text-label-md text-on-surface">
-                    <MaterialIcon name="family_restroom" size={18} className="text-primary" />
+              <div className="flex flex-col gap-3 rounded-xl bg-slate-50 p-4 md:min-w-72">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Parent contact</p>
+                  <p className="mt-1 flex items-center gap-1.5 font-semibold text-slate-900">
+                    <MaterialIcon name="family_restroom" size={18} className="text-cyan-700" />
                     {profile.parentName}
                   </p>
+                  <p className="mt-0.5 text-sm text-slate-600">{profile.parentPhone ?? 'No phone on file'}</p>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
-                  {phone ? (
+                {phone ? (
+                  <div className="grid grid-cols-2 gap-2">
                     <a
                       href={`tel:${phone}`}
-                      className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-secondary-container px-3 text-label-md font-bold text-on-secondary-container"
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-cyan-700 text-sm font-semibold text-white hover:bg-cyan-800"
                     >
                       <MaterialIcon name="call" size={18} />
-                      {profile.parentPhone}
+                      Call
                     </a>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => onNavigate(`${INSTRUCTOR_ACCOUNT_PATH}?edit=phone`)}
-                      className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-surface-container px-3 text-label-md font-bold text-primary"
-                    >
-                      <MaterialIcon name="call" size={18} />
-                      Add phone
-                    </button>
-                  )}
-                  {phone ? (
                     <a
                       href={`sms:${phone}`}
-                      className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-primary-fixed px-3 text-label-md font-bold text-on-primary-fixed-variant"
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-cyan-800 hover:bg-slate-100"
                     >
                       <MaterialIcon name="chat" size={18} />
                       Text
                     </a>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => onNavigate(`${INSTRUCTOR_ACCOUNT_PATH}?edit=phone`)}
-                      className="inline-flex h-11 items-center justify-center gap-1.5 rounded-lg bg-surface-container px-3 text-label-md font-bold text-primary"
-                    >
-                      <MaterialIcon name="chat" size={18} />
-                      Add phone
-                    </button>
-                  )}
-                </div>
+                  </div>
+                ) : null}
               </div>
             </section>
 
-            <nav className="mt-4 flex gap-1 rounded-xl bg-surface-container p-1" aria-label="Swimmer sections">
-              {tabs.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-selected={tab === item.id}
-                  onClick={() => selectTab(item.id)}
-                  className={cn(
-                    'flex h-11 flex-1 items-center justify-center gap-1 rounded-lg text-label-sm font-bold',
-                    tab === item.id ? 'bg-surface-container-lowest text-primary shadow-sm' : 'text-on-surface-variant',
-                  )}
-                >
-                  <MaterialIcon name={item.icon} size={16} />
-                  <span className="truncate">{item.label}</span>
-                </button>
-              ))}
-            </nav>
-
-            {tab === 'activity' ? (
-              <section className="mt-4 flex flex-col gap-3">
-                <div className="flex gap-2 overflow-x-auto">
-                  {(
-                    [
-                      ['all', `All (${counts.all})`],
-                      ['photos', `Photos (${counts.photos})`],
-                      ['notes', `Notes (${counts.notes})`],
-                    ] as const
-                  ).map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setFilter(id)}
-                      className={cn(
-                        'h-9 shrink-0 rounded-full px-3.5 text-label-sm font-bold',
-                        filter === id ? 'bg-primary text-on-primary' : 'bg-surface-container text-on-surface-variant',
-                      )}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                {visibleLogs.length === 0 ? (
-                  <p className="text-body-md text-on-surface-variant">No progress logged yet.</p>
-                ) : (
-                  visibleLogs.map((log) => {
-                    const when = formatProgressLogWhen(log.createdAt)
-                    const cheers = record?.cheerCounts.get(log.id) ?? 0
-                    const mine = user?.id === log.instructorId
-                    return (
-                      <article
-                        key={log.id}
-                        className="flex flex-col gap-2 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(8,145,178,0.08)]"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="text-label-sm uppercase tracking-wide text-outline">
-                            {log.instructorName} · {when.dateLine} · {when.timeLine}
-                          </p>
-                          {mine ? <Badge tone="primary">Your log</Badge> : null}
-                        </div>
-                        {(() => {
-                          const note = splitProgressNote(log.note)
-                          const title = note.title || (log.photoUrl ? 'Progress photo' : 'Deck update')
-                          return (
-                            <>
-                              <h3 className="text-headline-sm text-on-surface">{title}</h3>
-                              {note.body ? (
-                                <p className="text-body-md leading-relaxed text-on-surface-variant">{note.body}</p>
-                              ) : null}
-                            </>
-                          )
-                        })()}
-                        {log.photoUrl ? <WavyImageFrame src={log.photoUrl} alt="Progress photo" /> : null}
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="inline-flex items-center gap-1 text-label-sm text-on-surface-variant">
-                            <MaterialIcon name="favorite" size={16} className="text-tertiary" />
-                            {cheers} {cheers === 1 ? 'cheer' : 'cheers'}
-                          </p>
-                          {mine ? (
-                            confirmDeleteId === log.id ? (
-                              <button
-                                type="button"
-                                disabled={deletingId === log.id}
-                                onClick={() => void removeLog(log.id)}
-                                className="text-label-md font-bold text-error"
-                              >
-                                {deletingId === log.id ? 'Removing…' : 'Remove this log'}
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => setConfirmDeleteId(log.id)}
-                                className="text-label-md font-semibold text-on-surface-variant"
-                              >
-                                Remove
-                              </button>
-                            )
-                          ) : null}
-                        </div>
-                      </article>
-                    )
-                  })
-                )}
-              </section>
-            ) : null}
-
-            {tab === 'health' && clearance ? (
-              <section className="mt-4 flex flex-col gap-3">
-                <div className={cn('flex flex-col gap-1.5 rounded-md px-3 py-3', clearance.color)}>
-                  <div className="flex items-center gap-1.5">
-                    <MaterialIcon name={clearance.icon} size={22} className={clearance.accent} />
-                    <p className={cn('text-label-lg font-black uppercase tracking-wider', clearance.accent)}>
-                      {clearance.label}
-                    </p>
-                  </div>
-                  <p className="text-body-sm leading-tight">{clearance.detail}</p>
-                </div>
-                {(record?.healthDays.length ?? 0) === 0 ? (
-                  <p className="text-body-md text-on-surface-variant">No BUDS history yet.</p>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <SectionCard title="Active classes" icon="pool" count={profile.classes.length}>
+                {profile.classes.length === 0 ? (
+                  <p className="text-sm text-slate-500">No active class on your roster.</p>
                 ) : (
                   <ul className="flex flex-col gap-2">
-                    {record?.healthDays.map((day) => (
-                      <li key={day.date} className="rounded-xl bg-surface-container-lowest p-3 shadow-sm">
-                        <p className="text-label-md font-bold text-on-surface">{formatDateOnlyForDisplay(day.date)}</p>
-                        <p className="mt-1 text-body-sm text-on-surface-variant">
-                          {day.sleepHours != null ? `${day.sleepHours} hrs sleep` : 'Sleep not reported'}
-                          {day.mealLabel ? ` · Meal ${day.mealLabel}` : ''}
-                          {day.illness ? ` · ${day.illness}` : ' · No illness flags'}
-                        </p>
-                        {day.overrideName ? (
-                          <p className="mt-1 text-body-sm text-amber-900">
-                            Verbal clearance by {day.overrideName}
-                            {day.overrideReason ? ` · ${day.overrideReason}` : ''}
-                          </p>
-                        ) : null}
+                    {profile.classes.map((swimClass) => (
+                      <li key={swimClass.classId}>
+                        <button
+                          type="button"
+                          onClick={() => onNavigate(instructorClassDetailPath(swimClass.classId, { from: 'swimmers' }))}
+                          className="flex w-full items-center justify-between gap-3 rounded-lg bg-slate-50 px-4 py-3 text-left hover:bg-slate-100"
+                        >
+                          <span className="min-w-0">
+                            <span className="block truncate font-semibold text-cyan-800">{swimClass.name}</span>
+                            <span className="block truncate text-sm text-slate-600">
+                              {swimClass.schedule?.trim() || 'Schedule not set'}
+                              {swimClass.location?.trim() ? ` · ${swimClass.location}` : ''}
+                            </span>                          </span>
+                          <MaterialIcon name="chevron_right" size={20} className="shrink-0 text-slate-400" />
+                        </button>
                       </li>
                     ))}
                   </ul>
                 )}
-              </section>
-            ) : null}
+              </SectionCard>
 
-            {tab === 'waivers' ? (
-              <section className="mt-4 flex flex-col gap-3">
-                <p className="text-label-md text-on-surface-variant">
-                  {signedWaivers} of {record?.waivers.length ?? 0} signed
-                </p>
-                {(record?.waivers.length ?? 0) === 0 ? (
-                  <p className="text-body-md text-on-surface-variant">No seasonal forms are assigned.</p>
-                ) : (
-                  record?.waivers.map((waiver) => (
-                    <article
-                      key={waiver.key}
-                      className="flex flex-col gap-2 rounded-2xl bg-surface-container-lowest p-card-padding shadow-sm sm:flex-row sm:items-center sm:justify-between"
-                    >
-                      <div className="min-w-0">
-                        <h3 className="text-label-lg font-bold text-on-surface">{waiver.title}</h3>
-                        <p className="text-body-sm text-on-surface-variant">
-                          {waiver.className ? `${waiver.className} · ` : ''}
-                          {waiver.signed && waiver.signedAt
-                            ? `Signed ${formatDateOnlyForDisplay(waiver.signedAt.slice(0, 10))}`
-                            : 'Not signed yet'}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Badge tone={waiver.signed ? 'success' : 'warning'}>{waiver.signed ? 'Signed' : 'Pending'}</Badge>
-                        {waiver.submissionId ? (
-                          <button
-                            type="button"
-                            className="inline-flex h-10 items-center gap-1 rounded-xl bg-surface-container px-3 text-label-md font-bold text-primary"
-                            onClick={() =>
-                              onNavigate(instructorSubmissionPath(waiver.submissionId!, { from: 'student', childId }))
-                            }
-                          >
-                            View
-                            <MaterialIcon name="open_in_new" size={16} />
-                          </button>
-                        ) : null}
-                      </div>
-                    </article>
-                  ))
-                )}
-              </section>
-            ) : null}
-          </>
+              <HealthNotesCard notes={profile.notes} emptyText="The parent hasn't added any health notes." />
+            </div>
+
+            <div
+              role="tablist"
+              aria-label="Swimmer workspace"
+              className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1"
+            >
+              {TABS.map((item) => {
+                const active = tab === item.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    id={`swimmer-tab-${item.id}`}
+                    aria-selected={active}
+                    aria-controls="swimmer-tab-panel"
+                    onClick={() => selectTab(item.id)}
+                    className={cn(
+                      'flex h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition-colors',
+                      active ? 'bg-white text-cyan-800 shadow-sm' : 'text-slate-600 hover:text-slate-900',
+                    )}
+                  >
+                    <MaterialIcon name={item.icon} size={18} className="hidden sm:inline-block" />
+                    {item.label}
+                  </button>
+                )
+              })}
+            </div>
+
+            <section id="swimmer-tab-panel" role="tabpanel" aria-labelledby={`swimmer-tab-${tab}`}>
+              {tab === 'activity' ? (
+                <div className="mb-4 flex justify-end">
+                  <button
+                    type="button"
+                    disabled={!profile}
+                    onClick={() => onNavigate(instructorProgressLogPath({ childId, classId: firstClassId, from: 'student' }))}
+                    className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-cyan-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-cyan-800 disabled:opacity-50"
+                  >
+                    <MaterialIcon name="photo_camera" size={18} />
+                    Log progress
+                  </button>
+                </div>
+              ) : null}
+              {tab === 'activity' ? (
+                <ActivityTab
+                  logs={record?.logs ?? []}
+                  cheerCounts={record?.cheerCounts ?? new Map()}
+                  currentUserId={user?.id ?? null}
+                  onChanged={load}
+                />
+              ) : null}
+              {tab === 'buds' ? (
+                <BudsHealthTab
+                  childId={childId}
+                  todayFitness={record?.todayFitness ?? null}
+                  healthDays={record?.healthDays ?? []}
+                  onOpenSubmission={openSubmission}
+                />
+              ) : null}
+              {tab === 'waivers' ? (
+                <WaiversTab waivers={record?.waivers ?? []} onOpenSubmission={openSubmission} />
+              ) : null}
+            </section>
+          </div>
         ) : null}
-      </main>
-    </div>
+      </div>
+    </InstructorShell>
   )
 }

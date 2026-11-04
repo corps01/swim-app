@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AppLayout } from '../../components/layout'
+import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { Badge, Button, Card, MaterialIcon, Spinner } from '../../components/ui'
+import { useAuth } from '../../hooks/useAuth'
 import { fetchFormTemplateSummaries } from '../../lib/api/forms'
 import type { FormTemplateSummary } from '../../types/questionnaire'
 import { instructorEditFormPath, INSTRUCTOR_FORM_NEW_PATH } from '../../lib/appNavigation'
 import { formatAppError } from '../../lib/errors'
 
 interface InstructorFormsPageProps {
-  onBack: () => void
   onNavigate: (path: string) => void
 }
 
-export function InstructorFormsPage({ onBack, onNavigate }: InstructorFormsPageProps) {
+export function InstructorFormsPage({ onNavigate }: InstructorFormsPageProps) {
+  const { user } = useAuth()
   const [templates, setTemplates] = useState<FormTemplateSummary[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -34,14 +35,13 @@ export function InstructorFormsPage({ onBack, onNavigate }: InstructorFormsPageP
   }, [load])
 
   return (
-    <AppLayout
-      title="Questionnaires"
-      subtitle="Forms parents complete for your classes"
-      onBack={onBack}
-      backLabel="← Back"
-      wide
+    <InstructorShell
+      activeTab="forms"
+      onNavigate={onNavigate}
+      instructorName={user?.fullName ?? 'Coach'}
+      wideContent
     >
-      <div className="flex flex-col gap-4 pb-10">
+      <div className="flex flex-col gap-4 px-margin-screen pb-10 pt-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           {loading ? (
             <Spinner label="Loading questionnaires…" />
@@ -108,6 +108,6 @@ export function InstructorFormsPage({ onBack, onNavigate }: InstructorFormsPageP
           </ul>
         )}
       </div>
-    </AppLayout>
+    </InstructorShell>
   )
 }

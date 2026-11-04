@@ -7,12 +7,7 @@ export interface DeckClearanceState {
   label: string
   /** Material symbol shown beside the label. */
   icon: string
-  /** Tailwind classes for the single status ribbon. */
-  color: string
-  /** Tailwind classes for the icon and bold label. */
-  accent: string
   detail: string
-  canOverride: boolean
 }
 
 interface DeckClearanceChild {
@@ -34,22 +29,16 @@ export function getDeckClearanceState(
       status: 'BARRED',
       label: 'Stay home',
       icon: 'dangerous',
-      color: 'bg-error-container text-on-error-container',
-      accent: 'text-error',
       detail: fitness.detail?.trim() || 'Illness reported. This swimmer stays out of the pool.',
-      canOverride: false,
     }
   }
 
-  if (formPending && fitness?.status !== 'DECK_CLEARED') {
+  if (formPending) {
     return {
       status: 'FORM_PENDING',
       label: 'Form pending',
       icon: 'warning',
-      color: 'bg-amber-50 text-amber-950',
-      accent: 'text-amber-800',
-      detail: 'Daily BUDS is not in yet. A verbal deck clearance can let them on deck.',
-      canOverride: true,
+      detail: 'Daily BUDS is not in yet. The parent must sign it before this swimmer can get in the pool.',
     }
   }
 
@@ -59,10 +48,7 @@ export function getDeckClearanceState(
       status: 'CAUTION',
       label: mealHold ? 'Meal hold' : 'Low sleep',
       icon: mealHold ? 'restaurant' : 'bedtime',
-      color: 'bg-amber-100 text-amber-950',
-      accent: 'text-amber-800',
       detail: fitness.detail?.trim() || (mealHold ? 'Meal hold is still active.' : 'Low sleep was reported.'),
-      canOverride: mealHold,
     }
   }
 
@@ -70,9 +56,6 @@ export function getDeckClearanceState(
     status: 'CLEARED',
     label: 'Cleared',
     icon: 'verified',
-    color: 'bg-emerald-50 text-emerald-900',
-    accent: 'text-emerald-800',
-    detail: fitness?.status === 'DECK_CLEARED' ? 'Verbal deck clearance is on file.' : 'Checks passed for today.',
-    canOverride: false,
+    detail: 'Checks passed for today.',
   }
 }

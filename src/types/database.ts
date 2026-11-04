@@ -2,12 +2,20 @@ export type UserRole = 'instructor' | 'parent'
 
 export type ChildInstructorStatus = 'active' | 'inactive' | 'pending'
 
+export interface PaymentMethod {
+  provider: 'paypal' | 'square' | 'venmo' | 'zelle' | 'cashapp' | 'custom'
+  account_identifier: string
+  instructions: string
+  is_active: boolean
+}
+
 export interface Profile {
   id: string
   role: UserRole
   full_name: string
   phone: string | null
   created_at: string
+  payment_methods: PaymentMethod[]
 }
 
 export interface ProfileInsert {
@@ -15,6 +23,7 @@ export interface ProfileInsert {
   role: UserRole
   full_name: string
   phone?: string | null
+  payment_methods?: PaymentMethod[]
 }
 
 export interface Child {

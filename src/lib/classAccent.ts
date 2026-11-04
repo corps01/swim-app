@@ -12,18 +12,18 @@ export interface ClassAccentStyle {
 
 export const CLASS_ACCENT_STYLES: Record<ClassAccentKey, ClassAccentStyle> = {
   primary: {
-    gradient: 'linear-gradient(135deg, #0891B2 0%, #0ea5c9 45%, #067a96 100%)',
+    gradient: 'linear-gradient(135deg, #0E7490 0%, #155E75 45%, #0E7490 100%)',
     pillBg: 'rgba(255, 255, 255, 0.22)',
     pillText: '#ffffff',
-    detailIconClass: 'text-[#0891B2]',
-    waveLayers: ['#04596e', '#067a96', '#0891B2'],
+    detailIconClass: 'text-[#0E7490]',
+    waveLayers: ['#155E75', '#0E7490', '#0891B2'],
   },
   secondary: {
-    gradient: 'linear-gradient(135deg, #10B981 0%, #34d399 45%, #059669 100%)',
+    gradient: 'linear-gradient(135deg, #2DD4BF 0%, #5EEAD4 45%, #34D399 100%)',
     pillBg: 'rgba(255, 255, 255, 0.22)',
     pillText: '#ffffff',
-    detailIconClass: 'text-[#10B981]',
-    waveLayers: ['#065f46', '#047857', '#059669'],
+    detailIconClass: 'text-[#34D399]',
+    waveLayers: ['#0F766E', '#14B8A6', '#2DD4BF'],
   },
   tertiary: {
     gradient: 'linear-gradient(135deg, #F43F5E 0%, #fb7185 45%, #e11d48 100%)',

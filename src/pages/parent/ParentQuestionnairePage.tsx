@@ -334,7 +334,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
                 <div
                   role="group"
                   aria-labelledby={`question-label-${question.questionId}`}
-                  className="flex flex-col gap-3 rounded-lg bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.06)]"
+                  className="flex flex-col gap-3 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.06)]"
                 >
                   <p id={`question-label-${question.questionId}`} className="text-headline-sm text-on-surface">
                     {question.questionText}
