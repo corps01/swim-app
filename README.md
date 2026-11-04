@@ -2,6 +2,8 @@
 
 Parent enrollment for swim classes: Supabase auth, child profiles, and instructor linking.
 
+> **For coding agents:** start at [AGENTS.md](AGENTS.md) — rules, project card, and where to look. This README covers local setup only.
+
 ## Stack
 
 - React + TypeScript + Vite + Tailwind CSS
@@ -38,6 +40,6 @@ on conflict (id) do nothing;
 | `src/lib/api/enrollment.ts` | Inserts child + relationship rows |
 | `src/lib/api/profile.ts` | Reads/creates `profiles` rows for parents |
 
-Parent sign-up creates a `profiles` row with `role = parent`. Instructor linking uses the instructor’s **profile UUID** as the invite ID (`?invite=<uuid>` supported).
+Parent sign-up creates a `profiles` row with `role = parent`. Enrolment is by **6-character class code** (`?invite=CODE`, uppercased by `parentEnrollPath`); a time-slot invite adds `&slot=HHMM` and needs `docs/sql/16-time-slot-invites.sql`.
 
 Product requirements: [docs/SWIM_FORM_REQUIREMENTS.md](docs/SWIM_FORM_REQUIREMENTS.md)

@@ -1,5 +1,7 @@
 # Swim Form — Project Context
 
+> **Superseded 2026-11-04.** Written before classes, deck rosters, BUDS and notifications existed; "Today's foundation scope" below is three weeks out of date. Current architecture: [CODEBASE_MAP.md](CODEBASE_MAP.md). Current rules: [../AGENTS.md](../AGENTS.md). Kept only as the original product intent — do not treat the scope list as current. Open question in [DECISIONS.md](DECISIONS.md).
+
 Focused form-management for independent swim instructors and parents: health/safety forms before each session, immutable submission history, and strict instructor–child data isolation.
 
 ## Today’s foundation scope
