@@ -10,6 +10,8 @@ import { Field, Input } from '../ui'
 import { cn } from '../../lib/cn'
 
 export interface ClassScheduleFormValues {
+  timezone: string
+  maxCapacity?: number | null
   location: string
   laneDetail: string
   daysOfWeek: number[]
@@ -91,10 +93,19 @@ export function ClassScheduleFormFields({
         onChange={(event) => onChange({ location: event.target.value })}
         placeholder="e.g. Pool A"
       />
+      <Input label="Maximum swimmers (optional)" type="number" min="1" step="1"
+        value={values.maxCapacity ?? ''}
+        onChange={(event) => onChange({ maxCapacity: event.target.value ? Number(event.target.value) : null })} />
+      <Input label="Pool timezone (IANA)" value={values.timezone}
+        onChange={(event) => onChange({ timezone: event.target.value })}
+        placeholder="Area/City" required />
+      <p className="text-sm text-slate-600">Lesson times use this pool timezone, including daylight-saving changes.</p>
       <Field id="price" label="Price per session">
         <input
           id="price"
           type="number"
+          min="0"
+          step="0.01"
           value={price ? price.toString() : ''}
           onChange={(event) => onPriceChange?.(event.target.value)}
           placeholder="e.g. 15.99"
@@ -232,8 +243,10 @@ export function ClassScheduleFormFields({
 export function scheduleFormValuesFromInput(
   schedule: NewClassScheduleInput,
   location: string,
+  timezone: string,
 ): ClassScheduleFormValues {
   return {
+    timezone,
     location,
     laneDetail: schedule.locationDetail ?? '',
     daysOfWeek: schedule.daysOfWeek,

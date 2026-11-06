@@ -6,6 +6,7 @@ import {
   type ParentClearanceStatus,
 } from '../budsFitness'
 import { formatAppError, throwIfSupabaseError } from '../errors'
+import { shiftClockForScheduleOverride } from '../classSchedule'
 import { ISR_BUDS_CATEGORY } from '../formQuestions'
 import { getSupabaseClient } from '../supabase'
 import {
@@ -183,29 +184,13 @@ async function loadSchedule(
   return { rules, exceptions }
 }
 
-function slotForDay(
-  classId: string,
-  dateKey: string,
-  rules: ScheduleRule[],
-  exceptions: ScheduleException[],
-): { startTime: string; endTime: string | null } | null {
-  const exception = exceptions.find((row) => row.classId === classId && row.date === dateKey)
-  if (exception?.isCancelled) return null
-  if (exception?.overrideStartTime) {
-    return { startTime: exception.overrideStartTime, endTime: exception.overrideEndTime }
-  }
-
+function slotForDay(classId: string, dateKey: string, rules: ScheduleRule[], exceptions: ScheduleException[]): { startTime: string; endTime: string | null; recurringStartTime: string } | null {
+  const exception = exceptions.find(row => row.classId === classId && row.date === dateKey)
+  if (exception?.isCancelled && !exception.overrideStartTime) return null
   const weekday = isoWeekdayFromDateKey(dateKey)
-  const matches = rules
-    .filter((rule) => {
-      if (rule.classId !== classId || rule.dayOfWeek !== weekday) return false
-      if (dateKey < rule.effectiveFrom) return false
-      if (rule.effectiveUntil && dateKey > rule.effectiveUntil) return false
-      return true
-    })
-    .sort((a, b) => a.startTime.localeCompare(b.startTime))
-  const rule = matches[0]
-  return rule ? { startTime: rule.startTime, endTime: rule.endTime } : null
+  const rule = rules.filter(row => row.classId === classId && row.dayOfWeek === weekday && dateKey >= row.effectiveFrom && (!row.effectiveUntil || dateKey <= row.effectiveUntil)).sort((a,b)=>a.startTime.localeCompare(b.startTime))[0]
+  if (!rule) return null
+  return { startTime: exception?.overrideStartTime ?? rule.startTime, endTime: exception?.overrideEndTime ?? rule.endTime, recurringStartTime: rule.startTime }
 }
 
 function startTimeForDay(
@@ -222,10 +207,14 @@ function lessonKey(childId: string, classId: string): string {
 }
 
 function applyAssignedLesson(
-  block: { startTime: string; endTime: string | null },
+  block: { startTime: string; endTime: string | null; recurringStartTime?: string },
   assigned: { startTime: string; endTime: string | null } | undefined,
 ): { startTime: string; endTime: string | null } {
-  return assigned ?? block
+  if (!assigned) return block
+  const startTime = block.recurringStartTime && block.startTime !== block.recurringStartTime
+    ? shiftClockForScheduleOverride(assigned.startTime, block.recurringStartTime, block.startTime)
+    : assigned.startTime
+  return { startTime, endTime: assigned.endTime }
 }
 
 async function loadAssignedLessonMaps(
@@ -437,7 +426,8 @@ export async function fetchTodayClearances(enrollments: ClearanceEnrollment[]): 
       assignedMaps.intervalByClass,
     )
     if (childAssignments.length > 0 && !assignedToday) continue
-    const lesson = applyAssignedLesson({ startTime: blockStart, endTime: null }, assignedToday)
+    const block = slotForDay(pair.classId, sessionDate, schedule.rules, schedule.exceptions)
+    const lesson = applyAssignedLesson(block ?? { startTime: blockStart, endTime: null }, assignedToday)
     const startTime = lesson.startTime
     const classStart = zonedWallTimeToUtc(sessionDate, startTime, swimClass.timeZone)
     const submission = submissionForDay(submissions, pair.childId, pair.classId, sessionDate, swimClass.timeZone)
@@ -495,12 +485,10 @@ function nextMeetingAfterToday(
     dateKey = addCalendarDays(dateKey, 1, timeZone)
     const blockStart = startTimeForDay(classId, dateKey, rules, exceptions)
     if (!blockStart) continue
-    if (childAssignments.length > 0) {
-      const assigned = assignedLessonOnDay(childId, classId, dateKey, assignments, intervalByClass)
-      if (!assigned) continue
-      return { dateKey, startTime: assigned.startTime }
-    }
-    return { dateKey, startTime: blockStart }
+    const assigned = childAssignments.length > 0 ? assignedLessonOnDay(childId, classId, dateKey, assignments, intervalByClass) : undefined
+    if (childAssignments.length > 0 && !assigned) continue
+    const block = slotForDay(classId, dateKey, rules, exceptions)
+    return { dateKey, startTime: applyAssignedLesson(block ?? { startTime: blockStart, endTime: null }, assigned).startTime }
   }
   return null
 }
@@ -631,11 +619,9 @@ export async function fetchDeckFitness(input: {
   const templateIds = templatesByClass.get(input.classId) ?? []
   if (templateIds.length === 0) return result
 
-  let blockStart = input.startTime
-  if (!blockStart) {
-    const schedule = await loadSchedule([input.classId])
-    blockStart = startTimeForDay(input.classId, input.dateKey, schedule.rules, schedule.exceptions)
-  }
+  const schedule = await loadSchedule([input.classId])
+  const scheduledBlock = slotForDay(input.classId, input.dateKey, schedule.rules, schedule.exceptions)
+  let blockStart = input.startTime ?? scheduledBlock?.startTime
   if (!blockStart) return result
 
   const assignedMaps = await loadAssignedLessonMaps(
@@ -644,8 +630,9 @@ export async function fetchDeckFitness(input: {
   const submissions = await loadSubmissions([input.classId], childIds, templateIds)
 
   for (const childId of childIds) {
+    const block = scheduledBlock && input.startTime ? { ...scheduledBlock, startTime: input.startTime } : scheduledBlock
     const lesson = applyAssignedLesson(
-      { startTime: blockStart, endTime: null },
+      block ?? { startTime: blockStart, endTime: null },
       assignedLessonOnDay(
         childId,
         input.classId,

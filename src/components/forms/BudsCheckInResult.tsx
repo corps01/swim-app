@@ -157,10 +157,10 @@ export function BudsCheckInResult({
           </span>
         </div>
         <div className="min-w-0">
-          <h3 className="text-headline-sm text-on-surface">Instructor: {coach} will be notified</h3>
+          <h3 className="text-headline-sm text-on-surface">Coach will see this on the deck</h3>
           <p className="text-body-sm text-on-surface-variant">
             {stayHome
-              ? `Sending this marks ${name} excused on the deck. A direct message to the coach is coming later.`
+              ? `Sending this marks ${name} excused on the deck.`
               : `Sending this puts today’s result on ${coach}’s deck before the lesson.`}
           </p>
         </div>
@@ -225,20 +225,6 @@ export function BudsCheckInResult({
         {submitting ? 'Sending…' : stayHome ? 'Confirm and send to coach' : 'Send check-in to coach'}
       </button>
 
-      <div className="flex items-center justify-center gap-3">
-        <button type="button" className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-label-md text-primary">
-          <MaterialIcon name="chat" size={18} />
-          Message {coach.split(' ')[0]}
-        </button>
-        <span className="text-outline-variant">•</span>
-        <button type="button" className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-label-md text-on-surface-variant">
-          <MaterialIcon name="call" size={18} />
-          Pool desk
-        </button>
-      </div>
-      <p className="pb-2 text-center text-body-sm text-on-surface-variant">
-        Coach chat is not live yet. Sending the check-in still saves today’s result.
-      </p>
     </form>
   )
 }

@@ -1,29 +1,58 @@
-# TODO
+# SplashPass backlog
 
-- [x] Structured schedule schema (`03-schedules.sql`) and agenda RPC
-- [x] Create class UI for recurring rules (days + session times + timezone)
-- [x] Edit class schedule (`InstructorEditClassPage` + `update_class_with_schedule`)
-- [x] Transactional create/update class + schedule RPCs (`04-class-schedule-rpcs.sql`)
-- [x] Class session detail route (`/instructor/classes/:id`) with in-memory attendance
-- [x] Progress photo / diary (`05-progress-logs.sql`, dedicated log screen, parent activity feed)
-- [x] Parent cheer on activity cards (`06-progress-cheers.sql`)
-- [ ] Per-class pool timezone picker on create/edit class
-- [ ] Dedicated waiver/form table (agenda uses `cir.status <> active` as interim alert signal)
+Reviewed 2026-11-05 against the local source, SQL and isolated browser fixtures. Production database, email and push delivery, Android behavior and deployment remain release checks.
 
-## Client agenda requirements (meeting notes)
+The working tree includes uncommitted payment and public-page work. `main` matches the locally cached `origin/main` commit; that does not establish what is deployed. Earlier public-page checks used isolated database/browser fixtures.
 
-| Requirement | Status | Notes |
-|---------------|--------|--------|
-| Chronological by session time | Met | RPC + UI sort; swimmers inherit session order |
-| Shift brackets (AM/PM/eve) | Met | Heuristic groups in `instructorAgendaLayout.ts` |
-| Location per bracket | Met | Sub-groups under each shift |
-| Days, time, duration, season, pool/lane | Met | Weekdays, times, and pool on cards; season range from schedule rules |
-| Inline form/health alerts | Partial | Medical flag + pending enrollment; no separate waiver doc yet |
-| Daily progress photo prompt | Met | Banner opens today’s first session deck for logging |
-| Tap session → deck mode | Met | `/instructor/classes/:id` with attendance + progress log |
+## Current capability snapshot
 
-# Post-MVP Enhancements
+| Area | Present in local source | Remaining gap |
+| --- | --- | --- |
+| Accounts | Parent/instructor signup, sign-in, recovery and password change | Editable profile details; actual email-provider reset delivery |
+| Enrollment | Class-code flow, capacity enforcement and atomic slot enrollment | Production concurrent-connection verification |
+| Classes | Transactional pricing, preserved pool timezone, weekly slots and date exceptions | Production migration and device reminder verification |
+| Pool deck | Persisted attendance, BUDS clearance, progress logging and next-swimmer flow | Durable offline upload queue |
+| Forms | Templates, class assignments, signed submissions and date-aware BUDS compliance | Production form/RLS verification and native PDF save/share |
+| Payments | Instructor-owned instructions and external checkout links | Provider authorization and transaction tracking intentionally out of launch scope |
+| Public previews | Opt-in instructor profiles, courses, prices and open recurring slots | Production migration, public URL/deployment and published store links |
+| Notifications | Per-class preferences, local reminders and server BUDS reminder function | End-to-end provider/device delivery verification |
 
-- Multi-photo attachments per log.
-- Auto-advance to next student during deck-side logging.
-- Offline upload queueing for poor poolside reception.
+## P0 — Before a public release
+
+- [ ] **R1 · Establish a reproducible deployment.** Blocked on deployment tooling/production configuration. `vercel` and `supabase` CLIs are unavailable, `PUBLIC_APP_URL` and real Android/iOS store URLs are unset, and no production migration was applied. Next: configure real URLs/redirects, follow the documented upgrade and rollout through migration 22 in the target Supabase project, then verify external registration/email confirmation. Local source/build is not deployment evidence.
+- [x] **R2 · Make the migration sequence reliable.** `docs/sql/README.md` now documents duplicate 12/13 script ordering and upgrade steps; pricing migration uses guarded columns. PGlite fixture applied the fresh sequence, replayed the upgrade with 03/04 skipped, then replayed 18, 21 and 22 against populated data. This verifies fixture replay only, not an existing production upgrade.
+- [x] **R3 · Stop silent pricing-save failures.** Create/update pricing and schedule now go through transactional RPCs. Fixture confirmed failed negative-price saves roll back and preserve the old class. Browser fixture confirmed create form submits price, terms and timezone and displays failed-save errors.
+- [x] **R4 · Enforce capacity at enrollment.** Migration 18 locks class rows before enrollment/reactivation counts, rejects full capacity, and also prevents instructor reductions below active/pending count. PGlite verified sequential final-place rejection and rollback; actual two-connection production race verification remains part of R1 release verification.
+- [x] **R5 · Preserve the selected slot through failures.** Migration 18 records request IDs/results and transactionally enrolls plus claims every requested weekday. Retry returns the same result; slot conflicts roll back the new swimmer/enrollment. PGlite fixture verified retry, conflict rollback and parent ownership. Phone-width browser fixture forced an ambiguous gateway timeout, refreshed the enrollment screen, re-entered the same child details and verified the same request ID reached the confirmed result. Storage holds only the request UUID; child details are not persisted.
+
+## P1 — Complete the core experience
+
+- [x] **C1 · Preserve and select the pool timezone.** Create/edit form now stores and reloads the selected IANA timezone; no edit-time device-zone overwrite. Browser fixture checked the payload and saved value; PGlite checked New York's 2026 spring DST wall-clock jump and timezone validation. Real pool/device boundary behavior remains part of release verification.
+- [x] **C2 · Carry prices into class-code registration.** Class-code lookup returns price, currency and terms; registration displays them before submit. PGlite checked returned price; browser fixture loaded the enrollment entry flow.
+- [x] **C3 · Derive agenda alerts from real form compliance.** Migration 18 uses assigned forms, mandatory enrollment forms and date-specific BUDS submissions in pool-local dates. Parent class and swimmer views show the same signed/pending state and daily label. SQL structure and migration replay were fixture-verified; live RLS/data agreement remains unverified.
+- [x] **C4 · Keep navigation visible throughout the main flows.** Routed class create/edit, enrollment, swimmer edit, questionnaire, builder and submission screens use the role shell. Existing browser fixtures covered create, schedule exceptions, swimmer detail/edit, progress log, recovery and enrollment reload. The 390/1280 px route pass entered class edit from Schedule, opened the builder from Forms, signed a waiver from class details and opened its signed-record screen from the coach's Swimmer → Waivers entry using fixture data. It also verified browser back/forward and a direct-link Back fallback on the password route for both roles. PDF download moved to the signed form's top bar so the phone tabs leave it reachable.
+- [x] **C5 · Give parent swimmer tabs real URLs.** Activity/classes/waivers are represented by `?tab=`, with the app path builder and history navigation. Browser opened `?tab=classes` directly at phone/desktop widths and confirmed the parent navigation shell. The target release pass still includes swimmer tab deep links and browser history.
+- [x] **C6 · Complete account recovery and remove misleading actions.** Recovery/change-password routes and APIs added; biometric, class-transfer, fake makeup-request, and inert chat/Pool desk actions removed or replaced with accurate guidance; account password action linked correctly. Recovery and swimmer-profile screens loaded at phone/desktop widths. Actual email recovery delivery depends on production Supabase redirect/provider configuration.
+- [x] **C7 · Align notification controls with delivery.** Unsupported digest/summary toggles removed; settings describe per-class BUDS push reminders and local alarms accurately. Real push and native scheduling delivery are not established by local verification.
+- [ ] **C8 · Verify instructor payment setup end to end.** Migration 19 validates destination URL structure and owner-only writes while preserving stored external-link model. PGlite checked valid PayPal link, malformed/invalid Square link, parent rejection, direct payment-column read/write rejection and isolation between two instructor accounts. Browser fixtures checked load retry, save, keep/remove confirmation and the Show to parents switch’s keyboard focus, track-relative thumb, toggle save/reload and parent class checkout link at both widths. **Next:** apply migrations in a target project and use two target instructor accounts plus a controlled external destination to verify production save/reload and parent link routing; no real provider account authorization or transaction tracking is in scope.
+- [x] **C9 · Add single-date cancellations and time changes.** Class schedule UI can save/edit/remove date exceptions; agenda, BUDS slot display, and local reminder time shift follow saved changes. Browser fixture covered cancel and time-change at phone/desktop. Actual device alarms and production cron not verified.
+- [ ] **C10 · Validate Android reports and release flows.** `npm run build` and `npx cap sync android` regenerate local web assets; actual WebView PDF save/share, checkout, camera and notification behavior require an Android device. Android is unpublished; keep “Mobile app coming soon” until a real store URL exists. iOS release decision remains open.
+
+## P2 — Reliability and product completion
+
+- [x] **Q1 · Clarify the payment integration scope.** User decided 2026-11-05 to use external checkout links. Links open instructor-provided destinations from parent class details; they do not verify ownership or record payment. Provider authorization would add connect/disconnect and account ownership; transaction tracking would add paid/unpaid records, callbacks, receipts/refunds and reconciliation. No such workflows will be represented as complete.
+- [x] **Q2 · Recover cleanly from partial photo uploads.** Failed progress-log insert attempts delete the just-uploaded object and preserve a useful error if cleanup also fails. Upload and deletion go through `src/lib/api`; existing public bucket behavior is unchanged. Code/build verified, but cleanup failure has not been exercised against real Storage.
+- [x] **Q3 · Make payment settings recoverable and accessible.** Retry, unsaved-change indication, inline keep/remove confirmation and accessible touch/focus treatment added; browser fixture covered these states and widths.
+- [x] **Q4 · Consolidate obsolete screens and documentation.** Confirmed old standalone share and slots-list components had no callers, then removed them; checklist refreshed and account version/environment labels now use build metadata. Build validates route imports.
+- [x] **Q5 · Centralize remaining data access.** Auth, progress-photo upload, alarm scheduling, and notification API calls are behind `src/lib/api`; legacy wrappers remain where callers need them. Source scan found no direct app Supabase calls outside the API module/client.
+- [ ] **Q6 · Establish a repeatable release verification pass.** Local PGlite migrations/permissions and browser fixtures cover targeted saves, enrollment, retry, date exceptions, deck-next-swimmer, and key phone/desktop screens. Route-level lazy loading reduced the entry chunk from 926 kB to 529 kB (153 kB gzip); the build still warns about shared chunk size and the large PDF libraries remain lazy-loaded. `npm run lint` exits successfully with React warnings. Remaining: target Supabase two-account/deep-link/form-signing pass, genuine concurrent final-place claims, push/device behavior, and slow-phone bundle assessment. Next: configure target environment and run the release/device checklist in [FEATURE_CHECKLIST.md](docs/FEATURE_CHECKLIST.md).
+
+## Deferred enhancements retained from the previous backlog
+
+- [x] Multiple photo attachments per progress log. Migration 20 adds/backfills `photo_urls`, enforces at most five, and leaves the public bucket/RLS contract intact. The deck UI previews multiple images; upload failures clean up prior uploads and allow retry; parent/instructor timelines render all saved images. PGlite verified legacy backfill, five-photo constraint and migration replay; browser fixture verified phone/desktop previews, failed second upload cleanup, retry and persisted two-URL payload.
+- [x] Advance to the next swimmer after deck-side progress logging. On success, the deck flow advances to the next roster swimmer; final swimmer returns to the caller. Browser fixture posted a note and observed navigation from Ada Ames to Ben Baker; phone/desktop layouts loaded.
+- [ ] Offline upload queue with visible pending/retry states for poor poolside reception. **Blocker / next action:** needs durable on-device queue, retry/deduplication and explicit pending UI across app restarts; localStorage-only upload is unsafe for swimmer media. Implement as a separately scoped native/offline feature and verify on a device with network interruption.
+
+## Remaining release work
+
+R3–R5, C1–C7, C9 and Q1–Q5 have local implementation and verification. C8 needs target-account verification. The remaining release gate is R1/C10/Q6. Follow the documented migration and deployment sequence, then verify live URLs, production access and concurrency, and Android behavior. Deferred offline queue work remains separately scoped above.

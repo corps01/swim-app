@@ -126,7 +126,7 @@ export function ClassDetailRows({
           <span>{instructor}</span>
         </li>
       ) : null}
-      {price ? (
+      {price != null ? (
         <li className="flex items-start gap-2 text-body-sm text-on-surface-variant">
           <MaterialIcon name="attach_money" size={18} className={`mt-0.5 shrink-0 ${iconClass}`} />
           <span>{`${price.toFixed(2)} ${currency}`}{paymentTermsNotes ? ` (${paymentTermsNotes})` : ''}</span>

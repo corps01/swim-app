@@ -13,11 +13,11 @@ Rules use **MUST** / **NEVER** / **PREFER**. Every rule carries a *why* — a ru
 - **What:** swim-lesson app. Parents enroll by 6-char class code, sign waivers + daily ISR "BUDS" health check, follow progress logs. Instructors build scheduled classes, run a live pool-deck roster.
 - **Ships as:** web SPA on Vercel + Capacitor Android app (`com.swimapp.app`).
 - **Stack:** React 19 · Vite 8 · TypeScript 6 (`strict` **off**, unused locals/params **on**) · Tailwind 3 (Material 3 tokens) · Supabase (Postgres + RLS, Storage, Edge Functions) · Capacitor 8 · OneSignal + local notifications · oxlint · **no tests**.
-- **Where things live:** `src/pages/{parent,instructor}` screens · `src/components` (+ `ui/` primitives) · `src/lib/api` — *all* Supabase access · `src/lib` domain + time-zone helpers · `src/services` on-device alarms · `docs/sql/01..16` migrations · `supabase/functions/send-form-reminders` cron push.
+- **Where things live:** `src/pages/{parent,instructor}` screens · `src/components` (+ `ui/` primitives) · `src/lib/api` — *all* Supabase access · `src/lib` domain + time-zone helpers · `src/services` on-device alarms · `docs/sql/01..22` migrations · `supabase/functions/send-form-reminders` cron push.
 - **Routing:** no router library. `src/hooks/useAppPath.ts` + the if-chain in `src/App.tsx`, paths built in `src/lib/appNavigation.ts`.
-- **Last status (2026-11-04):** BUDS clearance, deck roster, swimmer-360 views, questionnaires, notification settings shipped (Oct 21–22). Current branch work adds class pricing and slots, payment settings, BUDS report exports, and related UI and database changes. Deployment state is unverified. `.zcode/` and `CLAUDE.md` have been removed.
+- **Last status (2026-11-05):** Local source includes atomic class pricing/enrollment, external checkout links, public instructor pages, pool-local forms, schedule exceptions, account recovery and multi-photo progress logs. The routed screen pass covered class edit, questionnaires, builder, signed submissions and account history. Migrations 21 and 22 tighten signature and payment-method access. PGlite and browser fixtures verified local behavior. Android is unpublished.
 - **Branch caveat:** A local checkout may contain commits or changes that are not on `origin`. Check `git status` and `git log` before reasoning about what is deployed.
-- **Open right now:** waiver/form table still faked via `cir.status <> active`; per-class pool timezone picker missing; `docs/sql/` number collisions (two `12-`, two `13-`).
+- **Open right now:** see `TODO.md`. Configure the web origin and Auth redirects, then follow the documented upgrade and rollout through migration 22. Verify live access isolation, concurrent enrollment, email and push delivery. Android PDF, checkout, camera and reminders need a device pass. Keep the mobile app “coming soon” until a real store URL exists.
 
 ---
 
@@ -28,6 +28,7 @@ Newest first. A reversal gets a new line; the old one stays, marked `superseded`
 - **2026-11-04 — user decided:** `AGENTS.md` is the sole canonical agent guide. *Why: the user works in Codex; a second tool-specific guide is unused and can drift.*
 - **2026-11-04 — user decided:** `.zcode/` is no longer used and was removed. *Why: its stale plan and configuration only added clutter.*
 - **2026-11-04 — user decided:** `CLAUDE.md` is no longer used and was removed. *Why: the user works in Codex and wants one project guide.*
+- **2026-11-05 — user decided:** launch payments use external checkout links only. *Why: provider account connections and transaction tracking are outside the intended product scope.*
 - **2026-10-27 — user decided:** `android/app/google-services.json` is untracked and ignored. *Why: it carries a Firebase API key.*
 - **2026-10-06 — user decided:** no router library; routing is a hand-rolled `history.pushState` hook. *Why: the if-chain in `App.tsx` is small enough, and it kept deep links working in the Capacitor WebView.*
 
@@ -44,8 +45,8 @@ Newest first. A reversal gets a new line; the old one stays, marked `superseded`
 
 ### Env & client config
 
-- **MUST** remember only `SUPABASE_` and `ONESIGNAL_APP_ID` reach the browser. *Why: `vite.config.ts` sets `envPrefix` and thereby **replaces** Vite's default `VITE_` prefix.*
-- **NEVER** rely on `VITE_PUBLIC_APP_URL` — it is never loaded. Invite links fall back to `window.location.origin`, which is `localhost` inside Capacitor. *Why: gotcha #1 in the codebase map.*
+- **MUST** remember `SUPABASE_`, `ONESIGNAL_APP_ID`, and the explicit `PUBLIC_APP_URL` / `PUBLIC_ANDROID_APP_URL` / `PUBLIC_IOS_APP_URL` values reach the browser. *Why: `vite.config.ts` sets `envPrefix` and thereby **replaces** Vite's default `VITE_` prefix.*
+- **NEVER** rely on `VITE_PUBLIC_APP_URL` — it is never loaded. Use `PUBLIC_APP_URL` for public/invite links; the fallback browser origin is localhost inside Capacitor. *Why: shared links must use the deployed web origin.*
 
 ### Data & Supabase
 
@@ -70,7 +71,7 @@ Newest first. A reversal gets a new line; the old one stays, marked `superseded`
 
 ### Android release
 
-- **MUST** run `npx cap sync android` after a web build if the app build should reflect it. *Why: `android/app/src/main/assets/public` is a committed copy of `dist`, not a symlink.*
+- **MUST** run `npx cap sync android` after a web build if the app build should reflect it. *Why: `android/app/src/main/assets/public` is an ignored build copy of `dist` that must be regenerated.*
 - **NEVER** commit `.env` or `google-services.json`.
 
 ### Docs & memory
@@ -94,6 +95,6 @@ Newest first. A reversal gets a new line; the old one stays, marked `superseded`
 | [docs/sql/README.md](docs/sql/README.md) | 1.8k | before running or adding migrations |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | small | "why is it like this" |
 | [docs/LOG.md](docs/LOG.md) | grows | "what happened in September" — grep, don't read |
-| [TODO.md](TODO.md) | 0.4k | backlog, prior decisions on scope |
+| [TODO.md](TODO.md) | ~3k | backlog, prior decisions on scope |
 
-**Known stale:** `docs/PROJECT_CONTEXT.md` (superseded by `CODEBASE_MAP.md`, banner added 2026-11-04 — kept for the original product intent only). `TODO.md` mixes an all-done checklist with the live backlog; treat `## Post-MVP Enhancements` as the only current section. Anything you find stale that is *not* listed here: fix it and delete its entry from this line.
+**Known stale:** `docs/PROJECT_CONTEXT.md` (superseded by `CODEBASE_MAP.md`, banner added 2026-11-04 — kept for the original product intent only). Anything you find stale that is *not* listed here: fix it and delete its entry from this line.

@@ -25,11 +25,8 @@ function parsePreferences(userId: string, row: Record<string, unknown>): Notific
       typeof row.push_notifications_enabled === 'boolean'
         ? row.push_notifications_enabled
         : defaults.pushNotificationsEnabled,
-    dailyAgendaSummaryEnabled:
-      typeof row.daily_agenda_summary_enabled === 'boolean'
-        ? row.daily_agenda_summary_enabled
-        : defaults.dailyAgendaSummaryEnabled,
-    reminderFrequency: row.reminder_frequency === 'daily_digest' ? 'daily_digest' : 'per_class',
+    dailyAgendaSummaryEnabled: false,
+    reminderFrequency: 'per_class',
   }
 }
 
@@ -60,8 +57,8 @@ export async function saveNotificationPreferences(
         user_id: preferences.userId,
         notify_before_hours: preferences.notifyBeforeHours,
         push_notifications_enabled: preferences.pushNotificationsEnabled,
-        daily_agenda_summary_enabled: preferences.dailyAgendaSummaryEnabled,
-        reminder_frequency: preferences.reminderFrequency,
+        daily_agenda_summary_enabled: false,
+        reminder_frequency: 'per_class',
       },
       { onConflict: 'user_id' },
     )

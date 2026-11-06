@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { User, UserPlus } from 'lucide-react'
-import { AppLayout } from '../../components/layout'
+import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
 import { ClassContextBanner, ClassDetailRows } from '../../components/home/ClassContextBanner'
 import { ChildDetailsStep } from '../../components/enrollment/ChildDetailsStep'
 import { ClassCodeInput, type ClassCodeInputHandle } from '../../components/enrollment/ClassCodeInput'
@@ -24,11 +24,12 @@ import {
   setStoredPendingInviteCode,
   setStoredPendingSlot,
 } from '../../lib/pendingInvite'
-import { claimClassSlot, fetchSlotOpenDays } from '../../lib/api/classSlots'
+import { fetchSlotOpenDays } from '../../lib/api/classSlots'
 import { clockFromSlotParam, formatTime12h, weekdayListLabel } from '../../lib/classSchedule'
 import type { ChildEnrollmentDraft, EnrollChildResult } from '../../types/enrollment'
 import type { ResolvedClassInvite } from '../../types/class'
 import { Button, Card, MaterialIcon } from '../../components/ui'
+import { formatAppError } from '../../lib/errors'
 import { cn } from '../../lib/cn'
 
 const emptyChild: ChildEnrollmentDraft = {
@@ -42,6 +43,10 @@ function classJoinSummaryLine(resolved: ResolvedClassInvite): string {
   const schedule = resolved.scheduleDetails?.trim()
   const schedulePart = schedule ? ` (${schedule})` : ''
   return `Joining: ${resolved.className} — Coach ${resolved.instructorName}${schedulePart}`
+}
+
+function enrollmentRequestKey(parentId: string, classCode: string): string {
+  return `splashpass:enrollment-request:${parentId}:${classCode}`
 }
 
 interface EnrollChildProps {
@@ -74,6 +79,9 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
     initialCode ? clockFromSlotParam(new URLSearchParams(window.location.search).get('slot') ?? getStoredPendingSlot()) : null,
   )
   const [slotOpenDays, setSlotOpenDays] = useState<number[] | null>(null)
+  const [slotError, setSlotError] = useState<string | null>(null)
+  const [slotRetry, setSlotRetry] = useState(0)
+  const enrollmentRequest = useRef<{ payload: string; id: string } | null>(null)
   const [slotChecking, setSlotChecking] = useState(false)
   const [claimedDays, setClaimedDays] = useState<number[] | null>(null)
   const classCodeInputRef = useRef<ClassCodeInputHandle>(null)
@@ -198,15 +206,15 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
     }
     let cancelled = false
     setSlotChecking(true)
+    setSlotError(null)
     void fetchSlotOpenDays(resolvedClass.classCode, slotStart)
       .then((days) => {
         if (!cancelled) setSlotOpenDays(days ?? [])
       })
-      .catch(() => {
-        // Time slot invites need docs/sql/16; fall back to a plain class invite.
+      .catch((error) => {
         if (!cancelled) {
           setSlotOpenDays(null)
-          setSlotStart(null)
+          setSlotError(formatAppError(error))
         }
       })
       .finally(() => {
@@ -215,7 +223,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
     return () => {
       cancelled = true
     }
-  }, [resolvedClass, slotStart])
+  }, [resolvedClass, slotStart, slotRetry])
 
   function joinWithoutSlot() {
     setSlotStart(null)
@@ -313,19 +321,49 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
           }
 
     try {
-      const outcome = await submitEnrollment(input)
-      if ('result' in outcome) {
-        if (slotStart && slotOpenDays && slotOpenDays.length > 0) {
+      const payload = JSON.stringify({ ...input, slotStart, slotDays: slotOpenDays })
+      const requestKey = enrollmentRequestKey(user.id, normalizedCode)
+      if (enrollmentRequest.current?.payload !== payload) {
+        let storedId: string | null = null
+        if (!enrollmentRequest.current) {
           try {
-            setClaimedDays(
-              await claimClassSlot({ classCode: normalizedCode, childId: outcome.result.childId, slotStart }),
-            )
+            storedId = sessionStorage.getItem(requestKey)
           } catch {
-            setClaimedDays([])
+            // Keep same-page retries safe when storage is unavailable.
           }
-        } else {
-          setClaimedDays(null)
         }
+        enrollmentRequest.current = { payload, id: storedId ?? crypto.randomUUID() }
+        try {
+          sessionStorage.setItem(requestKey, enrollmentRequest.current.id)
+        } catch {
+          // The in-memory request id still covers retries in this screen.
+        }
+      }
+      const submitWithRequestId = (requestId: string) => submitEnrollment({
+        ...input,
+        requestId,
+        slotStart,
+        slotDays: slotStart ? slotOpenDays : null,
+      })
+      let outcome = await submitWithRequestId(enrollmentRequest.current.id)
+      if ('error' in outcome && outcome.error.toLowerCase().includes('enrollment request changed')) {
+        const requestId = crypto.randomUUID()
+        enrollmentRequest.current = { payload, id: requestId }
+        try {
+          sessionStorage.setItem(requestKey, requestId)
+        } catch {
+          // The request can still complete without persistence across refreshes.
+        }
+        outcome = await submitWithRequestId(requestId)
+      }
+      if ('result' in outcome) {
+        try {
+          sessionStorage.removeItem(requestKey)
+        } catch {
+          // A stale id will be rejected by the payload check and then rotated.
+        }
+        enrollmentRequest.current = null
+        setClaimedDays(outcome.result.claimedDays ?? null)
         setSuccessResult(outcome.result)
         setStep('success')
         return
@@ -349,7 +387,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
   }
 
   const displayError = codeError
-  const slotBlocked = Boolean(slotStart) && (slotChecking || (slotOpenDays !== null && slotOpenDays.length === 0))
+  const slotBlocked = Boolean(slotStart) && (slotChecking || slotOpenDays === null || slotOpenDays.length === 0)
 
   const selectedSwimmer = swimmers.find((swimmer) => swimmer.id === selectedChildId)
 
@@ -399,7 +437,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
             : 'Choose a class, then add your swimmer'
 
   return (
-    <AppLayout
+    <RoleFlowLayout
       title={formTitle}
       subtitle={formSubtitle}
       onBack={step === 'success' ? undefined : handleExit}
@@ -478,7 +516,9 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
           )}
 
           {resolvedClass && !showCodeEntry && !resolvingClass && slotStart ? (
-            slotChecking ? (
+            slotError ? (
+              <div role="alert"><p>{slotError}</p><Button type="button" onClick={() => setSlotRetry(n => n + 1)}>Retry lesson time</Button></div>
+            ) : slotChecking ? (
               <p className="text-sm text-slate-500">Checking your lesson time…</p>
             ) : slotOpenDays && slotOpenDays.length > 0 ? (
               <div className="flex items-start gap-3 rounded-xl border border-emerald-400 bg-emerald-50 px-4 py-3">
@@ -675,6 +715,6 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
           </Button>
         </div>
       ) : null}
-    </AppLayout>
+    </RoleFlowLayout>
   )
 }

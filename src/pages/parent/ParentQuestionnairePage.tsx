@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { AppLayout } from '../../components/layout'
+import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
 import { BudsDailyCheckIn } from '../../components/forms/BudsDailyCheckIn'
 import { SignatureCanvas } from '../../components/forms/SignatureCanvas'
-import { Button, Field, MaterialIcon, Spinner } from '../../components/ui'
+import { AlertMessage, Button, Field, MaterialIcon, Spinner } from '../../components/ui'
 import { controlClass } from '../../components/ui/styles'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
@@ -44,6 +44,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
   const [signature, setSignature] = useState<string | null>(null)
   const [signatureError, setSignatureError] = useState<string | null>(null)
   const [canCloneYesterday, setCanCloneYesterday] = useState(false)
+  const [loadAttempt, setLoadAttempt] = useState(0)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -75,13 +76,17 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
           if (!cancelled) setError('This swimmer is not on your account.')
           return
         }
+        const enrollment = swimmer.enrollments.find((row) => row.classId === classId && row.status !== 'inactive')
+        if (!enrollment) {
+          if (!cancelled) setError('This swimmer is not enrolled in this class.')
+          return
+        }
         const questionnaire = await fetchParentQuestionnaire({ childId, classId, templateId })
         if (cancelled) return
         if (!questionnaire) {
           setError('This questionnaire is not assigned to this class.')
           return
         }
-        const enrollment = swimmer.enrollments.find((row) => row.classId === classId)
         setSwimmerName(`${swimmer.firstName} ${swimmer.lastName}`)
         setClassName(enrollment?.className ?? null)
         setInstructorName(enrollment?.instructorName ?? null)
@@ -108,7 +113,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
     return () => {
       cancelled = true
     }
-  }, [childId, classId, templateId, user?.id])
+  }, [childId, classId, templateId, user?.id, loadAttempt])
 
   async function cloneYesterday() {
     if (!form?.sessionDate || !classId || !templateId) return
@@ -227,7 +232,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
   const missingLink = !classId || !templateId
 
   return (
-    <AppLayout
+    <RoleFlowLayout
       title={form?.isDailyBuds ? 'Daily BUDS' : (form?.title ?? 'Questionnaire')}
       subtitle={
         form?.isDailyBuds
@@ -237,14 +242,17 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
             : 'Sign the form for this swimmer'
       }
       onBack={onBack}
-      backLabel={form?.isDailyBuds ? '← Back to Today' : '← Back'}
+      backLabel={form?.isDailyBuds ? 'Back to Today' : 'Back'}
     >
       {loading ? (
         <Spinner className="pb-8" label="Loading questionnaire…" />
       ) : missingLink ? (
         <p className="pb-8 text-body-md text-error">This questionnaire link is incomplete.</p>
       ) : error && !form ? (
-        <p className="pb-8 text-body-md text-error">{error}</p>
+        <div className="flex flex-col items-start gap-3">
+          <AlertMessage>{error}</AlertMessage>
+          <Button type="button" variant="secondary" onClick={() => setLoadAttempt((value) => value + 1)}>Retry</Button>
+        </div>
       ) : form?.alreadySigned ? (
         <p className="pb-8 text-body-md text-on-surface">
           {form.isDailyBuds ? "Today's BUDS check-in is already in." : 'This questionnaire is already signed.'}
@@ -419,6 +427,6 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
           </Button>
         </form>
       ) : null}
-    </AppLayout>
+    </RoleFlowLayout>
   )
 }

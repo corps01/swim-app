@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react'
-import { AppLayout } from '../components/layout'
+import { type FormEvent } from 'react'
+import { ParentShell } from '../components/navigation/ParentShell'
+import { InstructorShell } from '../components/navigation/InstructorShell'
+import { GENERAL_SETTINGS_PATH, PAYMENT_SETTINGS_PATH, SETTINGS_PATH, PARENT_ACCOUNT_PATH } from '../lib/appNavigation'
 import { SettingsToggle } from '../components/settings/SettingsToggle'
 import { Badge, Button, Card, MaterialIcon, Spinner } from '../components/ui'
-import { controlClass } from '../components/ui/styles'
 import { useAuth } from '../hooks/useAuth'
 import { useNotificationPreferences } from '../hooks/useNotificationPreferences'
 import { useAppPath } from '../hooks/useAppPath'
@@ -10,7 +11,6 @@ import { InstructorPaymentSettings } from '../components/instructor/InstructorPa
 import { cn } from '../lib/cn'
 import {
   NOTIFY_BEFORE_HOURS_OPTIONS,
-  type ReminderFrequency,
 } from '../types/settings'
 
 interface SettingsProps {
@@ -21,8 +21,8 @@ type SettingsTab = 'notifications' | 'general' | 'payments'
 
 const SETTINGS_TABS: Array<{ id: SettingsTab; label: string; icon: string }> = [
   { id: 'notifications', label: 'Notifications', icon: 'notifications' },
-  { id: 'general', label: 'General Preferences', icon: 'tune' },
-  { id: 'payments', label: 'Payment Methods', icon: 'payment' },
+  { id: 'general', label: 'General', icon: 'tune' },
+  { id: 'payments', label: 'Payments', icon: 'payment' },
 ]
 
 /** Placeholder rows for settings that are not wired yet. Add real state here later. */
@@ -38,14 +38,14 @@ const FUTURE_SETTINGS: Array<{
     icon: 'dark_mode',
     title: 'App theme',
     description: 'Light, dark, or match your device.',
-    value: 'Light',
+    value: 'Not available',
   },
   {
     id: 'sound',
     icon: 'volume_up',
     title: 'Sound options',
     description: 'Sounds for reminders and deck actions.',
-    value: 'Default',
+    value: 'Not available',
   },
   {
     id: 'profile',
@@ -58,54 +58,48 @@ const FUTURE_SETTINGS: Array<{
 
 export function Settings({ onBack }: SettingsProps) {
   const { user } = useAuth()
-  const { search } = useAppPath()
+  const { search, navigate } = useAppPath()
   const { preferences, loading, saving, error, saved, update, save } =
     useNotificationPreferences(user?.id)
-  const [tab, setTab] = useState<SettingsTab>(() => {
-    const requestedTab = new URLSearchParams(search).get('tab')
-    return requestedTab === 'payments' ? 'payments' : requestedTab === 'general' ? 'general' : 'notifications'
-  })
+  const requestedTab = new URLSearchParams(search).get('tab')
+  const tab = requestedTab === 'payments' && user?.role === 'instructor' ? 'payments'
+    : requestedTab === 'general' ? 'general' : 'notifications'
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     await save()
   }
 
-  return (
-    <AppLayout
-      title="Settings"
-      subtitle={user?.role === 'instructor' ? 'Instructor account' : 'Parent account'}
-      onBack={onBack}
-      backLabel="← Back"
-    >
-      <div className="flex flex-col gap-4 pb-10">
+  const content = (
+      <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-margin-screen pb-10">
+        <button type="button" onClick={onBack} className="min-h-11 self-start text-teal-800">← Back</button>
+        <h1 className="text-2xl font-bold">Settings</h1>
         <div
-          role="tablist"
+          role="navigation"
           aria-label="Settings sections"
-          className="grid grid-cols-2 gap-1 rounded-full bg-surface-container-low p-1"
+          className="grid grid-flow-col auto-cols-fr gap-1 rounded-xl bg-surface-container-low p-1"
         >
-          {SETTINGS_TABS.map((item) => (
+          {SETTINGS_TABS.filter(item => item.id !== 'payments' || user?.role === 'instructor').map((item) => (
             <button
               key={item.id}
               type="button"
-              role="tab"
-              aria-selected={tab === item.id}
-              onClick={() => setTab(item.id)}
+              aria-current={tab === item.id ? 'page' : undefined}
+              onClick={() => navigate(item.id === 'payments' ? PAYMENT_SETTINGS_PATH : item.id === 'general' ? GENERAL_SETTINGS_PATH : SETTINGS_PATH)}
               className={cn(
-                'flex min-h-11 items-center justify-center gap-1.5 rounded-full px-2 text-label-md',
+                'flex min-h-11 flex-col sm:flex-row items-center justify-center gap-1.5 rounded-full px-2 text-label-md',
                 tab === item.id
                   ? 'bg-surface-container-lowest text-primary shadow-sm'
                   : 'text-on-surface-variant',
               )}
             >
               <MaterialIcon name={item.icon} size={18} />
-              <span className="truncate">{item.label}</span>
+              <span className="text-center">{item.label}</span>
             </button>
           ))}
         </div>
 
         {tab === 'payments' && user?.role === 'instructor' ? (
-          <InstructorPaymentSettings />
+          <InstructorPaymentSettings key={user.id} />
         ) : tab === 'general' ? (
           <section aria-label="General Preferences" className="flex flex-col gap-3">
             <Card variant="outline" className="gap-1 rounded-3xl">
@@ -116,7 +110,7 @@ export function Settings({ onBack }: SettingsProps) {
             </Card>
             {FUTURE_SETTINGS.map((item) => (
               <Card key={item.id} variant="outline" className="gap-0 rounded-3xl opacity-70">
-                <div className="flex min-h-11 items-center gap-3">
+                <div className="flex min-h-11 flex-col sm:flex-row items-center gap-3">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-container text-primary">
                     <MaterialIcon name={item.icon} size={20} />
                   </span>
@@ -181,39 +175,16 @@ export function Settings({ onBack }: SettingsProps) {
                   </div>
                 </fieldset>
 
-                <label className="flex flex-col gap-1 text-label-md text-on-surface">
-                  Reminder frequency
-                  <select
-                    value={preferences.reminderFrequency}
-                    onChange={(event) =>
-                      update({ reminderFrequency: event.target.value as ReminderFrequency })
-                    }
-                    className={controlClass}
-                  >
-                    <option value="per_class">For each class</option>
-                    <option value="daily_digest">Daily digest</option>
-                  </select>
-                </label>
+                <p className="text-sm text-slate-600">Reminders are sent for each class. Daily digests and agenda summaries are not available.</p>
               </Card>
 
               <Card variant="outline" className="gap-4 rounded-3xl">
                 <SettingsToggle
                   title="Push reminders"
-                  description="Class reminders on this device."
+                  description="BUDS form reminders and local class alarms."
                   icon="notifications_active"
                   checked={preferences.pushNotificationsEnabled}
                   onChange={(checked) => update({ pushNotificationsEnabled: checked })}
-                />
-                <SettingsToggle
-                  title="Daily agenda summary"
-                  description={
-                    user?.role === 'instructor'
-                      ? 'A morning summary of today’s classes.'
-                      : 'A morning summary of today’s classes for your swimmers.'
-                  }
-                  icon="today"
-                  checked={preferences.dailyAgendaSummaryEnabled}
-                  onChange={(checked) => update({ dailyAgendaSummaryEnabled: checked })}
                 />
               </Card>
             </section>
@@ -236,6 +207,8 @@ export function Settings({ onBack }: SettingsProps) {
           </form>
         )}
       </div>
-    </AppLayout>
   )
+  return user?.role === 'instructor'
+    ? <InstructorShell activeTab="account" instructorName={user.fullName} onNavigate={navigate}>{content}</InstructorShell>
+    : <ParentShell activePath={PARENT_ACCOUNT_PATH} screenTitle="Settings" onNavigate={navigate}>{content}</ParentShell>
 }

@@ -34,6 +34,9 @@ export function formatAppError(err: unknown): string {
 function enrichMessage(message: string, err: SupabaseLikeError): string {
   if (message.includes('Run docs/sql/01-core-rls.sql')) return message
   const lower = message.toLowerCase()
+  if (lower.includes('instructor_public_page') || lower.includes('public_course_listings')) {
+    return `${message} Run docs/sql/17-public-instructor-pages.sql in Supabase SQL Editor to enable public instructor pages.`
+  }
   if (
     err.code === '42501' ||
     lower.includes('permission denied') ||

@@ -30,11 +30,27 @@ If those tables are missing, create them in the Table Editor or from your origin
 | **9** | [`09-push-reminders.sql`](./09-push-reminders.sql) | `profiles.onesignal_player_id` and `form_reminders_log` (`pending` / `sent` / `failed`) for the BUDS reminder Edge Function |
 | **10** | [`10-buds-fitness.sql`](./10-buds-fitness.sql) | Daily BUDS `session_date`, parent update of that day's check-in, `buds_deck_overrides` (dropped again by 14), and fitness intake questions |
 | **11** | [`11-attendance.sql`](./11-attendance.sql) | Deck attendance in `attendance_logs` (present / absent per swimmer, class, and day) |
-| **12** | [`12-class-slots.sql`](./12-class-slots.sql) | Class `slot_interval_minutes`, per-child `slot_start_time`, `assign_class_slot`, agenda slot fields |
-| **13** | [`13-enrollment-unique-fix.sql`](./13-enrollment-unique-fix.sql) | Drops any leftover unique rule on enrollments that blocks a swimmer from a second class with the same instructor; keeps one row per swimmer per class |
+| **12a** | [`12-class-pricing.sql`](./12-class-pricing.sql) | Re-runnable class price, currency and terms columns. Number 12 is duplicated; run before slots. |
+| **12b** | [`12-class-slots.sql`](./12-class-slots.sql) | Class `slot_interval_minutes`, per-child `slot_start_time`, `assign_class_slot`, agenda slot fields |
+| **13a** | [`13-enrollment-unique-fix.sql`](./13-enrollment-unique-fix.sql) | Drops any leftover unique rule on enrollments that blocks a swimmer from a second class with the same instructor; keeps one row per swimmer per class |
+| **13b** | [`13-payment-methods.sql`](./13-payment-methods.sql) | Instructor-owned external checkout links. Number 13 is duplicated; apply both 13a and 13b. Reapply 13b on existing installations. |
 | **14** | [`14-remove-deck-overrides.sql`](./14-remove-deck-overrides.sql) | Drops `buds_deck_overrides`: no verbal deck clearance; parents must always sign the daily check-in. **Deletes past clearances.** |
 | **15** | [`15-instructor-class-roster.sql`](./15-instructor-class-roster.sql) | Lets instructors add a swimmer already on their roster to another of their classes (policy `cir_insert_instructor`) |
 | **16** | [`16-time-slot-invites.sql`](./16-time-slot-invites.sql) | Time slot invites: `class_slot_open_days` and `claim_class_slot` so a parent joining with a slot link takes that lesson time |
+| **17** | [`17-public-instructor-pages.sql`](./17-public-instructor-pages.sql) | Opt-in public profiles, selected course details and anonymous schedule/price/availability RPC. Requires 12-class-pricing, 12-class-slots and 16. |
+| **18** | [`18-class-integrity.sql`](./18-class-integrity.sql) | Atomic class pricing, capacity enforcement, one-transaction enrollment/slot claims, class-code pricing, and accurate agenda forms. Apply after 17. |
+| **19** | [`19-payment-method-validation.sql`](./19-payment-method-validation.sql) | Validates checkout links and payment JSON in Postgres. Apply after 13b; idempotent. |
+| **20** | [`20-progress-log-photos.sql`](./20-progress-log-photos.sql) | Adds up to five photo URLs per log and backfills each existing `photo_url`; keeps the existing progress-log permissions and public bucket. |
+| **21** | [`21-form-submission-access.sql`](./21-form-submission-access.sql) | Limits signature writes to the selected swimmer’s active or pending enrollment and fixes daily submission identity. Apply after 07 and 10. |
+| **22** | [`22-payment-method-access.sql`](./22-payment-method-access.sql) | Restricts direct payment-column reads. The read RPC returns all methods to their owner and only visible methods to other signed-in users. |
+
+For a fresh project, follow the table from top to bottom. For an existing installation:
+
+1. Apply missing prerequisites in the table. Confirm 12a (pricing), 12b (slots) and 16 are in place before 17.
+2. Apply 17 and 18, reapply 13b (payment methods), then apply 19–21.
+3. Deploy the updated client, then apply 22. Earlier builds request the payment column during profile loads. Refresh any already-open clients after rollout.
+
+If 12b or 16 is reapplied, reapply 17 and 18 afterward. Never rerun 03 or 04 after slots. If 07 or 10 is rerun, reapply 21 to restore the current signature policies. If 01 is rerun, reapply 22 to restore the restricted profile SELECT grants.
 
 Scripts are **idempotent** (`CREATE OR REPLACE`, `DROP POLICY IF EXISTS`, `IF NOT EXISTS`). Safe to re-run after a partial failure.
 
@@ -106,5 +122,17 @@ SELECT proname FROM pg_proc WHERE proname = 'save_form_template';
 | `14-remove-deck-overrides.sql` | Removes verbal deck clearance (`buds_deck_overrides`) |
 | `15-instructor-class-roster.sql` | Instructor-created enrollments from the class manage page |
 | `16-time-slot-invites.sql` | Time slot QR / link invites that place the swimmer in the slot |
+| `17-public-instructor-pages.sql` | Public instructor landing pages, owner-only publishing and aggregate availability |
+| `18-class-integrity.sql` | Atomic pricing and enrollment, capacity enforcement, compliance agenda |
+| `19-payment-method-validation.sql` | Strict server-side checkout method validation |
+| `20-progress-log-photos.sql` | Five-photo limit, additive URL array and legacy URL backfill |
 
 Legacy files at `docs/supabase-*.sql` were removed; use this folder only.
+
+## Public instructor pages
+
+Apply 17, then use **Account → Public instructor page** to enter a profile, choose courses and publish. `/learn/<instructor UUID>` works without a login. Unpublished pages return no public data. Anonymous callers receive only the published profile, selected course information and aggregate availability, never swimmer records.
+
+Set `PUBLIC_APP_URL` to the HTTPS web deployment for share links from Android. Configure the Supabase Auth Site URL and allow the deployed `/enroll` and `/account/password` redirect URLs for invite confirmation and password reset. Leave `PUBLIC_ANDROID_APP_URL` and `PUBLIC_IOS_APP_URL` blank until the app is published. The preview then offers web registration and says the mobile app is coming soon.
+
+Availability describes recurring weekly lesson slots. Single-date cancellations and overrides are handled in the enrolled lesson schedule. Registration rechecks available slots using migration 16; migration 17 aligns its valid-weekday helper with current/future schedules. Reapply 17 if 16 is rerun afterward.

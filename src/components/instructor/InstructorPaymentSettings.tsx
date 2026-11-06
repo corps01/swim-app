@@ -5,29 +5,33 @@ import { getPaymentMethods, updateProfilePaymentMethods } from '../../lib/api/pr
 import { formatAppError } from '../../lib/errors'
 import type { PaymentMethod } from '../../types/database'
 
-const PROVIDER_OPTIONS = [
-  { value: 'paypal', label: 'PayPal' },
-  { value: 'square', label: 'Square' },
-  { value: 'venmo', label: 'Venmo' },
-  { value: 'zelle', label: 'Zelle' },
-  { value: 'cashapp', label: 'Cash App' },
-  { value: 'custom', label: 'Custom' },
-]
+import { checkoutLink, paymentProviders } from '../../lib/paymentLinks'
 
 export function InstructorPaymentSettings() {
   const { user } = useAuth()
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([])
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [retry, setRetry] = useState(0)
+  const [baseline, setBaseline] = useState('[]')
+  const [removeIndex, setRemoveIndex] = useState<number | null>(null)
+  const dirty = JSON.stringify(paymentMethods) !== baseline
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {
     if (!user?.id) return
     let cancelled = false
     setLoading(true)
+    setError(null)
+    setReady(false)
     void getPaymentMethods(user.id)
       .then((methods) => {
-        if (!cancelled) setPaymentMethods(methods)
+        if (!cancelled) {
+          setPaymentMethods(methods)
+          setBaseline(JSON.stringify(methods))
+          setReady(true)
+        }
       })
       .catch((err: unknown) => {
         if (!cancelled) setError(formatAppError(err))
@@ -38,15 +42,28 @@ export function InstructorPaymentSettings() {
     return () => {
       cancelled = true
     }
-  }, [user?.id])
+  }, [user?.id, retry])
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault()
     if (!user?.id) return
+    const methods = paymentMethods.map(method => ({ ...method, account_identifier: method.account_identifier.trim() }))
+    for (const [index, method] of methods.entries()) {
+      if (method.is_active && (method.provider === 'paypal' || method.provider === 'square') && !checkoutLink(method)) {
+        setError(`Enter a checkout link from ${paymentProviders[method.provider]} for payment method ${index + 1}.`)
+        return
+      }
+      if (!method.account_identifier) {
+        setError(`Enter payment details for method ${index + 1}.`)
+        return
+      }
+    }
     setLoading(true)
     setError(null)
     try {
-      await updateProfilePaymentMethods(user.id, paymentMethods)
+      await updateProfilePaymentMethods(user.id, methods)
+      setPaymentMethods(methods)
+      setBaseline(JSON.stringify(methods))
       setSaved(true)
     } catch (err) {
       setError(formatAppError(err))
@@ -56,6 +73,7 @@ export function InstructorPaymentSettings() {
   }
 
   const handleAddMethod = () => {
+    setSaved(false)
     const newMethod: PaymentMethod = {
       provider: 'paypal',
       account_identifier: '',
@@ -67,6 +85,8 @@ export function InstructorPaymentSettings() {
 
   const handleRemoveMethod = (index: number) => {
     const updatedMethods = [...paymentMethods]
+    setSaved(false)
+    setRemoveIndex(null)
     updatedMethods.splice(index, 1)
     setPaymentMethods(updatedMethods)
   }
@@ -74,33 +94,40 @@ export function InstructorPaymentSettings() {
   return (
     <Card className="p-6">
       <div className="mb-6">
-        <h2 className="text-headline-md text-on-surface">Payment Methods & Payouts</h2>
-        <p className="text-body-sm text-on-surface-variant">Configure how parents can pay you for classes.</p>
+        <h2 className="text-headline-md text-on-surface">Payment methods</h2>
+        <p className="text-body-sm text-on-surface-variant">Add a link from your own payment account. Parents open it from their class and pay you directly.</p>
       </div>
 
-      {error && <p className="text-body-sm text-error mb-4">{error}</p>}
-      {saved && <p className="text-body-sm text-secondary mb-4">Payment methods saved.</p>}
+      {error && <p role="alert" className="text-body-sm text-error mb-4">{error}</p>}
+      {saved && <p role="status" className="text-body-sm text-secondary mb-4">Payment methods saved.</p>}
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      {!ready && loading && <p role="status">Loading your payment methods…</p>}
+      {!ready && !loading && <Button type="button" onClick={() => setRetry(n => n + 1)}>Retry payment methods</Button>}
+      {ready && dirty && <p role="status" className="mb-4 text-sm text-amber-800">Unsaved changes — save to update what parents see.</p>}
+      <form onSubmit={handleSubmit} onChange={() => setSaved(false)}>
+        <fieldset disabled={!ready || loading} className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-col gap-4">
           {paymentMethods.map((method, index) => (
             <Card key={index} variant="outline" className="gap-3 p-4">
               <div className="flex justify-between items-center">
                 <h3 className="text-label-md text-on-surface">Payment Method {index + 1}</h3>
-                <button
+                {removeIndex === index ? <div className="flex gap-2">
+                  <Button type="button" variant="secondary" onClick={() => setRemoveIndex(null)}>Keep</Button>
+                  <Button type="button" onClick={() => handleRemoveMethod(index)}>Remove method</Button>
+                </div> : <button
                   type="button"
-                  onClick={() => handleRemoveMethod(index)}
-                  className="text-error text-sm font-medium"
+                  onClick={() => setRemoveIndex(index)}
+                  className="min-h-10 px-2 text-error text-sm font-medium focus-visible:ring-2"
                 >
                   Remove
-                </button>
+                </button>}
               </div>
 
               <div className="grid grid-cols-1 gap-3">
                 <label className="flex flex-col gap-1 text-label-md text-on-surface">
                   Provider
                   <select
-                  value={method.provider}
+                    value={method.provider}
                   onChange={(event) => {
                     const updatedMethods = [...paymentMethods]
                     updatedMethods[index].provider = event.target.value as PaymentMethod['provider']
@@ -108,19 +135,22 @@ export function InstructorPaymentSettings() {
                   }}
                   className="h-12 w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest px-4 text-body-md text-on-surface"
                   >
-                    {PROVIDER_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                    {Object.entries(paymentProviders).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                   </select>
                 </label>
 
                 <Input
-                  label="Account Identifier"
+                  label={method.provider === 'paypal' || method.provider === 'square' ? 'Your checkout link' : 'Your payment account'}
+                  required
+                  autoCapitalize="none"
+                  spellCheck={false}
                   value={method.account_identifier}
                   onChange={(e) => {
                     const updatedMethods = [...paymentMethods]
                     updatedMethods[index].account_identifier = e.target.value
                     setPaymentMethods(updatedMethods)
                   }}
-                  placeholder={`Enter ${method.provider} account`}
+                  placeholder={method.provider === 'paypal' ? 'https://paypal.me/yourname' : method.provider === 'square' ? 'https://square.link/u/…' : 'Account name, email or handle'}
                 />
 
                 <Input
@@ -135,19 +165,20 @@ export function InstructorPaymentSettings() {
                 />
 
                 <div className="flex items-center gap-2">
-                  <span className="text-label-md text-on-surface">Active</span>
-                  <label className="relative inline-flex items-center cursor-pointer">
+                  <span className="text-label-md text-on-surface">Show to parents</span>
+                  <label className="relative inline-flex min-h-11 min-w-11 items-center justify-center cursor-pointer">
                     <input
                       type="checkbox"
+                      aria-label={`Show payment method ${index + 1} to parents`}
                       checked={method.is_active}
                       onChange={() => {
                         const updatedMethods = [...paymentMethods]
                         updatedMethods[index].is_active = !method.is_active
                         setPaymentMethods(updatedMethods)
                       }}
-                      className="sr-only peer"
+                      className="peer sr-only"
                     />
-                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-teal-500"></div>
+                    <span className="relative h-6 w-11 rounded-full bg-surface-container-high transition-colors after:absolute after:left-0.5 after:top-0.5 after:size-5 after:rounded-full after:bg-surface-container-lowest after:shadow-sm after:transition-transform peer-checked:bg-secondary peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-primary peer-focus-visible:ring-offset-2" />
                   </label>
                 </div>
               </div>
@@ -161,7 +192,7 @@ export function InstructorPaymentSettings() {
           className="w-full"
           variant="secondary"
         >
-          Add Another Payment Method
+          Add payment method
         </Button>
 
         <Button
@@ -169,8 +200,9 @@ export function InstructorPaymentSettings() {
           disabled={loading}
           className="w-full"
         >
-          {loading ? 'Saving...' : 'Save Payment Methods'}
+          {ready && loading ? 'Saving…' : 'Save payment methods'}
         </Button>
+        </fieldset>
       </form>
     </Card>
   )

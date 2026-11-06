@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ParentClearanceStatus } from '../../lib/budsFitness'
-import { Button, MaterialIcon, ProfileAvatar } from '../ui'
+import { MaterialIcon, ProfileAvatar } from '../ui'
 import { cn } from '../../lib/cn'
 
 export interface TodayChild {
@@ -123,7 +123,6 @@ export function TodayChildCard({
   onOpenClass,
 }: TodayChildCardProps) {
   const [now, setNow] = useState(() => Date.now())
-  const [passRequested, setPassRequested] = useState(false)
   const name = child.firstName.trim() || 'Your swimmer'
   const fullName = `${child.firstName} ${child.lastName}`.trim()
   const zone = budsSubmission ? zones[budsSubmission.status] : null
@@ -247,17 +246,9 @@ export function TodayChildCard({
       ) : null}
 
       {budsSubmission?.status === 'NOT_FIT' ? (
-        <Button
-          type="button"
-          variant="secondary"
-          fullWidth
-          className="h-11 rounded-full"
-          disabled={passRequested}
-          onClick={() => setPassRequested(true)}
-        >
-          <MaterialIcon name="token" size={18} />
-          {passRequested ? 'Makeup pass requested' : 'Request makeup pass'}
-        </Button>
+        <p className="px-1 text-center text-body-sm text-on-surface-variant">
+          Contact your instructor to ask about a makeup lesson after recovery.
+        </p>
       ) : null}
     </article>
   )

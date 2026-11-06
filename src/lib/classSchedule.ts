@@ -270,3 +270,11 @@ export function toPostgresTime(hhmm: string): string {
   const mm = parts[1]?.padStart(2, '0') ?? '00'
   return `${hh}:${mm}:00`
 }
+
+/** Shift a pool-local HH:mm clock by the delta between a recurring and one-off class start. */
+export function shiftClockForScheduleOverride(clock: string, recurringStart: string, overrideStart: string): string {
+  const seconds = (value: string) => { const [h,m,s=0] = value.split(':').map(Number); return h*3600+m*60+s }
+  const shifted = ((seconds(clock) + seconds(overrideStart) - seconds(recurringStart)) % 86400 + 86400) % 86400
+  const h = Math.floor(shifted/3600), m = Math.floor((shifted%3600)/60), s = shifted%60
+  return [h,m,s].map(value=>String(value).padStart(2,'0')).join(':')
+}

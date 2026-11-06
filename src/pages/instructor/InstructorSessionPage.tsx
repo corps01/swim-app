@@ -18,12 +18,12 @@ import {
   instructorSwimmerPath,
 } from '../../lib/appNavigation'
 import {
-  fetchSwimmerFormCompliance,
+  fetchParentClassForms,
   formComplianceKey,
 } from '../../lib/api/forms'
 import { fetchDeckFitness, type DeckFitness } from '../../lib/api/budsClearance'
 import { attendanceTableMissing, loadSessionAttendance, persistAttendanceMark } from '../../lib/api/attendance'
-import type { SwimmerFormCompliance } from '../../types/questionnaire'
+import type { ParentClassForm } from '../../types/questionnaire'
 import {
   countAttendance,
   replaceAttendanceMap,
@@ -35,7 +35,7 @@ import {
   formatCalendarDateKey,
   isCalendarDateKey,
 } from '../../lib/timeZone/calendar'
-import { AlertMessage, MaterialIcon, PageTopBar } from '../../components/ui'
+import { AlertMessage, Button, MaterialIcon, PageTopBar } from '../../components/ui'
 
 
 interface InstructorSessionPageProps {
@@ -58,8 +58,8 @@ export function InstructorSessionPage({ classId, onNavigate }: InstructorSession
   const [dateKey, setDateKey] = useState<string | null>(isCalendarDateKey(dateParam) ? dateParam : null)
   const [sessionSlot, setSessionSlot] = useState<AgendaSession | null>(null)
   const [swimmers, setSwimmers] = useState<SessionDeckSwimmer[]>([])
-  const [complianceByKey, setComplianceByKey] = useState<Map<string, SwimmerFormCompliance>>(new Map())
-  const [fitnessByChild, setFitnessByChild] = useState<Map<string, DeckFitness>>(new Map())
+  const [complianceByKey, setComplianceByKey] = useState<Map<string, ParentClassForm[]> | null>(null)
+  const [fitnessByChild, setFitnessByChild] = useState<Map<string, DeckFitness> | null>(null)
   const [marks, setMarks] = useState<Record<string, AttendanceMark>>({})
   const [attendanceWarning, setAttendanceWarning] = useState<string | null>(null)
   const [filter, setFilter] = useState<DeckRosterFilter>('all')
@@ -102,10 +102,8 @@ export function InstructorSessionPage({ classId, onNavigate }: InstructorSession
   }, [load])
 
   useEffect(() => {
-    if (!classMeta || !dateKey || swimmers.length === 0) {
-      setFitnessByChild(new Map())
-      return
-    }
+    setFitnessByChild(null)
+    if (!classMeta || !dateKey || swimmers.length === 0) return
     let cancelled = false
     void fetchDeckFitness({
       classId,
@@ -126,30 +124,28 @@ export function InstructorSessionPage({ classId, onNavigate }: InstructorSession
   }, [classId, classMeta, dateKey, sessionSlot?.startTime, swimmers])
 
   useEffect(() => {
-    if (swimmers.length === 0) {
-      setComplianceByKey(new Map())
-      return
-    }
+    setComplianceByKey(null)
+    if (!dateKey || swimmers.length === 0) return
     let cancelled = false
-    void fetchSwimmerFormCompliance(swimmers.map((swimmer) => ({ childId: swimmer.childId, classId })))
+    void fetchParentClassForms(swimmers.map((swimmer) => ({ childId: swimmer.childId, classId })), dateKey)
       .then((next) => {
         if (!cancelled) setComplianceByKey(next)
       })
-      .catch(() => {
-        if (!cancelled) setComplianceByKey(new Map())
+      .catch((err: unknown) => {
+        if (!cancelled) setError(formatAppError(err))
       })
     return () => {
       cancelled = true
     }
-  }, [swimmers, classId])
+  }, [swimmers, classId, dateKey])
 
   const counts = useMemo(() => countAttendance(marks, swimmers.length), [marks, swimmers.length])
 
   const formPendingByChild = useMemo(() => {
     const pending = new Map<string, boolean>()
     for (const swimmer of swimmers) {
-      const compliance = complianceByKey.get(formComplianceKey(swimmer.childId, classId))
-      pending.set(swimmer.childId, compliance?.status === 'pending')
+      const forms = complianceByKey?.get(formComplianceKey(swimmer.childId, classId)) ?? []
+      pending.set(swimmer.childId, forms.some((form) => !form.signed && (form.isDailyBuds || form.isMandatoryForEnrollment)))
     }
     return pending
   }, [swimmers, complianceByKey, classId])
@@ -272,14 +268,20 @@ export function InstructorSessionPage({ classId, onNavigate }: InstructorSession
           </section>
         )}
 
-        {error ? <AlertMessage>{error}</AlertMessage> : null}
+        {error ? (
+          <div className="flex flex-col items-start gap-2">
+            <AlertMessage>{error}</AlertMessage>
+            <Button type="button" variant="secondary" onClick={() => void load()}>Retry loading deck</Button>
+          </div>
+        ) : null}
 
         {!loading ? (
           <DeckRoster
             swimmers={swimmers}
             marks={marks}
-            fitnessByChild={fitnessByChild}
+            fitnessByChild={fitnessByChild ?? new Map()}
             formPendingByChild={formPendingByChild}
+            checksAvailable={complianceByKey !== null && fitnessByChild !== null}
             filter={filter}
             onFilter={setFilter}
             onOpenSwimmer={(childId) =>
@@ -290,7 +292,7 @@ export function InstructorSessionPage({ classId, onNavigate }: InstructorSession
               )
             }
             onOpenSignedForm={(childId) => {
-              const submissionId = fitnessByChild.get(childId)?.submissionId
+              const submissionId = fitnessByChild?.get(childId)?.submissionId
               if (!submissionId) return
               onNavigate(
                 instructorSubmissionPath(submissionId, {

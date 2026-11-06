@@ -114,3 +114,40 @@ export async function fetchClassScheduleRules(classId: string): Promise<ClassSch
   throwIfSupabaseError(error)
   return data ?? []
 }
+
+export interface ClassScheduleException {
+  id: string
+  exceptionDate: string
+  isCancelled: boolean
+  startTime: string | null
+  endTime: string | null
+  note: string | null
+}
+
+export async function fetchClassScheduleExceptions(classId: string): Promise<ClassScheduleException[]> {
+  const { data, error } = await getSupabaseClient().from('class_schedule_exceptions')
+    .select('id, exception_date, is_cancelled, override_start_time, override_end_time, note')
+    .eq('class_id', classId).order('exception_date')
+  throwIfSupabaseError(error)
+  return (data ?? []).map(row => ({ id: row.id, exceptionDate: row.exception_date,
+    isCancelled: row.is_cancelled, startTime: row.override_start_time?.slice(0,5) ?? null,
+    endTime: row.override_end_time?.slice(0,5) ?? null, note: row.note }))
+}
+
+export async function saveClassScheduleException(input: { classId: string; date: string; cancelled: boolean; startTime?: string; endTime?: string; note?: string }): Promise<void> {
+  if (!input.classId || !/^\d{4}-\d{2}-\d{2}$/.test(input.date)) throw new Error('Choose a valid session date.')
+  if (!input.cancelled && (!input.startTime || !input.endTime || input.endTime <= input.startTime)) throw new Error('A time change needs a valid start and later end time.')
+  const { error } = await getSupabaseClient().from('class_schedule_exceptions').upsert({
+    class_id: input.classId, exception_date: input.date, is_cancelled: input.cancelled,
+    override_start_time: input.cancelled ? null : input.startTime,
+    override_end_time: input.cancelled ? null : input.endTime,
+    note: input.note?.trim() || null,
+  }, { onConflict: 'class_id,exception_date' })
+  throwIfSupabaseError(error)
+}
+
+export async function deleteClassScheduleException(classId: string, date: string): Promise<void> {
+  const { error } = await getSupabaseClient().from('class_schedule_exceptions')
+    .delete().eq('class_id', classId).eq('exception_date', date)
+  throwIfSupabaseError(error)
+}

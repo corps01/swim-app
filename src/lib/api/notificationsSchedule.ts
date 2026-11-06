@@ -1,4 +1,5 @@
 import { assignmentForWeekday, fetchSlotAssignments } from './classSlots'
+import { shiftClockForScheduleOverride } from '../classSchedule'
 import { formatAppError } from '../errors'
 import { getSupabaseClient } from '../supabase'
 import { addCalendarDays, formatCalendarDateKey } from '../timeZone/calendar'
@@ -282,10 +283,10 @@ export async function fetchUpcomingClassReminders(options?: {
                 const match = assignmentForWeekday(assignments, rule.dayOfWeek)
                 if (!match) continue
               }
-              const startClock =
-                (childId ? assignmentForWeekday(assignments, rule.dayOfWeek)?.slotStartTime : null) ??
-                exception?.overrideStartTime ??
-                rule.startTime
+              const assignedStart = childId ? assignmentForWeekday(assignments, rule.dayOfWeek)?.slotStartTime : null
+              const startClock = assignedStart
+                ? exception?.overrideStartTime ? shiftClockForScheduleOverride(assignedStart, rule.startTime, exception.overrideStartTime) : assignedStart
+                : exception?.overrideStartTime ?? rule.startTime
               const startsAt = zonedStartToUtc(dateKey, startClock, classRow.timezone)
               const reminderDueAt = new Date(startsAt.getTime() - preference.notifyBeforeHours * 3_600_000)
               if (reminderDueAt < now || reminderDueAt >= windowEnd) continue

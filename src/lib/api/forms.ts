@@ -18,7 +18,6 @@ import type {
   ParentQuestionnaire,
   QuestionBankItem,
   SaveFormTemplateInput,
-  SwimmerFormCompliance,
 } from '../../types/questionnaire'
 
 const INPUT_TYPES = new Set<FormInputType>(['text', 'textarea', 'yes_no', 'select'])
@@ -297,6 +296,7 @@ export async function fetchChildFormHistory(childId: string): Promise<ChildFormH
 
 export async function fetchParentClassForms(
   pairs: Array<{ childId: string; classId: string }>,
+  sessionDate?: string,
 ): Promise<Map<string, ParentClassForm[]>> {
   const result = new Map<string, ParentClassForm[]>()
   const classIds = [...new Set(pairs.map((pair) => pair.classId.trim()).filter(Boolean))]
@@ -304,44 +304,53 @@ export async function fetchParentClassForms(
   if (classIds.length === 0 || childIds.length === 0) return result
 
   const supabase = getSupabaseClient()
-  const [formsResult, submissionsResult] = await Promise.all([
-    supabase
-      .from('class_forms')
-      .select('class_id, template_id, is_mandatory_for_enrollment, form_templates(title, is_active)')
+  const [formsResult, submissionsResult, classesResult] = await Promise.all([
+    supabase.from('class_forms').select('class_id, template_id, is_mandatory_for_enrollment, form_templates(title, is_active)')
       .in('class_id', classIds),
-    supabase
-      .from('form_submissions')
-      .select('child_id, class_id, template_id')
-      .in('child_id', childIds)
-      .in('class_id', classIds),
+    supabase.from('form_submissions').select('child_id, class_id, template_id, signed_at, session_date')
+      .in('child_id', childIds).in('class_id', classIds),
+    supabase.from('classes').select('id, timezone').in('id', classIds),
   ])
-
   throwIfSupabaseError(formsResult.error)
   throwIfSupabaseError(submissionsResult.error)
-
+  throwIfSupabaseError(classesResult.error)
   const formsByClass = parseClassForms(formsResult.data ?? [])
-  const signedKeys = new Set<string>()
+  const templateIds = [...new Set([...formsByClass.values()].flatMap(forms => forms.map(form => form.templateId)))]
+  const questionLinks = templateIds.length ? await supabase.from('form_template_questions')
+    .select('template_id, question_bank(category)').in('template_id', templateIds) : { data: [], error: null }
+  throwIfSupabaseError(questionLinks.error)
+  const dailyTemplates = new Set<string>()
+  for (const row of questionLinks.data ?? []) {
+    const template = row as Record<string, unknown>
+    const bank = Array.isArray(template.question_bank) ? template.question_bank[0] : template.question_bank
+    if (bank && typeof bank === 'object' && (bank as Record<string, unknown>).category === ISR_BUDS_CATEGORY && typeof template.template_id === 'string') dailyTemplates.add(template.template_id)
+  }
+  const timezoneByClass = new Map<string, string>()
+  for (const row of classesResult.data ?? []) timezoneByClass.set(row.id, row.timezone || POOL_TIMEZONE_API_FALLBACK)
+  const signedAtByKey = new Map<string, string>()
   for (const row of submissionsResult.data ?? []) {
     const record = row as Record<string, unknown>
-    if (
-      typeof record.child_id === 'string' &&
-      typeof record.class_id === 'string' &&
-      typeof record.template_id === 'string'
-    ) {
-      signedKeys.add(`${record.child_id}:${record.class_id}:${record.template_id}`)
-    }
+    if (typeof record.child_id !== 'string' || typeof record.class_id !== 'string' || typeof record.template_id !== 'string') continue
+    const daily = dailyTemplates.has(record.template_id)
+    if (daily) {
+      const zone = timezoneByClass.get(record.class_id) ?? POOL_TIMEZONE_API_FALLBACK
+      const signedDate = typeof record.session_date === 'string' ? record.session_date.slice(0, 10)
+        : typeof record.signed_at === 'string' ? formatCalendarDateKey(new Date(record.signed_at), zone) : ''
+      if (signedDate !== (sessionDate ?? formatCalendarDateKey(new Date(), zone))) continue
+    } else if (record.session_date) continue
+    if (typeof record.signed_at !== 'string') continue
+    const key = `${record.child_id}:${record.class_id}:${record.template_id}`
+    const previous = signedAtByKey.get(key)
+    if (!previous || Date.parse(record.signed_at) > Date.parse(previous)) signedAtByKey.set(key, record.signed_at)
   }
-
+  for (const [classId, forms] of formsByClass) formsByClass.set(classId, forms.map(form => ({ ...form, isDailyBuds: dailyTemplates.has(form.templateId) })))
   for (const pair of pairs) {
     const forms = formsByClass.get(pair.classId) ?? []
-    if (forms.length === 0) continue
-    result.set(
-      formComplianceKey(pair.childId, pair.classId),
-      forms.map((form) => ({
-        ...form,
-        signed: signedKeys.has(`${pair.childId}:${pair.classId}:${form.templateId}`),
-      })),
-    )
+    if (!forms.length) continue
+    result.set(formComplianceKey(pair.childId, pair.classId), forms.map(form => {
+      const signedAt = signedAtByKey.get(`${pair.childId}:${pair.classId}:${form.templateId}`) ?? null
+      return { ...form, signed: signedAt !== null, signedAt }
+    }))
   }
 
   return result
@@ -430,7 +439,7 @@ export async function fetchParentQuestionnaire(input: {
     .eq('template_id', input.templateId)
   const { data: existing, error: existingError } = sessionDate
     ? await existingQuery.eq('session_date', sessionDate).maybeSingle()
-    : await existingQuery.maybeSingle()
+    : await existingQuery.is('session_date', null).maybeSingle()
 
   if (
     existingError &&
@@ -482,7 +491,7 @@ export async function submitFormSignature(input: {
     throwIfSupabaseError(existingError)
 
     if (existing && typeof (existing as { id?: unknown }).id === 'string') {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('form_submissions')
         .update({
           signed_by: input.signedBy,
@@ -492,7 +501,10 @@ export async function submitFormSignature(input: {
           signed_at: new Date().toISOString(),
         })
         .eq('id', (existing as { id: string }).id)
+        .select('id')
+        .maybeSingle()
       throwIfSupabaseError(error)
+      if (!data) throw new Error('This check-in can no longer be updated.')
       return
     }
   }
@@ -522,83 +534,6 @@ function firstEmbed(value: unknown): Record<string, unknown> | null {
   const row = Array.isArray(value) ? value[0] : value
   if (!row || typeof row !== 'object') return null
   return row as Record<string, unknown>
-}
-
-export async function fetchSwimmerFormCompliance(
-  rows: Array<{ childId: string; classId: string }>,
-): Promise<Map<string, SwimmerFormCompliance>> {
-  const pairs = rows.filter((row) => row.childId.trim() && row.classId.trim())
-  const result = new Map<string, SwimmerFormCompliance>()
-  if (pairs.length === 0) return result
-
-  const classIds = [...new Set(pairs.map((row) => row.classId))]
-  const childIds = [...new Set(pairs.map((row) => row.childId))]
-  const supabase = getSupabaseClient()
-
-  const [linksResult, submissionsResult] = await Promise.all([
-    supabase
-      .from('class_forms')
-      .select('class_id, template_id, form_templates(is_active)')
-      .in('class_id', classIds),
-    supabase
-      .from('form_submissions')
-      .select('id, child_id, class_id, template_id, signed_at')
-      .in('class_id', classIds)
-      .in('child_id', childIds),
-  ])
-
-  throwIfSupabaseError(linksResult.error)
-  throwIfSupabaseError(submissionsResult.error)
-
-  const templatesByClass = new Map<string, string[]>()
-  for (const row of linksResult.data ?? []) {
-    const record = row as Record<string, unknown>
-    if (typeof record.class_id !== 'string' || typeof record.template_id !== 'string') continue
-    const template = firstEmbed(record.form_templates)
-    if (template?.is_active === false) continue
-    const list = templatesByClass.get(record.class_id) ?? []
-    list.push(record.template_id)
-    templatesByClass.set(record.class_id, list)
-  }
-
-  const submissionsByPair = new Map<string, Array<{ id: string; templateId: string; signedAt: string }>>()
-  for (const row of submissionsResult.data ?? []) {
-    const record = row as Record<string, unknown>
-    if (
-      typeof record.id !== 'string' ||
-      typeof record.child_id !== 'string' ||
-      typeof record.class_id !== 'string' ||
-      typeof record.template_id !== 'string'
-    ) {
-      continue
-    }
-    const key = formComplianceKey(record.child_id, record.class_id)
-    const list = submissionsByPair.get(key) ?? []
-    list.push({
-      id: record.id,
-      templateId: record.template_id,
-      signedAt: typeof record.signed_at === 'string' ? record.signed_at : '',
-    })
-    submissionsByPair.set(key, list)
-  }
-
-  for (const pair of pairs) {
-    const templates = templatesByClass.get(pair.classId) ?? []
-    if (templates.length === 0) continue
-    const key = formComplianceKey(pair.childId, pair.classId)
-    const signed = submissionsByPair.get(key) ?? []
-    const signedTemplateIds = new Set(signed.map((row) => row.templateId))
-    const complete = templates.every((templateId) => signedTemplateIds.has(templateId))
-    const latest = [...signed].sort((a, b) => b.signedAt.localeCompare(a.signedAt))[0]
-    result.set(key, {
-      childId: pair.childId,
-      classId: pair.classId,
-      status: complete ? 'signed' : 'pending',
-      submissionId: complete ? (latest?.id ?? null) : null,
-    })
-  }
-
-  return result
 }
 
 /** Most recent daily BUDS answers before this pool-local day. Meal time is left for the caller to drop. */
@@ -812,4 +747,11 @@ export async function fetchFormSubmissionReview(submissionId: string): Promise<F
     sessionDate: typeof record.session_date === 'string' ? record.session_date.slice(0, 10) : null,
     answers: parseFrozenAnswers(record.answers_json),
   }
+}
+
+
+export async function fetchParentClassInviteCode(classId: string): Promise<string | null> {
+  const { data, error } = await getSupabaseClient().from('classes').select('class_code').eq('id', classId).maybeSingle()
+  throwIfSupabaseError(error)
+  return typeof data?.class_code === 'string' ? data.class_code : null
 }

@@ -73,7 +73,7 @@ export function ProgressTimeline({
     () =>
       groupByDay(
         logs.filter((log) => {
-          if (filter === 'photos') return Boolean(log.photoUrl)
+          if (filter === 'photos') return log.photoUrls.length > 0 || Boolean(log.photoUrl)
           if (filter === 'notes') return Boolean(log.note?.trim())
           return true
         }),
@@ -83,7 +83,7 @@ export function ProgressTimeline({
 
   const filters: { id: ProgressFilter; label: string; count: number }[] = [
     { id: 'all', label: 'All', count: logs.length },
-    { id: 'photos', label: 'Photos', count: logs.filter((log) => log.photoUrl).length },
+    { id: 'photos', label: 'Photos', count: logs.filter((log) => log.photoUrls.length > 0 || log.photoUrl).length },
     { id: 'notes', label: 'Notes', count: logs.filter((log) => log.note?.trim()).length },
   ]
 
@@ -129,6 +129,7 @@ export function ProgressTimeline({
                   })
                   const note = splitProgressNote(log.note)
                   const title = note.title || (log.photoUrl ? 'Progress photo' : 'Deck update')
+                  const photos = log.photoUrls.length ? log.photoUrls : log.photoUrl ? [log.photoUrl] : []
                   const context = contextFor?.(log)
                   return (
                     <li key={log.id} className="relative">
@@ -146,7 +147,7 @@ export function ProgressTimeline({
                               <p className="truncate text-sm font-semibold text-slate-900">{authorFor?.(log) ?? log.instructorName}</p>
                               <p className="truncate text-xs text-slate-500">
                                 <time dateTime={log.createdAt}>{time}</time>
-                                {log.photoUrl ? ' · Photo' : ' · Note'}
+                                {photos.length ? ` · ${photos.length} ${photos.length === 1 ? 'Photo' : 'Photos'}` : ' · Note'}
                                 {context ? ` · ${context}` : ''}
                               </p>
                             </div>
@@ -159,7 +160,13 @@ export function ProgressTimeline({
                           {note.body ? <p className="mt-1 text-sm leading-relaxed text-slate-600">{note.body}</p> : null}
                         </div>
 
-                        {log.photoUrl ? <WavyImageFrame src={log.photoUrl} alt={title} /> : null}
+                        {photos.length ? (
+                          <div className={cn('grid gap-3', photos.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1')}>
+                            {photos.map((photo, index) => (
+                              <WavyImageFrame key={`${log.id}-${index}`} src={photo} alt={`${title} ${index + 1}`} />
+                            ))}
+                          </div>
+                        ) : null}
 
                         <footer className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
                           {footerFor(log)}

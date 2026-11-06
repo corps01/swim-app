@@ -178,3 +178,9 @@ export async function fetchSessionDeckClass(classId: string): Promise<SessionDec
     paymentTermsNotes: typeof data.payment_terms_notes === 'string' ? data.payment_terms_notes : null,
   }
 }
+
+export async function fetchSwimmerDateOfBirth(childId: string): Promise<string | null> {
+  const { data, error } = await getSupabaseClient().from('children').select('date_of_birth').eq('id', childId).maybeSingle()
+  throwIfSupabaseError(error)
+  return typeof data?.date_of_birth === 'string' ? data.date_of_birth : null
+}

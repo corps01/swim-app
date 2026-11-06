@@ -6,15 +6,15 @@
 
 -- Add price column for storing class cost per session
 ALTER TABLE public.classes
-ADD COLUMN price numeric NULL;
+ADD COLUMN IF NOT EXISTS price numeric NULL;
 
 -- Add currency column with default USD
 ALTER TABLE public.classes
-ADD COLUMN currency text DEFAULT 'USD';
+ADD COLUMN IF NOT EXISTS currency text DEFAULT 'USD';
 
 -- Add payment_terms_notes column for optional payment terms information
 ALTER TABLE public.classes
-ADD COLUMN payment_terms_notes text NULL;
+ADD COLUMN IF NOT EXISTS payment_terms_notes text NULL;
 
 -- Update existing rows to have default values
 UPDATE public.classes

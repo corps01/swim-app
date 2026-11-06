@@ -1,3 +1,5 @@
+import { PASSWORD_RECOVERY_PATH } from '../lib/appNavigation'
+import { useAppPath } from '../hooks/useAppPath'
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { cn } from '../lib/cn'
@@ -17,8 +19,9 @@ function roleTabClass(selected: boolean, tone: 'parent' | 'instructor') {
 }
 
 export function AuthForm() {
+  const { navigate } = useAppPath()
   const { signIn, signUp } = useAuth()
-  const [mode, setMode] = useState<AuthMode>('sign-in')
+  const [mode, setMode] = useState<AuthMode>(() => new URLSearchParams(window.location.search).get('auth') === 'sign-up' ? 'sign-up' : 'sign-in')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fullName, setFullName] = useState('')
@@ -219,33 +222,7 @@ export function AuthForm() {
         </form>
       </Card>
 
-      {signingUp ? null : (
-        <div className="mt-4 flex flex-col items-center gap-3">
-          <div className="flex w-full items-center gap-3 px-4">
-            <div className="h-px flex-1 bg-outline-variant/40" />
-            <span className="text-label-sm uppercase tracking-wider text-outline">
-              Fast poolside login
-            </span>
-            <div className="h-px flex-1 bg-outline-variant/40" />
-          </div>
-          <Button
-            type="button"
-            variant="secondary"
-            size="md"
-            fullWidth
-            leadingIcon={
-              <MaterialIcon
-                name="fingerprint"
-                filled
-                size={22}
-                className="text-primary"
-              />
-            }
-          >
-            Or tap Face ID / Touch ID
-          </Button>
-        </div>
-      )}
+      {!signingUp && <Button type="button" variant="ghost" onClick={() => navigate(PASSWORD_RECOVERY_PATH)}>Forgot password?</Button>}
 
       <Card variant="muted" className="mt-5 flex-row items-start gap-3">
         <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">

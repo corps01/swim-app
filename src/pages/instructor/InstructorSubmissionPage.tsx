@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { AppLayout } from '../../components/layout'
-import { MaterialIcon, ProfileAvatar, Spinner } from '../../components/ui'
+import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
+import { AlertMessage, Button, MaterialIcon, ProfileAvatar, Spinner } from '../../components/ui'
 import { fetchFormSubmissionReview } from '../../lib/api/forms'
 import { formatAppError } from '../../lib/errors'
 import { formatAnswer } from '../../lib/formQuestions'
@@ -50,7 +50,7 @@ function AnswerCard({ answer, index }: { answer: AnswerSnapshot; index: number }
       ) : (
         <div className="pl-7 pt-1">
           <p className="text-body-sm text-on-surface-variant">Response</p>
-          <p className="mt-1 whitespace-pre-wrap text-body-md text-on-surface">{label || '—'}</p>
+          <p className="mt-1 whitespace-pre-wrap break-words text-body-md text-on-surface">{label || '—'}</p>
         </div>
       )}
     </li>
@@ -62,6 +62,7 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
   const [review, setReview] = useState<FormSubmissionReview | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [loadAttempt, setLoadAttempt] = useState(0)
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
 
@@ -89,7 +90,7 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
     return () => {
       cancelled = true
     }
-  }, [submissionId])
+  }, [submissionId, loadAttempt])
 
   async function downloadPdf() {
     if (!review) return
@@ -109,20 +110,28 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
   const answered = review?.answers.filter((answer) => answer.answer.trim()).length ?? 0
 
   return (
-    <AppLayout
+    <RoleFlowLayout
       title={review?.swimmerName ?? 'Signed form'}
       subtitle={review?.templateTitle ?? 'Questionnaire submission'}
       onBack={onBack}
-      backLabel="← Back"
+      backLabel="Back"
+      action={review && (
+        <Button type="button" size="sm" disabled={exporting} onClick={() => void downloadPdf()}>
+          <MaterialIcon name="download" size={18} />
+          {exporting ? 'Preparing PDF…' : 'Download PDF'}
+        </Button>
+      )}
     >
+      {exportError && <AlertMessage className="mb-4">{exportError}</AlertMessage>}
       {loading ? (
         <Spinner className="pb-8" label="Loading signed form…" />
       ) : error || !review ? (
-        <p className="pb-8 text-body-md text-error" role="alert">
-          {error ?? 'This signed form could not be found.'}
-        </p>
+        <div className="flex flex-col items-start gap-3">
+          <AlertMessage>{error ?? 'This signed form could not be found.'}</AlertMessage>
+          <Button type="button" variant="secondary" onClick={() => setLoadAttempt((value) => value + 1)}>Retry</Button>
+        </div>
       ) : (
-        <article className="flex flex-col pb-36">
+        <article className="flex flex-col">
           <div className="flex items-center justify-end py-2">
             <div className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-secondary-container px-3 text-on-secondary-container shadow-sm">
               <MaterialIcon name="verified" size={16} filled />
@@ -221,7 +230,7 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
             <div className="flex flex-col gap-3 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
               {review.legalTextSnapshot ? (
                 <div className="rounded-xl bg-surface-container-low p-3">
-                  <p className="whitespace-pre-wrap text-body-sm italic leading-relaxed text-on-surface-variant">
+                  <p className="whitespace-pre-wrap break-words text-body-sm italic leading-relaxed text-on-surface-variant">
                     “{review.legalTextSnapshot}”
                   </p>
                 </div>
@@ -252,31 +261,6 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
         </article>
       )}
 
-      {review ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-md flex-col gap-2 bg-surface/90 p-margin-screen pb-safe shadow-[0_-8px_24px_rgba(0,100,124,0.08)] backdrop-blur-xl">
-          {exportError ? (
-            <p role="alert" className="text-center text-body-sm text-error">
-              {exportError}
-            </p>
-          ) : null}
-          <button
-            type="button"
-            disabled={exporting}
-            className="flex h-touch-action w-full items-center justify-center gap-2 rounded-full bg-primary text-label-lg text-on-primary shadow-[0_12px_28px_-4px_rgba(0,100,124,0.28)] active:scale-95 disabled:opacity-60"
-            onClick={() => void downloadPdf()}
-          >
-            <MaterialIcon name="download" size={22} />
-            {exporting ? 'Preparing PDF…' : 'Download PDF'}
-          </button>
-          <button
-            type="button"
-            className="flex h-11 w-full items-center justify-center rounded-full text-label-md text-primary active:scale-95"
-            onClick={onBack}
-          >
-            Close
-          </button>
-        </div>
-      ) : null}
-    </AppLayout>
+    </RoleFlowLayout>
   )
 }

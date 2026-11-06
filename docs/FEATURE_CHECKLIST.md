@@ -1,10 +1,10 @@
 # Manual Feature Checklist
 
-Every feature currently implemented, written as things to try and what should happen. Items marked **⚠** are known rough edges found while reading the code — confirm whether they matter. Items marked **(placeholder)** are visible in the UI but don't do anything yet.
+Use this as a route-based local verification pass. Apply the migrations and configuration listed in `docs/sql/README.md` first. A local pass does not establish production migration, provider payment, push delivery, or native-device behavior.
 
 ## Before you start
 
-- [ ] Run `docs/sql/01`–`14` in order in Supabase (see `docs/sql/README.md`). Missing scripts show "run docs/sql/NN-…" hints in error messages.
+- [ ] Apply the upgrade sequence in `docs/sql/README.md`, including migration 22 and payment-method migration 13b.
 - [ ] Have **two real accounts**: one parent, one instructor.
 - [ ] Test on web (`npm run dev`) and, for notifications, on the Android app.
 - [ ] Useful fixtures: one class with a slot length (e.g. 10 min) and one without; a parent with two swimmers; one class whose pool time zone differs from your device's.
@@ -17,10 +17,10 @@ Every feature currently implemented, written as things to try and what should ha
 - [ ] If email confirmation is on: sign-up switches to sign-in with a "check your email" notice.
 - [ ] Sign in → parent lands on `/` (Today), instructor on `/instructor` (Today agenda).
 - [ ] Instructor opening any parent URL is redirected into `/instructor`; parent opening `/instructor/...` is sent to `/`.
-- [ ] Unknown URLs redirect to the role's home. Legacy URLs redirect: `/instructor/roster` → swimmers, `/instructor/classes/:id/slots` → edit page, `/swimmers/:id/activity` → swimmer page.
+- [ ] Unknown URLs redirect to the role's home. Legacy URLs redirect: `/instructor/roster` → swimmers, `/instructor/classes/:id/slots` → class detail’s Schedule tab, `/swimmers/:id/activity` → swimmer page.
 - [ ] Browser back/forward works across screens; back buttons return to where you came from.
 - [ ] Sign out from Account.
-- [ ] (placeholder) **Face ID / Touch ID** button on the sign-in form.
+- [ ] Password recovery: request a link, follow it, save a new password, and sign in with it. Confirm the configured Supabase redirect uses `/account/password`; `/recover-password` requests the email.
 - [ ] ⚠ Selecting a role tab only matters for sign-up; sign-in always uses the profile's saved role.
 
 ---
@@ -46,7 +46,9 @@ Every feature currently implemented, written as things to try and what should ha
 - [ ] **Create class** button.
 - [ ] Tapping a class card opens **Manage class**.
 
-### Manage class — `/instructor/classes/:id/manage`
+### Roster — class detail’s Roster tab
+
+The legacy `/instructor/classes/:id/manage` route redirects here.
 
 - [ ] Tapping a class card on **Classes** opens this page; **← Back to Classes** returns; **Class details** opens the class page.
 - [ ] Colorful class banner with schedule, pool, coach, and **Enrolled X / max** (or just X when no capacity is set).
@@ -57,19 +59,21 @@ Every feature currently implemented, written as things to try and what should ha
 
 ### Create class — `/instructor/classes/new`
 
-- [ ] Fields: class name, pool, lane, weekday toggles, start/end time, slot length (none, 5/10/15/20/30), season start/end.
+- [ ] Fields: class name, pool, lane, IANA pool timezone, capacity, weekday toggles, start/end time, slot length (none, 5/10/15/20/30), price/currency/payment terms, season start/end.
 - [ ] Live slot preview; warns when the block doesn't divide evenly into slots.
 - [ ] Submit disabled until at least one weekday and times are set; end must be after start.
-- [ ] After creating, lands on the Share page; back from Share skips the create form.
-- [ ] ⚠ The class's pool time zone is saved as your **device's** time zone (no picker yet).
+- [ ] Save creates schedule and pricing in one RPC; force a server error and confirm the form reports it rather than showing success.
+- [ ] After creating, the class Share tab opens; its Back action skips the create form.
+- [ ] Create/edit while the device is in another timezone and confirm the chosen pool IANA timezone remains unchanged.
 
-### Share invite — `/instructor/classes/:id/share`
+### Share tab — class detail
 
-- [ ] Shows code as `ABC-DEF`, invite link, **Copy invite link**, **Copy code**, **Message** (SMS), email, QR code modal.
+The old standalone component was removed. The legacy URL redirects to this class detail tab.
+
+- [ ] Shows the class join code, invite link, **Copy link**, **Copy code**, and QR code.
 - [ ] "Recent swimmer joins" list links to each swimmer.
-- [ ] ⚠ **Print slip** only copies the link.
-- [ ] ⚠ Invite links use the current web address; `VITE_PUBLIC_APP_URL` is ignored (Vite config), so links from the Android app point at localhost.
-- [ ] ⚠ "Verified" badge and capacity (defaults to 8) are hardcoded.
+- [ ] Set a real `PUBLIC_APP_URL` before publishing; local builds may use localhost fallback.
+- [ ] Parents open an instructor-provided external checkout link from class details. SplashPass does not verify payment ownership or completion.
 
 ### Class detail — `/instructor/classes/:id`
 
@@ -83,12 +87,15 @@ Every feature currently implemented, written as things to try and what should ha
 
 ### Edit class — `/instructor/classes/:id/edit`
 
-- [ ] Same fields as create, prefilled; **Save** shows "Schedule saved." and stays on the page.
+- [ ] Same fields as create, prefilled; **Save schedule** shows "Schedule and pricing saved." and stays on the page.
 - [ ] **Time slots** card opens the time slots list.
 - [ ] Changing the schedule clears slots that no longer fit.
-- [ ] ⚠ There's no way to clear `max_capacity` once set, and no UI for one-off cancellations or time changes (schedule exceptions).
+- [ ] Capacity cannot be lowered below active/pending enrollment count.
+- [ ] Schedule tab supports one-date cancellation and start/end time overrides; confirm date-change persistence and removal.
 
-### Time slots — `/instructor/classes/:id/slots`
+### Schedule — class detail’s Schedule tab
+
+The legacy `/instructor/classes/:id/slots` route redirects here.
 
 - [ ] Reached from the **Time slots** button on class details, the deck, Manage class, the edit page, and the agenda card ("Schedule · N open").
 - [ ] Class banner with "Filled X / Y" (day cells).
@@ -110,27 +117,28 @@ Every feature currently implemented, written as things to try and what should ha
 - [ ] Opens for `?date=` or today in the pool's time zone.
 - [ ] **Time slots** button in the top row.
 - [ ] Summary card: class name, date, time, pool, "X of Y present · Z absent" with progress bar.
-- [ ] Filter control: All, Cleared, Alerts, Missing BUDS, with counts.
+- [ ] Filter control: All, Cleared, Alerts, Missing forms, with counts.
 - [ ] Swimmer card: colored left edge + status badge (green Cleared, red Stay home, amber Form pending / Meal hold / Low sleep) and a one-line reason; slot time and parent in the meta line ("No phone on file" when missing).
 - [ ] **Health notes** (amber, expands inline), **Log progress**, **Call parent** (only when a phone exists).
 - [ ] Attendance: big solid green **Present** and red **Absent** buttons, readable in sunlight; the chosen one shows a check, outline, and "Marked present/absent" while the other fades; marks survive a reload.
-- [ ] A swimmer without today's signed check-in stays **Form pending** — there is no way to clear them on deck; the parent must sign.
+- [ ] A swimmer without the selected lesson date’s check-in or another required signature stays **Form pending**. A failed status load shows **Check unavailable** with a retry. With no assigned daily check-in, the badge reads **No check-in due**.
 - [ ] Empty roster offers **Share invite**; a filter with no matches offers **Show everyone**.
 - [ ] Footer says attendance is saved (or warns it's only on this device).
 - [ ] ⚠ Swimmers with slots on other weekdays are hidden on this date — expected, but confirm it doesn't hide someone by mistake.
 
 ### Log progress — `/instructor/progress/log`
 
-- [ ] Choose swimmer (switching resets the form), take or choose a photo (preview), write a note (500 characters), quick tags append to the note without duplicates.
+- [ ] Choose swimmer (switching resets the form), attach up to five photos (previews), write a note (500 characters), quick tags append to the note without duplicates.
 - [ ] Submit needs a note or a photo; success toast, then returns to where you came from.
-- [ ] Photo appears in the parent's activity feed; large photos are shrunk to 1080 px.
-- [ ] ⚠ If saving fails after the photo uploads, the photo stays in storage unused.
+- [ ] All photos appear in the parent's activity feed; legacy single-photo logs still render; large photos are shrunk to 1080 px.
+- [ ] If saving fails after photo upload, cleanup removes the orphan when Storage is reachable; inspect the error when cleanup also fails.
+- [ ] After posting from a class deck, the next swimmer in roster order is selected; the final swimmer returns to the deck.
 
 ### Swimmers — `/instructor/swimmers`
 
 - [ ] Search by name; filter All / Missing / Issues / Completed with counts; `?classId=` filters by class (unknown class shows a notice).
 - [ ] Card: forms status, parent, class link, **Log progress**, **BUDS history**, view signed submission.
-- [ ] (placeholder) **Send reminder** on swimmers with missing forms.
+- [ ] Missing-form rows link to the assigned form status; no unsupported manual reminder action is shown.
 - [ ] ⚠ A swimmer in two of your classes shows only one class here.
 
 ### Swimmer detail — `/instructor/swimmers/:childId/(activity|buds|waivers)`
@@ -162,6 +170,8 @@ Every feature currently implemented, written as things to try and what should ha
 ### Signed submission — `/instructor/forms/submissions/:id`
 
 - [ ] Shows swimmer, parent, class, every answer, the legal text at signing, and the signature image.
+- [ ] Force a load failure, then retry. Verify a second instructor cannot read the record and that a parent cannot sign for an unenrolled sibling.
+- [ ] **Download PDF** in the top bar remains reachable with Coach navigation visible on phones and desktops.
 - [ ] **Download PDF** exports only this submission:
   - [ ] Daily BUDS check-in → `BUDS_Daily_[Child]_[Date].pdf` (daily layout + agreement + signature).
   - [ ] Seasonal waiver / questionnaire → `Form_[Title]_[Child]_[SignedDate].pdf` (details, every answer, agreement, signature).
@@ -207,8 +217,7 @@ Every feature currently implemented, written as things to try and what should ha
 - [ ] "Upcoming & other children" section; swimmer filter chips; **+** to enroll.
 - [ ] Metrics: Classes, Swimmers, Forms (missing check-ins today).
 - [ ] Toast "Daily check-in saved." after signing.
-- [ ] ⚠ The same toast appears after signing a **waiver**, not just the daily check-in.
-- [ ] ⚠ **Makeup pass** on a "stay home" day only changes the screen; nothing is saved or sent.
+- [ ] A "stay home" response is visible to the instructor on the deck. No separate chat notification or makeup request is sent.
 
 ### Swimmers — `/swimmers`
 
@@ -222,13 +231,13 @@ Every feature currently implemented, written as things to try and what should ha
 - [ ] **Classes & schedule**: each class with its forms; unsigned forms open the questionnaire; **Required** badges; **Leave class** with confirm; **Add another class**; **Join class** when not enrolled anywhere.
 - [ ] **Waivers**: signed seasonal forms plus a collapsible daily BUDS log.
 - [ ] **Edit profile** → edit swimmer.
-- [ ] ⚠ The selected tab isn't kept in the URL (resets on reload).
+- [ ] Activity/classes/waivers use `?tab=`; direct load, reload, and browser back/forward preserve the selected tab.
 
 ### Edit swimmer — `/swimmers/:childId/edit`
 
 - [ ] First/last name, date of birth, notes (300 characters); read-only enrollment summary.
 - [ ] Leaving with unsaved changes asks "Discard unsaved changes?".
-- [ ] (placeholder) Photo — "Coming soon".
+- [ ] Profile edit uses the swimmer's initials avatar until photo upload is implemented; the UI does not advertise a nonfunctional photo control.
 - [ ] ⚠ The "Profile saved." toast is never visible because the page closes immediately.
 
 ### Classes — `/classes`
@@ -242,7 +251,7 @@ Every feature currently implemented, written as things to try and what should ha
 - [ ] Class info, season progress bar, **Copy code**.
 - [ ] Forms combined across your swimmers; **Sign required** opens the form for the first swimmer who hasn't signed.
 - [ ] **Leave class** per swimmer.
-- [ ] (placeholder) **Message**, **Email coach**, **Request class transfer** show a toast only.
+- [ ] Instructor contact and transfer aren't available here; no button should imply a request was sent.
 
 ### Waivers and questionnaires — `/swimmers/:id/questionnaire` or `/waiver/:templateId`
 
@@ -264,7 +273,7 @@ Every feature currently implemented, written as things to try and what should ha
   - [ ] Otherwise → cleared.
 - [ ] The coach sees the result on the deck and agenda right away.
 - [ ] Signing again the same day replaces that day's check-in.
-- [ ] (placeholder) **Message [coach]** and **Pool desk** buttons ("Coach chat is not live yet").
+- [ ] No inert coach-message or Pool desk buttons appear on the questionnaire.
 - [ ] ⚠ "Today" for the check-in is the pool's date — check with a pool in another time zone.
 
 ### Account — `/account`
@@ -276,10 +285,10 @@ Every feature currently implemented, written as things to try and what should ha
 
 ## 4. Settings (both roles) — `/settings`
 
-- [ ] Notifications tab: remind me 1 / 2 / 4 / 24 hours before; per class vs daily digest; push on/off; daily agenda summary on/off; **Save**.
+- [ ] Notifications tab: reminder frequency and push reminders; daily digest and daily agenda summary controls are unavailable.
 - [ ] Settings persist after reload.
-- [ ] (placeholder) General tab — every item "Coming soon".
-- [ ] ⚠ "Daily digest" and "daily agenda summary" are saved but nothing acts on them; choosing daily digest turns phone alarms **off**.
+- [ ] Save an instructor checkout link and toggle **Show to parents** with the keyboard. Reload and verify the thumb and stored state. From an enrolled parent account, verify the link appears only when enabled and opens the controlled external destination.
+- [ ] Push reminders cover BUDS forms; local device alarms cover class reminders. Verify each on an Android device.
 
 ---
 
@@ -309,8 +318,6 @@ Every feature currently implemented, written as things to try and what should ha
 
 | Area | Gap |
 | --- | --- |
-| Placeholders | Face ID, Send reminder, Message coach / Pool desk, Message / Email coach / Request transfer, Makeup pass, Print slip, swimmer photo, General settings |
-| Missing screens | Schedule exceptions (cancel one day), pool time zone picker, parent phone number |
-| Settings with no effect | Daily digest, daily agenda summary |
-| Likely bugs | Invite links from the Android app, cron auth for server push, waiver toast text, instructor "Log progress" always uses the first class |
-| Native | PDF export download, exact alarms on Android 14+ |
+| Production / device verification | Target migrations and RLS, Supabase redirect configuration, provider checkout destinations, push delivery, local alarms, PDF save/share and camera permissions |
+| Remaining product work | Durable offline upload queue; multi-photo progress logs are implemented locally and need target-device/storage verification |
+| Release state | Android app unpublished. Keep “Mobile app coming soon” until a real store URL is configured. |

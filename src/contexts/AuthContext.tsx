@@ -16,7 +16,7 @@ import {
   type AuthUser,
 } from '../lib/auth'
 import { formatAppError } from '../lib/errors'
-import { getSupabaseClient } from '../lib/supabase'
+import { hasAuthenticatedSession } from '../lib/api/auth'
 import type { UserRole } from '../types/database'
 
 const PROFILE_SETUP_MESSAGE =
@@ -49,12 +49,7 @@ async function assertSignedInUser(): Promise<AuthUser> {
   const nextUser = await loadAuthUser()
   if (nextUser) return nextUser
 
-  const supabase = getSupabaseClient()
-  const {
-    data: { user: authUser },
-  } = await supabase.auth.getUser()
-
-  if (authUser) {
+  if (await hasAuthenticatedSession()) {
     throw new Error(PROFILE_SETUP_MESSAGE)
   }
 

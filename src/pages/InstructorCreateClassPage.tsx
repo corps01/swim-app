@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { AppLayout } from '../components/layout'
+import { getDeviceTimeZone } from '../lib/timeZone/device'
+import { RoleFlowLayout } from '../components/layout/RoleFlowLayout'
 import {
   ClassScheduleFormFields,
   scheduleInputFromFormValues,
@@ -18,6 +19,7 @@ interface InstructorCreateClassPageProps {
 }
 
 const initialScheduleValues = (): ClassScheduleFormValues => ({
+  timezone: getDeviceTimeZone(),
   location: '',
   laneDetail: '',
   daysOfWeek: [],
@@ -58,6 +60,11 @@ export function InstructorCreateClassPage({ onBack, onCreated }: InstructorCreat
     try {
       const created = await createInstructorClass(instructorId, {
         name,
+        timezone: scheduleValues.timezone,
+        max_capacity: scheduleValues.maxCapacity,
+        price: scheduleValues.price,
+        currency: scheduleValues.currency,
+        payment_terms_notes: scheduleValues.payment_terms_notes,
         location: scheduleValues.location || null,
         schedule,
       })
@@ -70,7 +77,7 @@ export function InstructorCreateClassPage({ onBack, onCreated }: InstructorCreat
   }
 
   return (
-    <AppLayout
+    <RoleFlowLayout
       title="New class"
       subtitle="Name, pool, weekly times, and lesson slots"
       onBack={onBack}
@@ -84,6 +91,12 @@ export function InstructorCreateClassPage({ onBack, onCreated }: InstructorCreat
         </p>
 
         <ClassScheduleFormFields
+          price={scheduleValues.price?.toString()}
+          onPriceChange={(value) => setScheduleValues(v => ({ ...v, price: value ? Number(value) : null }))}
+          currency={scheduleValues.currency}
+          onCurrencyChange={(currency) => setScheduleValues(v => ({ ...v, currency }))}
+          payment_terms_notes={scheduleValues.payment_terms_notes}
+          onPaymentTermsChange={(payment_terms_notes) => setScheduleValues(v => ({ ...v, payment_terms_notes }))}
           showName
           name={name}
           onNameChange={setName}
@@ -108,6 +121,6 @@ export function InstructorCreateClassPage({ onBack, onCreated }: InstructorCreat
           <MaterialIcon name="check" size={18} />
         </Button>
       </form>
-    </AppLayout>
+    </RoleFlowLayout>
   )
 }

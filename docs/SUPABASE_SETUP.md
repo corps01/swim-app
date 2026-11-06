@@ -8,30 +8,9 @@ Use project **swim form app** (or your own) with the same table names: `profiles
 2. If **Confirm email** is ON (recommended for production), sign-up returns no session until the user clicks the link. The app handles this; the DB trigger still creates `profiles` on user insert.
 3. Copy **Project URL** and **anon** key into `.env` (see `.env.example`). Use the project URL root only, not `/rest/v1`.
 
-## 2. Run SQL (required once)
+## 2. Run SQL
 
-Open **SQL Editor** and run every script in [`sql/`](./sql/README.md) in order, one file per run:
-
-| Step | File |
-|------|------|
-| 1 | [01-core-rls.sql](./sql/01-core-rls.sql) — GRANTs, helpers, `create_child_for_parent`, RLS on core tables |
-| 2 | [02-classes.sql](./sql/02-classes.sql) — `classes`, `class_id`, class RPCs, class enrollment policy |
-| 3 | [03-schedules.sql](./sql/03-schedules.sql) — pool time zone, weekly schedules, instructor agenda |
-| 4 | [04-class-schedule-rpcs.sql](./sql/04-class-schedule-rpcs.sql) — create/update class with schedule |
-| 5 | [05-progress-logs.sql](./sql/05-progress-logs.sql) — progress logs and the `progress-photos` bucket |
-| 6 | [06-progress-cheers.sql](./sql/06-progress-cheers.sql) — parent cheers |
-| 7 | [07-questionnaire-engine.sql](./sql/07-questionnaire-engine.sql) — question bank, templates, submissions |
-| 8 | [08-notification-preferences.sql](./sql/08-notification-preferences.sql) — reminder settings |
-| 9 | [09-push-reminders.sql](./sql/09-push-reminders.sql) — OneSignal ID and reminder log |
-| 10 | [10-buds-fitness.sql](./sql/10-buds-fitness.sql) — daily BUDS check-ins and fitness questions |
-| 11 | [11-attendance.sql](./sql/11-attendance.sql) — deck attendance |
-| 12 | [12-class-slots.sql](./sql/12-class-slots.sql) — lesson slots |
-| 13 | [13-enrollment-unique-fix.sql](./sql/13-enrollment-unique-fix.sql) — allows a swimmer in several classes with the same instructor |
-| 14 | [14-remove-deck-overrides.sql](./sql/14-remove-deck-overrides.sql) — removes verbal deck clearance (drops `buds_deck_overrides`) |
-| 15 | [15-instructor-class-roster.sql](./sql/15-instructor-class-roster.sql) — lets instructors add swimmers to their classes |
-| 16 | [16-time-slot-invites.sql](./sql/16-time-slot-invites.sql) — time slot QR / link invites place the swimmer in that lesson time |
-
-Every script is safe to re-run if something failed halfway. Re-running 03 or 04 on its own undoes slot handling; run 12 again afterwards.
+In the SQL Editor, use the [migration run order and upgrade instructions](./sql/README.md).
 
 ## 3. Create accounts in the app
 

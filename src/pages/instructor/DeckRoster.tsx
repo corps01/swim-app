@@ -13,6 +13,7 @@ interface DeckRosterProps {
   marks: Record<string, AttendanceMark>
   fitnessByChild: Map<string, DeckFitness>
   formPendingByChild: Map<string, boolean>
+  checksAvailable: boolean
   filter: DeckRosterFilter
   onFilter: (filter: DeckRosterFilter) => void
   onOpenSwimmer: (childId: string) => void
@@ -34,6 +35,7 @@ export function DeckRoster({
   marks,
   fitnessByChild,
   formPendingByChild,
+  checksAvailable,
   filter,
   onFilter,
   onOpenSwimmer,
@@ -44,7 +46,7 @@ export function DeckRoster({
 }: DeckRosterProps) {
   const states = swimmers.map((swimmer) =>
     getDeckClearanceState(
-      { formPending: formPendingByChild.get(swimmer.childId) ?? false },
+      { formPending: formPendingByChild.get(swimmer.childId) ?? false, checksAvailable },
       fitnessByChild.get(swimmer.childId) ?? null,
     ),
   )
@@ -59,7 +61,7 @@ export function DeckRoster({
     { id: 'all', label: 'All', count: counts.all },
     { id: 'cleared', label: 'Cleared', count: counts.cleared, dot: 'bg-cyan-700' },
     { id: 'alert', label: 'Alerts', count: counts.alert, dot: 'bg-red-500' },
-    { id: 'missing', label: 'Missing BUDS', count: counts.missing, dot: 'bg-amber-400' },
+    { id: 'missing', label: 'Missing forms', count: counts.missing, dot: 'bg-amber-400' },
   ]
 
   if (swimmers.length === 0) {
@@ -83,7 +85,7 @@ export function DeckRoster({
 
   return (
     <div className="flex flex-col gap-4">
-      <div role="group" aria-label="Filter swimmers" className="flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1">
+      <div role="group" aria-label="Filter swimmers" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 md:grid-cols-4">
         {filters.map((item) => {
           const active = filter === item.id
           return (
@@ -93,7 +95,7 @@ export function DeckRoster({
               aria-pressed={active}
               onClick={() => onFilter(item.id)}
               className={cn(
-                'inline-flex h-9 flex-1 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-semibold',
+                'inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-semibold',
                 active ? 'bg-white text-cyan-800 shadow-sm' : 'text-slate-600 hover:text-slate-900',
               )}
             >
@@ -126,6 +128,7 @@ export function DeckRoster({
                 swimmer={swimmer}
                 mark={marks[swimmer.childId] ?? 'unmarked'}
                 formPending={formPendingByChild.get(swimmer.childId) ?? false}
+                checksAvailable={checksAvailable}
                 fitness={fitnessByChild.get(swimmer.childId) ?? null}
                 onOpenSwimmer={() => onOpenSwimmer(swimmer.childId)}
                 onOpenSignedForm={

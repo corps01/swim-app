@@ -1,3 +1,7 @@
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+const version = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version
+const revision = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim() + (execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim() ? '-dirty' : '')
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 
@@ -27,8 +31,9 @@ function stylesheetBeforeScript(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(version), __BUILD_REVISION__: JSON.stringify(revision) },
   plugins: [react(), stylesheetBeforeScript()],
-  envPrefix: ['SUPABASE_', 'ONESIGNAL_APP_ID'],
+  envPrefix: ['SUPABASE_', 'ONESIGNAL_APP_ID', 'PUBLIC_APP_URL', 'PUBLIC_ANDROID_APP_URL', 'PUBLIC_IOS_APP_URL'],
   server: {
     host: true,
     port: 5173,

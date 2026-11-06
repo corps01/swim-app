@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { AppLayout } from '../../components/layout'
+import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
 import { useAuth } from '../../hooks/useAuth'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
 import { updateChildForParent } from '../../lib/api/children'
@@ -13,7 +13,7 @@ import {
   type SwimmerClassEnrollment,
   type SwimmerRosterEntry,
 } from '../../lib/swimmers'
-import { Badge, Button, Input, MaterialIcon, ProfileAvatar } from '../../components/ui'
+import { Button, Input, MaterialIcon, ProfileAvatar } from '../../components/ui'
 
 const NOTES_MAX = 300
 
@@ -166,25 +166,25 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
 
   if (loading && !swimmer) {
     return (
-      <AppLayout title="Edit swimmer" onBack={onBack} onSignOut={onSignOut} variant="flow">
+      <RoleFlowLayout title="Edit swimmer" onBack={onBack} onSignOut={onSignOut} variant="flow">
         <p className="text-body-md text-on-surface-variant">Loading profile…</p>
-      </AppLayout>
+      </RoleFlowLayout>
     )
   }
 
   if (!swimmer) {
     return (
-      <AppLayout title="Edit swimmer" onBack={onBack} onSignOut={onSignOut} variant="flow">
+      <RoleFlowLayout title="Edit swimmer" onBack={onBack} onSignOut={onSignOut} variant="flow">
         <p className="text-body-md text-on-surface-variant">Swimmer not found on your account.</p>
         <Button type="button" className="mt-4" onClick={onBack}>Back to home</Button>
-      </AppLayout>
+      </RoleFlowLayout>
     )
   }
 
   const displayName = `${swimmer.firstName} ${swimmer.lastName}`
 
   return (
-    <AppLayout title="Edit swimmer profile" subtitle={displayName} onBack={requestBack} onSignOut={onSignOut} variant="flow">
+    <RoleFlowLayout title="Edit swimmer profile" subtitle={displayName} onBack={requestBack} onSignOut={onSignOut} variant="flow">
       <div className="flex flex-col gap-stack-loose pb-8">
         {dirty ? (
           <div className="flex items-center justify-between rounded-2xl bg-amber-500/10 px-3.5 py-3">
@@ -205,9 +205,6 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
         <div className="flex flex-col items-center rounded-3xl bg-surface-container-lowest p-stack-base text-center shadow-[0_4px_16px_-2px_rgba(8,145,178,0.08)]">
           <div className="relative mb-3">
             <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} size="2xl" />
-            <Badge tone="neutral" className="absolute -bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap">
-              Photo — Coming soon
-            </Badge>
           </div>
           <h2 className="text-headline-md text-on-surface">{displayName}</h2>
           <p className="text-body-sm text-on-surface-variant">
@@ -335,6 +332,6 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
           {toast}
         </div>
       ) : null}
-    </AppLayout>
+    </RoleFlowLayout>
   )
 }

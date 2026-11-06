@@ -7,7 +7,9 @@ function read(key: keyof ImportMetaEnv): string {
 export const env = {
   supabaseUrl: read('SUPABASE_URL'),
   supabaseAnonKey: read('SUPABASE_ANON_KEY'),
-  publicAppUrl: read('VITE_PUBLIC_APP_URL'),
+  publicAppUrl: read('PUBLIC_APP_URL'),
+  androidAppUrl: read('PUBLIC_ANDROID_APP_URL'),
+  iosAppUrl: read('PUBLIC_IOS_APP_URL'),
   /** Public OneSignal App ID. The REST API key stays in Supabase secrets. */
   oneSignalAppId: read('ONESIGNAL_APP_ID'),
 } as const

@@ -4,12 +4,12 @@
 
 ## Sources and how to use this file
 
-- **Columns** (names, types, defaults, nullability) come from a Supabase table export of the live database taken 2026-11-01 (19 tables, 134 columns, 36 foreign keys). They match `docs/sql/01`–`13` exactly (`13` changes no columns).
+- **Live columns** (names, types, defaults, nullability) come from a Supabase table export taken 2026-11-01 (19 tables, 134 columns, 36 foreign keys); this export predates local migrations 17–20 and is not current deployment evidence. Intended schema changes are described by `docs/sql/01`–`20`.
 - **Constraints, unique rules, delete behavior, triggers, functions, row-level security, and storage** come from the migrations in `docs/sql/`. The table export omitted these (it shows at most one CHECK per column and no unique indexes), so they are taken from the repo SQL. If the live database ever disagrees, the migration file named in each table's **Created by** line is the intended definition — run [Verifying the live database](#verifying-the-live-database) to check.
 - **Base tables:** `profiles`, `children`, `parent_child_relationships`, and `child_instructor_relationships` existed before the numbered scripts and are not created by any file in this repo. Their definitions here come from the table export only; later scripts add columns, indexes, and policies to them.
 - All 19 tables are in `public`. `auth.users` is Supabase Auth's table; only its `id` is referenced.
 - `Nullable: Yes` means the column has no `NOT NULL`. `—` in the Default column means no default.
-- Last reconciled against `docs/sql/01`–`16`: 2026-11-01.
+- Last reconciled against the live table export: 2026-11-01. Local intended definitions include migrations 17–20; production application is unverified.
 
 ### Live database status
 
@@ -44,7 +44,7 @@
 | [`public.form_templates`](#publicform_templates) | Instructor questionnaires and waivers | `07` |
 | [`public.form_template_questions`](#publicform_template_questions) | Ordered questions on a template | `07` |
 | [`public.class_forms`](#publicclass_forms) | Templates assigned to a class | `07` |
-| [`public.form_submissions`](#publicform_submissions) | Signed answers: seasonal waivers and daily BUDS check-ins | `07`; `10` |
+| [`public.form_submissions`](#publicform_submissions) | Signed answers: seasonal waivers and daily BUDS check-ins | `07`; `10`; `21` |
 | [`public.notification_preferences`](#publicnotification_preferences) | Per-user reminder settings | `08` |
 | [`public.form_reminders_log`](#publicform_reminders_log) | Push reminders sent by the `send-form-reminders` edge function | `09` |
 | [`public.buds_deck_overrides`](#publicbuds_deck_overrides) | **Retired** — former verbal deck clearances; unused by the app | `10`; dropped by `14` |
@@ -138,6 +138,8 @@ One row per Supabase Auth user. Created automatically by the `on_auth_user_creat
 | `phone` | `text` | Yes | — | — |
 | `created_at` | `timestamp with time zone` | Yes | `now()` | — |
 | `onesignal_player_id` | `text` | Yes | — | OneSignal push subscription ID for the user's latest device |
+
+Migration 22 limits client access to `profiles.payment_methods` to the payment RPCs. The read RPC returns all methods to their owner and only methods shown to parents to other signed-in callers.
 
 ### public.children
 
@@ -260,7 +262,7 @@ CHECK constraints:
 
 An instructor's note and/or photo about a swimmer, shown in the parent's activity feed.
 
-**Created by:** `05-progress-logs.sql`.
+**Created by:** `05-progress-logs.sql`; multi-photo URLs and constraints are added by `20-progress-log-photos.sql`.
 
 | Column | SQL type | Nullable | Default | Constraints / references |
 | --- | --- | --- | --- | --- |
@@ -269,12 +271,14 @@ An instructor's note and/or photo about a swimmer, shown in the parent's activit
 | `instructor_id` | `uuid` | No | — | FK `profiles.id` ON DELETE CASCADE |
 | `class_id` | `uuid` | Yes | — | FK `classes.id` ON DELETE SET NULL |
 | `photo_url` | `text` | Yes | — | Public URL in the `progress-photos` bucket |
+| `photo_urls` | `text[]` | No | `'{}'` | Up to five public URLs; migration 20 backfills existing `photo_url` values |
 | `note` | `text` | Yes | — | — |
 | `created_at` | `timestamp with time zone` | No | `now()` | — |
 
 CHECK constraints:
 
-- `progress_logs_note_or_photo_required`: `photo_url IS NOT NULL OR (note IS NOT NULL AND btrim(note) <> '')`
+- `progress_logs_note_or_photo_required`: requires at least one legacy/new photo URL or a nonblank note
+- `progress_logs_photo_urls_max_five`: at most five photo URLs per log
 
 ### public.progress_log_cheers
 
@@ -521,7 +525,7 @@ Every table has row-level security enabled. Summary (the `CREATE POLICY` stateme
 | `question_bank` | Read questions used by a form on their class | Read system and own; write own |
 | `form_templates`, `form_template_questions` | Read templates on their classes | Full access to own |
 | `class_forms` | Read when enrolled | Full access when they own class and template |
-| `form_submissions` | Read own children's; insert as signer when enrolled and the class has the template; update daily rows only | Read submissions for own classes |
+| `form_submissions` | Read own children's; insert as signer for the selected swimmer’s active or pending enrollment and an active assigned template; update daily signature fields under the same conditions | Read submissions for own classes |
 | `notification_preferences` | Own row | Own row |
 | `form_reminders_log` | Read own rows | Read own rows |
 | | Writes only by the service role (edge function). | |

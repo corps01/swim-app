@@ -1,6 +1,9 @@
 import { useEffect } from 'react'
 import {
   INSTRUCTOR_HOME_PATH,
+  PASSWORD_PATH,
+  PASSWORD_RECOVERY_PATH,
+  matchPublicInstructorPath,
   instructorClassDetailPath,
   matchLegacyClassDetailPath,
   PARENT_ENROLL_PATH,
@@ -28,6 +31,7 @@ export function getRoleCorrectionPath(
   if (!authReady || !user) return null
 
   const pathname = window.location.pathname
+  if (matchPublicInstructorPath(pathname) || pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH) return null
   const isInstructor = user.role === 'instructor'
 
   if (isInstructor) {
@@ -52,6 +56,7 @@ function readPendingInviteEnrollPath(user: AuthUser | null): string | null {
   if (!user || user.role === 'instructor') return null
 
   const pathname = window.location.pathname
+  if (matchPublicInstructorPath(pathname) || pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH) return null
   const params = new URLSearchParams(window.location.search)
   const urlCode = normalizeClassCodeInput(params.get('invite') ?? '')
   const pending = urlCode || getStoredPendingInviteCode()
@@ -75,7 +80,7 @@ export function useRoleHomeRedirect(options: {
   const { authReady, user, pathname, navigate } = options
 
   useEffect(() => {
-    if (!authReady) return
+    if (!authReady || matchPublicInstructorPath(pathname) || pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH) return
 
     if (!user) {
       persistInviteFromCurrentUrl()

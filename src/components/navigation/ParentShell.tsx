@@ -22,6 +22,7 @@ interface ParentShellProps {
   onNavigate: (path: string) => void
   showEnrollCta?: boolean
   onEnroll?: () => void
+  publicPreview?: boolean
   screenTitle?: string
 }
 
@@ -32,6 +33,7 @@ export function ParentShell({
   showEnrollCta = false,
   onEnroll,
   screenTitle = 'Swimmers',
+  publicPreview = false,
 }: ParentShellProps) {
   const navProps = {
     items: PARENT_TABS,
@@ -48,8 +50,8 @@ export function ParentShell({
         <div className="mx-auto flex h-16 w-full max-w-md items-center justify-between gap-3 px-margin-screen md:max-w-4xl">
           <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-5">
             <BrandMark size="sm" className="shrink-0" />
-            <DesktopTabNav {...navProps} />
-            <h1 className="truncate text-headline-sm text-on-surface md:hidden">{screenTitle}</h1>
+            {!publicPreview && <DesktopTabNav {...navProps} />}
+            <p className="truncate text-headline-sm text-on-surface md:hidden">{screenTitle}</p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
             {showEnrollCta && onEnroll ? (
@@ -72,7 +74,13 @@ export function ParentShell({
         {children}
       </main>
 
-      <MobileTabNav {...navProps} />
+      {publicPreview ? (
+        <nav aria-label="Instructor preview sections" className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-slate-200 bg-white px-3 pb-safe">
+          <a href="#profile" className="flex min-h-14 items-center px-3 text-sm font-semibold text-teal-800">Profile</a>
+          <a href="#courses" className="flex min-h-14 items-center px-3 text-sm font-semibold text-teal-800">Courses</a>
+          <a href="#registration" className="flex min-h-14 items-center px-3 text-sm font-semibold text-teal-800">Get started</a>
+        </nav>
+      ) : <MobileTabNav {...navProps} />}
     </div>
   )
 }

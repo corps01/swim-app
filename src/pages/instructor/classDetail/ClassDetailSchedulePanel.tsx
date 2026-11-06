@@ -1,3 +1,6 @@
+import { useCallback, useEffect, useState } from 'react'
+import { fetchClassScheduleExceptions, saveClassScheduleException, deleteClassScheduleException, type ClassScheduleException } from '../../../lib/api/classSchedule'
+import { formatAppError } from '../../../lib/errors'
 import { unassignedSwimmers } from '../../../lib/api/classSlots'
 import {
   AlertMessage,
@@ -29,6 +32,42 @@ export function ClassDetailSchedulePanel({
   onNavigate,
 }: ClassDetailSchedulePanelProps) {
   const { board, loading, error } = useClassSlotData(classId)
+  const [exceptions, setExceptions] = useState<ClassScheduleException[]>([])
+  const [exceptionDate, setExceptionDate] = useState('')
+  const [cancelled, setCancelled] = useState(true)
+  const [startTime, setStartTime] = useState('')
+  const [endTime, setEndTime] = useState('')
+  const [exceptionNote, setExceptionNote] = useState('')
+  const [exceptionError, setExceptionError] = useState('')
+  const [exceptionBusy, setExceptionBusy] = useState(false)
+  const [exceptionLoadError, setExceptionLoadError] = useState(false)
+  const [removeDate, setRemoveDate] = useState<string | null>(null)
+  const loadExceptions = useCallback(async () => {
+    try {
+      const rows = await fetchClassScheduleExceptions(classId)
+      setExceptions(rows)
+      setExceptionError('')
+      setExceptionLoadError(false)
+    } catch (err) {
+      setExceptionLoadError(true)
+      setExceptionError(formatAppError(err))
+    }
+  }, [classId])
+  useEffect(() => { void loadExceptions() }, [loadExceptions])
+  function editException(item: ClassScheduleException) {
+    setExceptionDate(item.exceptionDate); setCancelled(item.isCancelled)
+    setStartTime(item.startTime ?? ''); setEndTime(item.endTime ?? ''); setExceptionNote(item.note ?? '')
+  }
+  async function saveException() {
+    setExceptionBusy(true); setExceptionError('')
+    try { await saveClassScheduleException({ classId, date: exceptionDate, cancelled, startTime, endTime, note: exceptionNote }); await loadExceptions(); setExceptionNote('') }
+    catch (err) { setExceptionError(formatAppError(err)) } finally { setExceptionBusy(false) }
+  }
+  async function removeException(date: string) {
+    setExceptionBusy(true); setExceptionError('')
+    try { await deleteClassScheduleException(classId,date); setRemoveDate(null); await loadExceptions() }
+    catch(err) { setExceptionError(formatAppError(err)) } finally { setExceptionBusy(false) }
+  }
 
   const cellsBySlot = board ? board.slots.map((slot) => ({ slot, cells: slotDayCells(board, slot) })) : []
   const waiting = board ? unassignedSwimmers(board.swimmers) : []
@@ -61,6 +100,19 @@ export function ClassDetailSchedulePanel({
           <MaterialIcon name="edit" size={18} />
           Edit schedule
         </button>
+      </SectionCard>
+
+      <SectionCard title="Date changes" icon="event_busy" description="Cancel a single session or change its time. Agenda, BUDS checks, and local reminders follow saved exceptions.">
+        <div className="flex flex-col gap-3">
+          <label className="flex flex-col gap-1 text-sm font-semibold text-slate-700">Session date<input type="date" value={exceptionDate} onChange={e=>setExceptionDate(e.target.value)} className="h-11 rounded-lg border border-slate-200 bg-white px-3" /></label>
+          <label className="flex min-h-10 items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={cancelled} onChange={e=>setCancelled(e.target.checked)} /> Cancel this session</label>
+          {!cancelled && <div className="grid grid-cols-2 gap-3"><label className="text-sm font-semibold text-slate-700">New start<input type="time" value={startTime} onChange={e=>setStartTime(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3" /></label><label className="text-sm font-semibold text-slate-700">New end<input type="time" value={endTime} onChange={e=>setEndTime(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3" /></label></div>}
+          <label className="flex flex-col gap-1 text-sm font-semibold text-slate-700">Note (optional)<input value={exceptionNote} onChange={e=>setExceptionNote(e.target.value)} className="h-11 rounded-lg border border-slate-200 px-3" placeholder="Reason or pool update" /></label>
+          {exceptionError && <AlertMessage>{exceptionError}</AlertMessage>}
+          {exceptionLoadError && <button type="button" className="min-h-11 self-start rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-800" onClick={() => void loadExceptions()}>Retry loading date changes</button>}
+          <button type="button" disabled={exceptionBusy || !exceptionDate} onClick={()=>void saveException()} className="min-h-11 rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white disabled:opacity-50">{exceptionBusy ? 'Saving…' : 'Save date change'}</button>
+          {exceptions.length > 0 && <ul className="divide-y divide-slate-100">{exceptions.map(item=><li key={item.id} className="flex items-center justify-between gap-2 py-3 text-sm"><span><strong>{item.exceptionDate}</strong> · {item.isCancelled ? 'Cancelled' : `${item.startTime}–${item.endTime}`}{item.note ? ` · ${item.note}` : ''}</span>{removeDate===item.exceptionDate ? <span className="flex gap-2"><button type="button" className="min-h-10 px-2" onClick={()=>setRemoveDate(null)}>Keep</button><button type="button" disabled={exceptionBusy} className="min-h-10 rounded bg-red-600 px-3 text-white" onClick={()=>void removeException(item.exceptionDate)}>Remove change</button></span> : <span className="flex gap-1"><button type="button" className="min-h-10 px-2 text-teal-800" onClick={()=>editException(item)}>Edit</button><button type="button" className="min-h-10 px-2 text-teal-800" onClick={()=>setRemoveDate(item.exceptionDate)}>Remove</button></span>}</li>)}</ul>}
+        </div>
       </SectionCard>
 
       {loading ? (

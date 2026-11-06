@@ -11,6 +11,7 @@ interface DeckSwimmerCardProps {
   swimmer: SessionDeckSwimmer
   mark: AttendanceMark
   formPending: boolean
+  checksAvailable: boolean
   fitness?: DeckFitness | null
   onOpenSwimmer?: () => void
   onOpenSignedForm?: () => void
@@ -19,6 +20,7 @@ interface DeckSwimmerCardProps {
 }
 
 const STATUS_STYLES: Record<DeckClearanceStatus, { tone: StatusTone; rail: string; text: string }> = {
+  UNKNOWN: { tone: 'neutral', rail: 'border-l-slate-300', text: 'text-slate-600' },
   CLEARED: { tone: 'positive', rail: 'border-l-cyan-700', text: 'text-cyan-800' },
   BARRED: { tone: 'danger', rail: 'border-l-red-500', text: 'text-red-700' },
   FORM_PENDING: { tone: 'attention', rail: 'border-l-amber-400', text: 'text-amber-800' },
@@ -29,6 +31,7 @@ export function DeckSwimmerCard({
   swimmer,
   mark,
   formPending,
+  checksAvailable,
   fitness,
   onOpenSwimmer,
   onOpenSignedForm,
@@ -36,7 +39,7 @@ export function DeckSwimmerCard({
   onLogProgress,
 }: DeckSwimmerCardProps) {
   const [notesOpen, setNotesOpen] = useState(false)
-  const clearance = getDeckClearanceState({ formPending }, fitness)
+  const clearance = getDeckClearanceState({ formPending, checksAvailable }, fitness)
   const status = STATUS_STYLES[clearance.status]
   const fullName = `${swimmer.firstName} ${swimmer.lastName}`.trim()
   const phone = swimmer.parentPhone?.replace(/\s/g, '') || null

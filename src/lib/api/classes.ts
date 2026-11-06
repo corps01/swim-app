@@ -1,6 +1,5 @@
 import type { ResolvedClassInvite, SwimClass, SwimClassInsert } from '../../types/class'
 import { schedulePayloadForRpc } from './classSchedule'
-import { getDeviceTimeZone } from '../timeZone/device'
 import { POOL_TIMEZONE_API_FALLBACK } from '../timeZone/pool'
 import { formatAppError } from '../errors'
 import { throwIfSupabaseError } from '../errors'
@@ -123,16 +122,19 @@ export async function fetchInstructorClasses(instructorId: string): Promise<Swim
   return (data ?? []).map((row) => parseSwimClassRow(row)).filter((item): item is SwimClass => item !== null)
 }
 
-/** Creates class + schedule rules atomically via RPC, then updates pricing fields. */
+/** Creates class + schedule rules and pricing atomically via RPC. */
 export async function createInstructorClass(
   _instructorId: string,
   input: SwimClassInsert,
 ): Promise<SwimClass> {
   const supabase = getSupabaseClient()
-  const { data, error } = await supabase.rpc('create_class_with_schedule', {
+  const { data, error } = await supabase.rpc('create_class_with_pricing', {
     p_name: input.name.trim(),
     p_location: input.location?.trim() || null,
-    p_timezone: getDeviceTimeZone(),
+    p_timezone: input.timezone,
+    p_price: input.price ?? null,
+    p_currency: input.currency ?? 'USD',
+    p_payment_terms_notes: input.payment_terms_notes?.trim() || null,
     p_max_capacity: input.max_capacity ?? null,
     p_schedule: schedulePayloadForRpc(input.schedule),
   })
@@ -143,24 +145,6 @@ export async function createInstructorClass(
     throw new Error('Could not create class. Please try again.')
   }
 
-  if (input.price !== undefined || input.currency !== undefined || input.payment_terms_notes !== undefined) {
-    const { data: updatedData, error: updateError } = await supabase
-      .from('classes')
-      .update({
-        price: input.price ?? null,
-        currency: input.currency ?? 'USD',
-        payment_terms_notes: input.payment_terms_notes?.trim() || null,
-      })
-      .eq('id', parsed.id)
-      .select('id, instructor_id, name, location, schedule_details, timezone, class_code, max_capacity, slot_interval_minutes, price, currency, payment_terms_notes, created_at')
-      .single()
-
-    if (!updateError && updatedData) {
-      const updatedParsed = parseSwimClassRow(updatedData)
-      if (updatedParsed) return updatedParsed
-    }
-  }
-
   return parsed
 }
 
@@ -169,11 +153,14 @@ export async function updateInstructorClassWithSchedule(
   input: SwimClassInsert,
 ): Promise<SwimClass> {
   const supabase = getSupabaseClient()
-  const { data, error } = await supabase.rpc('update_class_with_schedule', {
+  const { data, error } = await supabase.rpc('update_class_with_pricing', {
     p_class_id: classId,
     p_name: input.name.trim(),
     p_location: input.location?.trim() || null,
-    p_timezone: getDeviceTimeZone(),
+    p_timezone: input.timezone,
+    p_price: input.price ?? null,
+    p_currency: input.currency ?? 'USD',
+    p_payment_terms_notes: input.payment_terms_notes?.trim() || null,
     p_max_capacity: input.max_capacity ?? null,
     p_schedule: schedulePayloadForRpc(input.schedule),
   })
@@ -182,24 +169,6 @@ export async function updateInstructorClassWithSchedule(
   const parsed = parseSwimClassRow(data)
   if (!parsed) {
     throw new Error('Could not update class. Please try again.')
-  }
-
-  if (input.price !== undefined || input.currency !== undefined || input.payment_terms_notes !== undefined) {
-    const { data: updatedData, error: updateError } = await supabase
-      .from('classes')
-      .update({
-        price: input.price ?? null,
-        currency: input.currency ?? 'USD',
-        payment_terms_notes: input.payment_terms_notes?.trim() || null,
-      })
-      .eq('id', classId)
-      .select('id, instructor_id, name, location, schedule_details, timezone, class_code, max_capacity, slot_interval_minutes, price, currency, payment_terms_notes, created_at')
-      .single()
-
-    if (!updateError && updatedData) {
-      const updatedParsed = parseSwimClassRow(updatedData)
-      if (updatedParsed) return updatedParsed
-    }
   }
 
   return parsed

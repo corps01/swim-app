@@ -6,7 +6,7 @@ export async function fetchProfile(userId: string): Promise<Profile | null> {
   const supabase = getSupabaseClient()
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, role, full_name, phone, created_at, payment_methods')
+    .select('id, role, full_name, phone, created_at')
     .eq('id', userId)
     .maybeSingle()
 
@@ -18,7 +18,6 @@ export async function fetchProfile(userId: string): Promise<Profile | null> {
     full_name: data.full_name,
     phone: data.phone,
     created_at: data.created_at,
-    payment_methods: data.payment_methods || [],
   }
 }
 
@@ -28,7 +27,7 @@ export async function updateOwnPhone(userId: string, phone: string): Promise<Pro
     .from('profiles')
     .update({ phone: phone.trim() || null })
     .eq('id', userId)
-    .select('id, role, full_name, phone, created_at, payment_methods')
+    .select('id, role, full_name, phone, created_at')
     .single()
 
   if (error) throw new Error(formatAppError(error))
@@ -38,7 +37,6 @@ export async function updateOwnPhone(userId: string, phone: string): Promise<Pro
     full_name: data.full_name,
     phone: data.phone,
     created_at: data.created_at,
-    payment_methods: data.payment_methods || [],
   }
 }
 
@@ -52,7 +50,7 @@ export async function upsertProfile(userId: string, fullName: string, role: User
 
   const { data: existing, error: readError } = await supabase
     .from('profiles')
-    .select('id, role, full_name, phone, created_at, payment_methods')
+    .select('id, role, full_name, phone, created_at')
     .eq('id', userId)
     .maybeSingle()
 
@@ -63,7 +61,7 @@ export async function upsertProfile(userId: string, fullName: string, role: User
       .from('profiles')
       .update(row)
       .eq('id', userId)
-      .select('id, role, full_name, phone, created_at, payment_methods')
+      .select('id, role, full_name, phone, created_at')
       .single()
 
     if (updateError) throw new Error(formatAppError(updateError))
@@ -73,14 +71,13 @@ export async function upsertProfile(userId: string, fullName: string, role: User
       full_name: updatedData.full_name,
       phone: updatedData.phone,
       created_at: updatedData.created_at,
-      payment_methods: updatedData.payment_methods || [],
     }
   }
 
   const { data: insertedData, error: insertError } = await supabase
     .from('profiles')
     .insert(row)
-    .select('id, role, full_name, phone, created_at, payment_methods')
+    .select('id, role, full_name, phone, created_at')
     .single()
 
   if (!insertError) {
@@ -90,14 +87,13 @@ export async function upsertProfile(userId: string, fullName: string, role: User
       full_name: insertedData.full_name,
       phone: insertedData.phone,
       created_at: insertedData.created_at,
-      payment_methods: insertedData.payment_methods || [],
     }
   }
 
   const { data: upsertedData, error: upsertError } = await supabase
     .from('profiles')
     .upsert(row, { onConflict: 'id' })
-    .select('id, role, full_name, phone, created_at, payment_methods')
+    .select('id, role, full_name, phone, created_at')
     .single()
 
   if (upsertError) throw new Error(formatAppError(upsertError))
@@ -107,7 +103,6 @@ export async function upsertProfile(userId: string, fullName: string, role: User
     full_name: upsertedData.full_name,
     phone: upsertedData.phone,
     created_at: upsertedData.created_at,
-    payment_methods: upsertedData.payment_methods || [],
   }
 }
 
@@ -128,4 +123,13 @@ export async function updateProfilePaymentMethods(userId: string, paymentMethods
 
   if (error) throw new Error(formatAppError(error))
   return data || []
+}
+
+export async function getClassPaymentMethods(classId: string): Promise<PaymentMethod[]> {
+  const { data, error } = await getSupabaseClient().from('classes')
+    .select('instructor_id').eq('id', classId).maybeSingle()
+  if (error) throw new Error(formatAppError(error))
+  if (!data?.instructor_id) return []
+  const methods = await getPaymentMethods(data.instructor_id)
+  return methods.filter(method => method.is_active)
 }

@@ -1,9 +1,10 @@
+import { PASSWORD_PATH } from '../../lib/appNavigation'
 import { useEffect, useState, type FormEvent } from 'react'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
 import { fetchProfile, updateOwnPhone } from '../../lib/api/profile'
-import { PAYMENT_SETTINGS_PATH, SETTINGS_PATH } from '../../lib/appNavigation'
+import { INSTRUCTOR_PUBLIC_PAGE_PATH, PAYMENT_SETTINGS_PATH, SETTINGS_PATH } from '../../lib/appNavigation'
 import { formatAppError } from '../../lib/errors'
 import { MaterialIcon, ProfileAvatar } from '../../components/ui'
 
@@ -49,7 +50,7 @@ export function InstructorAccountPage({ onNavigate, onSignOut }: InstructorAccou
     <InstructorShell activeTab="account" onNavigate={onNavigate} instructorName={name} wideContent>
       <div className="mx-auto max-w-4xl px-margin-screen pb-12 pt-4">
         {/* Profile Hero Header */}
-        <div className="mb-6 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm flex items-center justify-between gap-4">
+        <div className="mb-6 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4 min-w-0">
             <ProfileAvatar name={name} size="lg" />
             <div className="min-w-0">
@@ -57,7 +58,7 @@ export function InstructorAccountPage({ onNavigate, onSignOut }: InstructorAccou
               <p className="text-sm font-medium text-slate-500">Instructor Account</p>
             </div>
           </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => onNavigate(SETTINGS_PATH)}
@@ -73,6 +74,10 @@ export function InstructorAccountPage({ onNavigate, onSignOut }: InstructorAccou
                 >
                   <MaterialIcon name="payment" size={18} />
                   Payment Methods
+                </button>
+                <button type="button" onClick={() => onNavigate(INSTRUCTOR_PUBLIC_PAGE_PATH)}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-teal-800">
+                  <MaterialIcon name="public" size={18} /> Public instructor page
                 </button>
               </div>
         </div>
@@ -158,7 +163,7 @@ export function InstructorAccountPage({ onNavigate, onSignOut }: InstructorAccou
                   </div>
                   <button
                     type="button"
-                    onClick={() => onNavigate(SETTINGS_PATH)}
+                    onClick={() => onNavigate(PASSWORD_PATH)}
                     className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-teal-800 hover:bg-slate-50"
                   >
                     <MaterialIcon name="lock_reset" size={16} />
@@ -192,7 +197,7 @@ export function InstructorAccountPage({ onNavigate, onSignOut }: InstructorAccou
               <div className="space-y-2 text-xs text-slate-600">
                 <div className="flex items-center justify-between py-1 border-b border-slate-100">
                   <span className="font-medium text-slate-500">Version</span>
-                  <span className="font-semibold text-slate-900">v1.2.0 (Build 2026.10)</span>
+                  <span className="font-semibold text-slate-900">{__APP_VERSION__} ({__BUILD_REVISION__})</span>
                 </div>
                 <div className="flex items-center justify-between py-1 border-b border-slate-100">
                   <span className="font-medium text-slate-500">Runtime</span>
@@ -204,7 +209,7 @@ export function InstructorAccountPage({ onNavigate, onSignOut }: InstructorAccou
                 </div>
                 <div className="flex items-center justify-between py-1">
                   <span className="font-medium text-slate-500">Environment</span>
-                  <span className="font-semibold text-slate-900">Production (Supabase)</span>
+                  <span className="font-semibold text-slate-900">{import.meta.env.MODE}</span>
                 </div>
               </div>
             </div>

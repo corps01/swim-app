@@ -19,6 +19,7 @@ const BANNER_STYLES: Record<DeckClearanceStatus | 'NONE', string> = {
   BARRED: 'bg-red-600 text-white',
   FORM_PENDING: 'bg-amber-400 text-amber-950',
   CAUTION: 'bg-amber-400 text-amber-950',
+  UNKNOWN: 'bg-slate-700 text-white',
   NONE: 'bg-slate-700 text-white',
 }
 

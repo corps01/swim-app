@@ -41,10 +41,12 @@ export interface ClassForm {
   templateId: string
   title: string
   isMandatoryForEnrollment: boolean
+  isDailyBuds?: boolean
 }
 
 export interface ParentClassForm extends ClassForm {
   signed: boolean
+  signedAt?: string | null
 }
 
 export interface FormClassLink {
@@ -124,11 +126,4 @@ export interface ClassBudsDay {
   /** Active templates on this class that include ISR Daily BUDS questions. */
   templateIds: string[]
   entriesByChild: Map<string, ChildBudsEntry>
-}
-
-export interface SwimmerFormCompliance {
-  childId: string
-  classId: string
-  status: 'signed' | 'pending'
-  submissionId: string | null
 }

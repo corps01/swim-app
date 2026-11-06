@@ -22,6 +22,7 @@ import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
 import { ProgressTimeline } from '../../components/progress/ProgressTimeline'
 import { HealthNotesCard } from '../../components/common/HealthNotesCard'
+import { ParentShell } from '../../components/navigation/ParentShell'
 import { Badge, Button, MaterialIcon, ProfileAvatar } from '../../components/ui'
 import { cn } from '../../lib/cn'
 
@@ -44,7 +45,9 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
   const parentId = user?.id
   const backTarget = useMemo(() => parentBackTarget(search, PARENT_SWIMMERS_PATH), [search])
 
-  const [tab, setTab] = useState<HubTab>('activity')
+  const requestedTab = new URLSearchParams(search).get('tab')
+  const tab: HubTab = requestedTab === 'classes' || requestedTab === 'waivers' ? requestedTab : 'activity'
+  const setTab = (tab: HubTab) => onNavigate(parentSwimmerPath(childId, { tab }))
   const [swimmer, setSwimmer] = useState<SwimmerRosterEntry | null>(null)
   const [logs, setLogs] = useState<ProgressLog[]>([])
   const [cheers, setCheers] = useState<Map<string, ProgressCheerState>>(new Map())
@@ -146,9 +149,9 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
   ]
 
   return (
-    <div className="flex min-h-svh flex-col bg-surface text-on-surface">
-      <header className="fixed inset-x-0 top-0 z-50 bg-surface/85 pt-safe shadow-[0_4px_16px_-2px_rgba(0,100,124,0.06)] backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-lg items-center gap-2 px-margin-screen">
+    <ParentShell activePath={PARENT_SWIMMERS_PATH} onNavigate={onNavigate} screenTitle={fullName}>
+      <div className="flex flex-col pb-8 pt-2">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             aria-label="Back"
@@ -168,9 +171,6 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
             Edit profile
           </button>
         </div>
-      </header>
-
-      <main className="mx-auto w-full max-w-lg flex-1 px-margin-screen pb-safe pt-[calc(4rem+env(safe-area-inset-top))]">
         <section className="relative mt-3 overflow-hidden rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 flex-1 items-start gap-3.5">
@@ -341,7 +341,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
                                 <FormComplianceBadge
                                   status={form.signed ? 'signed' : 'pending'}
                                   swimmerName={fullName}
-                                  label={form.title}
+                                  label={form.isDailyBuds ? `Today: ${form.title}` : form.title}
                                   onOpen={
                                     !form.signed
                                       ? () => onNavigate(parentQuestionnairePath(childId, classId, form.templateId))
@@ -451,8 +451,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
             ) : null}
           </section>
         ) : null}
-      </main>
-
-    </div>
+      </div>
+    </ParentShell>
   )
 }

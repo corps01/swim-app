@@ -1,6 +1,6 @@
 import type { DeckFitness } from '../lib/api/budsClearance'
 
-export type DeckClearanceStatus = 'BARRED' | 'FORM_PENDING' | 'CAUTION' | 'CLEARED'
+export type DeckClearanceStatus = 'BARRED' | 'FORM_PENDING' | 'CAUTION' | 'CLEARED' | 'UNKNOWN'
 
 export interface DeckClearanceState {
   status: DeckClearanceStatus
@@ -12,6 +12,7 @@ export interface DeckClearanceState {
 
 interface DeckClearanceChild {
   formPending?: boolean
+  checksAvailable?: boolean
 }
 
 /**
@@ -38,7 +39,9 @@ export function getDeckClearanceState(
       status: 'FORM_PENDING',
       label: 'Form pending',
       icon: 'warning',
-      detail: 'Daily BUDS is not in yet. The parent must sign it before this swimmer can get in the pool.',
+      detail: fitness?.status === 'MISSING'
+        ? 'Daily BUDS is due. The parent must sign before this swimmer can get in the pool.'
+        : 'A required form still needs a parent signature.',
     }
   }
 
@@ -49,6 +52,15 @@ export function getDeckClearanceState(
       label: mealHold ? 'Meal hold' : 'Low sleep',
       icon: mealHold ? 'restaurant' : 'bedtime',
       detail: fitness.detail?.trim() || (mealHold ? 'Meal hold is still active.' : 'Low sleep was reported.'),
+    }
+  }
+
+  if (child.checksAvailable === false || !fitness) {
+    return {
+      status: 'UNKNOWN',
+      label: child.checksAvailable === false ? 'Check unavailable' : 'No check-in due',
+      icon: 'info',
+      detail: child.checksAvailable === false ? 'Form or BUDS status could not be confirmed yet.' : 'No daily BUDS check-in is assigned.',
     }
   }
 

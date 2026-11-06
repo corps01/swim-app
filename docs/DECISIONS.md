@@ -11,6 +11,14 @@ One entry per decision that someone will later ask "why on earth…" about. Not 
 
 ---
 
+## 2026-11-05 — External checkout links are the payment scope
+
+**User decided:** instructors provide external checkout links; provider account connections and transaction tracking are not launch requirements.
+
+**Why:** the intended flow is for parents to open the instructor's checkout destination. Connecting payment accounts would add provider authorization, ownership validation and disconnect behavior. Tracking payment status would also require provider callbacks, transaction records, receipts, refunds and reconciliation.
+
+**Rules out:** claiming that SplashPass verifies payment ownership or completion. Payment settings can store and validate links, and parent class details can open them.
+
 ## 2026-11-04 · `AGENTS.md` is canonical, `CLAUDE.md` is a pointer
 
 **user decided.** One file carries rules + project card for every agent; `CLAUDE.md` is three lines telling Claude to read `AGENTS.md`.

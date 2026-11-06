@@ -248,8 +248,6 @@ function NotFitFollowUp({
   coach?: string
   onContactSchool: () => void
 }) {
-  const [passRequested, setPassRequested] = useState(false)
-
   return (
     <>
       <div className="flex flex-col gap-stack-tight rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
@@ -259,18 +257,13 @@ function NotFitFollowUp({
               <MaterialIcon name="token" size={20} filled />
             </div>
             <div>
-              <span className="block text-label-sm uppercase tracking-wider text-secondary">No penalty for resting</span>
-              <h3 className="text-headline-sm text-on-surface">
-                {passRequested ? '+1 makeup pass requested' : 'Makeup pass available'}
-              </h3>
+                <span className="block text-label-sm uppercase tracking-wider text-secondary">No penalty for resting</span>
+                <h3 className="text-headline-sm text-on-surface">Stay home and recover</h3>
             </div>
           </div>
-          <span className="rounded-full bg-secondary-fixed px-3 py-1 text-label-md text-on-secondary-fixed">
-            {passRequested ? 'Requested' : 'Ready'}
-          </span>
         </div>
         <p className="pt-1 text-body-sm text-on-surface-variant">
-          Staying home does not count against {name}. Ask the school to book the makeup once {name} is well.
+          Staying home does not count against {name}. Contact the school to ask about scheduling a makeup lesson after recovery.
         </p>
       </div>
 
@@ -311,17 +304,6 @@ function NotFitFollowUp({
       </div>
 
       <div className="flex flex-col gap-3">
-        {!passRequested ? (
-          <Button
-            type="button"
-            fullWidth
-            className="h-touch-action rounded-full"
-            onClick={() => setPassRequested(true)}
-          >
-            <MaterialIcon name="token" size={20} />
-            Request makeup pass
-          </Button>
-        ) : null}
         <div className="flex items-center justify-center">
           <button
             type="button"

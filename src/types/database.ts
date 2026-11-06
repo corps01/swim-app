@@ -15,7 +15,6 @@ export interface Profile {
   full_name: string
   phone: string | null
   created_at: string
-  payment_methods: PaymentMethod[]
 }
 
 export interface ProfileInsert {
@@ -23,7 +22,6 @@ export interface ProfileInsert {
   role: UserRole
   full_name: string
   phone?: string | null
-  payment_methods?: PaymentMethod[]
 }
 
 export interface Child {

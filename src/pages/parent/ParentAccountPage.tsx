@@ -1,6 +1,6 @@
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { useAuth } from '../../hooks/useAuth'
-import { PARENT_ACCOUNT_PATH, SETTINGS_PATH } from '../../lib/appNavigation'
+import { PARENT_ACCOUNT_PATH, SETTINGS_PATH, PASSWORD_PATH } from '../../lib/appNavigation'
 import { Button, Card, MaterialIcon, ProfileAvatar } from '../../components/ui'
 
 interface ParentAccountPageProps {
@@ -46,6 +46,7 @@ export function ParentAccountPage({ onNavigate, onSignOut }: ParentAccountPagePr
           Settings
         </Button>
 
+        <Button type="button" variant="secondary" fullWidth onClick={() => onNavigate(PASSWORD_PATH)}>Change password</Button>
         <Button type="button" variant="secondary" fullWidth className="rounded-2xl" onClick={onSignOut}>
           Sign out
         </Button>

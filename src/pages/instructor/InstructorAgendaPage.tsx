@@ -241,28 +241,23 @@ export function InstructorAgendaPage({ onNavigate, onNewClass }: InstructorAgend
                 </span>
               </header>
           
-              {group.locationGroups.map((locationGroup) => (
-                <div
-                  key={locationGroup.locationKey}
-                  className="grid grid-cols-1 gap-3 lg:grid-cols-2"
-                >
-                  {locationGroup.sessions.map((session) => {
-                    const key = sessionCardKey(session)
-          
-                    return (
-                      <AgendaSessionCard
-                        key={key}
-                        session={session}
-                        timingBadge={timingBadgeForSession(session, nextSessionKey, isToday)}
-                        emphasize={nextSessionKey === key}
-                        onOpenDeck={() =>
-                          onNavigate(instructorSessionPath(session.classId, selectedDate))
-                        }
-                      />
-                    )
-                  })}
-                </div>
-              ))}
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                {group.locationGroups.flatMap((locationGroup) => locationGroup.sessions).map((session) => {
+                  const key = sessionCardKey(session)
+
+                  return (
+                    <AgendaSessionCard
+                      key={key}
+                      session={session}
+                      timingBadge={timingBadgeForSession(session, nextSessionKey, isToday)}
+                      emphasize={nextSessionKey === key}
+                      onOpenDeck={() =>
+                        onNavigate(instructorSessionPath(session.classId, selectedDate))
+                      }
+                    />
+                  )
+                })}
+              </div>
             </section>
           ))
         )}

@@ -17,6 +17,7 @@ export interface SwimClass {
 }
 
 export interface SwimClassInsert {
+  timezone: string
   name: string
   location?: string | null
   max_capacity?: number | null

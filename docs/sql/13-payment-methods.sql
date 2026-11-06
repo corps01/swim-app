@@ -1,3 +1,4 @@
+BEGIN;
 -- Payment methods: add payment_methods column to profiles table
 -- Run after 12-class-pricing.sql. Idempotent.
 --
@@ -6,7 +7,7 @@
 
 -- Add payment_methods column
 ALTER TABLE public.profiles
-ADD COLUMN payment_methods jsonb DEFAULT '[]'::jsonb;
+ADD COLUMN IF NOT EXISTS payment_methods jsonb DEFAULT '[]'::jsonb;
 
 -- Add comments for documentation
 COMMENT ON COLUMN public.profiles.payment_methods IS 'Array of payment method configurations for instructors';
@@ -24,7 +25,7 @@ BEGIN
     RETURN TRUE;
   END IF;
 
-  FOREACH method IN ARRAY p_methods
+  FOR method IN SELECT value FROM jsonb_array_elements(p_methods)
   LOOP
     provider := method->>'provider';
 
@@ -44,6 +45,7 @@ END;
 $$;
 
 -- Add a constraint to validate payment methods
+ALTER TABLE public.profiles DROP CONSTRAINT IF EXISTS payment_methods_valid;
 ALTER TABLE public.profiles
 ADD CONSTRAINT payment_methods_valid CHECK (public.validate_payment_methods(payment_methods));
 
@@ -62,6 +64,9 @@ SET search_path = public
 SET row_security = off
 AS $$
 BEGIN
+  IF auth.uid() IS NULL OR auth.uid() IS DISTINCT FROM p_user_id THEN
+    RAISE EXCEPTION 'Only the account owner can edit payment methods';
+  END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.profiles WHERE id = p_user_id AND role = 'instructor'
   ) THEN
@@ -78,8 +83,8 @@ BEGIN
 
   UPDATE public.profiles
   SET payment_methods = p_methods
-  WHERE id = p_user_id
-  RETURNING payment_methods;
+  WHERE id = p_user_id;
+  RETURN p_methods;
 END;
 $$;
 
@@ -95,8 +100,12 @@ SET search_path = public
 SET row_security = off
 AS $$
 BEGIN
+  IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Sign in required'; END IF;
   RETURN (
-    SELECT payment_methods
+    SELECT CASE WHEN auth.uid() = p_user_id THEN payment_methods ELSE
+      (SELECT coalesce(jsonb_agg(item), '[]'::jsonb)
+       FROM jsonb_array_elements(payment_methods) item WHERE item->'is_active' = 'true'::jsonb)
+    END
     FROM public.profiles
     WHERE id = p_user_id
     LIMIT 1
@@ -106,3 +115,5 @@ $$;
 
 -- Grant execute permission on the get function
 GRANT EXECUTE ON FUNCTION public.get_payment_methods(uuid) TO authenticated;
+
+COMMIT;

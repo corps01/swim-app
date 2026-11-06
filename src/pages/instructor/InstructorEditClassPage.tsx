@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { AppLayout } from '../../components/layout'
+import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
 import { useAppPath } from '../../hooks/useAppPath'
 import { instructorClassDetailPath } from '../../lib/appNavigation'
 import {
@@ -16,7 +16,7 @@ import {
 import { fetchInstructorClass, updateInstructorClassWithSchedule } from '../../lib/api/classes'
 import { parseSlotInterval, validateClassSchedule } from '../../lib/classSchedule'
 import { formatAppError } from '../../lib/errors'
-import { Button, MaterialIcon } from '../../components/ui'
+import { AlertMessage, Button, MaterialIcon } from '../../components/ui'
 
 interface InstructorEditClassPageProps {
   classId: string
@@ -32,6 +32,7 @@ export function InstructorEditClassPage({ classId, onBack }: InstructorEditClass
   const [price, setPrice] = useState<number | null>(null)
   const [currency, setCurrency] = useState<string>('USD')
   const [paymentTermsNotes, setPaymentTermsNotes] = useState<string | null>(null)
+  const [loadAttempt, setLoadAttempt] = useState(0)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -59,10 +60,12 @@ export function InstructorEditClassPage({ classId, onBack }: InstructorEditClass
         const interval = parseSlotInterval(classRow.slot_interval_minutes)
         if (schedule) {
           setScheduleValues(
-            scheduleFormValuesFromInput({ ...schedule, slotIntervalMinutes: interval }, classRow.location ?? '')
+            { ...scheduleFormValuesFromInput({ ...schedule, slotIntervalMinutes: interval }, classRow.location ?? '', classRow.timezone), maxCapacity: classRow.max_capacity }
           )
         } else {
           setScheduleValues({
+            timezone: classRow.timezone,
+            maxCapacity: classRow.max_capacity,
             location: classRow.location ?? '',
             laneDetail: '',
             daysOfWeek: [],
@@ -83,7 +86,7 @@ export function InstructorEditClassPage({ classId, onBack }: InstructorEditClass
     return () => {
       cancelled = true
     }
-  }, [classId, instructorId])
+  }, [classId, instructorId, loadAttempt])
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -107,6 +110,8 @@ export function InstructorEditClassPage({ classId, onBack }: InstructorEditClass
     try {
       await updateInstructorClassWithSchedule(classId, {
         name,
+        timezone: scheduleValues.timezone,
+        max_capacity: scheduleValues.maxCapacity,
         location: scheduleValues.location || null,
         price,
         currency,
@@ -122,17 +127,20 @@ export function InstructorEditClassPage({ classId, onBack }: InstructorEditClass
   }
 
   return (
-    <AppLayout
+    <RoleFlowLayout
       title="Schedule"
       subtitle="Class times, lesson slots, and pricing"
       onBack={onBack}
-      backLabel="← Back to class"
+      backLabel="Back to class"
       variant="flow"
     >
       {loading ? (
         <p className="text-body-md text-on-surface-variant">Loading class…</p>
       ) : !scheduleValues ? (
-        <p className="text-body-md text-error">{error ?? 'Could not load class.'}</p>
+        <div className="flex flex-col items-start gap-3">
+          <AlertMessage>{error ?? 'Could not load class.'}</AlertMessage>
+          <Button type="button" variant="secondary" onClick={() => setLoadAttempt((value) => value + 1)}>Retry</Button>
+        </div>
       ) : (
         <div className="flex flex-col gap-8 pb-10">
           <form className="flex flex-col gap-4" onSubmit={(event) => void handleSubmit(event)}>
@@ -179,6 +187,6 @@ export function InstructorEditClassPage({ classId, onBack }: InstructorEditClass
           </button>
         </div>
       )}
-    </AppLayout>
+    </RoleFlowLayout>
   )
 }

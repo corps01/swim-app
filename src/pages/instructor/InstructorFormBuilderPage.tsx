@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { AppLayout } from '../../components/layout'
-import { Badge, Button, Card, Field, Input, MaterialIcon, Spinner } from '../../components/ui'
+import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
+import { AlertMessage, Badge, Button, Card, Field, Input, MaterialIcon, Spinner } from '../../components/ui'
 import { controlClass } from '../../components/ui/styles'
 import { fetchInstructorClasses } from '../../lib/api/classes'
 import {
@@ -48,8 +48,9 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
   const [classes, setClasses] = useState<SwimClass[]>([])
   const [classLinks, setClassLinks] = useState<FormClassLink[]>([])
   const [categoryFilter, setCategoryFilter] = useState<string>('all')
+  const [loadAttempt, setLoadAttempt] = useState(0)
   const [loading, setLoading] = useState(true)
-  const [missing, setMissing] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [addingQuestion, setAddingQuestion] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -65,7 +66,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
 
     async function load() {
       setLoading(true)
-      setError(null)
+      setLoadError(null)
       try {
         const [bank, classRows, template] = await Promise.all([
           fetchQuestionBank(),
@@ -74,8 +75,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
         ])
         if (cancelled) return
         if (templateId && !template) {
-          setMissing(true)
-          setError('This questionnaire could not be found.')
+          setLoadError('This questionnaire could not be found.')
           return
         }
         setQuestions(bank)
@@ -93,7 +93,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
           setClassLinks(template.classLinks)
         }
       } catch (err) {
-        if (!cancelled) setError(formatAppError(err))
+        if (!cancelled) setLoadError(formatAppError(err))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -103,7 +103,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
     return () => {
       cancelled = true
     }
-  }, [instructorId, templateId])
+  }, [instructorId, templateId, loadAttempt])
 
   const questionsById = useMemo(() => {
     const map = new Map<string, QuestionBankItem>()
@@ -252,17 +252,20 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
   }
 
   return (
-    <AppLayout
+    <RoleFlowLayout
       title={editing ? 'Edit questionnaire' : 'New questionnaire'}
       subtitle="Choose questions, set the order, and assign classes"
       onBack={onBack}
-      backLabel="← Back"
+      backLabel="Back"
       wide
     >
       {loading ? (
         <Spinner className="pb-8" label="Loading questionnaire…" />
-      ) : missing ? (
-        <p className="pb-8 text-body-md text-error">{error}</p>
+      ) : loadError ? (
+        <div className="flex flex-col items-start gap-3">
+          <AlertMessage>{loadError}</AlertMessage>
+          <Button type="button" variant="secondary" onClick={() => setLoadAttempt((value) => value + 1)}>Retry</Button>
+        </div>
       ) : (
         <form className="flex flex-col gap-6 pb-10" onSubmit={(event) => void handleSave(event)}>
           <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -597,7 +600,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
           </Button>
         </form>
       )}
-    </AppLayout>
+    </RoleFlowLayout>
   )
 }
 

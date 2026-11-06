@@ -1,6 +1,6 @@
-import { throwIfSupabaseError } from '../errors'
+import { formatAppError, throwIfSupabaseError } from '../errors'
 import { getSupabaseClient } from '../supabase'
-import { uploadProgressPhoto } from '../uploadProgressPhoto'
+import { uploadProgressPhotos, removeUploadedProgressPhoto } from './uploadProgressPhoto'
 
 export interface ProgressLog {
   id: string
@@ -9,6 +9,7 @@ export interface ProgressLog {
   instructorName: string
   classId: string | null
   photoUrl: string | null
+  photoUrls: string[]
   note: string | null
   createdAt: string
 }
@@ -19,6 +20,7 @@ interface ProgressLogRow {
   instructor_id: string
   class_id: string | null
   photo_url: string | null
+  photo_urls: string[] | null
   note: string | null
   created_at: string
 }
@@ -31,6 +33,7 @@ function mapRow(row: ProgressLogRow, instructorName: string): ProgressLog {
     instructorName,
     classId: row.class_id,
     photoUrl: row.photo_url,
+    photoUrls: row.photo_urls?.length ? row.photo_urls : row.photo_url ? [row.photo_url] : [],
     note: row.note,
     createdAt: row.created_at,
   }
@@ -54,6 +57,7 @@ export interface CreateProgressLogInput {
   classId?: string | null
   note?: string
   photoFile?: File | null
+  photoFiles?: File[]
 }
 
 export async function createProgressLog(input: CreateProgressLogInput): Promise<ProgressLog> {
@@ -66,11 +70,11 @@ export async function createProgressLog(input: CreateProgressLogInput): Promise<
   if (!user) throw new Error('You must be signed in to post an update.')
 
   const note = input.note?.trim() || null
-  let photoUrl: string | null = null
-
-  if (input.photoFile) {
-    photoUrl = await uploadProgressPhoto(input.childId, input.photoFile)
-  }
+  const files = input.photoFiles?.length ? input.photoFiles : input.photoFile ? [input.photoFile] : []
+  if (files.length > 5) throw new Error('Choose no more than 5 photos for one update.')
+  const uploaded = files.length ? await uploadProgressPhotos(input.childId, files) : []
+  const photoUrls = uploaded.map((photo) => photo.url)
+  const photoUrl = photoUrls[0] ?? null
 
   if (!photoUrl && !note) {
     throw new Error('Add a note or photo before posting.')
@@ -83,12 +87,21 @@ export async function createProgressLog(input: CreateProgressLogInput): Promise<
       instructor_id: user.id,
       class_id: input.classId ?? null,
       photo_url: photoUrl,
+      photo_urls: photoUrls,
       note,
     })
-    .select('id, child_id, instructor_id, class_id, photo_url, note, created_at')
+    .select('id, child_id, instructor_id, class_id, photo_url, photo_urls, note, created_at')
     .single()
 
-  throwIfSupabaseError(error)
+  if (error) {
+    if (uploaded.length) {
+      const cleanup = await Promise.allSettled(uploaded.map((photo) => removeUploadedProgressPhoto(photo.objectPath)))
+      if (cleanup.some((result) => result.status === 'rejected')) {
+        throw new Error(`${formatAppError(error)} Some uploaded photos could not be cleaned up; retry posting or contact support.`)
+      }
+    }
+    throw new Error(formatAppError(error))
+  }
   const names = await instructorNamesForIds([user.id])
   return mapRow(data as ProgressLogRow, names.get(user.id) ?? 'Coach')
 }
@@ -97,7 +110,7 @@ export async function fetchProgressLogsForChild(childId: string): Promise<Progre
   const supabase = getSupabaseClient()
   const { data, error } = await supabase
     .from('progress_logs')
-    .select('id, child_id, instructor_id, class_id, photo_url, note, created_at')
+    .select('id, child_id, instructor_id, class_id, photo_url, photo_urls, note, created_at')
     .eq('child_id', childId)
     .order('created_at', { ascending: false })
 
@@ -125,7 +138,7 @@ export async function fetchLatestProgressLogsByChildIds(
   const supabase = getSupabaseClient()
   const { data, error } = await supabase
     .from('progress_logs')
-    .select('id, child_id, instructor_id, class_id, photo_url, note, created_at')
+    .select('id, child_id, instructor_id, class_id, photo_url, photo_urls, note, created_at')
     .in('child_id', unique)
     .order('created_at', { ascending: false })
 

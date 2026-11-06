@@ -1,9 +1,12 @@
+export const PASSWORD_PATH = '/account/password'
+export const PASSWORD_RECOVERY_PATH = '/recover-password'
 import { clockFromSlotParam, slotParamFromClock } from './classSchedule'
 
 export const PARENT_HOME_PATH = '/'
 export const PARENT_SWIMMERS_PATH = '/swimmers'
 export const PARENT_CLASSES_PATH = '/classes'
 export const SETTINGS_PATH = '/settings'
+export const GENERAL_SETTINGS_PATH = `${SETTINGS_PATH}?tab=general`
 export const PAYMENT_SETTINGS_PATH = `${SETTINGS_PATH}?tab=payments`
 export const PARENT_ACCOUNT_PATH = '/account'
 export const PARENT_ENROLL_PATH = '/enroll'
@@ -275,6 +278,7 @@ export function isKnownInstructorPath(pathname: string): boolean {
     pathname === INSTRUCTOR_SWIMMERS_PATH ||
     pathname === LEGACY_INSTRUCTOR_ROSTER_PATH ||
     pathname === INSTRUCTOR_ACCOUNT_PATH ||
+    pathname === INSTRUCTOR_PUBLIC_PAGE_PATH ||
     pathname === INSTRUCTOR_PROGRESS_LOG_PATH ||
     pathname === INSTRUCTOR_FORMS_PATH ||
     pathname === INSTRUCTOR_FORM_NEW_PATH
@@ -321,8 +325,9 @@ export function parentEditSwimmerPath(childId: string): string {
   return `/swimmers/${childId}/edit`
 }
 
-export function parentSwimmerPath(childId: string, options?: { from?: string }): string {
+export function parentSwimmerPath(childId: string, options?: { from?: string; tab?: 'activity' | 'classes' | 'waivers' }): string {
   const params = new URLSearchParams()
+  if (options?.tab) params.set('tab', options.tab)
   if (options?.from?.trim()) params.set('from', options.from.trim())
   const query = params.toString()
   return `/swimmers/${childId}${query ? `?${query}` : ''}`
@@ -379,10 +384,12 @@ export function parentHomeSignedPath(): string {
   return `/?${PARENT_FORM_SIGNED_PARAM}=1`
 }
 
-export function parentEnrollPath(options?: { childId?: string; inviteCode?: string; from?: string }): string {
+export function parentEnrollPath(options?: { childId?: string; inviteCode?: string; from?: string; slot?: string; createAccount?: boolean }): string {
   const params = new URLSearchParams()
   if (options?.childId?.trim()) params.set('childId', options.childId.trim())
   if (options?.inviteCode?.trim()) params.set('invite', options.inviteCode.trim().toUpperCase())
+  if (options?.slot) params.set('slot', options.slot.replace(':', '').slice(0, 4))
+  if (options?.createAccount) params.set('auth', 'sign-up')
   if (options?.from?.trim()) params.set('from', options.from.trim())
   const query = params.toString()
   return query ? `${PARENT_ENROLL_PATH}?${query}` : PARENT_ENROLL_PATH
@@ -455,4 +462,14 @@ export function instructorPathForTab(tab: InstructorTab): string {
     case 'account':
       return INSTRUCTOR_ACCOUNT_PATH
   }
+}
+
+export const INSTRUCTOR_PUBLIC_PAGE_PATH = '/instructor/account/public-page'
+
+export function publicInstructorPath(instructorId: string): string {
+  return `/learn/${encodeURIComponent(instructorId)}`
+}
+
+export function matchPublicInstructorPath(pathname: string): string | null {
+  return pathname.match(/^\/learn\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i)?.[1] ?? null
 }

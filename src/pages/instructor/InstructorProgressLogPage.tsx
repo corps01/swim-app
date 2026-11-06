@@ -4,6 +4,7 @@ import { createProgressLog } from '../../lib/api/progressLogs'
 import {
   fetchSessionDeckClass,
   fetchSessionDeckSwimmers,
+  fetchSwimmerDateOfBirth,
   type SessionDeckSwimmer,
 } from '../../lib/api/sessionDeck'
 import { fetchInstructorSwimmers } from '../../lib/api/instructorSwimmers'
@@ -12,10 +13,9 @@ import {
   instructorProgressLogReturnPath,
   parseInstructorProgressLogSearch,
 } from '../../lib/appNavigation'
-import { formatAppError, throwIfSupabaseError } from '../../lib/errors'
+import { formatAppError } from '../../lib/errors'
 import { ageFromDateOfBirth } from '../../lib/swimmers'
 import { PROGRESS_ALL_QUICK_TAGS, appendQuickTagToNote } from '../../lib/progressLogTags'
-import { getSupabaseClient } from '../../lib/supabase'
 import { Button, MaterialIcon, ProfileAvatar } from '../../components/ui'
 import { cn } from '../../lib/cn'
 
@@ -38,9 +38,10 @@ export function InstructorProgressLogPage() {
   const [loadingMeta, setLoadingMeta] = useState(true)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const previewUrlsRef = useRef<string[]>([])
   const [note, setNote] = useState('')
-  const [photoFile, setPhotoFile] = useState<File | null>(null)
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [photoFiles, setPhotoFiles] = useState<File[]>([])
+  const [previewUrls, setPreviewUrls] = useState<string[]>([])
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -59,6 +60,14 @@ export function InstructorProgressLogPage() {
   const parentLine = activeSwimmer?.parentName ?? fallbackParent ?? 'Parent'
 
   const age = dateOfBirth ? ageFromDateOfBirth(dateOfBirth) : null
+
+  const clearPhoto = useCallback(() => {
+    previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url))
+    previewUrlsRef.current = []
+    setPhotoFiles([])
+    setPreviewUrls([])
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }, [])
 
   const loadMeta = useCallback(async () => {
     if (!childId) return
@@ -80,14 +89,7 @@ export function InstructorProgressLogPage() {
         }
       }
 
-      const supabase = getSupabaseClient()
-      const { data, error: childError } = await supabase
-        .from('children')
-        .select('date_of_birth')
-        .eq('id', childId)
-        .maybeSingle()
-      throwIfSupabaseError(childError)
-      setDateOfBirth(data?.date_of_birth ?? null)
+      setDateOfBirth(await fetchSwimmerDateOfBirth(childId))
     } catch (err) {
       setError(formatAppError(err))
     } finally {
@@ -101,12 +103,12 @@ export function InstructorProgressLogPage() {
 
   useEffect(() => {
     setNote('')
-    setPhotoFile(null)
-    if (previewUrl) URL.revokeObjectURL(previewUrl)
-    setPreviewUrl(null)
+    clearPhoto()
     if (fileInputRef.current) fileInputRef.current.value = ''
     setError(null)
-  }, [childId])
+  }, [childId, clearPhoto])
+
+  useEffect(() => () => previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url)), [])
 
   function leaveLog() {
     goBack(returnPath)
@@ -123,18 +125,17 @@ export function InstructorProgressLogPage() {
     )
   }
 
-  function clearPhoto() {
-    setPhotoFile(null)
-    if (previewUrl) URL.revokeObjectURL(previewUrl)
-    setPreviewUrl(null)
-    if (fileInputRef.current) fileInputRef.current.value = ''
-  }
-
-  function handleFileChange(file: File | undefined) {
+  function handleFileChange(files: File[]) {
+    if (files.length > 5) {
+      setError('Choose no more than 5 photos for one update.')
+      return
+    }
     clearPhoto()
-    if (!file) return
-    setPhotoFile(file)
-    setPreviewUrl(URL.createObjectURL(file))
+    if (files.length === 0) return
+    const urls = files.map((file) => URL.createObjectURL(file))
+    previewUrlsRef.current = urls
+    setPhotoFiles(files)
+    setPreviewUrls(urls)
   }
 
   async function handleSubmit() {
@@ -146,12 +147,15 @@ export function InstructorProgressLogPage() {
         childId,
         classId,
         note,
-        photoFile,
+        photoFiles,
       })
-      setToast('Update posted for parents.')
+      const currentIndex = deckSwimmers.findIndex((row) => row.childId === childId)
+      const nextSwimmer = currentIndex >= 0 ? deckSwimmers[currentIndex + 1] : undefined
+      setToast(nextSwimmer ? `Update posted. Next: ${nextSwimmer.firstName}.` : 'Update posted for parents.')
       window.setTimeout(() => {
         setToast(null)
-        leaveLog()
+        if (nextSwimmer) selectSwimmer(nextSwimmer.childId)
+        else leaveLog()
       }, 1200)
     } catch (err) {
       setError(formatAppError(err))
@@ -163,7 +167,7 @@ export function InstructorProgressLogPage() {
   const classSubtitle = classMeta?.name ?? (classId ? 'Class session' : '')
   const scheduleLine = classMeta?.scheduleDetails?.trim() || classMeta?.location?.trim() || ''
 
-  const canSubmit = Boolean(note.trim() || photoFile) && !submitting
+  const canSubmit = Boolean(note.trim() || photoFiles.length > 0) && !submitting
 
   if (!childId) {
     return (
@@ -296,62 +300,42 @@ export function InstructorProgressLogPage() {
                 <MaterialIcon name="photo_camera" size={20} className="text-primary" />
                 <h3 className="text-headline-sm text-on-surface">Poolside snapshot</h3>
               </div>
-              {photoFile ? (
+              {photoFiles.length > 0 ? (
                 <span className="flex items-center gap-1 rounded-full bg-secondary-container px-2.5 py-1 text-label-sm font-semibold text-on-secondary-container">
                   <MaterialIcon name="check_circle" size={14} />
-                  Photo attached
+                  {photoFiles.length} {photoFiles.length === 1 ? 'photo' : 'photos'} attached
                 </span>
               ) : null}
             </div>
 
-            {previewUrl ? (
-              <div className="relative h-48 w-full overflow-hidden rounded-2xl bg-surface-container shadow-sm">
-                <img src={previewUrl} alt="Preview" className="size-full object-cover" />
-                <div className="absolute inset-x-0 top-2.5 flex items-center justify-between px-2.5">
-                  <div className="rounded-full bg-inverse-surface/80 px-2.5 py-1 text-label-sm text-inverse-on-surface backdrop-blur-md">
-                    {photoFile?.name ?? 'photo.jpg'}
-                  </div>
-                  <button
-                    type="button"
-                    aria-label="Remove photo"
-                    className="flex size-8 items-center justify-center rounded-full bg-error text-on-error shadow-md active:scale-90"
-                    onClick={clearPhoto}
-                  >
-                    <MaterialIcon name="delete" size={18} />
-                  </button>
-                </div>
-                <div className="absolute inset-x-0 bottom-0 flex justify-end bg-gradient-to-t from-inverse-surface/80 to-transparent p-2.5">
-                  <label
-                    className="cursor-pointer rounded-full bg-surface-container-lowest/90 px-3 py-1.5 text-label-md font-bold text-primary shadow-sm backdrop-blur-sm"
-                  >
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      capture="environment"
-                      className="sr-only"
-                      onChange={(e) => handleFileChange(e.target.files?.[0])}
-                    />
-                    Retake / change
-                  </label>
-                </div>
+            {previewUrls.length > 0 ? (
+              <div className="grid grid-cols-2 gap-3">
+                {previewUrls.map((url, index) => (
+                  <figure key={url} className="overflow-hidden rounded-2xl bg-surface-container">
+                    <img src={url} alt={`Photo preview ${index + 1}`} className="aspect-square w-full object-cover" />
+                    <figcaption className="truncate px-2 py-1 text-label-sm text-on-surface-variant">{photoFiles[index]?.name}</figcaption>
+                  </figure>
+                ))}
+                <button type="button" className="min-h-11 rounded-full border border-outline-variant px-3 text-label-md text-on-surface" onClick={clearPhoto}>
+                  Remove all photos
+                </button>
               </div>
-            ) : (
-              <label
-                className="flex h-40 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-outline-variant/50 bg-surface-container text-on-surface-variant"
-              >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  className="sr-only"
-                  onChange={(e) => handleFileChange(e.target.files?.[0])}
-                />
-                <MaterialIcon name="add_a_photo" size={32} className="text-primary" />
-                <span className="text-label-md font-semibold text-on-surface">Tap to add a photo</span>
-              </label>
-            )}
+            ) : null}
+            <label className="flex min-h-24 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-outline-variant/50 bg-surface-container px-3 text-on-surface-variant">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                multiple
+                className="sr-only"
+                onChange={(e) => handleFileChange(Array.from(e.target.files ?? []))}
+              />
+              <MaterialIcon name="add_a_photo" size={28} className="text-primary" />
+              <span className="text-label-md font-semibold text-on-surface">
+                {photoFiles.length ? 'Add more photos (up to 5 total)' : 'Tap to add up to 5 photos'}
+              </span>
+            </label>
 
             <div className="flex items-center gap-1.5">
               <MaterialIcon name="lock" size={16} className="text-outline" />

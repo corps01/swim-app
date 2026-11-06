@@ -6,6 +6,9 @@ export interface ChildEnrollmentDraft {
 }
 
 export interface EnrollChildInput {
+  requestId: string
+  slotStart?: string | null
+  slotDays?: number[] | null
   parentUserId: string
   /** 6-character class code from the instructor */
   classCode: string
@@ -16,6 +19,7 @@ export interface EnrollChildInput {
 }
 
 export interface EnrollChildResult {
+  claimedDays?: number[] | null
   childId: string
   instructorId: string
   instructorName: string
