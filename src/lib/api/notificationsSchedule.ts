@@ -1,5 +1,5 @@
-import { assignmentForWeekday, fetchSlotAssignments } from './classSlots'
-import { shiftClockForScheduleOverride } from '../classSchedule'
+import { assignmentForWeekday, fetchSlotAssignments } from './courseSlots'
+import { shiftClockForScheduleOverride } from '../courseSchedule'
 import { formatAppError } from '../errors'
 import { getSupabaseClient } from '../supabase'
 import { addCalendarDays, formatCalendarDateKey } from '../timeZone/calendar'
@@ -7,12 +7,12 @@ import { POOL_TIMEZONE_API_FALLBACK } from '../timeZone/pool'
 import { isNotifyBeforeHours, type NotificationPreferences } from '../../types/settings'
 import type { UserRole } from '../../types/database'
 
-export interface UpcomingClassReminder {
+export interface UpcomingSessionReminder {
   userId: string
   role: UserRole
   notifyBeforeHours: number
-  classId: string
-  className: string
+  courseId: string
+  courseName: string
   childId: string | null
   sessionDate: string
   sessionStartsAt: string
@@ -20,7 +20,7 @@ export interface UpcomingClassReminder {
   timeZone: string
 }
 
-interface ClassRow {
+interface CourseRow {
   id: string
   name: string
   timezone: string
@@ -28,7 +28,7 @@ interface ClassRow {
 }
 
 interface RuleRow {
-  classId: string
+  courseId: string
   dayOfWeek: number
   startTime: string
   effectiveFrom: string
@@ -36,7 +36,7 @@ interface RuleRow {
 }
 
 interface ExceptionRow {
-  classId: string
+  courseId: string
   date: string
   isCancelled: boolean
   overrideStartTime: string | null
@@ -81,36 +81,36 @@ function isoDayOfWeek(dateKey: string): number {
 function parsePreferences(row: Record<string, unknown>): NotificationPreferences | null {
   if (typeof row.user_id !== 'string' || !isNotifyBeforeHours(row.notify_before_hours)) return null
   if (row.push_notifications_enabled === false) return null
-  // Daily digests are handled by a summary job, not per-class reminders.
+  // Daily digests are handled by a summary job, not per-course reminders.
   if (row.reminder_frequency !== 'per_class') return null
   return {
     userId: row.user_id,
     notifyBeforeHours: row.notify_before_hours,
     pushNotificationsEnabled: true,
     dailyAgendaSummaryEnabled: row.daily_agenda_summary_enabled === true,
-    reminderFrequency: 'per_class',
+    reminderFrequency: 'per_session',
   }
 }
 
 /**
- * Users whose class reminder falls inside the next `windowMinutes`.
+ * Users whose course reminder falls inside the next `windowMinutes`.
  *
- * Reads saved preferences plus class schedule rules/exceptions, expanding the
+ * Reads saved preferences plus course schedule rules/exceptions, expanding the
  * next `horizonDays` in each pool's timezone. Intended for a scheduler running
  * with a service-role client; with a normal signed-in client, RLS limits the
  * rows to that user's own data. Nothing is sent here — the caller dispatches.
  */
-export async function fetchUpcomingClassReminders(options?: {
+export async function fetchUpcomingSessionReminders(options?: {
   now?: Date
   windowMinutes?: number
   horizonDays?: number
-}): Promise<UpcomingClassReminder[]> {
+}): Promise<UpcomingSessionReminder[]> {
   const now = options?.now ?? new Date()
   const windowEnd = new Date(now.getTime() + (options?.windowMinutes ?? 60) * 60_000)
   const horizonDays = options?.horizonDays ?? 3
   const supabase = getSupabaseClient()
 
-  const [prefsResult, profilesResult, classesResult, rulesResult, exceptionsResult, enrollmentsResult, parentLinksResult] =
+  const [prefsResult, profilesResult, coursesResult, rulesResult, exceptionsResult, enrollmentsResult, parentLinksResult] =
     await Promise.all([
       supabase
         .from('notification_preferences')
@@ -137,7 +137,7 @@ export async function fetchUpcomingClassReminders(options?: {
   for (const result of [
     prefsResult,
     profilesResult,
-    classesResult,
+    coursesResult,
     rulesResult,
     exceptionsResult,
     enrollmentsResult,
@@ -162,20 +162,20 @@ export async function fetchUpcomingClassReminders(options?: {
   }
   if (preferences.length === 0) return []
 
-  const classById = new Map<string, ClassRow>()
-  for (const row of classesResult.data ?? []) {
+  const courseById = new Map<string, CourseRow>()
+  for (const row of coursesResult.data ?? []) {
     const record = asRecord(row)
     if (!record || typeof record.id !== 'string' || typeof record.instructor_id !== 'string') continue
-    classById.set(record.id, {
+    courseById.set(record.id, {
       id: record.id,
-      name: typeof record.name === 'string' ? record.name : 'Class',
+      name: typeof record.name === 'string' ? record.name : 'Course',
       timezone:
         typeof record.timezone === 'string' && record.timezone ? record.timezone : POOL_TIMEZONE_API_FALLBACK,
       instructorId: record.instructor_id,
     })
   }
 
-  const rulesByClass = new Map<string, RuleRow[]>()
+  const rulesByCourse = new Map<string, RuleRow[]>()
   for (const row of rulesResult.data ?? []) {
     const record = asRecord(row)
     if (
@@ -187,23 +187,23 @@ export async function fetchUpcomingClassReminders(options?: {
     ) {
       continue
     }
-    const list = rulesByClass.get(record.class_id) ?? []
+    const list = rulesByCourse.get(record.class_id) ?? []
     list.push({
-      classId: record.class_id,
+      courseId: record.class_id,
       dayOfWeek: record.day_of_week,
       startTime: record.start_time,
       effectiveFrom: record.effective_from,
       effectiveUntil: typeof record.effective_until === 'string' ? record.effective_until : null,
     })
-    rulesByClass.set(record.class_id, list)
+    rulesByCourse.set(record.class_id, list)
   }
 
-  const exceptionByClassDate = new Map<string, ExceptionRow>()
+  const exceptionByCourseDate = new Map<string, ExceptionRow>()
   for (const row of exceptionsResult.data ?? []) {
     const record = asRecord(row)
     if (!record || typeof record.class_id !== 'string' || typeof record.exception_date !== 'string') continue
-    exceptionByClassDate.set(`${record.class_id}:${record.exception_date}`, {
-      classId: record.class_id,
+    exceptionByCourseDate.set(`${record.class_id}:${record.exception_date}`, {
+      courseId: record.class_id,
       date: record.exception_date,
       isCancelled: record.is_cancelled === true,
       overrideStartTime: typeof record.override_start_time === 'string' ? record.override_start_time : null,
@@ -211,20 +211,20 @@ export async function fetchUpcomingClassReminders(options?: {
   }
 
   // classId -> children enrolled (for parents), instructorId -> classIds (for instructors)
-  const childrenByClass = new Map<string, string[]>()
-  const classIdsByInstructor = new Map<string, string[]>()
+  const childrenByCourse = new Map<string, string[]>()
+  const courseIdsByInstructor = new Map<string, string[]>()
   for (const row of enrollmentsResult.data ?? []) {
     const record = asRecord(row)
     if (!record || typeof record.class_id !== 'string') continue
     if (typeof record.child_id === 'string') {
-      const list = childrenByClass.get(record.class_id) ?? []
+      const list = childrenByCourse.get(record.class_id) ?? []
       list.push(record.child_id)
-      childrenByClass.set(record.class_id, list)
+      childrenByCourse.set(record.class_id, list)
     }
     if (typeof record.instructor_id === 'string') {
-      const list = classIdsByInstructor.get(record.instructor_id) ?? []
+      const list = courseIdsByInstructor.get(record.instructor_id) ?? []
       if (!list.includes(record.class_id)) list.push(record.class_id)
-      classIdsByInstructor.set(record.instructor_id, list)
+      courseIdsByInstructor.set(record.instructor_id, list)
     }
   }
 
@@ -238,47 +238,47 @@ export async function fetchUpcomingClassReminders(options?: {
   }
 
   const slotAssignments = await fetchSlotAssignments(
-    [...classById.keys()],
-    [...new Set([...childrenByClass.values()].flat())],
+    [...courseById.keys()],
+    [...new Set([...childrenByCourse.values()].flat())],
   )
 
-  const reminders: UpcomingClassReminder[] = []
+  const reminders: UpcomingSessionReminder[] = []
   const seen = new Set<string>()
 
   for (const preference of preferences) {
     const role = roleByUser.get(preference.userId)
     if (!role) continue
-    const classIds =
+    const courseIds =
       role === 'instructor'
-        ? (classIdsByInstructor.get(preference.userId) ?? [])
-        : [...classById.keys()].filter((classId) =>
-            (childrenByClass.get(classId) ?? []).some((childId) =>
+        ? (courseIdsByInstructor.get(preference.userId) ?? [])
+        : [...courseById.keys()].filter((courseId) =>
+            (childrenByCourse.get(courseId) ?? []).some((childId) =>
               (childIdsByParent.get(preference.userId) ?? []).includes(childId),
             ),
           )
 
-    for (const classId of classIds) {
-      const classRow = classById.get(classId)
-      const rules = rulesByClass.get(classId) ?? []
-      if (!classRow || rules.length === 0) continue
+    for (const courseId of courseIds) {
+      const courseRow = courseById.get(courseId)
+      const rules = rulesByCourse.get(courseId) ?? []
+      if (!courseRow || rules.length === 0) continue
 
       const childIds =
         role === 'instructor'
           ? [null]
-          : (childrenByClass.get(classId) ?? []).filter((childId) =>
+          : (childrenByCourse.get(courseId) ?? []).filter((childId) =>
               (childIdsByParent.get(preference.userId) ?? []).includes(childId),
             )
 
-      let dateKey = formatCalendarDateKey(now, classRow.timezone)
+      let dateKey = formatCalendarDateKey(now, courseRow.timezone)
       for (let day = 0; day < horizonDays; day += 1) {
-        const exception = exceptionByClassDate.get(`${classId}:${dateKey}`)
+        const exception = exceptionByCourseDate.get(`${courseId}:${dateKey}`)
         if (!exception?.isCancelled) {
           for (const rule of rules) {
             if (rule.dayOfWeek !== isoDayOfWeek(dateKey)) continue
             if (dateKey < rule.effectiveFrom) continue
             if (rule.effectiveUntil && dateKey > rule.effectiveUntil) continue
             for (const childId of childIds) {
-              const assignments = childId ? slotAssignments.get(`${childId}:${classId}`) ?? [] : []
+              const assignments = childId ? slotAssignments.get(`${childId}:${courseId}`) ?? [] : []
               if (childId && assignments.length > 0) {
                 const match = assignmentForWeekday(assignments, rule.dayOfWeek)
                 if (!match) continue
@@ -287,28 +287,28 @@ export async function fetchUpcomingClassReminders(options?: {
               const startClock = assignedStart
                 ? exception?.overrideStartTime ? shiftClockForScheduleOverride(assignedStart, rule.startTime, exception.overrideStartTime) : assignedStart
                 : exception?.overrideStartTime ?? rule.startTime
-              const startsAt = zonedStartToUtc(dateKey, startClock, classRow.timezone)
+              const startsAt = zonedStartToUtc(dateKey, startClock, courseRow.timezone)
               const reminderDueAt = new Date(startsAt.getTime() - preference.notifyBeforeHours * 3_600_000)
               if (reminderDueAt < now || reminderDueAt >= windowEnd) continue
-              const key = `${preference.userId}:${classId}:${childId ?? ''}:${startsAt.toISOString()}`
+              const key = `${preference.userId}:${courseId}:${childId ?? ''}:${startsAt.toISOString()}`
               if (seen.has(key)) continue
               seen.add(key)
               reminders.push({
                 userId: preference.userId,
                 role,
                 notifyBeforeHours: preference.notifyBeforeHours,
-                classId,
-                className: classRow.name,
+                courseId,
+                courseName: courseRow.name,
                 childId,
                 sessionDate: dateKey,
                 sessionStartsAt: startsAt.toISOString(),
                 reminderDueAt: reminderDueAt.toISOString(),
-                timeZone: classRow.timezone,
+                timeZone: courseRow.timezone,
               })
             }
           }
         }
-        dateKey = addCalendarDays(dateKey, 1, classRow.timezone)
+        dateKey = addCalendarDays(dateKey, 1, courseRow.timezone)
       }
     }
   }

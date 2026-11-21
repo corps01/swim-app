@@ -19,9 +19,9 @@ export interface AgendaSwimmerSummary {
 
 export interface AgendaSession {
   scheduleRuleId: string
-  classId: string
-  className: string
-  classCode: string
+  courseId: string
+  courseName: string
+  courseCode: string
   timezone: string
   location: string | null
   locationDetail: string | null
@@ -32,7 +32,7 @@ export interface AgendaSession {
   recurringDaysLabel: string | null
   durationMinutes: number | null
   slotIntervalMinutes: number | null
-  /** At least one active form template is assigned to this class. */
+  /** At least one active form template is assigned to this course. */
   formsAssigned: boolean
   swimmers: AgendaSwimmerSummary[]
 }
@@ -88,9 +88,9 @@ function parseAgendaSession(raw: unknown): AgendaSession | null {
 
   return {
     scheduleRuleId: row.schedule_rule_id,
-    classId: row.class_id,
-    className: row.class_name,
-    classCode: typeof row.class_code === 'string' ? row.class_code : '',
+    courseId: row.class_id,
+    courseName: row.class_name,
+    courseCode: typeof row.class_code === 'string' ? row.class_code : '',
     timezone: typeof row.timezone === 'string' ? row.timezone : 'UTC',
     location: typeof row.location === 'string' ? row.location : null,
     locationDetail: typeof row.location_detail === 'string' ? row.location_detail : null,
@@ -144,25 +144,25 @@ function dateOnly(value: unknown): string | null {
 
 /**
  * The agenda RPC marks a form alert from enrollment status. Parents see an
- * unsigned class form, including today's daily BUDS check-in. Recompute from
+ * unsigned course form, including today's daily BUDS check-in. Recompute from
  * assigned templates and submissions so both views agree.
  */
 async function applySignedFormAlerts(agenda: InstructorAgenda): Promise<InstructorAgenda> {
-  const classIds = [...new Set(agenda.sessions.map((session) => session.classId))]
+  const courseIds = [...new Set(agenda.sessions.map((session) => session.courseId))]
   const childIds = [...new Set(agenda.sessions.flatMap((session) => session.swimmers.map((swimmer) => swimmer.childId)))]
-  if (classIds.length === 0 || childIds.length === 0) return agenda
+  if (courseIds.length === 0 || childIds.length === 0) return agenda
 
   const supabase = getSupabaseClient()
   const [linksResult, bankResult, submissionsResult] = await Promise.all([
     supabase
       .from('class_forms')
       .select('class_id, template_id, form_templates(is_active, form_template_questions(question_id))')
-      .in('class_id', classIds),
+      .in('class_id', courseIds),
     supabase.from('question_bank').select('id').eq('category', ISR_BUDS_CATEGORY),
     supabase
       .from('form_submissions')
       .select('child_id, class_id, template_id, session_date, answers_json')
-      .in('class_id', classIds)
+      .in('class_id', courseIds)
       .in('child_id', childIds),
   ])
   throwIfSupabaseError(linksResult.error)
@@ -175,7 +175,7 @@ async function applySignedFormAlerts(agenda: InstructorAgenda): Promise<Instruct
     if (typeof id === 'string') budsQuestionIds.add(id)
   }
 
-  const requiredByClass = new Map<string, Array<{ templateId: string; daily: boolean }>>()
+  const requiredByCourse = new Map<string, Array<{ templateId: string; daily: boolean }>>()
   for (const row of linksResult.data ?? []) {
     const record = row as Record<string, unknown>
     if (typeof record.class_id !== 'string' || typeof record.template_id !== 'string') continue
@@ -189,9 +189,9 @@ async function applySignedFormAlerts(agenda: InstructorAgenda): Promise<Instruct
         const questionId = (link as { question_id?: unknown }).question_id
         return typeof questionId === 'string' && budsQuestionIds.has(questionId)
       })
-    const list = requiredByClass.get(record.class_id) ?? []
+    const list = requiredByCourse.get(record.class_id) ?? []
     list.push({ templateId: record.template_id, daily })
-    requiredByClass.set(record.class_id, list)
+    requiredByCourse.set(record.class_id, list)
   }
 
   const signed = new Set<string>()
@@ -215,22 +215,22 @@ async function applySignedFormAlerts(agenda: InstructorAgenda): Promise<Instruct
     ...agenda,
     sessions: agenda.sessions.map((session) => ({
       ...session,
-      formsAssigned: (requiredByClass.get(session.classId) ?? []).length > 0,
+      formsAssigned: (requiredByCourse.get(session.courseId) ?? []).length > 0,
       swimmers: session.swimmers.map((swimmer) => {
-        const required = requiredByClass.get(session.classId) ?? []
+        const required = requiredByCourse.get(session.courseId) ?? []
         const missing = required.some((form) => {
           const day = form.daily ? agenda.date : ''
-          return !signed.has(`${swimmer.childId}:${session.classId}:${form.templateId}:${day}`)
+          return !signed.has(`${swimmer.childId}:${session.courseId}:${form.templateId}:${day}`)
         })
         const healthAlert = required.some((form) => {
           if (!form.daily) return false
           const answers = answersByDay.get(
-            `${swimmer.childId}:${session.classId}:${form.templateId}:${agenda.date}`,
+            `${swimmer.childId}:${session.courseId}:${form.templateId}:${agenda.date}`,
           )
           if (!answers) return false
           const start = swimmer.slotStartTime ?? session.startTime
-          const classStart = zonedWallTimeToUtc(agenda.date, start, session.timezone)
-          const status = evaluateBudsFitness(answers, classStart, session.timezone).status
+          const sessionStart = zonedWallTimeToUtc(agenda.date, start, session.timezone)
+          const status = evaluateBudsFitness(answers, sessionStart, session.timezone).status
           return status !== 'CLEARED'
         })
         return { ...swimmer, hasFormAlert: missing, hasHealthAlert: healthAlert }

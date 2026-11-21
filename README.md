@@ -1,6 +1,6 @@
 # SplashPass
 
-Parent enrollment for swim classes: Supabase auth, child profiles, and instructor linking.
+Parent enrollment for swim courses: Supabase auth, child profiles, and instructor linking.
 
 > **For coding agents:** start at [AGENTS.md](AGENTS.md) — rules, project card, and where to look. This README covers local setup only.
 
@@ -40,6 +40,10 @@ on conflict (id) do nothing;
 | `src/lib/api/enrollment.ts` | Submits atomic enrollment and slot claims |
 | `src/lib/api/profile.ts` | Manages profiles and instructor payment methods |
 
-Parent sign-up creates a `profiles` row with `role = parent`. Enrolment is by **6-character class code** (`?invite=CODE`, uppercased by `parentEnrollPath`); a time-slot invite adds `&slot=HHMM` and uses the atomic enrollment flow described in the [SQL guide](docs/sql/README.md).
+Parent sign-up creates a `profiles` row with `role = parent`. Enrolment is by **6-character course code** (`?invite=CODE`, uppercased by `parentEnrollPath`); a time-slot invite adds `&slot=HHMM` and uses the atomic enrollment flow described in the [SQL guide](docs/sql/README.md).
 
 Product requirements: [docs/SWIM_FORM_REQUIREMENTS.md](docs/SWIM_FORM_REQUIREMENTS.md)
+
+The app calls these **courses** in code and UI. Canonical URLs use `/courses` and `/instructor/courses`; saved `/classes` links and `classId` parameters redirect to their course equivalents. Existing Supabase `classes` / `class_*` tables, columns and RPCs remain the storage contract and are translated inside `src/lib/api/`. No database migration is required for this rename.
+
+A **course** is the enrolled offering; its individual scheduled meetings are **sessions**. Session wording is used for meeting times, attendance, daily check-ins, reminders and exports.

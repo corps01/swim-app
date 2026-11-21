@@ -5,8 +5,7 @@ import { ParentHomeSwimmerCard } from '../../components/home/ParentHomeSwimmerCa
 import { useAuth } from '../../hooks/useAuth'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
 import {
-  parentEnrollPath,
-  parentSwimmerClassPath,
+  parentCreateSwimmerPath,
   parentSwimmerPath,
   PARENT_SWIMMERS_PATH,
 } from '../../lib/appNavigation'
@@ -43,14 +42,20 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
     <ParentShell
       activePath={PARENT_SWIMMERS_PATH}
       onNavigate={onNavigate}
-      showEnrollCta
-      onEnroll={() => onNavigate(parentEnrollPath())}
-      screenTitle="Swimmers"
     >
       <div className="flex flex-col gap-4 pb-10 pt-3">
-        <section>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">Your swimmers</h2>
-          <p className="mt-0.5 text-sm text-slate-600">Open a swimmer for progress, health notes, and forms.</p>
+        <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="mt-0.5 text-sm text-slate-600">Open a swimmer for progress, health notes, and forms.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate(parentCreateSwimmerPath(PARENT_SWIMMERS_PATH))}
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 self-start rounded-full bg-teal-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 sm:self-auto"
+          >
+            <MaterialIcon name="add" size={18} />
+            Add child
+          </button>
         </section>
 
         {error ? <AlertMessage>{error}</AlertMessage> : null}
@@ -60,15 +65,15 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
         ) : swimmers.length === 0 ? (
           <EmptyState
             title="No swimmers yet"
-            description="Add your first child with your instructor’s class code."
+            description="Create a child profile now. You can join a course later with your instructor’s code."
             action={
               <button
                 type="button"
-                onClick={() => onNavigate(parentEnrollPath())}
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-cyan-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-cyan-800"
+                onClick={() => onNavigate(parentCreateSwimmerPath(PARENT_SWIMMERS_PATH))}
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white hover:bg-teal-800"
               >
-                <MaterialIcon name="add" size={18} />
-                Enroll child
+                <MaterialIcon name="person_add" size={18} />
+                Add child profile
               </button>
             }
           />
@@ -76,14 +81,7 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
           <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {swimmers.map((swimmer) => (
               <li key={swimmer.id} className="min-w-0">
-                <ParentHomeSwimmerCard
-                  swimmer={swimmer}
-                  onEnroll={(childId) => onNavigate(parentEnrollPath({ childId }))}
-                  onOpenClass={(classId) =>
-                    onNavigate(parentSwimmerClassPath(swimmer.id, classId, { from: PARENT_SWIMMERS_PATH }))
-                  }
-                  onViewActivity={() => onNavigate(parentSwimmerPath(swimmer.id))}
-                />
+                <ParentHomeSwimmerCard swimmer={swimmer} onOpenSwimmer={() => onNavigate(parentSwimmerPath(swimmer.id))} />
               </li>
             ))}
           </ul>

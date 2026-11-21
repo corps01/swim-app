@@ -95,7 +95,7 @@ export function InstructorPaymentSettings() {
     <Card className="p-6">
       <div className="mb-6">
         <h2 className="text-headline-md text-on-surface">Payment methods</h2>
-        <p className="text-body-sm text-on-surface-variant">Add a link from your own payment account. Parents open it from their class and pay you directly.</p>
+        <p className="text-body-sm text-on-surface-variant">Add a link from your own payment account. Parents open it from their course and pay you directly.</p>
       </div>
 
       {error && <p role="alert" className="text-body-sm text-error mb-4">{error}</p>}

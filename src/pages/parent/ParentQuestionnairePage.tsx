@@ -1,4 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { formatCalendarDateKey } from '../../lib/timeZone/calendar'
+import { fetchParentCourseOutlook } from '../../lib/api/budsClearance'
+import { sessionQuestionLabel } from '../../lib/sessionTerminology'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
 import { BudsDailyCheckIn } from '../../components/forms/BudsDailyCheckIn'
 import { SignatureCanvas } from '../../components/forms/SignatureCanvas'
@@ -29,12 +32,13 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
   const { pathname, search } = useAppPath()
   const fromSearch = parseParentQuestionnaireSearch(search)
   const pathTemplateId = pathname.match(/^\/swimmers\/[^/]+\/waiver\/([^/]+)\/?$/)?.[1] ?? null
-  const classId = fromSearch.classId
+  const courseId = fromSearch.courseId
   const templateId = fromSearch.templateId ?? pathTemplateId
   const { user } = useAuth()
 
+  const submitLock = useRef(false)
   const [swimmerName, setSwimmerName] = useState<string | null>(null)
-  const [className, setClassName] = useState<string | null>(null)
+  const [courseName, setCourseName] = useState<string | null>(null)
   const [instructorName, setInstructorName] = useState<string | null>(null)
   const [acknowledged, setAcknowledged] = useState(false)
   const [acknowledgeError, setAcknowledgeError] = useState<string | null>(null)
@@ -63,9 +67,9 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
       setAcknowledged(false)
       setAcknowledgeError(null)
       setCanCloneYesterday(false)
-      setClassName(null)
+      setCourseName(null)
       setInstructorName(null)
-      if (!classId || !templateId) {
+      if (!courseId || !templateId) {
         setLoading(false)
         return
       }
@@ -76,25 +80,35 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
           if (!cancelled) setError('This swimmer is not on your account.')
           return
         }
-        const enrollment = swimmer.enrollments.find((row) => row.classId === classId && row.status !== 'inactive')
+        const enrollment = swimmer.enrollments.find((row) => row.courseId === courseId && row.status !== 'inactive')
         if (!enrollment) {
-          if (!cancelled) setError('This swimmer is not enrolled in this class.')
+          if (!cancelled) setError('This swimmer is not enrolled in this course.')
           return
         }
-        const questionnaire = await fetchParentQuestionnaire({ childId, classId, templateId })
+        const questionnaire = await fetchParentQuestionnaire({ childId, courseId, templateId })
         if (cancelled) return
         if (!questionnaire) {
-          setError('This questionnaire is not assigned to this class.')
+          setError('This questionnaire is not assigned to this course.')
           return
         }
         setSwimmerName(`${swimmer.firstName} ${swimmer.lastName}`)
-        setClassName(enrollment?.className ?? null)
+        setCourseName(enrollment?.courseName ?? null)
         setInstructorName(enrollment?.instructorName ?? null)
+        if (questionnaire.isDailyBuds) {
+          const outlook = await fetchParentCourseOutlook([{ childId, courseId, swimmerName: `${swimmer.firstName} ${swimmer.lastName}` }])
+          if (cancelled) return
+          const session = outlook.find(row => row.childId === childId && row.courseId === courseId)
+          if (!session?.meetsToday || !session.sessionStartsAt) {
+            setError('There is no session scheduled for this swimmer today. Return to Today to see the next session.')
+            return
+          }
+          questionnaire.sessionStartsAt = session.sessionStartsAt
+        }
         setForm(questionnaire)
         if (questionnaire.isDailyBuds && questionnaire.sessionDate && !questionnaire.alreadySigned) {
           const previous = await fetchPreviousDailyAnswers({
             childId,
-            classId,
+            courseId,
             templateId,
             sessionDate: questionnaire.sessionDate,
           })
@@ -113,15 +127,15 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
     return () => {
       cancelled = true
     }
-  }, [childId, classId, templateId, user?.id, loadAttempt])
+  }, [childId, courseId, templateId, user?.id, loadAttempt])
 
   async function cloneYesterday() {
-    if (!form?.sessionDate || !classId || !templateId) return
+    if (!form?.sessionDate || !courseId || !templateId) return
     setError(null)
     try {
       const previous = await fetchPreviousDailyAnswers({
         childId,
-        classId,
+        courseId,
         templateId,
         sessionDate: form.sessionDate,
       })
@@ -129,7 +143,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
         setCanCloneYesterday(false)
         return
       }
-      const byText = new Map(previous.map((row) => [row.question_text.trim().toLowerCase(), row.answer]))
+      const byText = new Map(previous.map((row) => [sessionQuestionLabel(row.question_text).trim().toLowerCase(), row.answer]))
       const next: Record<string, string> = {}
       let mealId: string | null = null
       for (const question of form.questions) {
@@ -138,7 +152,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
           next[question.questionId] = ''
           continue
         }
-        next[question.questionId] = byText.get(question.questionText.trim().toLowerCase()) ?? ''
+        next[question.questionId] = byText.get(sessionQuestionLabel(question.questionText).trim().toLowerCase()) ?? ''
       }
       setAnswers(next)
       setFieldErrors(mealId ? { [mealId]: 'Enter today’s meal time. Yesterday’s time is not reused.' } : {})
@@ -163,8 +177,8 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
   function validateAnswers(questionnaire: ParentQuestionnaire) {
     const nextErrors: Record<string, string> = {}
     for (const question of questionnaire.questions) {
-      if (!question.isRequired) continue
       const value = (answers[question.questionId] ?? '').trim()
+      if (!question.isRequired && !value) continue
       if (question.inputType === 'yes_no' && value !== 'yes' && value !== 'no') {
         nextErrors[question.questionId] = 'Choose yes or no.'
       } else if (question.inputType === 'select' && !question.options.includes(value)) {
@@ -198,8 +212,13 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (!form || !classId || !templateId || !user?.id || form.alreadySigned) return
+    if (submitLock.current) return
+    if (!form || !courseId || !templateId || !user?.id || form.alreadySigned) return
     setError(null)
+    if (form.isDailyBuds && form.timeZone && form.sessionDate !== formatCalendarDateKey(new Date(), form.timeZone)) {
+      setError('The pool date has changed. Return to Today and open the current check-in before signing.')
+      return
+    }
     if (!validate(form)) return
 
     const snapshot: AnswerSnapshot[] = form.questions.map((question) => ({
@@ -209,11 +228,12 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
     }))
     const legalText = [form.title, form.description, SIGNATURE_AGREEMENT].filter(Boolean).join('\n\n')
 
+    submitLock.current = true
     setSubmitting(true)
     try {
       await submitFormSignature({
         childId,
-        classId,
+        courseId,
         templateId,
         signedBy: user.id,
         answers: snapshot,
@@ -225,18 +245,19 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
     } catch (err) {
       setError(formatAppError(err))
     } finally {
+      submitLock.current = false
       setSubmitting(false)
     }
   }
 
-  const missingLink = !classId || !templateId
+  const missingLink = !courseId || !templateId
 
   return (
     <RoleFlowLayout
       title={form?.isDailyBuds ? 'Daily BUDS' : (form?.title ?? 'Questionnaire')}
       subtitle={
         form?.isDailyBuds
-          ? 'Pre-class check-in'
+          ? 'Pre-session check-in'
           : swimmerName
             ? `For ${swimmerName}`
             : 'Sign the form for this swimmer'
@@ -254,14 +275,16 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
           <Button type="button" variant="secondary" onClick={() => setLoadAttempt((value) => value + 1)}>Retry</Button>
         </div>
       ) : form?.alreadySigned ? (
-        <p className="pb-8 text-body-md text-on-surface">
-          {form.isDailyBuds ? "Today's BUDS check-in is already in." : 'This questionnaire is already signed.'}
-        </p>
+        <div className="flex flex-col items-start gap-3 pb-8">
+          <p className="text-body-md text-on-surface">{form.isDailyBuds ? "Today's BUDS check-in is already in." : 'This questionnaire is already signed.'}</p>
+          {form.isDailyBuds ? <Button type="button" onClick={() => setForm(current => current ? { ...current, alreadySigned: false } : current)}>Update today’s check-in</Button> : null}
+          <Button type="button" variant="secondary" onClick={onBack}>Back</Button>
+        </div>
       ) : form?.isDailyBuds && swimmerName ? (
         <BudsDailyCheckIn
           form={form}
           swimmerName={swimmerName}
-          className={className}
+          courseName={courseName}
           instructorName={instructorName}
           answers={answers}
           fieldErrors={fieldErrors}
@@ -296,7 +319,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
               {question.inputType === 'textarea' ? (
                 <Field
                   id={`answer-${question.questionId}`}
-                  label={question.questionText}
+                  label={sessionQuestionLabel(question.questionText)}
                   hint={question.isRequired ? 'Required' : undefined}
                   error={fieldErrors[question.questionId]}
                 >
@@ -314,7 +337,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
               {question.inputType === 'text' ? (
                 <Field
                   id={`answer-${question.questionId}`}
-                  label={question.questionText}
+                  label={sessionQuestionLabel(question.questionText)}
                   hint={question.isRequired ? 'Required' : undefined}
                   error={fieldErrors[question.questionId]}
                 >
@@ -345,7 +368,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
                   className="flex flex-col gap-3 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.06)]"
                 >
                   <p id={`question-label-${question.questionId}`} className="text-headline-sm text-on-surface">
-                    {question.questionText}
+                    {sessionQuestionLabel(question.questionText)}
                     {question.isRequired ? (
                       <span className="ml-2 text-label-sm text-primary">Required</span>
                     ) : null}
@@ -387,7 +410,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
               {question.inputType === 'select' ? (
                 <Field
                   id={`answer-${question.questionId}`}
-                  label={question.questionText}
+                  label={sessionQuestionLabel(question.questionText)}
                   hint={question.isRequired ? 'Required' : undefined}
                   error={fieldErrors[question.questionId]}
                 >

@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AgendaSessionCard } from '../../components/instructor/AgendaSessionCard'
 import { InstructorAgendaHeroCard } from '../../components/instructor/InstructorAgendaHeroCard'
 import { InstructorDailyPromptBanner } from '../../components/instructor/InstructorDailyPromptBanner'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
-import { useInstructorClasses } from '../../hooks/useInstructorClasses'
+import { useInstructorCourses } from '../../hooks/useInstructorCourses'
 import {
   fetchInstructorAgenda,
   type AgendaSession,
@@ -16,7 +16,7 @@ import {
   timingBadgeForSession,
 } from '../../lib/agendaSessionTiming'
 import {
-  INSTRUCTOR_CLASSES_PATH,
+  INSTRUCTOR_COURSES_PATH,
   INSTRUCTOR_HOME_PATH,
   instructorSessionPath,
 } from '../../lib/appNavigation'
@@ -36,7 +36,7 @@ import { cn } from '../../lib/cn'
 
 interface InstructorAgendaPageProps {
   onNavigate: (path: string) => void
-  onNewClass: () => void
+  onNewCourse: () => void
 }
 
 const SHIFT_ICONS: Record<AgendaShiftId, string> = {
@@ -45,19 +45,19 @@ const SHIFT_ICONS: Record<AgendaShiftId, string> = {
   evening: 'nights_stay',
 }
 
-function facilityLabelFromSessions(sessions: AgendaSession[], classes: { location: string | null }[]): string {
+function facilityLabelFromSessions(sessions: AgendaSession[], courses: { location: string | null }[]): string {
   const fromSession = sessions.find((s) => s.location?.trim())?.location?.trim()
   if (fromSession) return fromSession
-  const fromClass = classes.find((c) => c.location?.trim())?.location?.trim()
-  return fromClass ?? 'Your pool schedule'
+  const fromCourse = courses.find((c) => c.location?.trim())?.location?.trim()
+  return fromCourse ?? 'Your pool schedule'
 }
 
-export function InstructorAgendaPage({ onNavigate, onNewClass }: InstructorAgendaPageProps) {
+export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgendaPageProps) {
   const { search, replace } = useAppPath()
   const { user } = useAuth()
   const instructorName = user?.fullName ?? 'Coach'
   const instructorId = user?.id
-  const { classes } = useInstructorClasses(instructorId)
+  const { courses, loading: coursesLoading, error: coursesError } = useInstructorCourses(instructorId)
   const deviceTimeZone = useDeviceTimeZone()
 
   const [agenda, setAgenda] = useState<Awaited<ReturnType<typeof fetchInstructorAgenda>> | null>(
@@ -67,7 +67,7 @@ export function InstructorAgendaPage({ onNavigate, onNewClass }: InstructorAgend
   const todayKey = formatDeviceCalendarDateKey()
   const urlDate = new URLSearchParams(search).get('date')
   const selectedDate = isCalendarDateKey(urlDate) ? urlDate : todayKey
-  const [loading, setLoading] = useState(true)
+  const [loadedDate, setLoadedDate] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const isToday = selectedDate === todayKey
@@ -91,8 +91,8 @@ export function InstructorAgendaPage({ onNavigate, onNewClass }: InstructorAgend
   )
 
   const facilityLabel = useMemo(
-    () => facilityLabelFromSessions(sortedSessions, classes),
-    [sortedSessions, classes],
+    () => facilityLabelFromSessions(sortedSessions, courses),
+    [sortedSessions, courses],
   )
 
   const dayStrip = useMemo(() => {
@@ -110,25 +110,30 @@ export function InstructorAgendaPage({ onNavigate, onNewClass }: InstructorAgend
     })
   }, [deviceTimeZone, todayKey, selectedDate])
 
-  const loadAgenda = useCallback(async (dateKey: string) => {
-    setLoading(true)
-    setError(null)
-    try {
-      const next = await fetchInstructorAgenda(dateKey)
-      setAgenda(next)
-    } catch (err) {
-      setAgenda(null)
-      setError(formatAppError(err))
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
   useEffect(() => {
-    void loadAgenda(selectedDate)
-  }, [loadAgenda, selectedDate])
+    let cancelled = false
+    void fetchInstructorAgenda(selectedDate)
+      .then((next) => {
+        if (cancelled) return
+        setAgenda(next)
+        setError(null)
+        setLoadedDate(selectedDate)
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return
+        setAgenda(null)
+        setError(formatAppError(err))
+        setLoadedDate(selectedDate)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [selectedDate, instructorId])
 
-  const openClasses = () => onNavigate(INSTRUCTOR_CLASSES_PATH)
+  const loading = coursesLoading || loadedDate !== selectedDate
+  const pageError = error ?? coursesError
+
+  const openCourses = () => onNavigate(INSTRUCTOR_COURSES_PATH)
 
   return (
     <InstructorShell activeTab="agenda" onNavigate={onNavigate} instructorName={instructorName}>
@@ -136,6 +141,7 @@ export function InstructorAgendaPage({ onNavigate, onNewClass }: InstructorAgend
         <InstructorAgendaHeroCard
           instructorName={instructorName}
           timeZone={deviceTimeZone}
+          loading={loading || !!pageError}
           sessions={sortedSessions}
           facilityLabel={facilityLabel}
         />
@@ -145,12 +151,12 @@ export function InstructorAgendaPage({ onNavigate, onNewClass }: InstructorAgend
         <InstructorDailyPromptBanner
           dateKey={selectedDate}
           className="mx-margin-screen mb-2 mt-3"
-          onLogProgress={() => {
+          onLogProgress={loading || pageError ? undefined : () => {
             const target = sortedSessions[0]
             if (target) {
-              onNavigate(instructorSessionPath(target.classId, selectedDate))
+              onNavigate(instructorSessionPath(target.courseId, selectedDate))
             } else {
-              onNavigate(INSTRUCTOR_CLASSES_PATH)
+              onNavigate(INSTRUCTOR_COURSES_PATH)
             }
           }}
         />
@@ -198,14 +204,14 @@ export function InstructorAgendaPage({ onNavigate, onNewClass }: InstructorAgend
         </div>
       </section>
 
-      {error ? (
-        <p className="px-margin-screen pb-2 pt-2 text-body-md text-error">{error}</p>
-      ) : null}
-
-      <section className="mt-4 flex flex-col gap-4 px-margin-screen pb-8">
+      <section className="mt-4 flex min-h-48 flex-col gap-4 px-margin-screen pb-8" aria-busy={loading} aria-label="Pool agenda">
         {loading ? (
-          <p className="text-body-md text-on-surface-variant">Loading agenda…</p>
-        ) : error ? null : sortedSessions.length === 0 ? (
+          <p role="status" className="py-8 text-sm text-slate-500">Loading agenda…</p>
+        ) : pageError ? (
+          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+            {pageError}
+          </p>
+        ) : sortedSessions.length === 0 ? (
           <div className="relative flex flex-col items-center overflow-hidden rounded-2xl bg-surface-container-low p-card-padding text-center shadow-sm">
             <div className="mb-3 flex size-14 items-center justify-center rounded-full bg-primary-fixed text-primary">
               <MaterialIcon name="water" size={30} />
@@ -213,18 +219,18 @@ export function InstructorAgendaPage({ onNavigate, onNewClass }: InstructorAgend
             <span className="mb-1 rounded-full bg-surface-container-highest px-2.5 py-0.5 text-label-sm uppercase tracking-wider text-on-surface-variant">
               {isToday ? 'Rest day' : 'No sessions'} · {calendarDayHeading(selectedDate, deviceTimeZone)}
             </span>
-            <h4 className="text-headline-sm font-bold text-on-surface">No classes scheduled</h4>
+            <h4 className="text-headline-sm font-bold text-on-surface">No sessions scheduled</h4>
             <p className="mt-1 max-w-xs text-body-md text-on-surface-variant">
-              Add session times on a class, or open your full class list to manage codes and swimmers.
+              Add session times on a course, or open your full course list to manage codes and swimmers.
             </p>
             <div className="mt-4 flex w-full flex-wrap justify-center gap-2">
-              <Button type="button" variant="secondary" className="min-w-[140px] flex-1 rounded-full" onClick={openClasses}>
+              <Button type="button" variant="secondary" className="min-w-[140px] flex-1 rounded-full" onClick={openCourses}>
                 <MaterialIcon name="calendar_month" size={18} />
-                All classes
+                All courses
               </Button>
-              <Button type="button" className="min-w-[140px] flex-1 rounded-full" onClick={onNewClass}>
+              <Button type="button" className="min-w-[140px] flex-1 rounded-full" onClick={onNewCourse}>
                 <MaterialIcon name="add" size={18} />
-                Create class
+                Create course
               </Button>
             </div>
           </div>
@@ -252,7 +258,7 @@ export function InstructorAgendaPage({ onNavigate, onNewClass }: InstructorAgend
                       timingBadge={timingBadgeForSession(session, nextSessionKey, isToday)}
                       emphasize={nextSessionKey === key}
                       onOpenDeck={() =>
-                        onNavigate(instructorSessionPath(session.classId, selectedDate))
+                        onNavigate(instructorSessionPath(session.courseId, selectedDate))
                       }
                     />
                   )

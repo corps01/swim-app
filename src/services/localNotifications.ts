@@ -2,20 +2,21 @@ import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 
 /** A single upcoming session, with the start clock in the pool's IANA timezone. */
-export interface UpcomingClassAlarm {
-  classId: string
+export interface UpcomingSessionAlarm {
+  courseId: string
   childId: string
   childName: string
   /** YYYY-MM-DD in `timeZone`, not the device timezone. */
   sessionDate: string
   /** Pool-local start, `HH:MM` or `HH:MM:SS`. */
   startTime: string
-  /** IANA zone from `classes.timezone`. */
+  /** IANA zone from `courses.timezone`. */
   timeZone: string
 }
 
-const CLASS_ALARM_KIND = 'class-reminder'
-const CLASS_ALARM_CHANNEL = 'class-reminders'
+// Keep installed notification/channel identifiers stable across the terminology rename.
+const SESSION_ALARM_KIND = 'class-reminder'
+const SESSION_ALARM_CHANNEL = 'class-reminders'
 /** Reserved int range so we only cancel alarms this app scheduled. */
 const ID_BASE = 1_100_000_000
 const ID_SPAN = 900_000_000
@@ -36,12 +37,12 @@ function isNative(): boolean {
   return Capacitor.isNativePlatform()
 }
 
-function isClassAlarmId(id: number): boolean {
+function isSessionAlarmId(id: number): boolean {
   return id >= ID_BASE && id < ID_BASE + ID_SPAN
 }
 
-function alarmId(session: UpcomingClassAlarm): number {
-  const input = `${session.classId}:${session.childId}:${session.sessionDate}`
+function alarmId(session: UpcomingSessionAlarm): number {
+  const input = `${session.courseId}:${session.childId}:${session.sessionDate}`
   let hash = 0
   for (let index = 0; index < input.length; index += 1) {
     hash = (Math.imul(hash, 31) + input.charCodeAt(index)) >>> 0
@@ -78,9 +79,9 @@ export function zonedWallTimeToUtc(dateKey: string, time: string, timeZone: stri
 async function ensureAndroidChannel(): Promise<void> {
   if (channelReady || Capacitor.getPlatform() !== 'android') return
   await LocalNotifications.createChannel({
-    id: CLASS_ALARM_CHANNEL,
-    name: 'Class reminders',
-    description: 'Reminders before swim class',
+    id: SESSION_ALARM_CHANNEL,
+    name: 'Session reminders',
+    description: 'Reminders before a swim session',
     importance: 4,
     visibility: 1,
     vibration: true,
@@ -98,7 +99,7 @@ export async function requestLocalNotificationPermissions(): Promise<boolean> {
 }
 
 /**
- * Show an in-app banner when a class alarm arrives while the app is open.
+ * Show an in-app banner when a session alarm arrives while the app is open.
  * Native only. Safe to call more than once.
  */
 export function listenForForegroundReminders(onReminder: ForegroundHandler): void {
@@ -106,19 +107,19 @@ export function listenForForegroundReminders(onReminder: ForegroundHandler): voi
   foregroundListening = true
   void LocalNotifications.addListener('localNotificationReceived', (notification) => {
     onReminder({
-      title: notification.title ?? 'Swim class',
+      title: notification.title ?? 'Swim session',
       body: notification.body ?? '',
     })
   })
 }
 
 /**
- * Drop previously scheduled class alarms, then schedule `class start − notifyBeforeHours`
+ * Drop previously scheduled session alarms, then schedule `session start − notifyBeforeHours`
  * for each upcoming session. Cancelled or dropped sessions disappear because every
- * class alarm is cleared before the new set is written.
+ * session alarm is cleared before the new set is written.
  */
-export async function syncClassReminders(
-  upcomingClasses: UpcomingClassAlarm[],
+export async function syncSessionReminders(
+  upcomingSessions: UpcomingSessionAlarm[],
   notifyBeforeHours: number,
 ): Promise<void> {
   if (!isNative()) return
@@ -127,10 +128,10 @@ export async function syncClassReminders(
 
   const pending = await LocalNotifications.getPending()
   const stale = pending.notifications.filter((notification) => {
-    if (isClassAlarmId(notification.id)) return true
+    if (isSessionAlarmId(notification.id)) return true
     const extra = notification.extra
     return Boolean(
-      extra && typeof extra === 'object' && (extra as { kind?: string }).kind === CLASS_ALARM_KIND,
+      extra && typeof extra === 'object' && (extra as { kind?: string }).kind === SESSION_ALARM_KIND,
     )
   })
   if (stale.length > 0) {
@@ -140,7 +141,7 @@ export async function syncClassReminders(
   const now = Date.now()
   const byId = new Map<number, { at: Date; title: string; body: string; extra: Record<string, string> }>()
 
-  for (const session of upcomingClasses) {
+  for (const session of upcomingSessions) {
     if (!session.timeZone || !session.sessionDate || !session.startTime) continue
     let startsAt: Date
     try {
@@ -164,11 +165,11 @@ export async function syncClassReminders(
 
     byId.set(id, {
       at: triggerAt,
-      title: `Swim Class Today — ${childName}`,
-      body: `Class starts at ${timeLabel}. Please complete today's BUDS health check!`,
+      title: `Swim Session Today — ${childName}`,
+      body: `Session starts at ${timeLabel}. Please complete today's BUDS health check!`,
       extra: {
-        kind: CLASS_ALARM_KIND,
-        classId: session.classId,
+        kind: SESSION_ALARM_KIND,
+        courseId: session.courseId,
         childId: session.childId,
         sessionDate: session.sessionDate,
       },
@@ -187,7 +188,7 @@ export async function syncClassReminders(
       title: alarm.title,
       body: alarm.body,
       schedule: { at: alarm.at, allowWhileIdle: true },
-      channelId: CLASS_ALARM_CHANNEL,
+      channelId: SESSION_ALARM_CHANNEL,
       extra: alarm.extra,
     })),
   })

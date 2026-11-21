@@ -17,6 +17,63 @@
   }
 }
 
+@layer components {
+  /* Opaque baseline keeps navigation readable without backdrop-filter support. */
+  .glass-bar {
+    background: linear-gradient(115deg, rgba(255, 255, 255, .8), rgba(236, 253, 255, .3) 48%, rgba(250, 248, 255, .6)), #faf8ff;
+    border-bottom: 1px solid rgba(255, 255, 255, .75);
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-bar {
+      background-color: rgba(250, 248, 255, .48);
+      -webkit-backdrop-filter: blur(24px) saturate(155%);
+      backdrop-filter: blur(24px) saturate(155%);
+    }
+
+    .glass-title-bar {
+      background-color: rgba(250, 248, 255, .32);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .glass-bar {
+      background: #faf8ff;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  .interactive-card {
+    @apply border border-transparent transition-all duration-150;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .interactive-card:hover {
+      @apply border-teal-200 shadow-md;
+    }
+  }
+
+  .interactive-card:focus-visible,
+  .interactive-card:focus-within {
+    @apply outline-none ring-2 ring-teal-700 ring-offset-2;
+  }
+
+  .today-session-card {
+    @apply border border-transparent transition-all duration-150;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .today-session-card:hover:not(:has(.today-session-preview:hover)) {
+      @apply border-teal-200 shadow-md;
+    }
+  }
+
+  .today-session-card:focus-visible {
+    @apply outline-none ring-2 ring-teal-700 ring-offset-2;
+  }
+}
+
 .material-symbols-outlined {
   font-family: 'Material Symbols Outlined';
   font-weight: normal;

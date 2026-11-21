@@ -1,4 +1,4 @@
-import type { BudsDailyEntry, BudsLessonAttendance, BudsReportPayload, BudsReportPeriod } from '../../types/budsReport'
+import type { BudsDailyEntry, BudsSessionAttendance, BudsReportPayload, BudsReportPeriod } from '../../types/budsReport'
 import {
   budsEntryFromAnswers,
   budsPeriodLabel,
@@ -72,7 +72,7 @@ export async function fetchBudsReportPayload({ childId, period, anchorDate }: Bu
   }
 
   // attendance_logs is optional (docs/sql/11) and hidden from parents by RLS.
-  const attendanceByDate = new Map<string, BudsLessonAttendance['mark']>()
+  const attendanceByDate = new Map<string, BudsSessionAttendance['mark']>()
   for (const row of attendanceResult.error ? [] : (attendanceResult.data ?? [])) {
     if (row.mark !== 'present' && row.mark !== 'absent') continue
     if (attendanceByDate.get(row.session_date) === 'present') continue

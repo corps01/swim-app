@@ -22,7 +22,8 @@ export interface FormTemplate {
 
 export interface FormTemplateSummary extends FormTemplate {
   questionCount: number
-  classCount: number
+  courseCount: number
+  courseIds: string[]
 }
 
 export interface FormTemplateQuestion {
@@ -36,27 +37,27 @@ export interface FormTemplateQuestion {
 
 export type FormTemplateQuestionLink = Pick<FormTemplateQuestion, 'questionId' | 'sortOrder' | 'isRequired'>
 
-export interface ClassForm {
-  classId: string
+export interface CourseForm {
+  courseId: string
   templateId: string
   title: string
   isMandatoryForEnrollment: boolean
   isDailyBuds?: boolean
 }
 
-export interface ParentClassForm extends ClassForm {
+export interface ParentCourseForm extends CourseForm {
   signed: boolean
   signedAt?: string | null
 }
 
-export interface FormClassLink {
-  classId: string
+export interface FormCourseLink {
+  courseId: string
   isMandatoryForEnrollment: boolean
 }
 
 export interface FormTemplateDetail extends FormTemplate {
   questions: FormTemplateQuestionLink[]
-  classLinks: FormClassLink[]
+  courseLinks: FormCourseLink[]
 }
 
 export interface SaveFormTemplateInput {
@@ -65,17 +66,18 @@ export interface SaveFormTemplateInput {
   description: string
   isActive: boolean
   questions: Array<Pick<FormTemplateQuestion, 'questionId' | 'isRequired'>>
-  classLinks: FormClassLink[]
+  courseLinks: FormCourseLink[]
 }
 
 export interface ParentQuestionnaire extends Pick<FormTemplate, 'title' | 'description'> {
   templateId: string
-  classId: string
+  courseId: string
   questions: FormTemplateQuestion[]
+  sessionStartsAt?: string | null
   alreadySigned: boolean
   /** True when this template includes the ISR Daily BUDS bank. */
   isDailyBuds: boolean
-  /** Pool-local calendar day (`classes.timezone`) the daily BUDS row is stored under. */
+  /** Pool-local calendar day (`courses.timezone`) the daily BUDS row is stored under. */
   sessionDate: string | null
   timeZone: string | null
 }
@@ -90,7 +92,7 @@ export interface AnswerSnapshot {
 export interface FormSubmission {
   id: string
   childId: string
-  classId: string
+  courseId: string
   templateId: string
   signedBy: string
   answers: AnswerSnapshot[]
@@ -104,7 +106,7 @@ export interface FormSubmissionReview extends FormSubmission {
   swimmerDateOfBirth: string | null
   parentName: string
   templateTitle: string
-  className: string | null
+  courseName: string | null
   /** Pool-local day for a daily BUDS check-in; null for seasonal forms. */
   sessionDate: string | null
 }
@@ -122,8 +124,8 @@ export interface ChildBudsEntry {
   groups: BudsAnswerGroup[]
 }
 
-export interface ClassBudsDay {
-  /** Active templates on this class that include ISR Daily BUDS questions. */
+export interface CourseBudsDay {
+  /** Active templates on this course that include ISR Daily BUDS questions. */
   templateIds: string[]
   entriesByChild: Map<string, ChildBudsEntry>
 }

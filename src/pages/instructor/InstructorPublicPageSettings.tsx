@@ -1,20 +1,20 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
-import { AlertMessage, Button, Input, PageTopBar, StatusBadge } from '../../components/ui'
+import { AlertMessage, Button, Input, StatusBadge } from '../../components/ui'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
-import { fetchInstructorClasses } from '../../lib/api/classes'
+import { fetchInstructorCourses } from '../../lib/api/courses'
 import { fetchPublicPageSettings, savePublicPageSettings, type PublicPageSettings } from '../../lib/api/publicInstructor'
 import { INSTRUCTOR_ACCOUNT_PATH, publicInstructorPath } from '../../lib/appNavigation'
 import { publicAppOrigin } from '../../lib/env'
 import { formatAppError } from '../../lib/errors'
-import type { SwimClass } from '../../types/class'
+import type { SwimCourse } from '../../types/course'
 
 export function InstructorPublicPageSettings() {
   const { user } = useAuth()
   const { navigate } = useAppPath()
   const [settings, setSettings] = useState<PublicPageSettings | null>(null)
-  const [classes, setClasses] = useState<SwimClass[]>([])
+  const [courses, setCourses] = useState<SwimCourse[]>([])
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState(false)
@@ -23,12 +23,12 @@ export function InstructorPublicPageSettings() {
   useEffect(() => {
     if (!user?.id) return
     let cancelled = false
-    void Promise.all([fetchPublicPageSettings(user.id), fetchInstructorClasses(user.id)])
+    void Promise.all([fetchPublicPageSettings(user.id), fetchInstructorCourses(user.id)])
       .then(([page, rows]) => {
         if (cancelled) return
         setSettings(page)
         setPublished(page.published)
-        setClasses(rows)
+        setCourses(rows)
       }).catch(err => { if (!cancelled) setError(formatAppError(err)) })
     return () => { cancelled = true }
   }, [user?.id, attempt])
@@ -56,13 +56,17 @@ export function InstructorPublicPageSettings() {
   }
 
   return (
-    <InstructorShell activeTab="account" onNavigate={navigate} instructorName={user?.fullName ?? 'Instructor'}>
+    <InstructorShell
+      activeTab="account"
+      onNavigate={navigate}
+      instructorName={user?.fullName ?? 'Instructor'}
+      screenTitle="Public instructor page"
+      onBack={() => navigate(INSTRUCTOR_ACCOUNT_PATH)}
+    >
       <div className="flex flex-col gap-4 px-margin-screen pb-10">
-        <PageTopBar backLabel="Account" onBack={() => navigate(INSTRUCTOR_ACCOUNT_PATH)} />
         <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
           <StatusBadge tone={published ? 'positive' : 'neutral'}>{published ? 'Published' : 'Private'}</StatusBadge>
-          <h1 className="mt-3 text-2xl font-bold text-slate-900">Your public instructor page</h1>
-          <p className="mt-2 text-sm text-slate-600">Let families explore your lessons before creating an account. Choose the courses and details you want to share.</p>
+          <p className="mt-2 text-sm text-slate-600">Let families explore your sessions before creating an account. Choose the courses and details you want to share.</p>
         </div>
         {error && <AlertMessage>{error}</AlertMessage>}
         {!settings && !error && <p role="status">Loading your page settings…</p>}
@@ -73,7 +77,7 @@ export function InstructorPublicPageSettings() {
             <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
               <h2 className="text-lg font-bold">Instructor profile</h2>
               <p className="text-sm text-slate-600">Your name appears as {user?.fullName}.</p>
-              <Input label="Headline" value={settings.headline} maxLength={120} placeholder="Swim lessons for confident, happy swimmers"
+              <Input label="Headline" value={settings.headline} maxLength={120} placeholder="Swim sessions for confident, happy swimmers"
                 onChange={event => setSettings({ ...settings, headline: event.target.value })} />
               <label className="flex flex-col gap-2 text-sm font-semibold">About you
                 <textarea rows={5} maxLength={3000} value={settings.bio} className="rounded-lg border border-slate-200 p-3 font-normal"
@@ -83,21 +87,21 @@ export function InstructorPublicPageSettings() {
             </section>
             <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
               <h2 className="text-lg font-bold">Courses to show</h2>
-              <p className="text-sm text-slate-600">Selected courses share their pool location, session price, schedule and enrollment link. Availability updates from your classes.</p>
-              {!classes.length && <p className="text-sm text-slate-600">Create a class from the Classes tab, then return here to include it.</p>}
-              {classes.map(course => {
-                const selected = settings.courses.find(row => row.class_id === course.id)
+              <p className="text-sm text-slate-600">Selected courses share their pool location, session price, schedule and enrollment link. Availability updates from your courses.</p>
+              {!courses.length && <p className="text-sm text-slate-600">Create a course from the Courses tab, then return here to include it.</p>}
+              {courses.map(course => {
+                const selected = settings.courses.find(row => row.courseId === course.id)
                 return <div key={course.id} className="rounded-xl bg-slate-50 p-4">
                   <label className="flex min-h-11 items-center gap-3 font-semibold">
                     <input type="checkbox" className="size-5" checked={!!selected} onChange={event => setSettings({ ...settings,
-                      courses: event.target.checked ? [...settings.courses, { class_id: course.id, description: '' }]
-                        : settings.courses.filter(row => row.class_id !== course.id),
+                      courses: event.target.checked ? [...settings.courses, { courseId: course.id, description: '' }]
+                        : settings.courses.filter(row => row.courseId !== course.id),
                     })} />{course.name}
                   </label>
                   {selected && <label className="mt-2 flex flex-col gap-2 text-sm font-semibold">Course details
                     <textarea rows={3} maxLength={3000} value={selected.description} className="rounded-lg border border-slate-200 p-3 font-normal"
-                      placeholder="Ages, skill level, lesson goals and what to bring."
-                      onChange={event => setSettings({ ...settings, courses: settings.courses.map(row => row.class_id === course.id
+                      placeholder="Ages, skill level, session goals and what to bring."
+                      onChange={event => setSettings({ ...settings, courses: settings.courses.map(row => row.courseId === course.id
                         ? { ...row, description: event.target.value } : row) })} />
                   </label>}
                 </div>

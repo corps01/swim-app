@@ -7,6 +7,7 @@ interface InstructorAgendaHeroCardProps {
   instructorName: string
   timeZone: string
   sessions: AgendaSession[]
+  loading?: boolean
   facilityLabel: string
 }
 
@@ -22,7 +23,7 @@ function agendaMetrics(sessions: AgendaSession[]) {
   }
 
   return {
-    classCount: sessions.length,
+    sessionCount: sessions.length,
     swimmerCount: swimmerIds.size,
     safetyFlags: alertedIds.size,
   }
@@ -33,6 +34,7 @@ export function InstructorAgendaHeroCard({
   timeZone,
   sessions,
   facilityLabel,
+  loading = false,
 }: InstructorAgendaHeroCardProps) {
   const firstName = instructorName.trim().split(/\s+/)[0] ?? 'Coach'
   const greeting = greetingForTimeZone(timeZone)
@@ -52,7 +54,7 @@ export function InstructorAgendaHeroCard({
             <MaterialIcon name="pool" size={16} className="shrink-0" />
             <span className="truncate">{facilityLabel}</span>
           </span>
-          {sessions.length > 0 ? (
+          {!loading && sessions.length > 0 ? (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-secondary-fixed/50 px-2.5 py-0.5 text-label-sm font-semibold text-on-secondary-fixed-variant">
               <span className="size-1.5 animate-pulse rounded-full bg-secondary" aria-hidden />
               On deck today
@@ -65,14 +67,14 @@ export function InstructorAgendaHeroCard({
         </h2>
 
         <div className="mt-3 flex items-center gap-2 rounded-2xl bg-surface-container-low/70 p-2.5 pt-3">
-          <MetricCell icon="class" label="Classes" value={metrics.classCount} />
+          <MetricCell icon="class" label="Sessions" value={loading ? '—' : metrics.sessionCount} />
           <Divider />
-          <MetricCell icon="groups" label="Swimmers" value={metrics.swimmerCount} variant="fixed" />
+          <MetricCell icon="groups" label="Swimmers" value={loading ? '—' : metrics.swimmerCount} variant="fixed" />
           <Divider />
           <MetricCell
             icon="health_and_safety"
             label="Alerts"
-            value={metrics.safetyFlags}
+            value={loading ? '—' : metrics.safetyFlags}
             variant="alert"
           />
         </div>
@@ -93,7 +95,7 @@ function MetricCell({
 }: {
   icon: string
   label: string
-  value: number
+  value: number | string
   variant?: 'default' | 'fixed' | 'alert'
 }) {
   const iconWrap =
@@ -102,7 +104,7 @@ function MetricCell({
       : variant === 'alert'
         ? 'bg-tertiary-fixed text-tertiary'
         : 'bg-primary/10 text-primary'
-  const valueClass = variant === 'alert' && value > 0 ? 'text-tertiary' : 'text-on-surface'
+  const valueClass = variant === 'alert' && typeof value === 'number' && value > 0 ? 'text-tertiary' : 'text-on-surface'
 
   return (
     <div className="flex flex-1 items-center gap-2 pl-1">

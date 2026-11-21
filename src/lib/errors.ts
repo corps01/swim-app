@@ -1,3 +1,4 @@
+import { sessionQuestionLabel } from './sessionTerminology'
 type SupabaseLikeError = {
   message?: string
   hint?: string
@@ -12,6 +13,15 @@ export function throwIfSupabaseError(error: unknown): void {
 }
 
 export function formatAppError(err: unknown): string {
+  // Preserve schema identifiers and migration paths while updating human-readable server messages.
+  return sessionQuestionLabel(formatRawAppError(err)).replace(/(?<![\w/-])(classes|class)(?![\w/-])/gi, (word) => {
+    const course = word.toLowerCase() === 'classes' ? 'courses' : 'course'
+    if (word === word.toUpperCase()) return course.toUpperCase()
+    return word[0] === word[0].toUpperCase() ? course[0].toUpperCase() + course.slice(1) : course
+  })
+}
+
+function formatRawAppError(err: unknown): string {
   if (typeof err === 'string' && err.trim()) return err.trim()
 
   if (err instanceof Error && err.message.trim()) {
@@ -51,7 +61,7 @@ function enrichMessage(message: string, err: SupabaseLikeError): string {
     lower.includes('class_slot_assignments') ||
     lower.includes('assign_class_slot')
   ) {
-    return `${message} Run docs/sql/12-class-slots.sql in Supabase SQL Editor to add lesson time slots.`
+    return `${message} Run docs/sql/12-class-slots.sql in Supabase SQL Editor to add session time slots.`
   }
   return message
 }

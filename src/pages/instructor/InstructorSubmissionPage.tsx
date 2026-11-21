@@ -1,3 +1,4 @@
+import { sessionQuestionLabel } from '../../lib/sessionTerminology'
 import { useEffect, useState } from 'react'
 import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
 import { AlertMessage, Button, MaterialIcon, ProfileAvatar, Spinner } from '../../components/ui'
@@ -37,7 +38,7 @@ function AnswerCard({ answer, index }: { answer: AnswerSnapshot; index: number }
         <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-container text-label-sm text-primary">
           {index + 1}
         </span>
-        <p className="text-body-md leading-snug text-on-surface">{answer.question_text}</p>
+        <p className="text-body-md leading-snug text-on-surface">{sessionQuestionLabel(answer.question_text)}</p>
       </div>
       {label && compact ? (
         <div className="flex w-full items-center justify-between gap-3 pl-7 pt-1">
@@ -169,8 +170,8 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
                 <h3 className="text-headline-sm leading-tight text-on-surface">{review.swimmerName}</h3>
                 <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-body-sm text-on-surface-variant">
                   {age !== null ? <span>Age {age}</span> : null}
-                  {age !== null && review.className ? <span className="size-1 rounded-full bg-outline-variant" /> : null}
-                  {review.className ? <span className="font-medium text-primary">{review.className}</span> : null}
+                  {age !== null && review.courseName ? <span className="size-1 rounded-full bg-outline-variant" /> : null}
+                  {review.courseName ? <span className="font-medium text-primary">{review.courseName}</span> : null}
                 </p>
               </div>
             </div>
@@ -210,7 +211,7 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
             ) : (
               <ol className="flex flex-col gap-3">
                 {review.answers.map((answer, index) => (
-                  <AnswerCard key={`${answer.question_text}-${index}`} answer={answer} index={index} />
+                  <AnswerCard key={`${sessionQuestionLabel(answer.question_text)}-${index}`} answer={answer} index={index} />
                 ))}
               </ol>
             )}

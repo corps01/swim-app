@@ -5,7 +5,7 @@ export interface PublicCourse {
   id: string
   name: string
   description: string
-  class_code: string
+  courseCode: string
   location: string | null
   timezone: string
   price: number | null
@@ -29,13 +29,22 @@ export interface PublicPageSettings {
   headline: string
   bio: string
   published: boolean
-  courses: Array<{ class_id: string; description: string }>
+  courses: Array<{ courseId: string; description: string }>
 }
 
 export async function fetchPublicInstructor(instructorId: string): Promise<PublicInstructor | null> {
   const { data, error } = await getSupabaseClient().rpc('get_public_instructor_page', { p_instructor_id: instructorId })
   if (error) throw new Error(formatAppError(error))
-  return data
+  if (!data) return null
+  return {
+    ...data,
+    courses: (data.courses ?? []).map(
+      ({ class_code, ...course }: Omit<PublicCourse, 'courseCode'> & { class_code: string }) => ({
+        ...course,
+        courseCode: class_code,
+      }),
+    ),
+  }
 }
 
 export async function fetchPublicPageSettings(instructorId: string): Promise<PublicPageSettings> {
@@ -45,12 +54,19 @@ export async function fetchPublicPageSettings(instructorId: string): Promise<Pub
     client.from('public_course_listings').select('class_id,description'),
   ])
   if (page.error || courses.error) throw new Error(formatAppError(page.error || courses.error))
-  return { headline: '', bio: '', published: false, ...page.data, courses: courses.data || [] }
+  return {
+    headline: '', bio: '', published: false,
+    ...page.data,
+    courses: (courses.data ?? []).map(row => ({ courseId: row.class_id, description: row.description })),
+  }
 }
 
 export async function savePublicPageSettings(settings: PublicPageSettings): Promise<void> {
   const { error } = await getSupabaseClient().rpc('save_instructor_public_page', {
-    p_headline: settings.headline, p_bio: settings.bio, p_published: settings.published, p_courses: settings.courses,
+    p_headline: settings.headline,
+    p_bio: settings.bio,
+    p_published: settings.published,
+    p_courses: settings.courses.map(({ courseId, description }) => ({ class_id: courseId, description })),
   })
   if (error) throw new Error(formatAppError(error))
 }

@@ -7,14 +7,14 @@ import { POOL_TIMEZONE_API_FALLBACK } from '../timeZone/pool'
 import type {
   AnswerSnapshot,
   ChildBudsEntry,
-  ClassBudsDay,
-  ClassForm,
+  CourseBudsDay,
+  CourseForm,
   FormInputType,
   FormSubmissionReview,
   FormTemplateDetail,
   FormTemplateQuestion,
   FormTemplateSummary,
-  ParentClassForm,
+  ParentCourseForm,
   ParentQuestionnaire,
   QuestionBankItem,
   SaveFormTemplateInput,
@@ -117,7 +117,7 @@ export async function fetchFormTemplateSummaries(): Promise<FormTemplateSummary[
   const supabase = getSupabaseClient()
   const { data, error } = await supabase
     .from('form_templates')
-    .select('id, title, description, is_active, created_at, form_template_questions(id), class_forms(id)')
+    .select('id, title, description, is_active, created_at, form_template_questions(id), class_forms(class_id)')
     .order('created_at', { ascending: false })
 
   throwIfSupabaseError(error)
@@ -125,7 +125,7 @@ export async function fetchFormTemplateSummaries(): Promise<FormTemplateSummary[
     const record = row as Record<string, unknown>
     if (typeof record.id !== 'string' || typeof record.title !== 'string') return []
     const questions = Array.isArray(record.form_template_questions) ? record.form_template_questions : []
-    const classes = Array.isArray(record.class_forms) ? record.class_forms : []
+    const courses = Array.isArray(record.class_forms) ? record.class_forms : []
     return [
       {
         id: record.id,
@@ -134,7 +134,11 @@ export async function fetchFormTemplateSummaries(): Promise<FormTemplateSummary[
         isActive: record.is_active !== false,
         createdAt: typeof record.created_at === 'string' ? record.created_at : '',
         questionCount: questions.length,
-        classCount: classes.length,
+        courseCount: courses.length,
+        courseIds: courses.flatMap((item) => {
+          const courseId = (item as Record<string, unknown>).class_id
+          return typeof courseId === 'string' ? [courseId] : []
+        }),
       },
     ]
   })
@@ -170,12 +174,12 @@ export async function fetchFormTemplate(templateId: string): Promise<FormTemplat
     })
     .sort((a, b) => a.sortOrder - b.sortOrder)
 
-  const classLinks = (Array.isArray(record.class_forms) ? record.class_forms : []).flatMap((item) => {
+  const courseLinks = (Array.isArray(record.class_forms) ? record.class_forms : []).flatMap((item) => {
     const row = item as Record<string, unknown>
     if (typeof row.class_id !== 'string') return []
     return [
       {
-        classId: row.class_id,
+        courseId: row.class_id,
         isMandatoryForEnrollment: row.is_mandatory_for_enrollment === true,
       },
     ]
@@ -188,7 +192,7 @@ export async function fetchFormTemplate(templateId: string): Promise<FormTemplat
     isActive: record.is_active !== false,
     createdAt: typeof record.created_at === 'string' ? record.created_at : '',
     questions,
-    classLinks,
+    courseLinks,
   }
 }
 
@@ -206,8 +210,8 @@ export async function saveFormTemplate(input: SaveFormTemplateInput): Promise<st
       question_id: question.questionId,
       is_required: question.isRequired,
     })),
-    p_class_links: input.classLinks.map((link) => ({
-      class_id: link.classId,
+    p_class_links: input.courseLinks.map((link) => ({
+      class_id: link.courseId,
       is_mandatory_for_enrollment: link.isMandatoryForEnrollment,
     })),
   })
@@ -221,8 +225,8 @@ export async function saveFormTemplate(input: SaveFormTemplateInput): Promise<st
 
 export const SIGNATURE_AGREEMENT = 'I agree & sign'
 
-function parseClassForms(rows: unknown[]): Map<string, ClassForm[]> {
-  const formsByClass = new Map<string, ClassForm[]>()
+function parseCourseForms(rows: unknown[]): Map<string, CourseForm[]> {
+  const formsByCourse = new Map<string, CourseForm[]>()
   for (const row of rows) {
     const record = row as Record<string, unknown>
     if (typeof record.class_id !== 'string' || typeof record.template_id !== 'string') continue
@@ -230,23 +234,25 @@ function parseClassForms(rows: unknown[]): Map<string, ClassForm[]> {
     if (!template || typeof template !== 'object') continue
     const templateRow = template as Record<string, unknown>
     if (templateRow.is_active === false || typeof templateRow.title !== 'string') continue
-    const list = formsByClass.get(record.class_id) ?? []
+    const list = formsByCourse.get(record.class_id) ?? []
     list.push({
-      classId: record.class_id,
+      courseId: record.class_id,
       templateId: record.template_id,
       title: templateRow.title,
       isMandatoryForEnrollment: record.is_mandatory_for_enrollment === true,
     })
-    formsByClass.set(record.class_id, list)
+    formsByCourse.set(record.class_id, list)
   }
-  return formsByClass
+  return formsByCourse
 }
 
 export interface ChildFormHistoryItem {
   id: string
   title: string
   signedAt: string
-  className: string | null
+  sessionDate: string | null
+  courseId: string | null
+  courseName: string | null
   /** True when the row is a daily BUDS check-in rather than a seasonal waiver. */
   daily: boolean
 }
@@ -254,68 +260,82 @@ export interface ChildFormHistoryItem {
 /** Signed waivers and daily check-ins for one child, newest first. */
 export async function fetchChildFormHistory(childId: string): Promise<ChildFormHistoryItem[]> {
   const supabase = getSupabaseClient()
-  const withSession = await supabase
-    .from('form_submissions')
-    .select('id, signed_at, session_date, form_templates(title), classes(name)')
-    .eq('child_id', childId)
-    .order('signed_at', { ascending: false })
+  const pageSize = 500
+  const allRows: unknown[] = []
+  let includeSessionDate = true
+  for (let offset = 0; ; offset += pageSize) {
+    const readPage = () => supabase
+      .from('form_submissions')
+      .select(includeSessionDate
+        ? 'id, class_id, signed_at, session_date, form_templates(title), classes(name)'
+        : 'id, class_id, signed_at, form_templates(title), classes(name)')
+      .eq('child_id', childId)
+      .order('signed_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(offset, offset + pageSize - 1)
 
-  const rows = withSession.error
-    ? await supabase
-        .from('form_submissions')
-        .select('id, signed_at, form_templates(title), classes(name)')
-        .eq('child_id', childId)
-        .order('signed_at', { ascending: false })
-    : withSession
-  throwIfSupabaseError(rows.error)
+    let rows = await readPage()
+    if (includeSessionDate && rows.error
+      && (rows.error.code === '42703' || rows.error.code === 'PGRST204')
+      && rows.error.message.includes('session_date')) {
+      includeSessionDate = false
+      rows = await readPage()
+    }
+    throwIfSupabaseError(rows.error)
+    const batch = rows.data ?? []
+    allRows.push(...batch)
+    if (batch.length < pageSize) break
+  }
 
-  return (rows.data ?? []).flatMap((row) => {
+  return allRows.flatMap((row) => {
     const record = row as Record<string, unknown>
     if (typeof record.id !== 'string' || typeof record.signed_at !== 'string') return []
     const template = Array.isArray(record.form_templates) ? record.form_templates[0] : record.form_templates
-    const swimClass = Array.isArray(record.classes) ? record.classes[0] : record.classes
+    const swimCourse = Array.isArray(record.classes) ? record.classes[0] : record.classes
     const title =
       template && typeof template === 'object' && typeof (template as { title?: unknown }).title === 'string'
         ? (template as { title: string }).title
         : 'Signed form'
-    const className =
-      swimClass && typeof swimClass === 'object' && typeof (swimClass as { name?: unknown }).name === 'string'
-        ? (swimClass as { name: string }).name
+    const courseName =
+      swimCourse && typeof swimCourse === 'object' && typeof (swimCourse as { name?: unknown }).name === 'string'
+        ? (swimCourse as { name: string }).name
         : null
     return [
       {
         id: record.id,
         title,
         signedAt: record.signed_at,
-        className,
+        sessionDate: typeof record.session_date === 'string' ? record.session_date.slice(0, 10) : null,
+        courseId: typeof record.class_id === 'string' ? record.class_id : null,
+        courseName,
         daily: typeof record.session_date === 'string' && record.session_date.length > 0,
       },
     ]
   })
 }
 
-export async function fetchParentClassForms(
-  pairs: Array<{ childId: string; classId: string }>,
+export async function fetchParentCourseForms(
+  pairs: Array<{ childId: string; courseId: string }>,
   sessionDate?: string,
-): Promise<Map<string, ParentClassForm[]>> {
-  const result = new Map<string, ParentClassForm[]>()
-  const classIds = [...new Set(pairs.map((pair) => pair.classId.trim()).filter(Boolean))]
+): Promise<Map<string, ParentCourseForm[]>> {
+  const result = new Map<string, ParentCourseForm[]>()
+  const courseIds = [...new Set(pairs.map((pair) => pair.courseId.trim()).filter(Boolean))]
   const childIds = [...new Set(pairs.map((pair) => pair.childId.trim()).filter(Boolean))]
-  if (classIds.length === 0 || childIds.length === 0) return result
+  if (courseIds.length === 0 || childIds.length === 0) return result
 
   const supabase = getSupabaseClient()
-  const [formsResult, submissionsResult, classesResult] = await Promise.all([
+  const [formsResult, submissionsResult, coursesResult] = await Promise.all([
     supabase.from('class_forms').select('class_id, template_id, is_mandatory_for_enrollment, form_templates(title, is_active)')
-      .in('class_id', classIds),
+      .in('class_id', courseIds),
     supabase.from('form_submissions').select('child_id, class_id, template_id, signed_at, session_date')
-      .in('child_id', childIds).in('class_id', classIds),
-    supabase.from('classes').select('id, timezone').in('id', classIds),
+      .in('child_id', childIds).in('class_id', courseIds),
+    supabase.from('classes').select('id, timezone').in('id', courseIds),
   ])
   throwIfSupabaseError(formsResult.error)
   throwIfSupabaseError(submissionsResult.error)
-  throwIfSupabaseError(classesResult.error)
-  const formsByClass = parseClassForms(formsResult.data ?? [])
-  const templateIds = [...new Set([...formsByClass.values()].flatMap(forms => forms.map(form => form.templateId)))]
+  throwIfSupabaseError(coursesResult.error)
+  const formsByCourse = parseCourseForms(formsResult.data ?? [])
+  const templateIds = [...new Set([...formsByCourse.values()].flatMap(forms => forms.map(form => form.templateId)))]
   const questionLinks = templateIds.length ? await supabase.from('form_template_questions')
     .select('template_id, question_bank(category)').in('template_id', templateIds) : { data: [], error: null }
   throwIfSupabaseError(questionLinks.error)
@@ -325,15 +345,15 @@ export async function fetchParentClassForms(
     const bank = Array.isArray(template.question_bank) ? template.question_bank[0] : template.question_bank
     if (bank && typeof bank === 'object' && (bank as Record<string, unknown>).category === ISR_BUDS_CATEGORY && typeof template.template_id === 'string') dailyTemplates.add(template.template_id)
   }
-  const timezoneByClass = new Map<string, string>()
-  for (const row of classesResult.data ?? []) timezoneByClass.set(row.id, row.timezone || POOL_TIMEZONE_API_FALLBACK)
+  const timezoneByCourse = new Map<string, string>()
+  for (const row of coursesResult.data ?? []) timezoneByCourse.set(row.id, row.timezone || POOL_TIMEZONE_API_FALLBACK)
   const signedAtByKey = new Map<string, string>()
   for (const row of submissionsResult.data ?? []) {
     const record = row as Record<string, unknown>
     if (typeof record.child_id !== 'string' || typeof record.class_id !== 'string' || typeof record.template_id !== 'string') continue
     const daily = dailyTemplates.has(record.template_id)
     if (daily) {
-      const zone = timezoneByClass.get(record.class_id) ?? POOL_TIMEZONE_API_FALLBACK
+      const zone = timezoneByCourse.get(record.class_id) ?? POOL_TIMEZONE_API_FALLBACK
       const signedDate = typeof record.session_date === 'string' ? record.session_date.slice(0, 10)
         : typeof record.signed_at === 'string' ? formatCalendarDateKey(new Date(record.signed_at), zone) : ''
       if (signedDate !== (sessionDate ?? formatCalendarDateKey(new Date(), zone))) continue
@@ -343,12 +363,12 @@ export async function fetchParentClassForms(
     const previous = signedAtByKey.get(key)
     if (!previous || Date.parse(record.signed_at) > Date.parse(previous)) signedAtByKey.set(key, record.signed_at)
   }
-  for (const [classId, forms] of formsByClass) formsByClass.set(classId, forms.map(form => ({ ...form, isDailyBuds: dailyTemplates.has(form.templateId) })))
+  for (const [courseId, forms] of formsByCourse) formsByCourse.set(courseId, forms.map(form => ({ ...form, isDailyBuds: dailyTemplates.has(form.templateId) })))
   for (const pair of pairs) {
-    const forms = formsByClass.get(pair.classId) ?? []
+    const forms = formsByCourse.get(pair.courseId) ?? []
     if (!forms.length) continue
-    result.set(formComplianceKey(pair.childId, pair.classId), forms.map(form => {
-      const signedAt = signedAtByKey.get(`${pair.childId}:${pair.classId}:${form.templateId}`) ?? null
+    result.set(formComplianceKey(pair.childId, pair.courseId), forms.map(form => {
+      const signedAt = signedAtByKey.get(`${pair.childId}:${pair.courseId}:${form.templateId}`) ?? null
       return { ...form, signed: signedAt !== null, signedAt }
     }))
   }
@@ -358,14 +378,14 @@ export async function fetchParentClassForms(
 
 export async function fetchParentQuestionnaire(input: {
   childId: string
-  classId: string
+  courseId: string
   templateId: string
 }): Promise<ParentQuestionnaire | null> {
   const supabase = getSupabaseClient()
   const { data: link, error: linkError } = await supabase
     .from('class_forms')
     .select('class_id, template_id, form_templates(id, title, description, is_active)')
-    .eq('class_id', input.classId)
+    .eq('class_id', input.courseId)
     .eq('template_id', input.templateId)
     .maybeSingle()
 
@@ -419,15 +439,15 @@ export async function fetchParentQuestionnaire(input: {
     return record.category === ISR_BUDS_CATEGORY
   })
 
-  const { data: classRow, error: classError } = await supabase
+  const { data: courseRow, error: courseError } = await supabase
     .from('classes')
     .select('timezone')
-    .eq('id', input.classId)
+    .eq('id', input.courseId)
     .maybeSingle()
-  throwIfSupabaseError(classError)
+  throwIfSupabaseError(courseError)
   const timeZone =
-    classRow && typeof (classRow as { timezone?: unknown }).timezone === 'string'
-      ? (classRow as { timezone: string }).timezone
+    courseRow && typeof (courseRow as { timezone?: unknown }).timezone === 'string'
+      ? (courseRow as { timezone: string }).timezone
       : POOL_TIMEZONE_API_FALLBACK
   const sessionDate = isDailyBuds ? formatCalendarDateKey(new Date(), timeZone) : null
 
@@ -435,7 +455,7 @@ export async function fetchParentQuestionnaire(input: {
     .from('form_submissions')
     .select('id')
     .eq('child_id', input.childId)
-    .eq('class_id', input.classId)
+    .eq('class_id', input.courseId)
     .eq('template_id', input.templateId)
   const { data: existing, error: existingError } = sessionDate
     ? await existingQuery.eq('session_date', sessionDate).maybeSingle()
@@ -454,7 +474,7 @@ export async function fetchParentQuestionnaire(input: {
 
   return {
     templateId: template.id,
-    classId: input.classId,
+    courseId: input.courseId,
     title: template.title,
     description: typeof template.description === 'string' ? template.description : null,
     questions: isDailyBuds ? withFitnessIntakeQuestions(questions) : questions,
@@ -467,7 +487,7 @@ export async function fetchParentQuestionnaire(input: {
 
 export async function submitFormSignature(input: {
   childId: string
-  classId: string
+  courseId: string
   templateId: string
   signedBy: string
   answers: AnswerSnapshot[]
@@ -484,7 +504,7 @@ export async function submitFormSignature(input: {
       .from('form_submissions')
       .select('id')
       .eq('child_id', input.childId)
-      .eq('class_id', input.classId)
+      .eq('class_id', input.courseId)
       .eq('template_id', input.templateId)
       .eq('session_date', sessionDate)
       .maybeSingle()
@@ -511,7 +531,7 @@ export async function submitFormSignature(input: {
 
   const { error } = await supabase.from('form_submissions').insert({
     child_id: input.childId,
-    class_id: input.classId,
+    class_id: input.courseId,
     template_id: input.templateId,
     signed_by: input.signedBy,
     answers_json: input.answers,
@@ -526,8 +546,8 @@ export async function submitFormSignature(input: {
   throwIfSupabaseError(error)
 }
 
-export function formComplianceKey(childId: string, classId: string): string {
-  return `${childId}:${classId}`
+export function formComplianceKey(childId: string, courseId: string): string {
+  return `${childId}:${courseId}`
 }
 
 function firstEmbed(value: unknown): Record<string, unknown> | null {
@@ -539,7 +559,7 @@ function firstEmbed(value: unknown): Record<string, unknown> | null {
 /** Most recent daily BUDS answers before this pool-local day. Meal time is left for the caller to drop. */
 export async function fetchPreviousDailyAnswers(input: {
   childId: string
-  classId: string
+  courseId: string
   templateId: string
   sessionDate: string
 }): Promise<AnswerSnapshot[] | null> {
@@ -548,7 +568,7 @@ export async function fetchPreviousDailyAnswers(input: {
     .from('form_submissions')
     .select('answers_json, session_date')
     .eq('child_id', input.childId)
-    .eq('class_id', input.classId)
+    .eq('class_id', input.courseId)
     .eq('template_id', input.templateId)
     .lt('session_date', input.sessionDate)
     .order('session_date', { ascending: false })
@@ -583,22 +603,22 @@ function parseFrozenAnswers(value: unknown): AnswerSnapshot[] {
 }
 
 /**
- * BUDS check-ins signed on one calendar day (in the class timezone) for a class.
+ * BUDS check-ins signed on one calendar day (in the course timezone) for a course.
  * A template counts as BUDS when it includes any ISR Daily BUDS bank question.
  */
-export async function fetchClassBudsDay(input: {
-  classId: string
+export async function fetchCourseBudsDay(input: {
+  courseId: string
   childIds: string[]
   dateKey: string
   timeZone: string
-}): Promise<ClassBudsDay> {
+}): Promise<CourseBudsDay> {
   const supabase = getSupabaseClient()
   const [bankResult, linksResult] = await Promise.all([
     supabase.from('question_bank').select('id, question_text, bank_order').eq('category', ISR_BUDS_CATEGORY),
     supabase
       .from('class_forms')
       .select('template_id, form_templates(is_active, form_template_questions(question_id))')
-      .eq('class_id', input.classId),
+      .eq('class_id', input.courseId),
   ])
 
   throwIfSupabaseError(bankResult.error)
@@ -634,7 +654,7 @@ export async function fetchClassBudsDay(input: {
   const withSessionDate = await supabase
     .from('form_submissions')
     .select('id, child_id, template_id, signed_at, answers_json, session_date')
-    .eq('class_id', input.classId)
+    .eq('class_id', input.courseId)
     .in('template_id', templateIds)
     .in('child_id', childIds)
 
@@ -644,7 +664,7 @@ export async function fetchClassBudsDay(input: {
       ? await supabase
           .from('form_submissions')
           .select('id, child_id, template_id, signed_at, answers_json')
-          .eq('class_id', input.classId)
+          .eq('class_id', input.courseId)
           .in('template_id', templateIds)
           .in('child_id', childIds)
       : withSessionDate
@@ -705,8 +725,8 @@ export async function fetchFormSubmissionReview(submissionId: string): Promise<F
   const signedBy = typeof record.signed_by === 'string' ? record.signed_by : ''
   const templateId = typeof record.template_id === 'string' ? record.template_id : ''
 
-  const classId = record.class_id
-  const [childResult, parentResult, templateResult, classResult] = await Promise.all([
+  const courseId = record.class_id
+  const [childResult, parentResult, templateResult, courseResult] = await Promise.all([
     childId
       ? supabase.from('children').select('first_name, last_name, date_of_birth').eq('id', childId).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
@@ -716,31 +736,31 @@ export async function fetchFormSubmissionReview(submissionId: string): Promise<F
     templateId
       ? supabase.from('form_templates').select('title').eq('id', templateId).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
-    supabase.from('classes').select('name').eq('id', classId).maybeSingle(),
+    supabase.from('classes').select('name').eq('id', courseId).maybeSingle(),
   ])
 
   throwIfSupabaseError(childResult.error)
   throwIfSupabaseError(parentResult.error)
   throwIfSupabaseError(templateResult.error)
-  throwIfSupabaseError(classResult.error)
+  throwIfSupabaseError(courseResult.error)
 
   const child = childResult.data as { first_name?: string; last_name?: string; date_of_birth?: string | null } | null
   const swimmerName = [child?.first_name, child?.last_name].filter(Boolean).join(' ') || 'Swimmer'
   const parent = parentResult.data as { full_name?: string } | null
   const template = templateResult.data as { title?: string } | null
-  const classRow = classResult.data as { name?: string } | null
+  const courseRow = courseResult.data as { name?: string } | null
 
   return {
     id: record.id,
     childId,
-    classId,
+    courseId,
     templateId,
     signedBy,
     swimmerName,
     swimmerDateOfBirth: typeof child?.date_of_birth === 'string' ? child.date_of_birth : null,
     parentName: parent?.full_name?.trim() || 'Parent',
     templateTitle: template?.title?.trim() || 'Questionnaire',
-    className: classRow?.name?.trim() || null,
+    courseName: courseRow?.name?.trim() || null,
     signedAt: record.signed_at,
     legalTextSnapshot: typeof record.legal_text_snapshot === 'string' ? record.legal_text_snapshot : null,
     signatureDataUrl: typeof record.signature_data_url === 'string' ? record.signature_data_url : null,
@@ -750,8 +770,8 @@ export async function fetchFormSubmissionReview(submissionId: string): Promise<F
 }
 
 
-export async function fetchParentClassInviteCode(classId: string): Promise<string | null> {
-  const { data, error } = await getSupabaseClient().from('classes').select('class_code').eq('id', classId).maybeSingle()
+export async function fetchParentCourseInviteCode(courseId: string): Promise<string | null> {
+  const { data, error } = await getSupabaseClient().from('classes').select('class_code').eq('id', courseId).maybeSingle()
   throwIfSupabaseError(error)
   return typeof data?.class_code === 'string' ? data.class_code : null
 }

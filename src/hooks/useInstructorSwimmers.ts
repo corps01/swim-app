@@ -3,7 +3,7 @@ import { fetchInstructorSwimmers, type InstructorSwimmerEntry } from '../lib/api
 import { formatAppError } from '../lib/errors'
 import { useAuth } from './useAuth'
 
-export function useInstructorSwimmers(classId?: string) {
+export function useInstructorSwimmers(courseId?: string) {
   const { signedIn, isInstructor } = useAuth()
   const [swimmers, setSwimmers] = useState<InstructorSwimmerEntry[]>([])
   const [loading, setLoading] = useState(true)
@@ -20,7 +20,7 @@ export function useInstructorSwimmers(classId?: string) {
 
     setLoading(true)
     try {
-      const rows = await fetchInstructorSwimmers(classId)
+      const rows = await fetchInstructorSwimmers(courseId)
       setSwimmers(rows)
       setError(null)
     } catch (err) {
@@ -30,7 +30,7 @@ export function useInstructorSwimmers(classId?: string) {
     } finally {
       setLoading(false)
     }
-  }, [canLoad, classId])
+  }, [canLoad, courseId])
 
   useEffect(() => {
     void refresh()

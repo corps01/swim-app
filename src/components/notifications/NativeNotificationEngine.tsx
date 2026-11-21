@@ -4,17 +4,17 @@ import { Capacitor } from '@capacitor/core'
 import { useAuth } from '../../hooks/useAuth'
 import { fetchNotificationPreferences } from '../../lib/api/notificationPreferences'
 import { startOneSignal } from '../../lib/notifications'
-import { fetchUpcomingClassAlarms } from '../../services/classAlarmSchedule'
+import { fetchUpcomingSessionAlarms } from '../../services/sessionAlarmSchedule'
 import {
   listenForForegroundReminders,
   requestLocalNotificationPermissions,
-  syncClassReminders,
+  syncSessionReminders,
   type ForegroundReminder,
 } from '../../services/localNotifications'
 
 /**
- * Native-only. Schedules on-device class alarms from the signed-in parent's
- * classes and registers this device with OneSignal. Does not render app UI
+ * Native-only. Schedules on-device course alarms from the signed-in parent's
+ * courses and registers this device with OneSignal. Does not render app UI
  * except the foreground reminder banner.
  */
 export function NativeNotificationEngine() {
@@ -41,18 +41,18 @@ export function NativeNotificationEngine() {
 
     async function sync() {
       if (!userId) {
-        await syncClassReminders([], 2)
+        await syncSessionReminders([], 2)
         return
       }
       const preferences = await fetchNotificationPreferences(userId)
       if (cancelled) return
-      if (!preferences.pushNotificationsEnabled || preferences.reminderFrequency !== 'per_class') {
-        await syncClassReminders([], preferences.notifyBeforeHours)
+      if (!preferences.pushNotificationsEnabled || preferences.reminderFrequency !== 'per_session') {
+        await syncSessionReminders([], preferences.notifyBeforeHours)
         return
       }
-      const upcoming = await fetchUpcomingClassAlarms(userId)
+      const upcoming = await fetchUpcomingSessionAlarms(userId)
       if (cancelled) return
-      await syncClassReminders(upcoming, preferences.notifyBeforeHours)
+      await syncSessionReminders(upcoming, preferences.notifyBeforeHours)
     }
 
     void sync().catch(() => {

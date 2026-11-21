@@ -1,4 +1,4 @@
-import { normalizeClassCodeInput } from './classCode'
+import { normalizeCourseCodeInput } from './courseCode'
 import { PARENT_ENROLL_PATH } from './appNavigation'
 
 const PENDING_INVITE_SESSION_KEY = 'splashpass:pendingInviteCode'
@@ -18,11 +18,11 @@ export function setStoredPendingSlot(slot: string | null | undefined): void {
 
 export function getStoredPendingInviteCode(): string {
   const raw = sessionStorage.getItem(PENDING_INVITE_SESSION_KEY)
-  return raw ? normalizeClassCodeInput(raw) : ''
+  return raw ? normalizeCourseCodeInput(raw) : ''
 }
 
 export function setStoredPendingInviteCode(code: string): void {
-  const normalized = normalizeClassCodeInput(code)
+  const normalized = normalizeCourseCodeInput(code)
   if (!normalized) {
     sessionStorage.removeItem(PENDING_INVITE_SESSION_KEY)
     return
@@ -37,7 +37,7 @@ export function clearStoredPendingInviteCode(): void {
 
 /** Drop stored invite when lookup proves the code invalid (avoids redirect loops). */
 export function clearPendingInviteIfMatches(code: string): void {
-  const normalized = normalizeClassCodeInput(code)
+  const normalized = normalizeCourseCodeInput(code)
   if (!normalized) return
   if (getStoredPendingInviteCode() === normalized) {
     clearStoredPendingInviteCode()

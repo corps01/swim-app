@@ -67,8 +67,8 @@ export function DeckRoster({
   if (swimmers.length === 0) {
     return (
       <EmptyState
-        title="No swimmers enrolled in this class yet"
-        description="Share the class code so parents can join."
+        title="No swimmers enrolled in this course yet"
+        description="Share the course code so parents can join."
         action={
           <button
             type="button"

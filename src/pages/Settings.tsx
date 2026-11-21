@@ -1,7 +1,7 @@
 import { type FormEvent } from 'react'
 import { ParentShell } from '../components/navigation/ParentShell'
 import { InstructorShell } from '../components/navigation/InstructorShell'
-import { GENERAL_SETTINGS_PATH, PAYMENT_SETTINGS_PATH, SETTINGS_PATH, PARENT_ACCOUNT_PATH } from '../lib/appNavigation'
+import { GENERAL_SETTINGS_PATH, INSTRUCTOR_ACCOUNT_PATH, PAYMENT_SETTINGS_PATH, SETTINGS_PATH, PARENT_ACCOUNT_PATH } from '../lib/appNavigation'
 import { SettingsToggle } from '../components/settings/SettingsToggle'
 import { Badge, Button, Card, MaterialIcon, Spinner } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
@@ -72,8 +72,6 @@ export function Settings({ onBack }: SettingsProps) {
 
   const content = (
       <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-margin-screen pb-10">
-        <button type="button" onClick={onBack} className="min-h-11 self-start text-teal-800">← Back</button>
-        <h1 className="text-2xl font-bold">Settings</h1>
         <div
           role="navigation"
           aria-label="Settings sections"
@@ -108,7 +106,26 @@ export function Settings({ onBack }: SettingsProps) {
                 More options will live here as they are added.
               </p>
             </Card>
-            {FUTURE_SETTINGS.map((item) => (
+            {FUTURE_SETTINGS.map((item) => item.id === 'profile' ? (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => navigate(user?.role === 'instructor' ? INSTRUCTOR_ACCOUNT_PATH : PARENT_ACCOUNT_PATH)}
+                className="flex min-h-11 items-center gap-3 rounded-3xl border border-outline-variant/40 bg-surface-container-lowest p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-container text-primary">
+                  <MaterialIcon name={item.icon} size={20} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-label-lg text-on-surface">{item.title}</span>
+                  <span className="block text-body-sm text-on-surface-variant">{item.description}</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-2 text-label-md text-primary">
+                  Manage
+                  <MaterialIcon name="arrow_forward" size={18} />
+                </span>
+              </button>
+            ) : (
               <Card key={item.id} variant="outline" className="gap-0 rounded-3xl opacity-70">
                 <div className="flex min-h-11 flex-col sm:flex-row items-center gap-3">
                   <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-container text-primary">
@@ -133,13 +150,13 @@ export function Settings({ onBack }: SettingsProps) {
             <section aria-label="Notifications" className="flex flex-col gap-4">
               <Card variant="outline" className="gap-3 rounded-3xl">
                 <div>
-                  <h2 className="text-headline-sm text-on-surface">Class reminders</h2>
+                  <h2 className="text-headline-sm text-on-surface">Course reminders</h2>
                   <p className="text-body-sm text-on-surface-variant">
-                    How long before class we should remind you.
+                    How long before a session we should remind you.
                   </p>
                 </div>
                 <fieldset>
-                  <legend className="sr-only">Remind me before class</legend>
+                  <legend className="sr-only">Remind me before a session</legend>
                   <div className="grid grid-cols-2 gap-2">
                     {NOTIFY_BEFORE_HOURS_OPTIONS.map((option) => {
                       const selected = preferences.notifyBeforeHours === option.value
@@ -175,13 +192,13 @@ export function Settings({ onBack }: SettingsProps) {
                   </div>
                 </fieldset>
 
-                <p className="text-sm text-slate-600">Reminders are sent for each class. Daily digests and agenda summaries are not available.</p>
+                <p className="text-sm text-slate-600">Reminders are sent for each session. Daily digests and agenda summaries are not available.</p>
               </Card>
 
               <Card variant="outline" className="gap-4 rounded-3xl">
                 <SettingsToggle
                   title="Push reminders"
-                  description="BUDS form reminders and local class alarms."
+                  description="BUDS form reminders and local session alarms."
                   icon="notifications_active"
                   checked={preferences.pushNotificationsEnabled}
                   onChange={(checked) => update({ pushNotificationsEnabled: checked })}
@@ -209,6 +226,6 @@ export function Settings({ onBack }: SettingsProps) {
       </div>
   )
   return user?.role === 'instructor'
-    ? <InstructorShell activeTab="account" instructorName={user.fullName} onNavigate={navigate}>{content}</InstructorShell>
-    : <ParentShell activePath={PARENT_ACCOUNT_PATH} screenTitle="Settings" onNavigate={navigate}>{content}</ParentShell>
+    ? <InstructorShell activeTab="account" instructorName={user.fullName} onNavigate={navigate} screenTitle="Settings" onBack={onBack}>{content}</InstructorShell>
+    : <ParentShell activePath={PARENT_ACCOUNT_PATH} onNavigate={navigate} screenTitle="Settings" onBack={onBack}>{content}</ParentShell>
 }

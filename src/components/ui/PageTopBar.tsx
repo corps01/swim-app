@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { MaterialIcon } from './MaterialIcon'
 
 export interface PageTopBarProps {
-  /** Where back goes, e.g. "Classes". */
+  /** Where back goes, e.g. "Courses". */
   backLabel: string
   onBack: () => void
   /** The screen's one primary action. */

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { normalizeClassCodeInput } from '../../lib/classCode'
-import { ClassContextBanner } from './ClassContextBanner'
+import { normalizeCourseCodeInput } from '../../lib/courseCode'
+import { CourseContextBanner } from './CourseContextBanner'
 import { Button, MaterialIcon } from '../ui'
 
 interface InstructorInviteCodeBannerProps {
@@ -20,7 +20,7 @@ export function InstructorInviteCodeBanner({
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    const trimmed = normalizeClassCodeInput(value)
+    const trimmed = normalizeCourseCodeInput(value)
     if (!trimmed) {
       setFeedback(null)
       return
@@ -32,10 +32,10 @@ export function InstructorInviteCodeBanner({
 
   return (
     <section className={className}>
-      <ClassContextBanner
+      <CourseContextBanner
         accent="primary"
-        pill="Join a class"
-        title="Have a class code?"
+        pill="Join a course"
+        title="Have a course code?"
         subtitle="Ask your coach for their 6-character code to connect swimmer records."
         driftWaves
       >
@@ -49,7 +49,7 @@ export function InstructorInviteCodeBanner({
                 onChange(event.target.value)
               }}
               onBlur={(event) => {
-                onChange(normalizeClassCodeInput(event.target.value))
+                onChange(normalizeCourseCodeInput(event.target.value))
               }}
               placeholder="A B C 1 2 3"
               autoComplete="off"
@@ -67,7 +67,7 @@ export function InstructorInviteCodeBanner({
             size="md"
             className="h-12 shrink-0 rounded-lg px-6 shadow-sm active:scale-95"
           >
-            Join class
+            Join course
             <MaterialIcon name="arrow_forward" size={18} />
           </Button>
         </form>
@@ -78,7 +78,7 @@ export function InstructorInviteCodeBanner({
             {feedback}
           </p>
         ) : null}
-      </ClassContextBanner>
+      </CourseContextBanner>
     </section>
   )
 }

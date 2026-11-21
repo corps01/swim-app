@@ -10,9 +10,9 @@ export interface TodayChild {
   age: number | null
 }
 
-export interface TodayClassSlot {
-  classId: string
-  className: string
+export interface TodaySession {
+  courseId: string
+  courseName: string
   location: string | null
   instructorName: string | null
   startLabel: string
@@ -28,11 +28,11 @@ export interface TodayBudsState {
 
 interface TodayChildCardProps {
   child: TodayChild
-  todayClass: TodayClassSlot
+  todaySession: TodaySession
   budsSubmission: TodayBudsState | null
   onCompleteForm: () => void
   onOpenChild?: () => void
-  onOpenClass?: () => void
+  onOpenCourse?: () => void
 }
 
 const zones: Record<
@@ -109,29 +109,30 @@ function statusDetail(buds: TodayBudsState, name: string): string | null {
       : 'Waiting out the two-hour meal window.'
   }
   if (buds.status === 'FLAGGED_CAUTION') {
-    return buds.reasons[0] ?? `${name} slept under 6 hours. The lesson can still happen.`
+    return buds.reasons[0] ?? `${name} slept under 6 hours. The session can still happen.`
   }
   return `About 30 seconds. The deck needs it before ${name} swims.`
 }
 
 export function TodayChildCard({
   child,
-  todayClass,
+  todaySession,
   budsSubmission,
   onCompleteForm,
   onOpenChild,
-  onOpenClass,
+  onOpenCourse,
 }: TodayChildCardProps) {
   const [now, setNow] = useState(() => Date.now())
   const name = child.firstName.trim() || 'Your swimmer'
   const fullName = `${child.firstName} ${child.lastName}`.trim()
   const zone = budsSubmission ? zones[budsSubmission.status] : null
-  const countdown = countdownLabel(todayClass.startsAt, now)
-  const timeRange = todayClass.endLabel ? `${todayClass.startLabel} – ${todayClass.endLabel}` : todayClass.startLabel
-  const detailLine = [todayClass.location?.trim(), todayClass.instructorName?.trim() && `Coach ${todayClass.instructorName.trim()}`]
+  const countdown = countdownLabel(todaySession.startsAt, now)
+  const timeRange = todaySession.endLabel ? `${todaySession.startLabel} – ${todaySession.endLabel}` : todaySession.startLabel
+  const detailLine = [todaySession.location?.trim(), todaySession.instructorName?.trim() && `Coach ${todaySession.instructorName.trim()}`]
     .filter(Boolean)
     .join(' · ')
   const detail = budsSubmission ? statusDetail(budsSubmission, name) : null
+  const SessionContainer = onOpenCourse ? 'button' : 'div'
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000)
@@ -141,8 +142,18 @@ export function TodayChildCard({
   if (budsSubmission?.status === 'MISSING') {
     return (
       <article
+        role={onOpenChild ? 'group' : undefined}
+        tabIndex={onOpenChild ? 0 : undefined}
         aria-label={`${fullName} daily form required`}
-        className="flex h-full flex-col gap-1 rounded-2xl bg-amber-50 p-card-padding shadow-[0_4px_16px_-2px_rgba(217,119,6,0.14)]"
+        onClick={onOpenChild}
+        onKeyDown={(event) => {
+          if (!onOpenChild || event.target !== event.currentTarget) return
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            onOpenChild()
+          }
+        }}
+        className="today-session-card flex h-full cursor-pointer flex-col gap-1 rounded-2xl bg-amber-50 p-card-padding shadow-[0_4px_16px_-2px_rgba(217,119,6,0.14)]"
       >
         <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
@@ -155,7 +166,7 @@ export function TodayChildCard({
               </span>
             </div>
             <p className="mt-1 text-headline-sm font-bold leading-snug text-amber-950">
-              {name}&apos;s swim class starts at {todayClass.startLabel}
+              {name}&apos;s swim session starts at {todaySession.startLabel}
             </p>
             <p className="mt-0.5 text-body-md text-amber-900/90">
               {name}&apos;s daily BUDS form must be signed before check-in.
@@ -163,7 +174,10 @@ export function TodayChildCard({
             <button
               type="button"
               className="mt-3.5 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-amber-500 px-4 text-label-lg font-extrabold text-on-surface shadow-sm active:scale-[0.98]"
-              onClick={onCompleteForm}
+              onClick={(event) => {
+                event.stopPropagation()
+                onCompleteForm()
+              }}
             >
               <MaterialIcon name="draw" size={18} />
               Tap to sign today&apos;s form
@@ -175,9 +189,22 @@ export function TodayChildCard({
   }
 
   return (
-    <article className={cn('flex h-full flex-col gap-3 rounded-3xl bg-surface-container-lowest p-card-padding', zone?.shadow ?? neutralShadow)}>
+    <article
+      role={onOpenChild ? 'group' : undefined}
+      tabIndex={onOpenChild ? 0 : undefined}
+      aria-label={onOpenChild ? `View ${fullName}’s swimmer profile` : undefined}
+      onClick={onOpenChild}
+      onKeyDown={(event) => {
+        if (!onOpenChild || event.target !== event.currentTarget) return
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          onOpenChild()
+        }
+      }}
+      className={cn('today-session-card flex h-full cursor-pointer flex-col gap-3 rounded-3xl bg-surface-container-lowest p-card-padding', zone?.shadow ?? neutralShadow)}
+    >
       <div className="flex items-start gap-3.5">
-        <div className="relative shrink-0">
+        <span className="relative shrink-0 rounded-full">
           <ProfileAvatar firstName={child.firstName} lastName={child.lastName} size="xl" />
           {zone ? (
             <span
@@ -189,49 +216,44 @@ export function TodayChildCard({
               <MaterialIcon name={zone.markerIcon} size={14} filled />
             </span>
           ) : null}
-        </div>
+        </span>
 
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-1">
-            {onOpenChild ? (
-              <button type="button" onClick={onOpenChild} className="truncate text-left text-headline-md text-on-surface">
-                {fullName}
-              </button>
-            ) : (
-              <h3 className="truncate text-headline-md text-on-surface">{fullName}</h3>
-            )}
+            <h3 className="truncate text-headline-md text-on-surface">{fullName}</h3>
             {child.age != null ? (
               <span className="shrink-0 text-label-sm text-on-surface-variant">Age {child.age}</span>
             ) : null}
           </div>
-          {onOpenClass ? (
-            <button
-              type="button"
-              onClick={onOpenClass}
-              className="mt-0.5 inline-flex max-w-full items-center gap-1 rounded-full bg-surface-container-high px-2.5 py-0.5 text-label-sm font-semibold text-primary"
-            >
-              <MaterialIcon name="pool" size={12} />
-              <span className="truncate">{todayClass.className}</span>
-            </button>
-          ) : (
-            <span className="mt-0.5 inline-flex max-w-full items-center gap-1 rounded-full bg-surface-container-high px-2.5 py-0.5 text-label-sm font-semibold text-primary">
-              <MaterialIcon name="pool" size={12} />
-              <span className="truncate">{todayClass.className}</span>
-            </span>
-          )}
-
-          <div className="mt-2.5 flex items-center gap-2 rounded-2xl bg-surface-container-low p-2">
-            <MaterialIcon name="schedule" size={20} className="shrink-0 text-primary" />
+          <SessionContainer
+            type={onOpenCourse ? 'button' : undefined}
+            onClick={(event) => {
+              event.stopPropagation()
+              onOpenCourse?.()
+            }}
+            aria-label={onOpenCourse ? `View ${todaySession.courseName} course and session at ${timeRange}` : undefined}
+            className={cn(
+              'interactive-card today-session-preview mt-2.5 flex w-full items-center gap-2 rounded-2xl bg-surface-container-low p-2 text-left',
+              onOpenCourse && 'hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+            )}
+          >
             <div className="min-w-0 flex-1">
-              <p className="truncate text-label-lg text-on-surface">{timeRange}</p>
-              {detailLine ? <p className="truncate text-body-sm text-on-surface-variant">{detailLine}</p> : null}
+              <p className="flex min-w-0 items-center gap-1 text-label-sm font-bold text-primary">
+                <MaterialIcon name="pool" size={14} className="shrink-0" />
+                <span className="truncate">{todaySession.courseName}</span>
+              </p>
+              <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-label-lg text-on-surface">
+                <MaterialIcon name="schedule" size={18} className="shrink-0 text-primary" />
+                <span className="truncate">{timeRange}</span>
+              </p>
+              {detailLine ? <p className="truncate pl-6 text-body-sm text-on-surface-variant">{detailLine}</p> : null}
             </div>
             {countdown ? (
               <span className="shrink-0 rounded-full bg-primary-fixed px-2 py-0.5 text-label-sm text-on-primary-fixed-variant">
                 {countdown}
               </span>
             ) : null}
-          </div>
+          </SessionContainer>
         </div>
       </div>
 
@@ -247,7 +269,7 @@ export function TodayChildCard({
 
       {budsSubmission?.status === 'NOT_FIT' ? (
         <p className="px-1 text-center text-body-sm text-on-surface-variant">
-          Contact your instructor to ask about a makeup lesson after recovery.
+          Contact your instructor to ask about a makeup session after recovery.
         </p>
       ) : null}
     </article>

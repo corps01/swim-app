@@ -3,14 +3,14 @@ import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
 import { useAuth } from '../../hooks/useAuth'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
 import { updateChildForParent } from '../../lib/api/children'
-import { formatSeasonRangeLabel, parentEnrollmentTimeLabel } from '../../lib/classSchedule'
+import { formatSeasonRangeLabel, parentEnrollmentTimeLabel } from '../../lib/courseSchedule'
 import { normalizeDateOnlyString } from '../../lib/dateOnly'
 import { formatAppError } from '../../lib/errors'
 import {
   ageFromDateOfBirth,
   formatDateOfBirth,
-  swimmerHasActiveClass,
-  type SwimmerClassEnrollment,
+  swimmerHasActiveCourse,
+  type SwimmerCourseEnrollment,
   type SwimmerRosterEntry,
 } from '../../lib/swimmers'
 import { Button, Input, MaterialIcon, ProfileAvatar } from '../../components/ui'
@@ -47,12 +47,12 @@ const EMPTY_FORM: FormFields = {
   notes: '',
 }
 
-function EnrollmentSummary({ enrollments }: { enrollments: SwimmerClassEnrollment[] }) {
-  const active = enrollments.filter((row) => row.status === 'active' && row.classId)
+function EnrollmentSummary({ enrollments }: { enrollments: SwimmerCourseEnrollment[] }) {
+  const active = enrollments.filter((row) => row.status === 'active' && row.courseId)
   if (active.length === 0) {
     return (
       <p className="text-body-sm text-on-surface-variant">
-        Not enrolled in a class. Join with your instructor&apos;s class code from the home screen.
+        Not enrolled in a course. Join with your instructor&apos;s course code from the home screen.
       </p>
     )
   }
@@ -62,8 +62,8 @@ function EnrollmentSummary({ enrollments }: { enrollments: SwimmerClassEnrollmen
       {active.map((row) => {
         const seasonLabel = formatSeasonRangeLabel(row.seasonStart, row.seasonEnd)
         return (
-          <li key={row.classId} className="text-body-sm text-on-surface-variant">
-            <p className="font-semibold text-on-surface">{row.className ?? 'Class'}</p>
+          <li key={row.courseId} className="text-body-sm text-on-surface-variant">
+            <p className="font-semibold text-on-surface">{row.courseName ?? 'Course'}</p>
             <p>Instructor: {row.instructorName ?? '—'}</p>
             <p>{parentEnrollmentTimeLabel(row)}</p>
             {seasonLabel ? <p>{seasonLabel}</p> : null}
@@ -208,7 +208,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
           </div>
           <h2 className="text-headline-md text-on-surface">{displayName}</h2>
           <p className="text-body-sm text-on-surface-variant">
-            {swimmerHasActiveClass(swimmer) ? 'Enrolled in class' : 'Not enrolled in a class'}
+            {swimmerHasActiveCourse(swimmer) ? 'Enrolled in course' : 'Not enrolled in a course'}
           </p>
         </div>
 
@@ -258,7 +258,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
                 <EnrollmentSummary enrollments={swimmer.enrollments} />
               </div>
               <p className="mt-2 text-body-sm italic text-on-surface-variant">
-                To change class or level, contact your instructor.
+                To change course or level, contact your instructor.
               </p>
             </div>
           </section>

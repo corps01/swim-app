@@ -1,26 +1,25 @@
 import { useEffect, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { wavePhaseFor } from '../../../components/graphics/DriftWaves'
-import { ClassContextBanner } from '../../../components/home/ClassContextBanner'
+import { CourseContextBanner } from '../../../components/home/CourseContextBanner'
 import { InstructorShell } from '../../../components/navigation/InstructorShell'
 import {
   AlertMessage,
   EmptyState,
   MaterialIcon,
-  PageTopBar,
   ProfileAvatar,
   SectionCard,
   StatusBadge,
 } from '../../../components/ui'
 import { useAppPath } from '../../../hooks/useAppPath'
 import { useAuth } from '../../../hooks/useAuth'
-import { assignClassSlot, assignmentForWeekday, type ClassSlotSwimmer } from '../../../lib/api/classSlots'
+import { assignCourseSlot, assignmentForWeekday, type CourseSlotSwimmer } from '../../../lib/api/courseSlots'
 import {
-  instructorClassDetailPath,
+  instructorCourseDetailPath,
   instructorSwimmerPath,
   instructorTimeSlotPath,
 } from '../../../lib/appNavigation'
-import { accentForClass } from '../../../lib/classAccent'
+import { accentForCourse } from '../../../lib/courseAccent'
 import {
   formatTime12h,
   formatTimeRange12h,
@@ -28,26 +27,26 @@ import {
   weekdayListLabel,
   weekdayLong,
   weekdayShort,
-} from '../../../lib/classSchedule'
+} from '../../../lib/courseSchedule'
 import { cn } from '../../../lib/cn'
 import { formatAppError } from '../../../lib/errors'
-import { formatClassCodeDisplay, inviteLinkForSlot } from '../../../lib/instructorInvite'
-import { slotDayCells, useClassSlotData } from './useClassSlotData'
+import { formatCourseCodeDisplay, inviteLinkForSlot } from '../../../lib/instructorInvite'
+import { slotDayCells, useCourseSlotData } from './useCourseSlotData'
 
 interface InstructorTimeSlotPageProps {
-  classId: string
+  courseId: string
   slotStart: string
   onNavigate: (path: string) => void
 }
 
-function fullName(swimmer: ClassSlotSwimmer): string {
+function fullName(swimmer: CourseSlotSwimmer): string {
   return `${swimmer.firstName} ${swimmer.lastName}`.trim()
 }
 
-export function InstructorTimeSlotPage({ classId, slotStart, onNavigate }: InstructorTimeSlotPageProps) {
+export function InstructorTimeSlotPage({ courseId, slotStart, onNavigate }: InstructorTimeSlotPageProps) {
   const { user } = useAuth()
   const { goBack, replace } = useAppPath()
-  const { board, classRow, loading, error, setError, reload } = useClassSlotData(classId)
+  const { board, courseRow, loading, error, setError, reload } = useCourseSlotData(courseId)
   const [pickerDay, setPickerDay] = useState<number | null>(null)
   const [query, setQuery] = useState('')
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null)
@@ -93,7 +92,7 @@ export function InstructorTimeSlotPage({ classId, slotStart, onNavigate }: Instr
     setError(null)
     try {
       for (const day of days) {
-        await assignClassSlot(classId, selectedChildId, day, slot.start)
+        await assignCourseSlot(courseId, selectedChildId, day, slot.start)
       }
       await reload()
       setPickerDay(null)
@@ -106,11 +105,11 @@ export function InstructorTimeSlotPage({ classId, slotStart, onNavigate }: Instr
     }
   }
 
-  async function removeFromDay(swimmer: ClassSlotSwimmer, day: number) {
+  async function removeFromDay(swimmer: CourseSlotSwimmer, day: number) {
     setSavingDay(day)
     setError(null)
     try {
-      await assignClassSlot(classId, swimmer.childId, day, null)
+      await assignCourseSlot(courseId, swimmer.childId, day, null)
       await reload()
       setToast(`${swimmer.firstName} removed from ${weekdayShort(day)}.`)
     } catch (err) {
@@ -129,73 +128,73 @@ export function InstructorTimeSlotPage({ classId, slotStart, onNavigate }: Instr
     }
   }
 
-  const slotLink = classRow && slot ? inviteLinkForSlot(classRow.class_code, slot.start) : ''
-  const slotsPath = instructorClassDetailPath(classId, { tab: 'schedule', from: 'classes' })
+  const slotLink = courseRow && slot ? inviteLinkForSlot(courseRow.courseCode, slot.start) : ''
+  const slotsPath = instructorCourseDetailPath(courseId, { tab: 'schedule', from: 'courses' })
 
   return (
-    <InstructorShell activeTab="classes" onNavigate={onNavigate} instructorName={user?.fullName ?? 'Coach'} wideContent>
+    <InstructorShell
+      activeTab="courses"
+      onNavigate={onNavigate}
+      instructorName={user?.fullName ?? 'Coach'}
+      wideContent
+      screenTitle="Session time"
+      onBack={() => goBack(slotsPath)}
+    >
       <div className="flex flex-col px-margin-screen">
-        <PageTopBar
-          backLabel="Time slots"
-          onBack={() => goBack(slotsPath)}
-          action={
-            slot ? (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  disabled={!previous}
-                  onClick={() => previous && replace(instructorTimeSlotPath(classId, previous.start))}
-                  aria-label={previous ? `Earlier slot, ${formatTime12h(previous.start)}` : 'No earlier slot'}
-                  className="inline-flex h-10 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-semibold text-cyan-800 shadow-sm hover:bg-slate-50 disabled:opacity-40"
-                >
-                  <MaterialIcon name="chevron_left" size={20} />
-                  <span className="hidden sm:inline">Earlier</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={!next}
-                  onClick={() => next && replace(instructorTimeSlotPath(classId, next.start))}
-                  aria-label={next ? `Later slot, ${formatTime12h(next.start)}` : 'No later slot'}
-                  className="inline-flex h-10 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-semibold text-cyan-800 shadow-sm hover:bg-slate-50 disabled:opacity-40"
-                >
-                  <span className="hidden sm:inline">Later</span>
-                  <MaterialIcon name="chevron_right" size={20} />
-                </button>
-              </div>
-            ) : undefined
-          }
-        />
-
+        {slot ? (
+          <div className="flex justify-end gap-1 py-2">
+          <button
+            type="button"
+            disabled={!previous}
+            onClick={() => previous && replace(instructorTimeSlotPath(courseId, previous.start))}
+            aria-label={previous ? `Earlier session, ${formatTime12h(previous.start)}` : 'No earlier session'}
+            className="inline-flex h-10 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-semibold text-cyan-800 shadow-sm hover:bg-slate-50 disabled:opacity-40"
+          >
+            <MaterialIcon name="chevron_left" size={20} />
+            <span className="hidden sm:inline">Earlier</span>
+          </button>
+          <button
+            type="button"
+            disabled={!next}
+            onClick={() => next && replace(instructorTimeSlotPath(courseId, next.start))}
+            aria-label={next ? `Later session, ${formatTime12h(next.start)}` : 'No later session'}
+            className="inline-flex h-10 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-semibold text-cyan-800 shadow-sm hover:bg-slate-50 disabled:opacity-40"
+          >
+            <span className="hidden sm:inline">Later</span>
+            <MaterialIcon name="chevron_right" size={20} />
+          </button>
+          </div>
+        ) : null}
         {loading ? (
-          <p className="py-10 text-center text-sm text-slate-500">Loading time slot…</p>
-        ) : !board || !classRow ? (
+          <p className="py-10 text-center text-sm text-slate-500">Loading session time…</p>
+        ) : !board || !courseRow ? (
           error ? (
             <AlertMessage>{error}</AlertMessage>
           ) : (
-            <EmptyState title="Class not found" description="It may have been deleted, or it belongs to another coach." />
+            <EmptyState title="Course not found" description="It may have been deleted, or it belongs to another coach." />
           )
         ) : !slot ? (
           <EmptyState
-            title="This time slot no longer exists"
-            description="The class schedule or lesson length may have changed."
+            title="This session time no longer exists"
+            description="The course schedule or session length may have changed."
             action={
               <button
                 type="button"
                 onClick={() => replace(slotsPath)}
                 className="inline-flex h-10 items-center rounded-lg bg-cyan-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-cyan-800"
               >
-                See all time slots
+                See all sessions
               </button>
             }
           />
         ) : (
           <div className="flex flex-col gap-4 pb-10">
-            <ClassContextBanner
-              accent={accentForClass(classId)}
+            <CourseContextBanner
+              accent={accentForCourse(courseId)}
               title={formatTimeRange12h(slot.start, slot.end)}
-              pill="Time slot"
-              subtitle={`${board.className} · ${weekdayListLabel(board.daysOfWeek)}`}
-              wavePhase={wavePhaseFor(classId)}
+              pill="Session"
+              subtitle={`${board.courseName} · ${weekdayListLabel(board.daysOfWeek)}`}
+              wavePhase={wavePhaseFor(courseId)}
               aside={
                 <div className="rounded-lg border border-white/25 bg-white/15 px-3 py-2 text-center backdrop-blur-sm">
                   <span className="block text-[10px] font-semibold uppercase tracking-wider text-white/90">Days filled</span>
@@ -216,12 +215,12 @@ export function InstructorTimeSlotPage({ classId, slotStart, onNavigate }: Instr
               >
                 {board.swimmers.length === 0 ? (
                   <EmptyState
-                    title="No swimmers in this class yet"
-                    description="Share this time slot's QR code, or add swimmers from the roster."
+                    title="No swimmers in this course yet"
+                    description="Share this session time's QR code, or add swimmers from the roster."
                     action={
                       <button
                         type="button"
-                        onClick={() => onNavigate(instructorClassDetailPath(classId, { tab: 'roster', from: 'classes' }))}
+                        onClick={() => onNavigate(instructorCourseDetailPath(courseId, { tab: 'roster', from: 'courses' }))}
                         className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-cyan-800 hover:bg-slate-50"
                       >
                         <MaterialIcon name="group_add" size={18} />
@@ -244,7 +243,7 @@ export function InstructorTimeSlotPage({ classId, slotStart, onNavigate }: Instr
                                   onClick={() =>
                                     onNavigate(
                                       instructorSwimmerPath(swimmer.childId, {
-                                        from: instructorTimeSlotPath(classId, slot.start),
+                                        from: instructorTimeSlotPath(courseId, slot.start),
                                       }),
                                     )
                                   }
@@ -305,7 +304,7 @@ export function InstructorTimeSlotPage({ classId, slotStart, onNavigate }: Instr
                                     autoFocus
                                     value={query}
                                     onChange={(event) => setQuery(event.target.value)}
-                                    placeholder="Search swimmers in this class"
+                                    placeholder="Search swimmers in this course"
                                     className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-700/20"
                                   />
                                 </span>
@@ -323,7 +322,7 @@ export function InstructorTimeSlotPage({ classId, slotStart, onNavigate }: Instr
                                           type="button"
                                           onClick={() => setSelectedChildId(selected ? null : candidate.childId)}
                                           className={cn(
-                                            'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left',
+                                            'interactive-card flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left',
                                             selected ? 'bg-emerald-50 ring-2 ring-cyan-700' : 'hover:bg-slate-50',
                                           )}
                                         >
@@ -386,15 +385,15 @@ export function InstructorTimeSlotPage({ classId, slotStart, onNavigate }: Instr
               </SectionCard>
 
               <SectionCard
-                title="Invite for this time slot"
+                title="Invite for this session time"
                 icon="qr_code_2"
-                description="Parents who scan or open this link join the class and take this time on every open day."
+                description="Parents who scan or open this link join the course and take this time on every open day."
               >
                 <div className="flex flex-col items-center gap-4">
                   {openDays.length === 0 ? (
                     <p className="w-full rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                      Every day is filled. Parents who use this link will be told the slot is full and can join the
-                      class without a lesson time.
+                      Every day is filled. Parents who use this link will be told the session time is full and can join the
+                      course without a session time.
                     </p>
                   ) : (
                     <p className="w-full text-sm text-slate-600">
@@ -403,18 +402,18 @@ export function InstructorTimeSlotPage({ classId, slotStart, onNavigate }: Instr
                   )}
 
                   <div className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
-                    <QRCodeSVG value={slotLink} size={184} level="M" marginSize={0} aria-label="Time slot invite QR code" />
+                    <QRCodeSVG value={slotLink} size={184} level="M" marginSize={0} aria-label="Session invite QR code" />
                   </div>
 
                   <div className="w-full">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Time slot link</p>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Session time link</p>
                     <div className="mt-1 flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-3">
                       <span className="min-w-0 flex-1 truncate text-sm text-slate-700" title={slotLink}>
                         {slotLink}
                       </span>
                       <button
                         type="button"
-                        onClick={() => void copy(slotLink, 'Time slot link copied.')}
+                        onClick={() => void copy(slotLink, 'Session time link copied.')}
                         className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-cyan-700 px-3 text-sm font-semibold text-white hover:bg-cyan-800"
                       >
                         <MaterialIcon name="link" size={16} />
@@ -424,14 +423,14 @@ export function InstructorTimeSlotPage({ classId, slotStart, onNavigate }: Instr
                   </div>
 
                   <div className="w-full">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Class join code</p>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Course join code</p>
                     <div className="mt-1 flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3">
                       <span className="font-mono text-xl font-bold tracking-[0.2em] text-slate-900">
-                        {formatClassCodeDisplay(classRow.class_code)}
+                        {formatCourseCodeDisplay(courseRow.courseCode)}
                       </span>
                       <button
                         type="button"
-                        onClick={() => void copy(classRow.class_code, 'Join code copied.')}
+                        onClick={() => void copy(courseRow.courseCode, 'Join code copied.')}
                         className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-cyan-800 hover:bg-slate-50"
                       >
                         <MaterialIcon name="content_copy" size={16} />
@@ -439,7 +438,7 @@ export function InstructorTimeSlotPage({ classId, slotStart, onNavigate }: Instr
                       </button>
                     </div>
                     <p className="mt-1 text-xs text-slate-500">
-                      The code alone joins the class without a lesson time; you place the swimmer here afterwards.
+                      The code alone joins the course without a session time; you place the swimmer here afterwards.
                     </p>
                   </div>
                 </div>

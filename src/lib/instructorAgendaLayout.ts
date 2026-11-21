@@ -1,5 +1,5 @@
 import type { AgendaSession } from './api/agenda'
-import { formatTime12h } from './classSchedule'
+import { formatTime12h } from './courseSchedule'
 
 export type AgendaShiftId = 'morning' | 'afternoon' | 'evening'
 

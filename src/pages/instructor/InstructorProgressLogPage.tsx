@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAppPath } from '../../hooks/useAppPath'
+import { useAuth } from '../../hooks/useAuth'
+import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { createProgressLog } from '../../lib/api/progressLogs'
 import {
-  fetchSessionDeckClass,
+  fetchSessionDeckCourse,
   fetchSessionDeckSwimmers,
   fetchSwimmerDateOfBirth,
   type SessionDeckSwimmer,
@@ -24,12 +26,13 @@ function shortName(first: string, last: string) {
 }
 
 export function InstructorProgressLogPage() {
-  const { search, replace, goBack } = useAppPath()
-  const { childId, classId, date, from } = parseInstructorProgressLogSearch(search)
+  const { search, replace, goBack, navigate } = useAppPath()
+  const { user } = useAuth()
+  const { childId, courseId, date, from } = parseInstructorProgressLogSearch(search)
   const returnPath = instructorProgressLogReturnPath(search)
 
   const [deckSwimmers, setDeckSwimmers] = useState<SessionDeckSwimmer[]>([])
-  const [classMeta, setClassMeta] = useState<Awaited<ReturnType<typeof fetchSessionDeckClass>> | null>(
+  const [courseMeta, setCourseMeta] = useState<Awaited<ReturnType<typeof fetchSessionDeckCourse>> | null>(
     null,
   )
   const [fallbackLabel, setFallbackLabel] = useState<string | null>(null)
@@ -73,12 +76,12 @@ export function InstructorProgressLogPage() {
     if (!childId) return
     setLoadingMeta(true)
     try {
-      if (classId) {
+      if (courseId) {
         const [meta, swimmers] = await Promise.all([
-          fetchSessionDeckClass(classId),
-          fetchSessionDeckSwimmers(classId),
+          fetchSessionDeckCourse(courseId),
+          fetchSessionDeckSwimmers(courseId),
         ])
-        setClassMeta(meta)
+        setCourseMeta(meta)
         setDeckSwimmers(swimmers)
       } else {
         const rows = await fetchInstructorSwimmers()
@@ -95,7 +98,7 @@ export function InstructorProgressLogPage() {
     } finally {
       setLoadingMeta(false)
     }
-  }, [childId, classId])
+  }, [childId, courseId])
 
   useEffect(() => {
     void loadMeta()
@@ -118,7 +121,7 @@ export function InstructorProgressLogPage() {
     replace(
       instructorProgressLogPath({
         childId: nextChildId,
-        classId,
+        courseId,
         date,
         from: from === 'swimmers' || from === 'student' ? from : undefined,
       }),
@@ -145,7 +148,7 @@ export function InstructorProgressLogPage() {
     try {
       await createProgressLog({
         childId,
-        classId,
+        courseId,
         note,
         photoFiles,
       })
@@ -164,44 +167,39 @@ export function InstructorProgressLogPage() {
     }
   }
 
-  const classSubtitle = classMeta?.name ?? (classId ? 'Class session' : '')
-  const scheduleLine = classMeta?.scheduleDetails?.trim() || classMeta?.location?.trim() || ''
+  const courseSubtitle = courseMeta?.name ?? (courseId ? 'Course session' : '')
+  const scheduleLine = courseMeta?.scheduleDetails?.trim() || courseMeta?.location?.trim() || ''
 
   const canSubmit = Boolean(note.trim() || photoFiles.length > 0) && !submitting
 
   if (!childId) {
     return (
-      <div className="flex min-h-svh flex-col items-center justify-center gap-3 bg-surface px-margin-screen">
-        <p className="text-body-md text-on-surface-variant">Choose a swimmer to log progress.</p>
-        <Button type="button" variant="secondary" className="rounded-full" onClick={leaveLog}>
-          Go to swimmers
-        </Button>
-      </div>
+      <InstructorShell
+        activeTab={courseId ? 'courses' : 'swimmers'}
+        onNavigate={navigate}
+        instructorName={user?.fullName ?? 'Coach'}
+        screenTitle="Log swimmer progress"
+        onBack={leaveLog}
+      >
+        <div className="flex min-h-64 flex-col items-center justify-center gap-3 px-margin-screen">
+          <p className="text-body-md text-on-surface-variant">Choose a swimmer to log progress.</p>
+          <Button type="button" variant="secondary" className="rounded-full" onClick={leaveLog}>
+            Go to swimmers
+          </Button>
+        </div>
+      </InstructorShell>
     )
   }
 
   return (
-    <div className="flex min-h-svh flex-col bg-surface text-on-surface">
-      <header className="fixed inset-x-0 top-0 z-50 bg-surface/85 pt-safe shadow-[0_4px_16px_-2px_rgba(8,145,178,0.06)] backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-lg items-center justify-between gap-3 px-margin-screen">
-          <div className="flex min-w-0 items-center gap-2">
-            <button
-              type="button"
-              aria-label="Go back"
-              className="flex size-11 shrink-0 items-center justify-center rounded-full text-on-surface transition-all hover:bg-surface-container active:scale-95"
-              onClick={leaveLog}
-            >
-              <MaterialIcon name="arrow_back" size={24} />
-            </button>
-            <h1 className="truncate text-headline-sm text-on-surface">Log swimmer progress</h1>
-          </div>
-          <div className="flex size-8 items-center justify-center rounded-full bg-primary text-on-primary">
-            <MaterialIcon name="person" size={18} />
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto w-full max-w-lg flex-1 px-margin-screen pb-36 pt-[calc(4rem+env(safe-area-inset-top))]">
+    <InstructorShell
+      activeTab={courseId ? 'courses' : 'swimmers'}
+      onNavigate={navigate}
+      instructorName={user?.fullName ?? 'Coach'}
+      screenTitle="Log swimmer progress"
+      onBack={leaveLog}
+    >
+      <div className="mx-auto w-full max-w-lg flex-1 px-margin-screen pb-44 pt-4">
         <section className="pb-2 pt-3">
           <div className="flex flex-col gap-3 rounded-2xl bg-surface-container-low p-card-padding shadow-[0_4px_16px_-2px_rgba(8,145,178,0.08)]">
             <div className="flex items-center justify-between gap-3">
@@ -223,7 +221,7 @@ export function InstructorProgressLogPage() {
                     ) : null}
                   </div>
                   <p className="truncate text-body-sm text-on-surface-variant">
-                    {classSubtitle}
+                    {courseSubtitle}
                     {scheduleLine ? ` • ${scheduleLine}` : ''}
                   </p>
                 </div>
@@ -239,7 +237,7 @@ export function InstructorProgressLogPage() {
           </div>
         </section>
 
-        {classId && deckSwimmers.length > 1 ? (
+        {courseId && deckSwimmers.length > 1 ? (
           <section className="mt-2 flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
@@ -283,7 +281,7 @@ export function InstructorProgressLogPage() {
                           selected ? 'text-primary-fixed opacity-90' : 'text-on-surface-variant',
                         )}
                       >
-                        {classSubtitle}
+                        {courseSubtitle}
                       </span>
                     </div>
                   </button>
@@ -398,9 +396,9 @@ export function InstructorProgressLogPage() {
         {loadingMeta ? (
           <p className="mt-3 text-body-sm text-on-surface-variant">Loading swimmer…</p>
         ) : null}
-      </main>
+      </div>
 
-      <aside className="fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant/20 bg-surface/95 px-margin-screen pb-safe pt-3 backdrop-blur-xl">
+      <aside className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-outline-variant/20 bg-surface/95 px-margin-screen pb-3 pt-3 backdrop-blur-xl md:bottom-0 md:pb-safe">
         <div className="mx-auto flex max-w-lg flex-col gap-2">
           <Button
             type="button"
@@ -430,6 +428,6 @@ export function InstructorProgressLogPage() {
           </div>
         </div>
       ) : null}
-    </div>
+    </InstructorShell>
   )
 }

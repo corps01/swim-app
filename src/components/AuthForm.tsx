@@ -1,6 +1,6 @@
 import { PASSWORD_RECOVERY_PATH } from '../lib/appNavigation'
 import { useAppPath } from '../hooks/useAppPath'
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { cn } from '../lib/cn'
 import type { UserRole } from '../types/database'
@@ -8,6 +8,24 @@ import { BrandMark } from './layout'
 import { Badge, Button, Card, Input, MaterialIcon } from './ui'
 
 type AuthMode = 'sign-in' | 'sign-up'
+
+// Both copies share a grid cell so wrapping never moves the form when roles change.
+function StableRoleCopy({ isParent, parent, instructor }: {
+  isParent: boolean
+  parent: ReactNode
+  instructor: ReactNode
+}) {
+  return (
+    <span className="grid">
+      <span className={cn('col-start-1 row-start-1', !isParent && 'invisible')} aria-hidden={!isParent}>
+        {parent}
+      </span>
+      <span className={cn('col-start-1 row-start-1', isParent && 'invisible')} aria-hidden={isParent}>
+        {instructor}
+      </span>
+    </span>
+  )
+}
 
 function roleTabClass(selected: boolean, tone: 'parent' | 'instructor') {
   return cn(
@@ -40,7 +58,7 @@ export function AuthForm() {
     setLoading(true)
 
     const emailClean = email.replace(/\s/g, '').trim()
-    const passwordClean = password.trim()
+    const passwordClean = password
     const nameClean = fullName.trim().replace(/\s+/g, ' ')
 
     setEmail(emailClean)
@@ -48,6 +66,7 @@ export function AuthForm() {
     if (signingUp) setFullName(nameClean)
 
     try {
+      if (signingUp && !nameClean) throw new Error('Your name is required.')
       if (signingUp) {
         const result = await signUp(nameClean, emailClean, passwordClean, role)
         if (result.needsEmailConfirmation) {
@@ -93,18 +112,17 @@ export function AuthForm() {
     <div className="relative z-10 flex flex-col pb-8">
       <div className="mt-2 mb-6 flex flex-col items-center text-center">
         <BrandMark className="mb-3.5" />
-        <Badge tone="primary" size="md" className="mb-2 uppercase">
-          SplashPass
-        </Badge>
         <h1 className="text-headline-lg-mobile tracking-tight text-on-surface">Dive into SplashPass</h1>
         <p className="mt-1 max-w-xs text-body-md text-on-surface-variant">
-          {signingUp
-            ? isParent
+          <StableRoleCopy
+            isParent={isParent}
+            parent={signingUp
               ? 'Create your account, then add a swimmer and instructor invite.'
-              : 'Create your instructor account, then add a class and share its code with parents.'
-            : isParent
-              ? 'Sign in to manage swimmers and pre-session forms.'
-              : 'Sign in to see the families linked to your classes.'}
+              : 'Sign in to manage swimmers and pre-session forms.'}
+            instructor={signingUp
+              ? 'Create your instructor account, then add a course and share its code with parents.'
+              : 'Sign in to see the families linked to your courses.'}
+          />
         </p>
       </div>
 
@@ -182,9 +200,9 @@ export function AuthForm() {
             label="Password"
             type="password"
             revealable
-            minLength={8}
+            minLength={signingUp ? 8 : undefined}
             autoComplete={signingUp ? 'new-password' : 'current-password'}
-            placeholder="At least 8 characters"
+            placeholder={signingUp ? 'At least 8 characters' : 'Your password'}
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             leadingIcon={<MaterialIcon name="lock" size={20} />}
@@ -220,9 +238,8 @@ export function AuthForm() {
             {loading ? 'Please wait…' : signingUp ? 'Create account' : 'Sign in to SplashPass'}
           </Button>
         </form>
+        {!signingUp && <Button type="button" variant="ghost" onClick={() => navigate(PASSWORD_RECOVERY_PATH)}>Forgot password?</Button>}
       </Card>
-
-      {!signingUp && <Button type="button" variant="ghost" onClick={() => navigate(PASSWORD_RECOVERY_PATH)}>Forgot password?</Button>}
 
       <Card variant="muted" className="mt-5 flex-row items-start gap-3">
         <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
@@ -233,11 +250,12 @@ export function AuthForm() {
             {signingUp ? 'Already have an account?' : 'New here?'}
           </span>
           <p className="text-body-sm text-on-surface-variant">
-            {signingUp
-              ? 'Sign in with the email you already confirmed.'
-              : isParent
-                ? 'Create a parent account to enroll a swimmer.'
-                : 'Create an instructor account, add a class, and share your class code with parents.'}{' '}
+            <StableRoleCopy
+              isParent={isParent}
+              parent={<>
+                {signingUp
+                  ? 'Sign in with the email you already confirmed.'
+                  : 'Create a parent account to enroll a swimmer.'}{' '}
             <button
               type="button"
               className="text-label-sm text-primary underline"
@@ -248,6 +266,23 @@ export function AuthForm() {
             >
               {signingUp ? 'Sign in' : 'Create account'}
             </button>
+              </>}
+              instructor={<>
+                {signingUp
+                  ? 'Sign in with the email you already confirmed.'
+                  : 'Create an instructor account, add a course, and share your course code with parents.'}{' '}
+            <button
+              type="button"
+              className="text-label-sm text-primary underline"
+              onClick={() => {
+                setError(null)
+                setMode(signingUp ? 'sign-in' : 'sign-up')
+              }}
+            >
+              {signingUp ? 'Sign in' : 'Create account'}
+            </button>
+              </>}
+            />
           </p>
         </div>
       </Card>

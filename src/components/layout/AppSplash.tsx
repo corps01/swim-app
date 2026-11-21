@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../hooks/useAuth'
-import { CLASS_ACCENT_STYLES } from '../../lib/classAccent'
+import { COURSE_ACCENT_STYLES } from '../../lib/courseAccent'
 import { cn } from '../../lib/cn'
 /** Keeps the waves on screen long enough to read as a brand moment, not a flicker. */
 const NATIVE_MIN_VISIBLE_MS = 1_400
@@ -36,7 +36,7 @@ export function AppSplash() {
 
   if (gone) return null
 
-  const accent = CLASS_ACCENT_STYLES.primary
+  const accent = COURSE_ACCENT_STYLES.primary
 
   return (
     <div
@@ -54,7 +54,7 @@ export function AppSplash() {
   )
 }
 
-/** The class-card drift waves, anchored as a waterline across the lower screen. */
+/** The course-card drift waves, anchored as a waterline across the lower screen. */
 function SplashWaves({ colors: [back, mid, front] }: { colors: [string, string, string] }) {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>

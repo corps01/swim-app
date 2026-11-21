@@ -7,7 +7,7 @@ interface DueReminder {
   userId: string
   childId: string
   childName: string
-  classId: string
+  courseId: string
   sessionDate: string
   timeLabel: string
   playerId: string | null
@@ -115,78 +115,78 @@ async function findDueReminders(supabase: SupabaseClient, now: Date): Promise<Du
     .filter((id): id is string => typeof id === 'string')
   if (activeTemplateIds.length === 0) return []
 
-  const { data: classForms, error: formError } = await supabase
+  const { data: courseForms, error: formError } = await supabase
     .from('class_forms')
     .select('class_id, template_id')
     .in('template_id', activeTemplateIds)
   if (formError) throw new Error(formError.message)
 
-  const templatesByClass = new Map<string, string[]>()
-  for (const row of classForms ?? []) {
+  const templatesByCourse = new Map<string, string[]>()
+  for (const row of courseForms ?? []) {
     const record = asRecord(row)
     if (!record || typeof record.class_id !== 'string' || typeof record.template_id !== 'string') continue
-    const list = templatesByClass.get(record.class_id) ?? []
+    const list = templatesByCourse.get(record.class_id) ?? []
     list.push(record.template_id)
-    templatesByClass.set(record.class_id, list)
+    templatesByCourse.set(record.class_id, list)
   }
-  const classIds = [...templatesByClass.keys()]
-  if (classIds.length === 0) return []
+  const courseIds = [...templatesByCourse.keys()]
+  if (courseIds.length === 0) return []
 
   const since = new Date(now.getTime() - 48 * 60 * 60 * 1000).toISOString()
-  const [classesResult, rulesResult, exceptionsResult, enrollmentsResult, submissionsResult] = await Promise.all([
-    supabase.from('classes').select('id, timezone').in('id', classIds),
+  const [coursesResult, rulesResult, exceptionsResult, enrollmentsResult, submissionsResult] = await Promise.all([
+    supabase.from('classes').select('id, timezone').in('id', courseIds),
     supabase
       .from('class_schedule_rules')
       .select('class_id, day_of_week, start_time, effective_from, effective_until')
-      .in('class_id', classIds),
+      .in('class_id', courseIds),
     supabase
       .from('class_schedule_exceptions')
       .select('class_id, exception_date, is_cancelled, override_start_time')
-      .in('class_id', classIds),
+      .in('class_id', courseIds),
     supabase
       .from('child_instructor_relationships')
       .select('child_id, class_id, status')
-      .in('class_id', classIds)
+      .in('class_id', courseIds)
       .eq('status', 'active'),
     supabase
       .from('form_submissions')
       .select('child_id, class_id, template_id, signed_at')
-      .in('class_id', classIds)
+      .in('class_id', courseIds)
       .gte('signed_at', since),
   ])
-  for (const result of [classesResult, rulesResult, exceptionsResult, enrollmentsResult, submissionsResult]) {
+  for (const result of [coursesResult, rulesResult, exceptionsResult, enrollmentsResult, submissionsResult]) {
     if (result.error) throw new Error(result.error.message)
   }
 
-  const zoneByClass = new Map<string, string>()
-  for (const row of classesResult.data ?? []) {
+  const zoneByCourse = new Map<string, string>()
+  for (const row of coursesResult.data ?? []) {
     const record = asRecord(row)
     if (record && typeof record.id === 'string' && typeof record.timezone === 'string') {
-      zoneByClass.set(record.id, record.timezone)
+      zoneByCourse.set(record.id, record.timezone)
     }
   }
 
   const windowEnd = now.getTime() + WINDOW_MS
   const blockSessions: Array<{
-    classId: string
+    courseId: string
     sessionDate: string
     blockStart: string
     timeZone: string
   }> = []
 
-  for (const classId of classIds) {
-    const timeZone = zoneByClass.get(classId)
+  for (const courseId of courseIds) {
+    const timeZone = zoneByCourse.get(courseId)
     if (!timeZone) continue
     let dateKey = formatDateKey(now, timeZone)
     for (let day = 0; day < 2; day += 1) {
       const exception = (exceptionsResult.data ?? []).map(asRecord).find((record) =>
-        record?.class_id === classId && record.exception_date === dateKey,
+        record?.class_id === courseId && record.exception_date === dateKey,
       )
       const cancelled = exception?.is_cancelled === true
       if (!cancelled) {
         for (const raw of rulesResult.data ?? []) {
           const rule = asRecord(raw)
-          if (!rule || rule.class_id !== classId) continue
+          if (!rule || rule.class_id !== courseId) continue
           if (rule.day_of_week !== isoDayOfWeek(dateKey)) continue
           if (typeof rule.effective_from === 'string' && dateKey < rule.effective_from) continue
           if (typeof rule.effective_until === 'string' && dateKey > rule.effective_until) continue
@@ -194,7 +194,7 @@ async function findDueReminders(supabase: SupabaseClient, now: Date): Promise<Du
             ? exception.override_start_time
             : rule.start_time
           if (typeof startTime !== 'string') continue
-          blockSessions.push({ classId, sessionDate: dateKey, blockStart: startTime, timeZone })
+          blockSessions.push({ courseId, sessionDate: dateKey, blockStart: startTime, timeZone })
         }
       }
       dateKey = addDays(dateKey, timeZone)
@@ -203,19 +203,19 @@ async function findDueReminders(supabase: SupabaseClient, now: Date): Promise<Du
   if (blockSessions.length === 0) return []
 
   const childIds = new Set<string>()
-  const enrollments: Array<{ childId: string; classId: string }> = []
+  const enrollments: Array<{ childId: string; courseId: string }> = []
   for (const row of enrollmentsResult.data ?? []) {
     const record = asRecord(row)
     if (!record || typeof record.child_id !== 'string' || typeof record.class_id !== 'string') continue
     childIds.add(record.child_id)
-    enrollments.push({ childId: record.child_id, classId: record.class_id })
+    enrollments.push({ childId: record.child_id, courseId: record.class_id })
   }
   if (childIds.size === 0) return []
 
   const { data: assignmentRows } = await supabase
     .from('class_slot_assignments')
     .select('class_id, child_id, day_of_week, slot_start_time')
-    .in('class_id', [...new Set(enrollments.map((row) => row.classId))])
+    .in('class_id', [...new Set(enrollments.map((row) => row.courseId))])
   const assignmentsByKey = new Map<string, Array<{ dayOfWeek: number; start: string }>>()
   for (const row of assignmentRows ?? []) {
     const record = asRecord(row)
@@ -293,7 +293,7 @@ async function findDueReminders(supabase: SupabaseClient, now: Date): Promise<Du
     ) {
       continue
     }
-    const timeZone = zoneByClass.get(record.class_id)
+    const timeZone = zoneByCourse.get(record.class_id)
     if (!timeZone) continue
     const signedDate = formatDateKey(new Date(record.signed_at), timeZone)
     signedToday.add(`${record.child_id}:${record.class_id}:${record.template_id}:${signedDate}`)
@@ -302,23 +302,23 @@ async function findDueReminders(supabase: SupabaseClient, now: Date): Promise<Du
   const reminders: DueReminder[] = []
   const seen = new Set<string>()
   for (const session of blockSessions) {
-    const templateIdsForClass = templatesByClass.get(session.classId) ?? []
+    const templateIdsForCourse = templatesByCourse.get(session.courseId) ?? []
     for (const enrollment of enrollments) {
-      if (enrollment.classId !== session.classId) continue
-      const childAssignments = assignmentsByKey.get(`${enrollment.childId}:${enrollment.classId}`) ?? []
+      if (enrollment.courseId !== session.courseId) continue
+      const childAssignments = assignmentsByKey.get(`${enrollment.childId}:${enrollment.courseId}`) ?? []
       const match = childAssignments.find((row) => row.dayOfWeek === isoDayOfWeek(session.sessionDate))
       if (childAssignments.length > 0 && !match) continue
       const startTime = match?.start ?? session.blockStart
       const startsAt = zonedWallTimeToUtc(session.sessionDate, startTime, session.timeZone)
       const startsMs = startsAt.getTime()
       if (startsMs <= now.getTime() || startsMs > windowEnd) continue
-      const missing = templateIdsForClass.some(
-        (templateId) => !signedToday.has(`${enrollment.childId}:${session.classId}:${templateId}:${session.sessionDate}`),
+      const missing = templateIdsForCourse.some(
+        (templateId) => !signedToday.has(`${enrollment.childId}:${session.courseId}:${templateId}:${session.sessionDate}`),
       )
       if (!missing) continue
       for (const parentId of parentsByChild.get(enrollment.childId) ?? []) {
         if (pushOff.has(parentId)) continue
-        const key = `${parentId}:${enrollment.childId}:${session.classId}:${session.sessionDate}`
+        const key = `${parentId}:${enrollment.childId}:${session.courseId}:${session.sessionDate}`
         if (seen.has(key)) continue
         seen.add(key)
         const timeLabel = new Intl.DateTimeFormat('en-US', {
@@ -330,7 +330,7 @@ async function findDueReminders(supabase: SupabaseClient, now: Date): Promise<Du
           userId: parentId,
           childId: enrollment.childId,
           childName: nameByChild.get(enrollment.childId) ?? 'your swimmer',
-          classId: session.classId,
+          courseId: session.courseId,
           sessionDate: session.sessionDate,
           timeLabel,
           playerId: playerByUser.get(parentId) ?? null,
@@ -352,7 +352,7 @@ async function dispatchReminder(
     .select('id, status, error')
     .eq('user_id', reminder.userId)
     .eq('child_id', reminder.childId)
-    .eq('class_id', reminder.classId)
+    .eq('class_id', reminder.courseId)
     .eq('session_date', reminder.sessionDate)
     .maybeSingle()
   if (readError) throw new Error(readError.message)
@@ -367,7 +367,7 @@ async function dispatchReminder(
     const failed = {
       user_id: reminder.userId,
       child_id: reminder.childId,
-      class_id: reminder.classId,
+      class_id: reminder.courseId,
       session_date: reminder.sessionDate,
       status: 'failed',
       onesignal_player_id: null,
@@ -384,7 +384,7 @@ async function dispatchReminder(
   const pending = {
     user_id: reminder.userId,
     child_id: reminder.childId,
-    class_id: reminder.classId,
+    class_id: reminder.courseId,
     session_date: reminder.sessionDate,
     status: 'pending',
     onesignal_player_id: reminder.playerId,
@@ -404,9 +404,9 @@ async function dispatchReminder(
     body: JSON.stringify({
       app_id: appId,
       include_player_ids: [reminder.playerId],
-      headings: { en: `Swim Class Today — ${reminder.childName}` },
+      headings: { en: `Swim Session Today — ${reminder.childName}` },
       contents: {
-        en: `Class starts at ${reminder.timeLabel}. Please complete today's BUDS health check!`,
+        en: `Session starts at ${reminder.timeLabel}. Please complete today's BUDS health check!`,
       },
     }),
   })
@@ -423,7 +423,7 @@ async function dispatchReminder(
     })
     .eq('user_id', reminder.userId)
     .eq('child_id', reminder.childId)
-    .eq('class_id', reminder.classId)
+    .eq('class_id', reminder.courseId)
     .eq('session_date', reminder.sessionDate)
 
   return failed ? 'failed' : 'sent'

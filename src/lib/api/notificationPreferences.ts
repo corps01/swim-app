@@ -26,7 +26,7 @@ function parsePreferences(userId: string, row: Record<string, unknown>): Notific
         ? row.push_notifications_enabled
         : defaults.pushNotificationsEnabled,
     dailyAgendaSummaryEnabled: false,
-    reminderFrequency: 'per_class',
+    reminderFrequency: 'per_session',
   }
 }
 

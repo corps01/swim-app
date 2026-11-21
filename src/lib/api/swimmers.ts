@@ -1,13 +1,13 @@
 import type { ChildInstructorStatus } from '../../types/database'
 import { normalizeDateOnlyString } from '../dateOnly'
-import type { SwimmerClassEnrollment, SwimmerRosterEntry } from '../swimmers'
-import type { LessonSlotAssignment } from '../classSchedule'
-import { fetchClassSeasonRanges } from './classSchedule'
-import { fetchSlotAssignments } from './classSlots'
+import type { SwimmerCourseEnrollment, SwimmerRosterEntry } from '../swimmers'
+import type { SessionSlotAssignment } from '../courseSchedule'
+import { fetchCourseSeasonRanges } from './courseSchedule'
+import { fetchSlotAssignments } from './courseSlots'
 import { throwIfSupabaseError } from '../errors'
 import { getSupabaseClient } from '../supabase'
 
-type ClassRow = {
+type CourseRow = {
   id: string
   name: string
   schedule_details: string | null
@@ -24,10 +24,10 @@ type InstructorLinkRow = {
   instructor_id: string
   class_id: string | null
   slot_start_time: string | null
-  classes: ClassRow | ClassRow[] | null
+  classes: CourseRow | CourseRow[] | null
 }
 
-function normalizeEmbeddedClass(value: ClassRow | ClassRow[] | null): ClassRow | null {
+function normalizeEmbeddedCourse(value: CourseRow | CourseRow[] | null): CourseRow | null {
   if (!value) return null
   if (Array.isArray(value)) return value[0] ?? null
   return value
@@ -36,29 +36,29 @@ function normalizeEmbeddedClass(value: ClassRow | ClassRow[] | null): ClassRow |
 function mapLinkToEnrollment(
   link: InstructorLinkRow,
   instructorNameById: Map<string, string>,
-  seasonByClassId: Map<string, { seasonStart: string; seasonEnd: string | null }>,
-  assignmentsByKey: Map<string, LessonSlotAssignment[]>,
-): SwimmerClassEnrollment {
-  const swimClass = normalizeEmbeddedClass(link.classes)
-  const season = link.class_id ? seasonByClassId.get(link.class_id) : undefined
+  seasonByCourseId: Map<string, { seasonStart: string; seasonEnd: string | null }>,
+  assignmentsByKey: Map<string, SessionSlotAssignment[]>,
+): SwimmerCourseEnrollment {
+  const swimCourse = normalizeEmbeddedCourse(link.classes)
+  const season = link.class_id ? seasonByCourseId.get(link.class_id) : undefined
   const assignments =
     link.class_id ? (assignmentsByKey.get(`${link.child_id}:${link.class_id}`) ?? []) : []
   return {
-    classId: link.class_id,
-    className: swimClass?.name ?? null,
-    scheduleDetails: swimClass?.schedule_details ?? null,
-    location: swimClass?.location ?? null,
+    courseId: link.class_id,
+    courseName: swimCourse?.name ?? null,
+    scheduleDetails: swimCourse?.schedule_details ?? null,
+    location: swimCourse?.location ?? null,
     instructorName: instructorNameById.get(link.instructor_id) ?? null,
     seasonStart: season?.seasonStart ?? null,
     seasonEnd: season?.seasonEnd ?? null,
     slotStartTime: assignments[0]?.slotStartTime ?? (typeof link.slot_start_time === 'string' ? link.slot_start_time : null),
     slotIntervalMinutes:
-      typeof swimClass?.slot_interval_minutes === 'number' ? swimClass.slot_interval_minutes : null,
+      typeof swimCourse?.slot_interval_minutes === 'number' ? swimCourse.slot_interval_minutes : null,
     slotAssignments: assignments,
     status: link.status,
-    price: swimClass?.price ?? null,
-    currency: swimClass?.currency ?? 'USD',
-    paymentTermsNotes: swimClass?.payment_terms_notes ?? null,
+    price: swimCourse?.price ?? null,
+    currency: swimCourse?.currency ?? 'USD',
+    paymentTermsNotes: swimCourse?.payment_terms_notes ?? null,
   }
 }
 
@@ -130,20 +130,20 @@ export async function fetchParentSwimmers(parentId: string): Promise<SwimmerRost
     linksByChild.set(link.child_id, bucket)
   }
 
-  const classIds = [
+  const courseIds = [
     ...new Set(links.map((link) => link.class_id).filter((id): id is string => Boolean(id))),
   ]
-  const [seasonByClassId, assignmentsByKey] = await Promise.all([
-    fetchClassSeasonRanges(classIds),
-    fetchSlotAssignments(classIds, childIds),
+  const [seasonByCourseId, assignmentsByKey] = await Promise.all([
+    fetchCourseSeasonRanges(courseIds),
+    fetchSlotAssignments(courseIds, childIds),
   ])
 
   return (children ?? []).map((child) => {
     const childLinks = linksByChild.get(child.id) ?? []
     const enrollments = childLinks.map((link) =>
-      mapLinkToEnrollment(link, instructorNameById, seasonByClassId, assignmentsByKey),
+      mapLinkToEnrollment(link, instructorNameById, seasonByCourseId, assignmentsByKey),
     )
-    const hasActiveClass = enrollments.some((row) => row.status === 'active' && row.classId)
+    const hasActiveCourse = enrollments.some((row) => row.status === 'active' && row.courseId)
 
     return {
       id: child.id,
@@ -152,7 +152,7 @@ export async function fetchParentSwimmers(parentId: string): Promise<SwimmerRost
       dateOfBirth: normalizeDateOnlyString(String(child.date_of_birth ?? '')),
       notes: child.notes ?? '',
       enrollments,
-      enrollmentBadge: hasActiveClass ? 'enrolled' : 'not_enrolled',
+      enrollmentBadge: hasActiveCourse ? 'enrolled' : 'not_enrolled',
     }
   })
 }

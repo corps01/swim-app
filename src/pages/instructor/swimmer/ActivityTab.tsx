@@ -35,7 +35,7 @@ export function ActivityTab({ logs, cheerCounts, currentUserId, onChanged }: Act
       logs={logs}
       error={error}
       emptyTitle="No progress logged yet"
-      emptyDescription="Use Log progress after a lesson to post a note or photo for the parent."
+      emptyDescription="Use Log progress after a session to post a note or photo for the parent."
       authorFor={(log) => (currentUserId === log.instructorId ? 'You' : log.instructorName)}
       footerFor={(log) => {
         const cheers = cheerCounts.get(log.id) ?? 0

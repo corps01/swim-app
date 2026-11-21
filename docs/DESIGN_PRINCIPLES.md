@@ -9,7 +9,7 @@ How SplashPass screens should look and behave. The reference implementation is t
 - `src/components/instructor/BudsReportExportCard.tsx` — segmented control, inline form
 - `src/components/common/HealthNotesCard.tsx` — highlighted summary card
 - `src/components/home/ParentHomeSwimmerCard.tsx` — list card (parent **Your swimmers** page)
-- `src/pages/instructor/ClassDetail.tsx` — colorful class hero, tools row, two section cards
+- `src/pages/instructor/CourseDetail.tsx` — colorful course hero, tools row, two section cards
 - `src/components/ui/StatusBadge.tsx`, `EmptyState.tsx`, `AlertMessage.tsx` — shared building blocks
 
 When building or redesigning a view, copy the patterns below rather than inventing new ones.
@@ -21,15 +21,15 @@ When building or redesigning a view, copy the patterns below rather than inventi
 1. **Context first, then work.** Every detail screen reads top to bottom as: *who/what this is* (hero) → *the key facts at a glance* (context cards) → *the workspace* (tabs). The user should never lose sight of whose record they're in.
 2. **Workspaces are routes, not pop-ups.** No modals or overlays. Each tab or sub-view has its own URL (e.g. `/instructor/swimmers/:id/buds`), so back/forward, refresh, and shared links all work. Switching tabs keeps the header and doesn't refetch.
 3. **One primary action per screen.** It lives top-right in the page top bar (e.g. **+ Log progress**). Everything else is secondary, ghost, or a row tap.
-4. **The app tabs never disappear.** Every screen, including detail screens, renders inside its role shell (`InstructorShell` / `ParentShell`) so the Today / Classes / Swimmers / Account tabs stay visible, with the section the screen belongs to highlighted.
+4. **The app tabs never disappear.** Every screen, including detail screens, renders inside its role shell (`InstructorShell` / `ParentShell`) so the Today / Courses / Swimmers / Account tabs stay visible, with the section the screen belongs to highlighted.
 5. **Flat and calm.** White cards on the light page background, thin borders, small shadows. Color is reserved for meaning (status, highlights, the primary action), not decoration.
 6. **Shape tells you what something is.** Big cards are `rounded-2xl`, blocks inside them `rounded-xl`, anything you press or type into `rounded-lg`. Fully round (`rounded-full`) is only for avatars, dots, and tiny pills — never cards, inputs, or rows.
 7. **Status is color + word + icon.** Never color alone. Today's status gets a bold solid banner; history gets small soft badges.
 8. **Be honest about state.** Unknown is not "fine": show a neutral state ("No check-in due") instead of a reassuring one ("Cleared"). Don't show buttons that don't work or that go somewhere unexpected — show plain text instead (e.g. "No phone on file").
-9. **Every empty state says what to do next.** "No progress logged yet — Use Log progress after a lesson…", not just "Nothing here".
+9. **Every empty state says what to do next.** "No progress logged yet — Use Log progress after a session…", not just "Nothing here".
 10. **Confirm in place.** Destructive actions turn into an inline **Keep / Remove** pair on the same card. No confirmation dialogs.
 11. **Mobile first, then widen.** Single column on phones; grids and table columns appear from `sm`/`md` up. Hide affordances that are redundant on small screens (e.g. a "View" label when the whole row is tappable).
-12. **Keep the brand moments.** Progress photos use `WavyImageFrame`, and classes use the colorful `ClassContextBanner` (accent gradient, drift waves, class-code badge) as their hero. Those stay playful; everything around them stays calm.
+12. **Keep the brand moments.** Progress photos use `WavyImageFrame`, and courses use the colorful `CourseContextBanner` (accent gradient, drift waves, course-code badge) as their hero. Those stay playful; everything around them stays calm.
 
 ---
 
@@ -46,7 +46,7 @@ When building or redesigning a view, copy the patterns below rather than inventi
 | `rounded` | 4px | Progress bar track, tiny tags |
 | `rounded-full` | — | Avatars, timeline dots, small pills only |
 
-**Class containers are one step tighter:** class cards, class header banners, agenda session cards, and class cards inside other pages use `rounded-xl`; class rows and icon tiles inside them use `rounded-lg`.
+**Course containers are one step tighter:** course cards, course header banners, agenda session cards, and course cards inside other pages use `rounded-xl`; course rows and icon tiles inside them use `rounded-lg`.
 
 ### Color
 
@@ -77,6 +77,8 @@ When building or redesigning a view, copy the patterns below rather than inventi
 | Meta / timestamps | `text-xs text-slate-500` |
 | Eyebrow labels | `text-xs font-semibold uppercase tracking-wide text-slate-500` |
 
+**Product terms:** a course is the enrolled offering; its scheduled meetings are sessions. Use “session” / “sessions” for meeting times, duration, attendance, daily check-ins, reminders and makeup sessions. Keep “course” for enrollment, codes, pricing and course-level settings.
+
 Copy is sentence case ("Recent intake logs", "Export BUDS report"). Uppercase is only for eyebrows and status badges.
 
 ### Spacing and layout
@@ -96,14 +98,14 @@ Copy is sentence case ("Recent intake logs", "Export BUDS report"). Uppercase is
 
 ```text
 ┌──────────────────────────────────────────────────────────────┐
-│ ◎ Today  Classes  [Swimmers]  Account                    (AB)│  role shell header (tabs)
+│ ◎ Today  Courses  [Swimmers]  Account                    (AB)│  role shell header (tabs)
 ├──────────────────────────────────────────────────────────────┤
-│ ← Swimmers                                   [+ Log progress]│  PageTopBar
+│ ‹  Student details                                           │  AppPageHeading
 │ ┌──────────────────────── Hero card ───────────────────────┐ │
 │ │ (AB)  Ava Martínez                    ┌ Parent contact ┐ │ │
 │ │       6 years old · Born Mar 4, 2020  │ Call │ Text    │ │ │
 │ └──────────────────────────────────────────────────────────┘ │
-│ ┌──── Active classes ────┐  ┌──── Health notes ───────────┐  │  context grid
+│ ┌──── Active courses ────┐  ┌──── Health notes ───────────┐  │  context grid
 │ │ ▢ Tadpoles  Mon 4 PM › │  │ ▌Peanut allergy…            │  │
 │ └────────────────────────┘  └─────────────────────────────┘  │
 │ [ Activity | BUDS & Health | Waivers ]                        │  segmented tabs
@@ -118,18 +120,21 @@ Copy is sentence case ("Recent intake logs", "Export BUDS report"). Uppercase is
 
 ### Shell and page top bar
 
-Detail screens render inside the role shell, then a `PageTopBar` row (back link named after its destination + the one primary action):
+Only the full-width sticky header containing the title and back button uses `glass-bar` styling: a translucent surface, background blur, soft reflective edges, and opaque fallbacks. Title text and the separate plain back button have no glass capsule. Main navigation and selected tabs retain their original styling, with shadows removed from desktop/mobile navigation and the title header.
+
+Role shells render the shared `AppPageHeading`: one compact row with a 32px circular back control and a left-aligned page title (20px on phones, 24px from `sm`). The heading shares the content column’s width and gutters; long titles wrap rather than truncate. No decorative stripe or separate back-link row.
 
 ```tsx
-<InstructorShell activeTab="classes" onNavigate={onNavigate} instructorName={name} wideContent>
+<InstructorShell activeTab="courses" onNavigate={onNavigate} instructorName={name}
+  screenTitle="Course details" onBack={onBack} wideContent>
   <div className="flex flex-col px-margin-screen">
-    <PageTopBar backLabel="Classes" onBack={onBack} action={<PrimaryButton />} />
-    {/* hero, context cards, workspace */}
+    {/* primary action, hero, context cards, workspace */}
   </div>
 </InstructorShell>
 ```
 
-- `activeTab` is the section the screen belongs to (class detail → `classes`, swimmer → `swimmers`, deck → `agenda`).
+- `activeTab` is the section the screen belongs to (course detail → `courses`, swimmer → `swimmers`, deck → `agenda`).
+- **MUST** use the shell’s `screenTitle` / `onBack` instead of adding another back/title row. *Why: a single shared heading keeps navigation consistent and avoids duplicate controls.*
 - Use `wideContent` when the screen has two-column grids.
 - Use `goBack(fallback)` from `useAppPath` for the back action so it returns to the real previous screen.
 - Fixed toasts sit at `bottom-24 md:bottom-8` so they clear the phone tab bar.
@@ -150,7 +155,7 @@ Use `<SectionCard title icon count description action>`. It renders:
 <section aria-labelledby="x-title" className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
   <div className="flex items-center justify-between gap-2">
     <h2 id="x-title" className="flex items-center gap-1.5 font-bold text-slate-900">
-      <MaterialIcon name="pool" size={20} className="text-teal-700" /> Active classes
+      <MaterialIcon name="pool" size={20} className="text-teal-700" /> Active courses
     </h2>
     <span className="text-sm text-slate-500">{count}</span>
   </div>
@@ -160,22 +165,22 @@ Use `<SectionCard title icon count description action>`. It renders:
 
 ### List card (one item in a grid of records)
 
-The parent swimmer card is the model for any "list of things" screen (swimmers, classes, forms):
+The parent swimmer card is the model for any "list of things" screen (swimmers, courses, forms):
 
 - Card shell without inner dividers: `flex h-full flex-col rounded-2xl border border-slate-100 bg-white shadow-sm`.
 - Header (`p-5 pb-4`): avatar or icon, `text-lg font-bold` name, one `text-sm text-slate-600` meta line; a `StatusBadge` on the right.
-- Body (`px-5 pb-5`): one eyebrow for the whole group (`Classes · 2`), never one per item; then navigational rows (class rows are `rounded-lg`).
+- Body (`px-5 pb-5`): one eyebrow for the whole group (`Courses · 2`), never one per item; then navigational rows (course rows are `rounded-lg`).
 - Each row shows at most three lines: name (`font-semibold text-teal-800`), the key detail (`text-sm text-slate-700`), and one combined meta line (`text-xs text-slate-500`, joined with ` · `). Secondary facts (season dates, IDs) live on the detail page.
 - Footer: a full-width text link (`border-t border-slate-100 px-5 py-3.5 text-sm font-semibold text-teal-800`, trailing `arrow_forward`) instead of a big filled button — the screen's primary action stays in the top bar.
 - Grid: `grid grid-cols-1 gap-4 lg:grid-cols-2`.
 
 ### Navigational rows
 
-A full-width button inside the card: `flex w-full items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3 text-left hover:bg-slate-100` (`rounded-lg` when the row is a class), with up to three lines (title `font-semibold text-teal-800`, detail `text-sm text-slate-600`, meta `text-xs text-slate-500`) and a trailing `chevron_right` in `text-slate-400`.
+A full-width button inside the card: `flex w-full items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3 text-left hover:bg-slate-100` (`rounded-lg` when the row is a course), with up to three lines (title `font-semibold text-teal-800`, detail `text-sm text-slate-600`, meta `text-xs text-slate-500`) and a trailing `chevron_right` in `text-slate-400`.
 
 ### Highlighted card
 
-For information that needs attention but isn't an error (health notes): add `border-amber-200 border-l-4 border-l-amber-400` to the card and put the content in `rounded-xl bg-amber-50 px-4 py-3`. Use the plain card when there's nothing to highlight.
+For information that needs attention but isn't an error (health notes): add `border-amber-200 border-l-4 border-l-amber-400` to the card and put the content in `rounded-xl bg-amber-50 px-4 py-3`. Use the plain card when there's nothing to highlight. On the parent swimmer profile, Health notes sits inside the main swimmer card using `HealthNotesCard variant="embedded"`, with a top divider and the same highlighted note block.
 
 ### Segmented control (tabs, filters, period pickers)
 
@@ -223,14 +228,14 @@ Use `<StatusBadge tone="positive | attention | danger | neutral">`. Rectangular,
 
 ### Timeline
 
-Use `<ProgressTimeline>` (`src/components/progress/`), shared by the instructor and parent swimmer views; pass `footerFor` for role-specific actions (cheer, remove) and `contextFor` / `badgeFor` for extra header details. Group by day with an eyebrow header (`Today · Monday, Nov 1`, `Yesterday · …`, then dates). Items sit on a rail: `ol.ml-2.border-l-2.border-slate-200.pl-5` with a `size-3 rounded-full bg-teal-600` dot per card. Each card: icon chip (`size-9 rounded-lg bg-teal-50 text-teal-700`) + author + time in the header, content, then a footer separated by `border-t border-slate-100 pt-3`.
+Use `<ProgressTimeline>` (`src/components/progress/`), shared by the instructor and parent swimmer views; pass `footerFor` for role-specific actions (cheer, remove) and `contextFor` / `badgeFor` for extra header details. Group by day with an eyebrow header (`Today · Monday, Nov 1`, `Yesterday · …`, then dates). Items sit on a rail: `ol.ml-2.border-l-2.border-slate-200.pl-4` with a `size-3 rounded-full bg-teal-600` dot per card. Each card: icon chip (`size-8 rounded-lg bg-teal-50 text-teal-700`) + author + time in the header, content, then a footer separated by `border-t border-slate-100 pt-2`. The feed is capped at `max-w-xl`; cards use `p-3 sm:p-4`. Single photos cap at `max-w-xs`, and multi-photo posts use a two-column gallery capped at `max-w-md`.
 
 ### Status card (one person, one status, quick actions)
 
 The deck swimmer card (`src/components/instructor/DeckSwimmerCard.tsx`) is the model for cards that must be read at a glance:
 
 - Status shown three ways: a colored left edge (`border-l-4` emerald / red / amber), a `StatusBadge` next to the name, and a one-line reason with the status icon in the matching text color. No large colored blocks.
-- Secondary actions as small outlined buttons (`h-9 rounded-lg border border-slate-200`); health notes use the amber variant and expand inline.
+- Log progress is a prominent teal action (`min-h-11`, full width on phones); Signed form and Call parent use outlined 44px buttons. Existing health notes are always visible in a labelled amber block above the actions.
 - Only show actions that work (e.g. **Call parent** only when a phone exists; otherwise say "No phone on file" in the meta line).
 
 ### Choice control (e.g. attendance)
@@ -284,7 +289,7 @@ Replace the trigger with two buttons on the same line: a ghost **Keep** (`text-s
 ## Converting an existing view
 
 1. List what the screen is about (hero), the 2–4 facts users need first (context cards), and the jobs they do there (tabs or sections).
-2. Render the screen inside its role shell with a `PageTopBar`; give each tab its own route and add redirects for any old URLs.
+2. Render the screen inside its role shell with the shared `AppPageHeading`; give each tab its own route and add redirects for any old URLs.
 3. Replace Material 3 surface tokens with the slate/white/teal palette above.
 4. Apply the radius scale; remove `rounded-full` from anything bigger than a pill.
 5. Move the single primary action to the top bar; demote the rest.

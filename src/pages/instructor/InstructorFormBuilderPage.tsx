@@ -1,16 +1,18 @@
+import { sessionQuestionLabel } from '../../lib/sessionTerminology'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
 import { AlertMessage, Badge, Button, Card, Field, Input, MaterialIcon, Spinner } from '../../components/ui'
 import { controlClass } from '../../components/ui/styles'
-import { fetchInstructorClasses } from '../../lib/api/classes'
+import { fetchInstructorCourses } from '../../lib/api/courses'
 import {
   createCustomQuestion,
   fetchFormTemplate,
   fetchQuestionBank,
   saveFormTemplate,
 } from '../../lib/api/forms'
-import type { FormClassLink, FormInputType, QuestionBankItem } from '../../types/questionnaire'
+import type { FormCourseLink, FormInputType, QuestionBankItem } from '../../types/questionnaire'
 import { useAuth } from '../../hooks/useAuth'
+import { useAppPath } from '../../hooks/useAppPath'
 import {
   categoryLabel,
   compareBankQuestions,
@@ -20,7 +22,7 @@ import {
 } from '../../lib/formQuestions'
 import { formatAppError } from '../../lib/errors'
 import { cn } from '../../lib/cn'
-import type { SwimClass } from '../../types/class'
+import type { SwimCourse } from '../../types/course'
 
 interface InstructorFormBuilderPageProps {
   templateId: string | null
@@ -37,6 +39,8 @@ const INPUT_TYPE_OPTIONS: FormInputType[] = ['text', 'textarea', 'yes_no', 'sele
 
 export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: InstructorFormBuilderPageProps) {
   const { user } = useAuth()
+  const { search } = useAppPath()
+  const initialCourseId = new URLSearchParams(search).get('courseId')?.trim() ?? ''
   const instructorId = user?.id
   const editing = Boolean(templateId)
 
@@ -45,8 +49,8 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
   const [isActive, setIsActive] = useState(true)
   const [questions, setQuestions] = useState<QuestionBankItem[]>([])
   const [selected, setSelected] = useState<SelectedQuestion[]>([])
-  const [classes, setClasses] = useState<SwimClass[]>([])
-  const [classLinks, setClassLinks] = useState<FormClassLink[]>([])
+  const [courses, setCourses] = useState<SwimCourse[]>([])
+  const [courseLinks, setCourseLinks] = useState<FormCourseLink[]>([])
   const [categoryFilter, setCategoryFilter] = useState<string>('all')
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -68,9 +72,9 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
       setLoading(true)
       setLoadError(null)
       try {
-        const [bank, classRows, template] = await Promise.all([
+        const [bank, courseRows, template] = await Promise.all([
           fetchQuestionBank(),
-          instructorId ? fetchInstructorClasses(instructorId) : Promise.resolve([]),
+          instructorId ? fetchInstructorCourses(instructorId) : Promise.resolve([]),
           templateId ? fetchFormTemplate(templateId) : Promise.resolve(null),
         ])
         if (cancelled) return
@@ -79,7 +83,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
           return
         }
         setQuestions(bank)
-        setClasses(classRows)
+        setCourses(courseRows)
         if (template) {
           setTitle(template.title)
           setDescription(template.description ?? '')
@@ -90,7 +94,13 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
               isRequired: question.isRequired,
             })),
           )
-          setClassLinks(template.classLinks)
+          setCourseLinks(template.courseLinks)
+        } else {
+          setCourseLinks(
+            initialCourseId && courseRows.some((course) => course.id === initialCourseId)
+              ? [{ courseId: initialCourseId, isMandatoryForEnrollment: false }]
+              : [],
+          )
         }
       } catch (err) {
         if (!cancelled) setLoadError(formatAppError(err))
@@ -103,7 +113,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
     return () => {
       cancelled = true
     }
-  }, [instructorId, templateId, loadAttempt])
+  }, [initialCourseId, instructorId, templateId, loadAttempt])
 
   const questionsById = useMemo(() => {
     const map = new Map<string, QuestionBankItem>()
@@ -170,18 +180,18 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
     )
   }
 
-  function toggleClass(classId: string) {
-    setClassLinks((current) => {
-      if (current.some((row) => row.classId === classId)) {
-        return current.filter((row) => row.classId !== classId)
+  function toggleCourse(courseId: string) {
+    setCourseLinks((current) => {
+      if (current.some((row) => row.courseId === courseId)) {
+        return current.filter((row) => row.courseId !== courseId)
       }
-      return [...current, { classId, isMandatoryForEnrollment: false }]
+      return [...current, { courseId, isMandatoryForEnrollment: false }]
     })
   }
 
-  function setClassMandatory(classId: string, isMandatoryForEnrollment: boolean) {
-    setClassLinks((current) =>
-      current.map((row) => (row.classId === classId ? { ...row, isMandatoryForEnrollment } : row)),
+  function setCourseMandatory(courseId: string, isMandatoryForEnrollment: boolean) {
+    setCourseLinks((current) =>
+      current.map((row) => (row.courseId === courseId ? { ...row, isMandatoryForEnrollment } : row)),
     )
   }
 
@@ -241,7 +251,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
         description,
         isActive,
         questions: selected,
-        classLinks,
+        courseLinks,
       })
       onSaved()
     } catch (err) {
@@ -254,7 +264,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
   return (
     <RoleFlowLayout
       title={editing ? 'Edit questionnaire' : 'New questionnaire'}
-      subtitle="Choose questions, set the order, and assign classes"
+      subtitle="Choose questions, set the order, and assign courses"
       onBack={onBack}
       backLabel="Back"
       wide
@@ -427,7 +437,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
                             filled={added}
                           />
                           <span className="min-w-0 flex-1">
-                            <span className="block text-label-md text-on-surface">{question.questionText}</span>
+                            <span className="block text-label-md text-on-surface">{sessionQuestionLabel(question.questionText)}</span>
                             <span className="mt-1 flex flex-wrap items-center gap-2">
                               <Badge tone="neutral">{categoryLabel(question.category)}</Badge>
                               <Badge tone="primary">{inputTypeLabel(question.inputType)}</Badge>
@@ -548,31 +558,31 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
 
           <section className="flex flex-col gap-3">
             <div>
-              <h2 className="text-headline-sm text-on-surface">Assign to classes</h2>
+              <h2 className="text-headline-sm text-on-surface">Assign to courses</h2>
               <p className="text-body-sm text-on-surface-variant">
-                Parents of swimmers in a checked class can open this questionnaire.
+                Parents of swimmers in a checked course can open this questionnaire.
               </p>
             </div>
-            {classes.length === 0 ? (
+            {courses.length === 0 ? (
               <p className="text-body-sm text-on-surface-variant">
-                You do not have any classes yet. You can still save this questionnaire and assign it later.
+                You do not have any courses yet. You can still save this questionnaire and assign it later.
               </p>
             ) : (
               <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                {classes.map((classRow) => {
-                  const link = classLinks.find((row) => row.classId === classRow.id)
+                {courses.map((courseRow) => {
+                  const link = courseLinks.find((row) => row.courseId === courseRow.id)
                   return (
-                    <li key={classRow.id} className="rounded-2xl border border-outline-variant/40 p-3">
+                    <li key={courseRow.id} className="rounded-2xl border border-outline-variant/40 p-3">
                       <label className="flex items-start gap-3">
                         <input
                           type="checkbox"
                           checked={Boolean(link)}
-                          onChange={() => toggleClass(classRow.id)}
+                          onChange={() => toggleCourse(courseRow.id)}
                           className="mt-1 size-4 accent-primary"
                         />
                         <span>
-                          <span className="block text-label-md text-on-surface">{classRow.name}</span>
-                          <span className="block text-label-sm text-on-surface-variant">{classRow.class_code}</span>
+                          <span className="block text-label-md text-on-surface">{courseRow.name}</span>
+                          <span className="block text-label-sm text-on-surface-variant">{courseRow.courseCode}</span>
                         </span>
                       </label>
                       {link ? (
@@ -580,7 +590,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
                           <input
                             type="checkbox"
                             checked={link.isMandatoryForEnrollment}
-                            onChange={(event) => setClassMandatory(classRow.id, event.target.checked)}
+                            onChange={(event) => setCourseMandatory(courseRow.id, event.target.checked)}
                             className="size-4 accent-primary"
                           />
                           Required to enroll

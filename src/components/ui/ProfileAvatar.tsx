@@ -4,7 +4,7 @@ import { cn } from '../../lib/cn'
 const PROFILE_COLORS = [
   'bg-gradient-to-tr from-cyan-600 to-emerald-400',
   'bg-gradient-to-tr from-sky-600 to-blue-400',
-  'bg-gradient-to-tr from-cyan-700 to-cyan-700',
+  'bg-gradient-to-tr from-cyan-800 via-teal-600 to-cyan-400',
   'bg-gradient-to-tr from-amber-500 to-yellow-300',
   'bg-gradient-to-tr from-rose-500 to-pink-400',
   'bg-gradient-to-tr from-indigo-600 to-purple-400',

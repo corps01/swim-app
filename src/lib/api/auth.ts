@@ -67,7 +67,7 @@ export async function signIn(email: string, password: string): Promise<void> {
   const supabase = getSupabaseClient()
   const { error } = await supabase.auth.signInWithPassword({
     email: email.trim(),
-    password: password.trim(),
+    password,
   })
   if (error) throw new Error(formatAppError(error))
 }
@@ -85,14 +85,15 @@ export async function signUp(
 ): Promise<SignUpResult> {
   const supabase = getSupabaseClient()
   const trimmedEmail = email.trim()
-  const trimmedPassword = password.trim()
+  const signupPassword = password
   const trimmedName = fullName.trim()
 
   const inviteCode = role === 'parent' ? getStoredPendingInviteCode() : ''
-  const confirmationUrl = inviteCode ? new URL(parentEnrollPath({ inviteCode, slot: getStoredPendingSlot() }), publicAppOrigin()).href : undefined
+  const confirmationUrl = inviteCode ? new URL(parentEnrollPath({ inviteCode, slot: getStoredPendingSlot() }), publicAppOrigin()).href : publicAppOrigin()
+  if (!trimmedName) throw new Error('Your name is required.')
   const { data, error } = await supabase.auth.signUp({
     email: trimmedEmail,
-    password: trimmedPassword,
+    password: signupPassword,
     options: {
       emailRedirectTo: confirmationUrl,
       data: {

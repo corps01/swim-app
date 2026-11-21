@@ -5,7 +5,7 @@ import { formatAppError } from '../../lib/errors'
 import {
   INSTRUCTOR_SWIMMERS_PATH,
   instructorBackTarget,
-  instructorClassDetailPath,
+  instructorCourseDetailPath,
   instructorProgressLogPath,
   instructorSubmissionPath,
   instructorSwimmerPath,
@@ -15,8 +15,10 @@ import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
 import { HealthNotesCard } from '../../components/common/HealthNotesCard'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
-import { AlertMessage, MaterialIcon, PageTopBar, ProfileAvatar, SectionCard } from '../../components/ui'
+import { AlertMessage, MaterialIcon, ProfileAvatar, SectionCard } from '../../components/ui'
 import { cn } from '../../lib/cn'
+import { accentForCourse } from '../../lib/courseAccent'
+import { CompactCourseHeader } from '../../components/home/CompactCourseHeader'
 import { ActivityTab } from './swimmer/ActivityTab'
 import { BudsHealthTab } from './swimmer/BudsHealthTab'
 import { WaiversTab } from './swimmer/WaiversTab'
@@ -73,7 +75,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
   const fullName = profile ? `${profile.firstName} ${profile.lastName}`.trim() : 'Swimmer'
   const age = profile?.dateOfBirth ? ageFromDateOfBirth(profile.dateOfBirth) : null
   const phone = profile?.parentPhone?.replace(/\s/g, '') || null
-  const firstClassId = profile?.classes[0]?.classId ?? null
+  const firstCourseId = profile?.courses[0]?.courseId ?? null
 
   return (
     <InstructorShell
@@ -81,9 +83,10 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
       onNavigate={onNavigate}
       instructorName={user?.fullName ?? 'Coach'}
       wideContent
+      screenTitle="Student details"
+      onBack={() => goBack(backTarget)}
     >
       <div className="flex flex-col px-margin-screen">
-        <PageTopBar backLabel="Swimmers" onBack={() => goBack(backTarget)} />
         {error ? <AlertMessage className="mb-4">{error}</AlertMessage> : null}
         {loading && !record ? <p className="py-10 text-center text-sm text-slate-500">Loading swimmer…</p> : null}
         {!loading && !profile && !error ? (
@@ -140,25 +143,26 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
             </section>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <SectionCard title="Active classes" icon="pool" count={profile.classes.length}>
-                {profile.classes.length === 0 ? (
-                  <p className="text-sm text-slate-500">No active class on your roster.</p>
+              <SectionCard title="Active courses" icon="pool" count={profile.courses.length}>
+                {profile.courses.length === 0 ? (
+                  <p className="text-sm text-slate-500">No active course on your roster.</p>
                 ) : (
                   <ul className="flex flex-col gap-2">
-                    {profile.classes.map((swimClass) => (
-                      <li key={swimClass.classId}>
+                    {profile.courses.map((swimCourse, index) => (
+                      <li key={swimCourse.courseId}>
                         <button
                           type="button"
-                          onClick={() => onNavigate(instructorClassDetailPath(swimClass.classId, { from: 'swimmers' }))}
-                          className="flex w-full items-center justify-between gap-3 rounded-lg bg-slate-50 px-4 py-3 text-left hover:bg-slate-100"
+                          onClick={() => onNavigate(instructorCourseDetailPath(swimCourse.courseId, { from: 'swimmers' }))}
+                          className="interactive-card w-full overflow-hidden rounded-xl border border-slate-100 bg-white text-left shadow-sm"
                         >
-                          <span className="min-w-0">
-                            <span className="block truncate font-semibold text-cyan-800">{swimClass.name}</span>
-                            <span className="block truncate text-sm text-slate-600">
-                              {swimClass.schedule?.trim() || 'Schedule not set'}
-                              {swimClass.location?.trim() ? ` · ${swimClass.location}` : ''}
-                            </span>                          </span>
+                          <CompactCourseHeader accent={accentForCourse(swimCourse.courseId, index)} title={swimCourse.name} />
+                          <span className="flex items-center justify-between gap-3 px-3 py-2.5">
+                            <span className="min-w-0 truncate text-sm text-slate-600">
+                              {swimCourse.schedule?.trim() || 'Schedule not set'}
+                              {swimCourse.location?.trim() ? ` · ${swimCourse.location}` : ''}
+                            </span>
                           <MaterialIcon name="chevron_right" size={20} className="shrink-0 text-slate-400" />
+                          </span>
                         </button>
                       </li>
                     ))}
@@ -203,7 +207,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
                   <button
                     type="button"
                     disabled={!profile}
-                    onClick={() => onNavigate(instructorProgressLogPath({ childId, classId: firstClassId, from: 'student' }))}
+                    onClick={() => onNavigate(instructorProgressLogPath({ childId, courseId: firstCourseId, from: 'student' }))}
                     className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-cyan-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-cyan-800 disabled:opacity-50"
                   >
                     <MaterialIcon name="photo_camera" size={18} />

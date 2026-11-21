@@ -14,7 +14,7 @@ import { cn } from '../../lib/cn'
 interface BudsCheckInResultProps {
   form: ParentQuestionnaire
   swimmerName: string
-  className: string | null
+  courseName: string | null
   instructorName: string | null
   answers: Record<string, string>
   acknowledged: boolean
@@ -42,16 +42,16 @@ function symptomLine(form: ParentQuestionnaire, answers: Record<string, string>)
     })),
   )
   const parts: string[] = []
-  if (parsed.fever) parts.push('Fever since the last lesson')
-  if (parsed.vomiting) parts.push('Vomiting since the last lesson')
-  if (parsed.diarrhea) parts.push('Diarrhea since the last lesson')
+  if (parsed.fever) parts.push('Fever since the last session')
+  if (parsed.vomiting) parts.push('Vomiting since the last session')
+  if (parsed.diarrhea) parts.push('Diarrhea since the last session')
   return parts.length > 0 ? parts.join(' · ') : null
 }
 
 const returnSteps = [
   { title: '24 hours fever-free', detail: 'Temperature under 100°F without fever-reducing medicine.' },
-  { title: '48 hours gastro-clear', detail: 'No vomiting or diarrhea for 48 hours before the next lesson.' },
-  { title: 'Full energy restored', detail: 'Ready to kick, float, and splash with the coach and the class.' },
+  { title: '48 hours gastro-clear', detail: 'No vomiting or diarrhea for 48 hours before the next session.' },
+  { title: 'Full energy restored', detail: 'Ready to kick, float, and splash with the coach and other swimmers.' },
 ]
 
 export function BudsCheckInResult({
@@ -78,7 +78,7 @@ export function BudsCheckInResult({
     input_type: question.inputType,
     answer: answers[question.questionId] ?? '',
   }))
-  const evaluation = evaluateBudsFitness(snapshots, new Date(), timeZone)
+  const evaluation = evaluateBudsFitness(snapshots, new Date(form.sessionStartsAt ?? Date.now()), timeZone)
   const status: BudsFitnessStatus = evaluation.status
   const symptom = symptomLine(form, answers)
   const stayHome = status === 'NOT_FIT'
@@ -91,7 +91,7 @@ export function BudsCheckInResult({
     ? {
         icon: 'bedtime',
         title: `${name} should stay home and rest today`,
-        body: `Resting keeps ${name} on a faster path back to the pool and keeps the water safe for the rest of the class.`,
+        body: `Resting keeps ${name} on a faster path back to the pool and keeps the water safe for the other swimmers.`,
         wrap: 'bg-gradient-to-br from-error-container via-surface-container-low to-surface-container-lowest',
         iconWrap: 'bg-tertiary text-on-tertiary',
       }
@@ -107,7 +107,7 @@ export function BudsCheckInResult({
         ? {
             icon: 'bedtime',
             title: `${name} can swim, with a low-sleep note`,
-            body: 'Sleep was under 6 hours. The lesson can still happen. The coach will see the caution on the deck.',
+            body: 'Sleep was under 6 hours. The session can still happen. The coach will see the caution on the deck.',
             wrap: 'bg-gradient-to-br from-primary-fixed via-surface-container-low to-surface-container-lowest',
             iconWrap: 'bg-primary text-on-primary',
           }
@@ -124,6 +124,7 @@ export function BudsCheckInResult({
       <button
         type="button"
         className="inline-flex items-center gap-1 self-start text-label-md text-primary"
+        disabled={submitting}
         onClick={onBackToQuestions}
       >
         <MaterialIcon name="arrow_back" size={18} />
@@ -160,8 +161,8 @@ export function BudsCheckInResult({
           <h3 className="text-headline-sm text-on-surface">Coach will see this on the deck</h3>
           <p className="text-body-sm text-on-surface-variant">
             {stayHome
-              ? `Sending this marks ${name} excused on the deck.`
-              : `Sending this puts today’s result on ${coach}’s deck before the lesson.`}
+              ? `Sending this shows ${name}’s stay-home result on the deck.`
+              : `Sending this puts today’s result on ${coach}’s deck before the session.`}
           </p>
         </div>
       </section>

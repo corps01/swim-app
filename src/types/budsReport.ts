@@ -27,7 +27,7 @@ export interface BudsDailyEntry {
   sleepFellAsleepWithin10Min: boolean | null
   sleepExplanation?: string
   activityLevelNormal: boolean | null
-  swimmingSinceLastLesson: boolean | null
+  swimmingSinceLastSession: boolean | null
   /** Fever >100.5, vomiting, diarrhea, rash, seizures, etc. */
   illnessOrSymptoms: boolean | null
   injuryOrMedicalAttention: boolean | null
@@ -37,7 +37,7 @@ export interface BudsDailyEntry {
   activityNotes24Hr?: string
   questionsOrConcerns: boolean | null
   questionsExplanation?: string
-  missedLessonExplanation?: string
+  missedSessionExplanation?: string
   /** Fitness intake: last meal clock as the parent entered it. */
   lastMealTime?: string
   /** Fitness intake: reported hours of sleep. */
@@ -48,7 +48,7 @@ export interface BudsDailyEntry {
   otherAnswers?: AnswerSnapshot[]
 }
 
-export interface BudsLessonAttendance {
+export interface BudsSessionAttendance {
   date: string
   mark: 'present' | 'absent'
 }
@@ -75,8 +75,8 @@ export interface BudsReportPayload {
   startDate?: string
   /** Last day covered (YYYY-MM-DD). */
   endDate?: string
-  /** Deck attendance marks used for lessons completed vs. missed. */
-  attendance?: BudsLessonAttendance[]
+  /** Deck attendance marks used for sessions completed vs. missed. */
+  attendance?: BudsSessionAttendance[]
   /** Daily exports of one signed check-in append the parent's agreement and signature. */
   signature?: BudsReportSignature
 }

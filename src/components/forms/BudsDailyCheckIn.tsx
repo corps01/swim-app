@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { sessionQuestionLabel } from '../../lib/sessionTerminology'
+import { type FormEvent } from 'react'
+import { useAppPath } from '../../hooks/useAppPath'
 import { BudsCheckInResult } from './BudsCheckInResult'
 import { Field, MaterialIcon, ProfileAvatar } from '../ui'
 import { controlClass } from '../ui/styles'
@@ -10,7 +12,7 @@ import { cn } from '../../lib/cn'
 interface BudsDailyCheckInProps {
   form: ParentQuestionnaire
   swimmerName: string
-  className: string | null
+  courseName: string | null
   instructorName: string | null
   answers: Record<string, string>
   fieldErrors: Record<string, string>
@@ -45,7 +47,7 @@ function questionIcon(questionText: string): string {
 export function BudsDailyCheckIn({
   form,
   swimmerName,
-  className,
+  courseName,
   instructorName,
   answers,
   fieldErrors,
@@ -63,11 +65,21 @@ export function BudsDailyCheckIn({
   canCloneYesterday = false,
   onCloneYesterday,
 }: BudsDailyCheckInProps) {
-  const [step, setStep] = useState<'questions' | 'results'>('questions')
+  const { pathname, search, navigate, replace } = useAppPath()
+  const hasAnswers = form.questions.filter(question => question.isRequired).every(question => (answers[question.questionId] ?? '').trim())
+  const step = new URLSearchParams(search).get('step') === 'review' && hasAnswers ? 'results' : 'questions'
+  function setStep(next: 'questions' | 'results') {
+    const params = new URLSearchParams(search)
+    if (next === 'results') params.set('step', 'review')
+    else params.delete('step')
+    const target = `${pathname}${params.size ? `?${params}` : ''}`
+    if (next === 'questions') replace(target)
+    else navigate(target)
+  }
   const name = firstName(swimmerName)
   const sessionBits = [
     form.sessionDate && form.timeZone ? `Today, ${calendarMonthDayLabel(form.sessionDate, form.timeZone)}` : 'Today',
-    className,
+    courseName,
     instructorName ? `Coach ${instructorName}` : null,
   ].filter(Boolean)
 
@@ -76,7 +88,7 @@ export function BudsDailyCheckIn({
       <BudsCheckInResult
         form={form}
         swimmerName={swimmerName}
-        className={className}
+        courseName={courseName}
         instructorName={instructorName}
         answers={answers}
         acknowledged={acknowledged}
@@ -88,7 +100,11 @@ export function BudsDailyCheckIn({
         onAcknowledge={onAcknowledge}
         onSignature={onSignature}
         onSubmit={onSubmit}
-        onBackToQuestions={() => setStep('questions')}
+        onBackToQuestions={() => {
+          onSignature(null)
+          onAcknowledge(false)
+          setStep('questions')
+        }}
       />
     )
   }
@@ -123,7 +139,7 @@ export function BudsDailyCheckIn({
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline gap-1.5">
               <h2 className="truncate text-headline-sm font-bold text-on-surface">{swimmerName}</h2>
-              {className ? <span className="truncate text-label-sm font-semibold text-primary">{className}</span> : null}
+              {courseName ? <span className="truncate text-label-sm font-semibold text-primary">{courseName}</span> : null}
             </div>
             <p className="truncate text-body-sm text-on-surface-variant">{sessionBits.join(' · ')}</p>
           </div>
@@ -135,7 +151,7 @@ export function BudsDailyCheckIn({
           <MaterialIcon name="water_drop" size={20} filled />
         </div>
         <p className="text-body-sm font-medium leading-snug text-on-secondary-fixed">
-          A quick health check before the pool, so {name} and the rest of the class can splash safely.
+          A quick health check before the pool, so {name} and the other swimmers can splash safely.
         </p>
       </section>
 
@@ -143,12 +159,12 @@ export function BudsDailyCheckIn({
         <button
           type="button"
           onClick={onCloneYesterday}
-          className="flex items-center justify-between gap-3 rounded-xl border border-primary/25 bg-primary-fixed/30 px-4 py-3 text-left"
+          className="interactive-card flex items-center justify-between gap-3 rounded-xl border border-primary/25 bg-primary-fixed/30 px-4 py-3 text-left"
         >
           <span>
-            <span className="block text-label-md font-bold text-on-surface">Clone yesterday</span>
+            <span className="block text-label-md font-bold text-on-surface">Copy previous check-in</span>
             <span className="block text-body-sm text-on-surface-variant">
-              Copies the last check-in. You still enter today’s meal time and sign.
+              Review every copied answer, enter today’s meal time, and sign again.
             </span>
           </span>
           <MaterialIcon name="content_copy" size={20} className="shrink-0 text-primary" />
@@ -167,7 +183,7 @@ export function BudsDailyCheckIn({
                 <MaterialIcon name={questionIcon(question.questionText)} size={22} className="mt-0.5 text-primary" />
                 <div className="min-w-0">
                   <h3 id={`question-label-${question.questionId}`} className="text-headline-sm font-semibold text-on-surface">
-                    {question.questionText}
+                    {sessionQuestionLabel(question.questionText)}
                   </h3>
                   {question.isRequired ? <p className="mt-0.5 text-body-sm text-on-surface-variant">Required</p> : null}
                 </div>
@@ -210,7 +226,7 @@ export function BudsDailyCheckIn({
             <div className="rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.06)]">
               <Field
                 id={`answer-${question.questionId}`}
-                label={question.questionText}
+                label={sessionQuestionLabel(question.questionText)}
                 hint={question.isRequired ? 'Required' : undefined}
                 error={fieldErrors[question.questionId]}
               >

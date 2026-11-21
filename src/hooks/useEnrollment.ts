@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { enrollChildInClass } from '../lib/api/enrollment'
+import { enrollChildInCourse } from '../lib/api/enrollment'
 import { formatAppError } from '../lib/errors'
 import type { EnrollChildInput, EnrollChildResult } from '../types/enrollment'
 
@@ -14,7 +14,7 @@ export function useEnrollment() {
       setSubmitting(true)
       setError(null)
       try {
-        const result = await enrollChildInClass(input)
+        const result = await enrollChildInCourse(input)
         return { result }
       } catch (err) {
         const message = formatAppError(err)

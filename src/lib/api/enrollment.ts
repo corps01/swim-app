@@ -1,14 +1,14 @@
 import type { ChildEnrollmentDraft, EnrollChildInput, EnrollChildResult } from '../../types/enrollment'
 import { formatAppError } from '../errors'
 import {
-  CLASS_CODE_NOT_FOUND_MESSAGE,
-} from '../classCode'
+  COURSE_CODE_NOT_FOUND_MESSAGE,
+} from '../courseCode'
 import { normalizeDateOnlyString } from '../dateOnly'
-import { resolveClassByCode } from './classes'
+import { resolveCourseByCode } from './courses'
 import { assertParentEnrollmentSession } from './sessionGuards'
 import { getSupabaseClient } from '../supabase'
 
-const INVALID_INVITE_MESSAGE = CLASS_CODE_NOT_FOUND_MESSAGE
+const INVALID_INVITE_MESSAGE = COURSE_CODE_NOT_FOUND_MESSAGE
 
 function validateNewChild(child: ChildEnrollmentDraft) {
   if (!child.firstName.trim() || !child.lastName.trim() || !child.dateOfBirth) {
@@ -32,9 +32,9 @@ function resolveChildTarget(input: EnrollChildInput): 'existing' | 'new' {
   return hasChildId ? 'existing' : 'new'
 }
 
-/** Resolves a class from a 6-character class code (via SECURITY DEFINER RPC). */
-export async function resolveClassInviteCode(code: string) {
-  const resolved = await resolveClassByCode(code)
+/** Resolves a course from a 6-character course code (via SECURITY DEFINER RPC). */
+export async function resolveCourseInviteCode(code: string) {
+  const resolved = await resolveCourseByCode(code)
   if (!resolved) {
     throw new Error(INVALID_INVITE_MESSAGE)
   }
@@ -42,13 +42,13 @@ export async function resolveClassInviteCode(code: string) {
 }
 
 /** Creates the swimmer, enrollment, and every requested weekday in one transaction. */
-export async function enrollChildInClass(input: EnrollChildInput): Promise<EnrollChildResult> {
+export async function enrollChildInCourse(input: EnrollChildInput): Promise<EnrollChildResult> {
   await assertParentEnrollmentSession(input.parentUserId)
   resolveChildTarget(input)
   if (input.child) validateNewChild(input.child)
   const { data, error } = await getSupabaseClient().rpc('enroll_with_slot', {
     p_request_id: input.requestId,
-    p_class_code: input.classCode,
+    p_class_code: input.courseCode,
     p_child_id: input.childId ?? null,
     p_child: input.child ?? null,
     p_slot_start: input.slotStart ?? null,
@@ -56,5 +56,6 @@ export async function enrollChildInClass(input: EnrollChildInput): Promise<Enrol
   })
   if (error) throw new Error(formatAppError(error))
   if (!data?.childId || !data?.classId) throw new Error('Enrollment could not be confirmed. Retry this request.')
-  return data as EnrollChildResult
+  const { classId: courseId, classLabel: courseLabel, ...enrollment } = data
+  return { ...enrollment, courseId, courseLabel } as EnrollChildResult
 }

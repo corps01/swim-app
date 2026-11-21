@@ -125,9 +125,9 @@ export async function updateProfilePaymentMethods(userId: string, paymentMethods
   return data || []
 }
 
-export async function getClassPaymentMethods(classId: string): Promise<PaymentMethod[]> {
+export async function getCoursePaymentMethods(courseId: string): Promise<PaymentMethod[]> {
   const { data, error } = await getSupabaseClient().from('classes')
-    .select('instructor_id').eq('id', classId).maybeSingle()
+    .select('instructor_id').eq('id', courseId).maybeSingle()
   if (error) throw new Error(formatAppError(error))
   if (!data?.instructor_id) return []
   const methods = await getPaymentMethods(data.instructor_id)

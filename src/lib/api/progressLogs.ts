@@ -7,7 +7,7 @@ export interface ProgressLog {
   childId: string
   instructorId: string
   instructorName: string
-  classId: string | null
+  courseId: string | null
   photoUrl: string | null
   photoUrls: string[]
   note: string | null
@@ -31,7 +31,7 @@ function mapRow(row: ProgressLogRow, instructorName: string): ProgressLog {
     childId: row.child_id,
     instructorId: row.instructor_id,
     instructorName,
-    classId: row.class_id,
+    courseId: row.class_id,
     photoUrl: row.photo_url,
     photoUrls: row.photo_urls?.length ? row.photo_urls : row.photo_url ? [row.photo_url] : [],
     note: row.note,
@@ -54,7 +54,7 @@ async function instructorNamesForIds(ids: string[]): Promise<Map<string, string>
 
 export interface CreateProgressLogInput {
   childId: string
-  classId?: string | null
+  courseId?: string | null
   note?: string
   photoFile?: File | null
   photoFiles?: File[]
@@ -85,7 +85,7 @@ export async function createProgressLog(input: CreateProgressLogInput): Promise<
     .insert({
       child_id: input.childId,
       instructor_id: user.id,
-      class_id: input.classId ?? null,
+      class_id: input.courseId ?? null,
       photo_url: photoUrl,
       photo_urls: photoUrls,
       note,

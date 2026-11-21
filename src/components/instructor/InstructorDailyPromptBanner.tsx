@@ -31,7 +31,7 @@ export function InstructorDailyPromptBanner({
       <MaterialIcon name="photo_camera" size={22} className="mt-0.5 shrink-0 text-secondary" />
       <div className="min-w-0 flex-1">
         <p className="text-label-md font-bold text-on-secondary-container">
-          After your last class today
+          After your last session today
         </p>
         <p className="mt-0.5 text-body-sm text-on-secondary-container/90">
           Capture a quick photo or note from the deck so parents see it on their activity feed.

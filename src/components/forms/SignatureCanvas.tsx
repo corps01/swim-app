@@ -39,6 +39,9 @@ export function SignatureCanvas({
   hint = 'Sign here with your finger',
   signerName,
 }: SignatureCanvasProps) {
+  const onChangeRef = useRef(onChange)
+  useEffect(() => { onChangeRef.current = onChange }, [onChange])
+  useEffect(() => () => onChangeRef.current(null), [])
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const drawingRef = useRef(false)
   const inkRef = useRef(false)

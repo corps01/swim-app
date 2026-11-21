@@ -1,12 +1,12 @@
 export type AttendanceMark = 'unmarked' | 'present' | 'absent'
 
-export function attendanceStorageKey(classId: string, dateKey: string): string {
-  return `attendance_${classId}_${dateKey}`
+export function attendanceStorageKey(courseId: string, dateKey: string): string {
+  return `attendance_${courseId}_${dateKey}`
 }
 
-function readStore(classId: string, dateKey: string): Record<string, AttendanceMark> {
+function readStore(courseId: string, dateKey: string): Record<string, AttendanceMark> {
   try {
-    const raw = localStorage.getItem(attendanceStorageKey(classId, dateKey))
+    const raw = localStorage.getItem(attendanceStorageKey(courseId, dateKey))
     if (!raw) return {}
     const parsed = JSON.parse(raw) as Record<string, AttendanceMark>
     return parsed && typeof parsed === 'object' ? parsed : {}
@@ -15,34 +15,34 @@ function readStore(classId: string, dateKey: string): Record<string, AttendanceM
   }
 }
 
-export function getAttendanceMap(classId: string, dateKey: string): Record<string, AttendanceMark> {
-  return readStore(classId, dateKey)
+export function getAttendanceMap(courseId: string, dateKey: string): Record<string, AttendanceMark> {
+  return readStore(courseId, dateKey)
 }
 
 export function getAttendanceMark(
-  classId: string,
+  courseId: string,
   dateKey: string,
   childId: string,
 ): AttendanceMark {
-  return readStore(classId, dateKey)[childId] ?? 'unmarked'
+  return readStore(courseId, dateKey)[childId] ?? 'unmarked'
 }
 
 export function replaceAttendanceMap(
-  classId: string,
+  courseId: string,
   dateKey: string,
   marks: Record<string, AttendanceMark>,
 ): void {
-  localStorage.setItem(attendanceStorageKey(classId, dateKey), JSON.stringify(marks))
+  localStorage.setItem(attendanceStorageKey(courseId, dateKey), JSON.stringify(marks))
 }
 
 export function setAttendanceMark(
-  classId: string,
+  courseId: string,
   dateKey: string,
   childId: string,
   mark: AttendanceMark,
 ): Record<string, AttendanceMark> {
-  const next = { ...readStore(classId, dateKey), [childId]: mark }
-  localStorage.setItem(attendanceStorageKey(classId, dateKey), JSON.stringify(next))
+  const next = { ...readStore(courseId, dateKey), [childId]: mark }
+  localStorage.setItem(attendanceStorageKey(courseId, dateKey), JSON.stringify(next))
   return next
 }
 

@@ -7,12 +7,12 @@ export interface InstructorSwimmerEntry {
   firstName: string
   lastName: string
   parentName: string
-  classLabel: string
-  classId: string | null
+  courseLabel: string
+  courseId: string | null
   status: ChildInstructorStatus
 }
 
-export async function fetchInstructorSwimmers(classId?: string): Promise<InstructorSwimmerEntry[]> {
+export async function fetchInstructorSwimmers(courseId?: string): Promise<InstructorSwimmerEntry[]> {
   const supabase = getSupabaseClient()
 
   const {
@@ -33,8 +33,8 @@ export async function fetchInstructorSwimmers(classId?: string): Promise<Instruc
     .eq('instructor_id', instructorId)
     .eq('status', 'active')
 
-  if (classId) {
-    linksQuery = linksQuery.eq('class_id', classId)
+  if (courseId) {
+    linksQuery = linksQuery.eq('class_id', courseId)
   }
 
   const { data: links, error: linksError } = await linksQuery
@@ -44,20 +44,20 @@ export async function fetchInstructorSwimmers(classId?: string): Promise<Instruc
 
   const childIds = links.map((row) => row.child_id)
   const statusByChild = new Map(links.map((row) => [row.child_id, row.status as ChildInstructorStatus]))
-  const classIdByChild = new Map(links.map((row) => [row.child_id, row.class_id as string | null]))
+  const courseIdByChild = new Map(links.map((row) => [row.child_id, row.class_id as string | null]))
 
-  const classIds = [...new Set(links.map((row) => row.class_id).filter(Boolean))] as string[]
-  const classNameById = new Map<string, string>()
+  const courseIds = [...new Set(links.map((row) => row.class_id).filter(Boolean))] as string[]
+  const courseNameById = new Map<string, string>()
 
-  if (classIds.length > 0) {
-    const { data: classes, error: classesError } = await supabase
+  if (courseIds.length > 0) {
+    const { data: courses, error: coursesError } = await supabase
       .from('classes')
       .select('id, name')
-      .in('id', classIds)
+      .in('id', courseIds)
 
-    throwIfSupabaseError(classesError)
-    for (const swimClass of classes ?? []) {
-      classNameById.set(swimClass.id, swimClass.name)
+    throwIfSupabaseError(coursesError)
+    for (const swimCourse of courses ?? []) {
+      courseNameById.set(swimCourse.id, swimCourse.name)
     }
   }
 
@@ -99,16 +99,16 @@ export async function fetchInstructorSwimmers(classId?: string): Promise<Instruc
   }
 
   return (children ?? []).map((child) => {
-    const cid = classIdByChild.get(child.id) ?? null
-    const classLabel = cid ? (classNameById.get(cid) ?? 'Class') : 'Class'
+    const cid = courseIdByChild.get(child.id) ?? null
+    const courseLabel = cid ? (courseNameById.get(cid) ?? 'Course') : 'Course'
 
     return {
       childId: child.id,
       firstName: child.first_name,
       lastName: child.last_name,
       parentName: parentByChild.get(child.id) ?? 'Parent',
-      classLabel,
-      classId: cid,
+      courseLabel,
+      courseId: cid,
       status: statusByChild.get(child.id) ?? 'active',
     }
   })

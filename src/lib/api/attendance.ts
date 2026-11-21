@@ -14,20 +14,20 @@ export function attendanceTableMissing(error: unknown): boolean {
 }
 
 export async function loadSessionAttendance(
-  classId: string,
+  courseId: string,
   dateKey: string,
 ): Promise<{ marks: Record<string, AttendanceMark>; synced: boolean; warning: string | null }> {
   const supabase = getSupabaseClient()
   const { data, error } = await supabase
     .from('attendance_logs')
     .select('child_id, mark')
-    .eq('class_id', classId)
+    .eq('class_id', courseId)
     .eq('session_date', dateKey)
 
   if (error) {
     if (attendanceTableMissing(error)) {
       return {
-        marks: getAttendanceMap(classId, dateKey),
+        marks: getAttendanceMap(courseId, dateKey),
         synced: false,
         warning: `Attendance is still on this device. ${SQL_HINT}`,
       }
@@ -41,12 +41,12 @@ export async function loadSessionAttendance(
     if (!record.child_id) continue
     if (record.mark === 'present' || record.mark === 'absent') marks[record.child_id] = record.mark
   }
-  replaceAttendanceMap(classId, dateKey, marks)
+  replaceAttendanceMap(courseId, dateKey, marks)
   return { marks, synced: true, warning: null }
 }
 
 export async function persistAttendanceMark(input: {
-  classId: string
+  courseId: string
   dateKey: string
   childId: string
   mark: AttendanceMark
@@ -57,7 +57,7 @@ export async function persistAttendanceMark(input: {
     const { error } = await supabase
       .from('attendance_logs')
       .delete()
-      .eq('class_id', input.classId)
+      .eq('class_id', input.courseId)
       .eq('child_id', input.childId)
       .eq('session_date', input.dateKey)
     if (error && attendanceTableMissing(error)) {
@@ -69,7 +69,7 @@ export async function persistAttendanceMark(input: {
 
   const { error } = await supabase.from('attendance_logs').upsert(
     {
-      class_id: input.classId,
+      class_id: input.courseId,
       child_id: input.childId,
       session_date: input.dateKey,
       mark: input.mark,

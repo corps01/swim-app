@@ -73,29 +73,29 @@ function firstName(fullName: string): string {
 }
 
 function headline(clearance: TodayClearance, name: string): string {
-  if (clearance.status === 'CLEARED') return `${name} is clear for the ${clearance.classTimeLabel} lesson`
+  if (clearance.status === 'CLEARED') return `${name} is clear for the ${clearance.sessionTimeLabel} session`
   if (clearance.status === 'NOT_FIT') return `${name} should stay home & rest today`
   if (clearance.status === 'HOLD_DIET') {
     return `Meal hold — clear for water at ${clearance.clearanceTimeLabel ?? 'the end of the meal window'}`
   }
   if (clearance.status === 'FLAGGED_CAUTION') {
-    return `Caution for ${name}'s ${clearance.classTimeLabel} lesson`
+    return `Caution for ${name}'s ${clearance.sessionTimeLabel} session`
   }
   return `Complete ${name}'s daily BUDS form`
 }
 
 function supportCopy(clearance: TodayClearance, name: string): string {
   if (clearance.status === 'CLEARED') {
-    return `${name} can go in the water for today's lesson. The deck will see a clear badge.`
+    return `${name} can go in the water for today's session. The deck will see a clear badge.`
   }
   if (clearance.status === 'NOT_FIT') {
-    return `Resting today keeps ${name} on a quicker path back to the pool, and keeps the water safer for the rest of the class.`
+    return `Resting today keeps ${name} on a quicker path back to the pool, and keeps the water safer for the other swimmers.`
   }
   if (clearance.status === 'HOLD_DIET') {
-    return `A meal needs two hours before class, measured on the pool's clock. ${name} can enter the water once that window ends.`
+    return `A meal needs two hours before a session, measured on the pool's clock. ${name} can enter the water once that window ends.`
   }
   if (clearance.status === 'FLAGGED_CAUTION') {
-    return `${name} slept under 6 hours. The lesson can still happen, and the coach will see a caution badge on the deck.`
+    return `${name} slept under 6 hours. The session can still happen, and the coach will see a caution badge on the deck.`
   }
   return `Today's health check is still open. The deck cannot clear ${name} until this form is in.`
 }
@@ -139,10 +139,10 @@ export function ParentClearanceCard({
             </div>
             <p className="mt-0.5 flex flex-wrap items-center gap-1 text-body-sm text-on-surface-variant">
               <MaterialIcon name="pool" size={15} className="text-primary" />
-              <span>{clearance.className}</span>
+              <span>{clearance.courseName}</span>
               <span className="text-outline-variant">•</span>
-              <span>Today, {clearance.classTimeLabel}</span>
-              <ClassCountdown startsAt={clearance.classStartsAt} />
+              <span>Today, {clearance.sessionTimeLabel}</span>
+              <SessionCountdown startsAt={clearance.sessionStartsAt} />
             </p>
           </div>
         </div>
@@ -214,7 +214,7 @@ export function ParentClearanceCard({
   )
 }
 
-function ClassCountdown({ startsAt }: { startsAt: string }) {
+function SessionCountdown({ startsAt }: { startsAt: string }) {
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
@@ -263,7 +263,7 @@ function NotFitFollowUp({
           </div>
         </div>
         <p className="pt-1 text-body-sm text-on-surface-variant">
-          Staying home does not count against {name}. Contact the school to ask about scheduling a makeup lesson after recovery.
+          Staying home does not count against {name}. Contact the school to ask about scheduling a makeup session after recovery.
         </p>
       </div>
 
@@ -273,7 +273,7 @@ function NotFitFollowUp({
           <div className="min-w-0">
             <h4 className="text-headline-sm text-on-surface">On Coach {coach}&apos;s deck</h4>
             <p className="text-body-sm text-on-surface-variant">
-              {name}&apos;s lane shows a stay-home badge so the coach knows this lesson is excused.
+              {name}&apos;s lane shows a stay-home badge so the coach knows this session is excused.
             </p>
           </div>
         </div>
@@ -293,12 +293,12 @@ function NotFitFollowUp({
           <ReturnStep
             step="2"
             title="48 hours stomach-clear"
-            body="No vomiting or diarrhea for 48 hours before the next lesson."
+            body="No vomiting or diarrhea for 48 hours before the next session."
           />
           <ReturnStep
             step="3"
             title="Energy back"
-            body={`Ready to kick, float, and splash safely with the coach and the class.`}
+            body={`Ready to kick, float, and splash safely with the coach and other swimmers.`}
           />
         </ol>
       </div>

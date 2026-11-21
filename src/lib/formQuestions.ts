@@ -1,3 +1,4 @@
+import { sessionQuestionLabel } from './sessionTerminology'
 import type { AnswerSnapshot, BudsAnswerGroup, FormInputType } from '../types/questionnaire'
 
 export const ISR_BUDS_CATEGORY = 'isr_buds'
@@ -62,8 +63,9 @@ export function groupBudsAnswers(
   }))
   const other: BudsAnswerGroup = { sectionId: 'other', label: 'Other questions', answers: [] }
 
+  const bankOrderByLabel = new Map([...bankOrderByText].map(([text, order]) => [sessionQuestionLabel(text), order]))
   for (const answer of answers) {
-    const order = bankOrderByText.get(answer.question_text)
+    const order = bankOrderByLabel.get(sessionQuestionLabel(answer.question_text))
     const index =
       order === undefined ? -1 : BUDS_SECTIONS.findIndex((section) => order >= section.from && order <= section.to)
     const target = index === -1 ? other : (groups[index] ?? other)

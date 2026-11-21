@@ -1,10 +1,11 @@
 export const PASSWORD_PATH = '/account/password'
 export const PASSWORD_RECOVERY_PATH = '/recover-password'
-import { clockFromSlotParam, slotParamFromClock } from './classSchedule'
+import { clockFromSlotParam, slotParamFromClock } from './courseSchedule'
 
 export const PARENT_HOME_PATH = '/'
 export const PARENT_SWIMMERS_PATH = '/swimmers'
-export const PARENT_CLASSES_PATH = '/classes'
+export const PARENT_CREATE_SWIMMER_PATH = '/swimmers/new'
+export const PARENT_COURSES_PATH = '/courses'
 export const SETTINGS_PATH = '/settings'
 export const GENERAL_SETTINGS_PATH = `${SETTINGS_PATH}?tab=general`
 export const PAYMENT_SETTINGS_PATH = `${SETTINGS_PATH}?tab=payments`
@@ -12,26 +13,26 @@ export const PARENT_ACCOUNT_PATH = '/account'
 export const PARENT_ENROLL_PATH = '/enroll'
 
 export const INSTRUCTOR_HOME_PATH = '/instructor'
-export const INSTRUCTOR_CLASSES_PATH = '/instructor/classes'
+export const INSTRUCTOR_COURSES_PATH = '/instructor/courses'
 export const INSTRUCTOR_SWIMMERS_PATH = '/instructor/swimmers'
-export const INSTRUCTOR_SWIMMERS_CLASS_ID_PARAM = 'classId'
+export const INSTRUCTOR_SWIMMERS_COURSE_ID_PARAM = 'courseId'
 
 /** Old URL; redirect to swimmers in App routing. */
 export const LEGACY_INSTRUCTOR_ROSTER_PATH = '/instructor/roster'
 
-export function instructorSwimmersPath(classId?: string): string {
-  if (!classId?.trim()) return INSTRUCTOR_SWIMMERS_PATH
-  const params = new URLSearchParams({ [INSTRUCTOR_SWIMMERS_CLASS_ID_PARAM]: classId.trim() })
+export function instructorSwimmersPath(courseId?: string): string {
+  if (!courseId?.trim()) return INSTRUCTOR_SWIMMERS_PATH
+  const params = new URLSearchParams({ [INSTRUCTOR_SWIMMERS_COURSE_ID_PARAM]: courseId.trim() })
   return `${INSTRUCTOR_SWIMMERS_PATH}?${params.toString()}`
 }
 
-export function parseInstructorSwimmersClassId(search: string): string | null {
-  const value = new URLSearchParams(search).get(INSTRUCTOR_SWIMMERS_CLASS_ID_PARAM)?.trim()
+export function parseInstructorSwimmersCourseId(search: string): string | null {
+  const value = new URLSearchParams(search).get(INSTRUCTOR_SWIMMERS_COURSE_ID_PARAM)?.trim()
   return value || null
 }
 
 export const INSTRUCTOR_ACCOUNT_PATH = '/instructor/account'
-export const INSTRUCTOR_CREATE_CLASS_PATH = '/instructor/classes/new'
+export const INSTRUCTOR_CREATE_COURSE_PATH = '/instructor/courses/new'
 export const INSTRUCTOR_FORMS_PATH = '/instructor/forms'
 export const INSTRUCTOR_FORM_NEW_PATH = '/instructor/forms/new'
 
@@ -39,28 +40,33 @@ export function instructorEditFormPath(templateId: string): string {
   return `/instructor/forms/${templateId}/edit`
 }
 
+export function instructorCourseFormPath(courseId: string, templateId?: string): string {
+  const query = new URLSearchParams({ courseId })
+  return `${templateId ? instructorEditFormPath(templateId) : INSTRUCTOR_FORM_NEW_PATH}?${query.toString()}`
+}
+
 export function instructorSubmissionPath(
   submissionId: string,
   origin?:
-    | { from: 'deck'; classId: string; date?: string | null }
-    | { from: 'swimmers'; classId?: string | null }
+    | { from: 'deck'; courseId: string; date?: string | null }
+    | { from: 'swimmers'; courseId?: string | null }
     | { from: 'student'; childId: string }
-    | { from: 'class'; classId: string; date?: string | null },
+    | { from: 'course'; courseId: string; date?: string | null },
 ): string {
   const params = new URLSearchParams()
   if (origin?.from === 'deck') {
     params.set('from', 'deck')
-    params.set('classId', origin.classId)
+    params.set('courseId', origin.courseId)
     if (origin.date?.trim()) params.set('date', origin.date.trim())
   } else if (origin?.from === 'swimmers') {
     params.set('from', 'swimmers')
-    if (origin.classId?.trim()) params.set('classId', origin.classId.trim())
+    if (origin.courseId?.trim()) params.set('courseId', origin.courseId.trim())
   } else if (origin?.from === 'student') {
     params.set('from', 'student')
     params.set('childId', origin.childId)
-  } else if (origin?.from === 'class') {
-    params.set('from', 'class')
-    params.set('classId', origin.classId)
+  } else if (origin?.from === 'course') {
+    params.set('from', 'course')
+    params.set('courseId', origin.courseId)
     if (origin.date?.trim()) params.set('date', origin.date.trim())
   }
   const query = params.toString()
@@ -70,13 +76,13 @@ export function instructorSubmissionPath(
 export function submissionBackPath(search: string): string {
   const params = new URLSearchParams(search)
   const from = params.get('from')
-  const classId = params.get('classId')?.trim()
+  const courseId = params.get('courseId')?.trim()
   const childId = params.get('childId')?.trim()
   const date = params.get('date')?.trim()
-  if (from === 'deck' && classId) return instructorSessionPath(classId, date || undefined)
-  if (from === 'class' && classId) return instructorClassDetailPath(classId, { date: date || undefined })
+  if (from === 'deck' && courseId) return instructorSessionPath(courseId, date || undefined)
+  if (from === 'course' && courseId) return instructorCourseDetailPath(courseId, { date: date || undefined, tab: 'forms' })
   if (from === 'student' && childId) return instructorSwimmerPath(childId, { tab: 'waivers' })
-  if (from === 'swimmers' && classId) return instructorSwimmersPath(classId)
+  if (from === 'swimmers' && courseId) return instructorSwimmersPath(courseId)
   return INSTRUCTOR_SWIMMERS_PATH
 }
 
@@ -112,115 +118,115 @@ export function legacyInstructorSwimmerTab(search: string): InstructorStudentTab
   return null
 }
 
-const LEGACY_CLASS_DETAIL_PATTERN = /^\/classes\/([^/]+)\/?$/
-const INSTRUCTOR_CLASS_DETAIL_PATTERN = /^\/instructor\/classes\/([^/]+)\/?$/
+const LEGACY_COURSE_DETAIL_PATTERN = /^\/courses\/([^/]+)\/?$/
+const INSTRUCTOR_COURSE_DETAIL_PATTERN = /^\/instructor\/courses\/([^/]+)\/?$/
 const INSTRUCTOR_DECK_PATTERN = /^\/instructor\/deck\/([^/]+)\/?$/
 
-/** Class management lives at `/instructor/classes/:classId`. Live deck is `/instructor/deck/:classId`. */
-export type ClassDetailTab = 'roster' | 'schedule' | 'forms' | 'share'
+/** Course management lives at `/instructor/courses/:courseId`. Live deck is `/instructor/deck/:courseId`. */
+export type CourseDetailTab = 'roster' | 'schedule' | 'forms' | 'share'
 
-export function parseClassDetailTab(search: string): ClassDetailTab {
+export function parseCourseDetailTab(search: string): CourseDetailTab {
   const tab = new URLSearchParams(search).get('tab')
   if (tab === 'schedule' || tab === 'forms' || tab === 'share' || tab === 'roster') return tab
   return 'roster'
 }
 
-export function instructorClassDetailPath(
-  classId: string,
-  options?: { date?: string; from?: 'classes' | 'swimmers' | 'deck'; tab?: ClassDetailTab },
+export function instructorCourseDetailPath(
+  courseId: string,
+  options?: { date?: string; from?: 'courses' | 'swimmers' | 'deck'; tab?: CourseDetailTab },
 ): string {
   const params = new URLSearchParams()
   if (options?.date?.trim()) params.set('date', options.date.trim())
   if (options?.from) params.set('from', options.from)
   if (options?.tab && options.tab !== 'roster') params.set('tab', options.tab)
   const query = params.toString()
-  return `/instructor/classes/${classId}${query ? `?${query}` : ''}`
+  return `/instructor/courses/${courseId}${query ? `?${query}` : ''}`
 }
 
-export function matchLegacyClassDetailPath(pathname: string): string | null {
-  return pathname.match(LEGACY_CLASS_DETAIL_PATTERN)?.[1] ?? null
+export function matchLegacyCourseDetailPath(pathname: string): string | null {
+  return pathname.match(LEGACY_COURSE_DETAIL_PATTERN)?.[1] ?? null
 }
 
-export function classDetailOrigin(search: string): 'classes' | 'swimmers' | 'today' | 'deck' {
+export function courseDetailOrigin(search: string): 'courses' | 'swimmers' | 'today' | 'deck' {
   const from = new URLSearchParams(search).get('from')
-  if (from === 'classes' || from === 'swimmers' || from === 'deck') return from
+  if (from === 'courses' || from === 'swimmers' || from === 'deck') return from
   return 'today'
 }
 
-export function classDetailCameFromClasses(search: string): boolean {
-  return classDetailOrigin(search) === 'classes'
+export function courseDetailCameFromCourses(search: string): boolean {
+  return courseDetailOrigin(search) === 'courses'
 }
 
-export function classDetailBackPath(search: string, classId?: string | null): string {
-  const origin = classDetailOrigin(search)
+export function courseDetailBackPath(search: string, courseId?: string | null): string {
+  const origin = courseDetailOrigin(search)
   const date = new URLSearchParams(search).get('date')?.trim()
-  if (origin === 'deck' && classId) return instructorSessionPath(classId, date || undefined)
-  if (origin === 'classes') return INSTRUCTOR_CLASSES_PATH
+  if (origin === 'deck' && courseId) return instructorSessionPath(courseId, date || undefined)
+  if (origin === 'courses') return INSTRUCTOR_COURSES_PATH
   if (origin === 'swimmers') return INSTRUCTOR_SWIMMERS_PATH
   return date ? `${INSTRUCTOR_HOME_PATH}?date=${date}` : INSTRUCTOR_HOME_PATH
 }
 
-export function matchInstructorClassDetailPath(pathname: string): string | null {
-  if (pathname === INSTRUCTOR_CREATE_CLASS_PATH) return null
+export function matchInstructorCourseDetailPath(pathname: string): string | null {
+  if (pathname === INSTRUCTOR_CREATE_COURSE_PATH) return null
   if (/\/(?:edit|share|slots|manage)\/?$/.test(pathname)) return null
-  return pathname.match(INSTRUCTOR_CLASS_DETAIL_PATTERN)?.[1] ?? null
+  return pathname.match(INSTRUCTOR_COURSE_DETAIL_PATTERN)?.[1] ?? null
 }
 
 export function matchInstructorDeckPath(pathname: string): string | null {
   return pathname.match(INSTRUCTOR_DECK_PATTERN)?.[1] ?? null
 }
 
-export function instructorEditClassPath(
-  classId: string,
-  options?: { date?: string; from?: 'classes' | 'today' | 'swimmers' },
+export function instructorEditCoursePath(
+  courseId: string,
+  options?: { date?: string; from?: 'courses' | 'today' | 'swimmers' },
 ): string {
   const params = new URLSearchParams()
   if (options?.date?.trim()) params.set('date', options.date.trim())
   if (options?.from) params.set('from', options.from)
   const query = params.toString()
-  return `/instructor/classes/${classId}/edit${query ? `?${query}` : ''}`
+  return `/instructor/courses/${courseId}/edit${query ? `?${query}` : ''}`
 }
 
-export function instructorShareClassPath(classId: string): string {
-  return instructorClassDetailPath(classId, { tab: 'share', from: 'classes' })
+export function instructorShareCoursePath(courseId: string): string {
+  return instructorCourseDetailPath(courseId, { tab: 'share', from: 'courses' })
 }
 
-const INSTRUCTOR_MANAGE_CLASS_PATTERN = /^\/instructor\/classes\/([^/]+)\/manage\/?$/
+const INSTRUCTOR_MANAGE_COURSE_PATTERN = /^\/instructor\/courses\/([^/]+)\/manage\/?$/
 
-/** Roster, schedule, forms, and share tools for one class (query tab on class detail). */
-export function instructorManageClassPath(classId: string): string {
-  return instructorClassDetailPath(classId, { tab: 'roster', from: 'classes' })
+/** Roster, schedule, forms, and share tools for one course (query tab on course detail). */
+export function instructorManageCoursePath(courseId: string): string {
+  return instructorCourseDetailPath(courseId, { tab: 'roster', from: 'courses' })
 }
 
-export function matchInstructorManageClassPath(pathname: string): string | null {
-  return pathname.match(INSTRUCTOR_MANAGE_CLASS_PATTERN)?.[1] ?? null
+export function matchInstructorManageCoursePath(pathname: string): string | null {
+  return pathname.match(INSTRUCTOR_MANAGE_COURSE_PATTERN)?.[1] ?? null
 }
 
-/** List of a class's lesson time slots (opens Schedule tab on class detail). */
-export function instructorClassSlotsPath(classId: string): string {
-  return instructorClassDetailPath(classId, { tab: 'schedule', from: 'classes' })
+/** List of a course's session time slots (opens Schedule tab on course detail). */
+export function instructorCourseSlotsPath(courseId: string): string {
+  return instructorCourseDetailPath(courseId, { tab: 'schedule', from: 'courses' })
 }
 
-export function matchInstructorClassSlotsPath(pathname: string): string | null {
-  return pathname.match(/^\/instructor\/classes\/([^/]+)\/slots\/?$/)?.[1] ?? null
+export function matchInstructorCourseSlotsPath(pathname: string): string | null {
+  return pathname.match(/^\/instructor\/courses\/([^/]+)\/slots\/?$/)?.[1] ?? null
 }
 
-const INSTRUCTOR_TIME_SLOT_PATTERN = /^\/instructor\/classes\/([^/]+)\/slots\/(\d{4})\/?$/
+const INSTRUCTOR_TIME_SLOT_PATTERN = /^\/instructor\/courses\/([^/]+)\/slots\/(\d{4})\/?$/
 
-/** One time slot (start time across the class's weekdays): `/instructor/classes/:id/slots/1600`. */
-export function instructorTimeSlotPath(classId: string, slotStart: string): string {
-  return `/instructor/classes/${classId}/slots/${slotParamFromClock(slotStart)}`
+/** One time slot (start time across the course's weekdays): `/instructor/courses/:id/slots/1600`. */
+export function instructorTimeSlotPath(courseId: string, slotStart: string): string {
+  return `/instructor/courses/${courseId}/slots/${slotParamFromClock(slotStart)}`
 }
 
-export function matchInstructorTimeSlotPath(pathname: string): { classId: string; slotStart: string } | null {
+export function matchInstructorTimeSlotPath(pathname: string): { courseId: string; slotStart: string } | null {
   const match = INSTRUCTOR_TIME_SLOT_PATTERN.exec(pathname)
   const slotStart = clockFromSlotParam(match?.[2])
   if (!match?.[1] || !slotStart) return null
-  return { classId: match[1], slotStart }
+  return { courseId: match[1], slotStart }
 }
 
-export function instructorSessionPath(classId: string, agendaDate?: string): string {
-  const base = `/instructor/deck/${classId}`
+export function instructorSessionPath(courseId: string, agendaDate?: string): string {
+  const base = `/instructor/deck/${courseId}`
   if (!agendaDate?.trim()) return base
   const params = new URLSearchParams({ date: agendaDate.trim() })
   return `${base}?${params.toString()}`
@@ -230,12 +236,12 @@ export const INSTRUCTOR_PROGRESS_LOG_PATH = '/instructor/progress/log'
 
 export function instructorProgressLogPath(options: {
   childId: string
-  classId?: string | null
+  courseId?: string | null
   date?: string | null
   from?: 'swimmers' | 'student'
 }): string {
   const params = new URLSearchParams({ childId: options.childId.trim() })
-  if (options.classId?.trim()) params.set('classId', options.classId.trim())
+  if (options.courseId?.trim()) params.set('courseId', options.courseId.trim())
   if (options.date?.trim()) params.set('date', options.date.trim())
   if (options.from === 'swimmers' || options.from === 'student') params.set('from', options.from)
   return `${INSTRUCTOR_PROGRESS_LOG_PATH}?${params.toString()}`
@@ -243,7 +249,7 @@ export function instructorProgressLogPath(options: {
 
 export function parseInstructorProgressLogSearch(search: string): {
   childId: string | null
-  classId: string | null
+  courseId: string | null
   date: string | null
   from: 'swimmers' | 'student' | 'deck'
 } {
@@ -252,7 +258,7 @@ export function parseInstructorProgressLogSearch(search: string): {
   const from = rawFrom === 'swimmers' || rawFrom === 'student' ? rawFrom : 'deck'
   return {
     childId: params.get('childId')?.trim() || null,
-    classId: params.get('classId')?.trim() || null,
+    courseId: params.get('courseId')?.trim() || null,
     date: params.get('date')?.trim() || null,
     from,
   }
@@ -260,12 +266,12 @@ export function parseInstructorProgressLogSearch(search: string): {
 
 /** Where the progress log should return: swimmers list or deck mode. */
 export function instructorProgressLogReturnPath(search: string): string {
-  const { childId, classId, date, from } = parseInstructorProgressLogSearch(search)
+  const { childId, courseId, date, from } = parseInstructorProgressLogSearch(search)
   if (from === 'student' && childId) return instructorSwimmerPath(childId, { tab: 'activity' })
   if (from === 'swimmers') {
-    return classId ? instructorSwimmersPath(classId) : INSTRUCTOR_SWIMMERS_PATH
+    return courseId ? instructorSwimmersPath(courseId) : INSTRUCTOR_SWIMMERS_PATH
   }
-  if (classId) return instructorSessionPath(classId, date ?? undefined)
+  if (courseId) return instructorSessionPath(courseId, date ?? undefined)
   return INSTRUCTOR_SWIMMERS_PATH
 }
 
@@ -273,8 +279,8 @@ export function isKnownInstructorPath(pathname: string): boolean {
   if (
     pathname === SETTINGS_PATH ||
     pathname === INSTRUCTOR_HOME_PATH ||
-    pathname === INSTRUCTOR_CLASSES_PATH ||
-    pathname === INSTRUCTOR_CREATE_CLASS_PATH ||
+    pathname === INSTRUCTOR_COURSES_PATH ||
+    pathname === INSTRUCTOR_CREATE_COURSE_PATH ||
     pathname === INSTRUCTOR_SWIMMERS_PATH ||
     pathname === LEGACY_INSTRUCTOR_ROSTER_PATH ||
     pathname === INSTRUCTOR_ACCOUNT_PATH ||
@@ -287,12 +293,12 @@ export function isKnownInstructorPath(pathname: string): boolean {
   }
   return (
     INSTRUCTOR_DECK_PATTERN.test(pathname) ||
-    /^\/instructor\/classes\/[^/]+\/edit\/?$/.test(pathname) ||
-    /^\/instructor\/classes\/[^/]+\/share\/?$/.test(pathname) ||
-    INSTRUCTOR_MANAGE_CLASS_PATTERN.test(pathname) ||
-    INSTRUCTOR_TIME_SLOT_PATTERN.test(pathname) ||
-    /^\/instructor\/classes\/[^/]+\/slots\/?$/.test(pathname) ||
-    /^\/instructor\/classes\/[^/]+\/?$/.test(pathname) ||
+    /^\/instructor\/courses\/[^/]+\/edit\/?$/.test(pathname) ||
+    /^\/instructor\/courses\/[^/]+\/share\/?$/.test(pathname) ||
+    INSTRUCTOR_MANAGE_COURSE_PATTERN.test(pathname) ||
+    Boolean(matchInstructorTimeSlotPath(pathname)) ||
+    /^\/instructor\/courses\/[^/]+\/slots\/?$/.test(pathname) ||
+    /^\/instructor\/courses\/[^/]+\/?$/.test(pathname) ||
     /^\/instructor\/forms\/[^/]+\/edit\/?$/.test(pathname) ||
     /^\/instructor\/forms\/submissions\/[^/]+\/?$/.test(pathname) ||
     INSTRUCTOR_SWIMMER_PATTERN.test(pathname)
@@ -303,7 +309,8 @@ export function isKnownParentPath(pathname: string): boolean {
   if (
     pathname === PARENT_HOME_PATH ||
     pathname === PARENT_SWIMMERS_PATH ||
-    pathname === PARENT_CLASSES_PATH ||
+    pathname === PARENT_CREATE_SWIMMER_PATH ||
+    pathname === PARENT_COURSES_PATH ||
     pathname === SETTINGS_PATH ||
     pathname === PARENT_ACCOUNT_PATH ||
     pathname === PARENT_ENROLL_PATH
@@ -311,21 +318,31 @@ export function isKnownParentPath(pathname: string): boolean {
     return true
   }
   return (
+    /^\/swimmers\/[^/]+\/documents\/?$/.test(pathname) ||
     /^\/swimmers\/[^/]+\/edit\/?$/.test(pathname) ||
     /^\/swimmers\/[^/]+\/activity\/?$/.test(pathname) ||
     /^\/swimmers\/[^/]+\/?$/.test(pathname) ||
     /^\/swimmers\/[^/]+\/buds\/?$/.test(pathname) ||
     /^\/swimmers\/[^/]+\/questionnaire\/?$/.test(pathname) ||
-    /^\/swimmers\/[^/]+\/classes\/[^/]+\/?$/.test(pathname) ||
+    /^\/swimmers\/[^/]+\/courses\/[^/]+\/?$/.test(pathname) ||
     /^\/swimmers\/[^/]+\/waiver\/[^/]+\/?$/.test(pathname)
   )
+}
+
+export function parentDocumentHistoryPath(childId: string): string {
+  return `/swimmers/${childId}/documents`
 }
 
 export function parentEditSwimmerPath(childId: string): string {
   return `/swimmers/${childId}/edit`
 }
 
-export function parentSwimmerPath(childId: string, options?: { from?: string; tab?: 'activity' | 'classes' | 'waivers' }): string {
+export function parentCreateSwimmerPath(from?: string): string {
+  const query = from?.trim() ? `?${new URLSearchParams({ from: from.trim() }).toString()}` : ''
+  return `${PARENT_CREATE_SWIMMER_PATH}${query}`
+}
+
+export function parentSwimmerPath(childId: string, options?: { from?: string; tab?: 'activity' | 'courses' | 'waivers' }): string {
   const params = new URLSearchParams()
   if (options?.tab) params.set('tab', options.tab)
   if (options?.from?.trim()) params.set('from', options.from.trim())
@@ -333,15 +350,15 @@ export function parentSwimmerPath(childId: string, options?: { from?: string; ta
   return `/swimmers/${childId}${query ? `?${query}` : ''}`
 }
 
-export function parentSwimmerClassPath(childId: string, classId: string, options?: { from?: string }): string {
+export function parentSwimmerCoursePath(childId: string, courseId: string, options?: { from?: string }): string {
   const params = new URLSearchParams()
   if (options?.from?.trim()) params.set('from', options.from.trim())
   const query = params.toString()
-  return `/swimmers/${childId}/classes/${classId}${query ? `?${query}` : ''}`
+  return `/swimmers/${childId}/courses/${courseId}${query ? `?${query}` : ''}`
 }
 
-export function parentWaiverPath(childId: string, templateId: string, classId: string): string {
-  const params = new URLSearchParams({ classId: classId.trim() })
+export function parentWaiverPath(childId: string, templateId: string, courseId: string): string {
+  const params = new URLSearchParams({ courseId: courseId.trim() })
   return `/swimmers/${childId}/waiver/${templateId.trim()}?${params.toString()}`
 }
 
@@ -350,30 +367,30 @@ export function parentSwimmerActivityPath(childId: string): string {
   return `/swimmers/${childId}/activity`
 }
 
-export function parentQuestionnairePath(childId: string, classId: string, templateId: string): string {
+export function parentQuestionnairePath(childId: string, courseId: string, templateId: string): string {
   const params = new URLSearchParams({
-    classId: classId.trim(),
+    courseId: courseId.trim(),
     templateId: templateId.trim(),
   })
   return `/swimmers/${childId}/questionnaire?${params.toString()}`
 }
 
 /** Daily BUDS check-in. Enrollment questionnaires stay on `parentQuestionnairePath`. */
-export function parentBudsPath(childId: string, classId: string, templateId: string): string {
+export function parentBudsPath(childId: string, courseId: string, templateId: string): string {
   const params = new URLSearchParams({
-    classId: classId.trim(),
+    courseId: courseId.trim(),
     templateId: templateId.trim(),
   })
   return `/swimmers/${childId}/buds?${params.toString()}`
 }
 
 export function parseParentQuestionnaireSearch(search: string): {
-  classId: string | null
+  courseId: string | null
   templateId: string | null
 } {
   const params = new URLSearchParams(search)
   return {
-    classId: params.get('classId')?.trim() || null,
+    courseId: params.get('courseId')?.trim() || null,
     templateId: params.get('templateId')?.trim() || null,
   }
 }
@@ -410,12 +427,14 @@ export function instructorBackTarget(search: string, fallback: string): string {
 export type ParentRoute =
   | { kind: 'home' }
   | { kind: 'swimmers' }
-  | { kind: 'classes' }
-  | { kind: 'swimmerClass'; childId: string; classId: string }
+  | { kind: 'courses' }
+  | { kind: 'swimmerCourse'; childId: string; courseId: string }
   | { kind: 'waiver'; childId: string; templateId: string }
   | { kind: 'account' }
   | { kind: 'enroll' }
+  | { kind: 'documents'; childId: string }
   | { kind: 'edit'; childId: string }
+  | { kind: 'createSwimmer' }
   | { kind: 'activity'; childId: string }
   | { kind: 'swimmer'; childId: string }
   | { kind: 'buds'; childId: string }
@@ -425,15 +444,18 @@ export function parseParentRoute(pathname: string): ParentRoute {
   if (pathname === PARENT_ACCOUNT_PATH) return { kind: 'account' }
   if (pathname === PARENT_ENROLL_PATH) return { kind: 'enroll' }
   if (pathname === PARENT_SWIMMERS_PATH) return { kind: 'swimmers' }
-  if (pathname === PARENT_CLASSES_PATH) return { kind: 'classes' }
-  const swimmerClassMatch = pathname.match(/^\/swimmers\/([^/]+)\/classes\/([^/]+)\/?$/)
-  if (swimmerClassMatch?.[1] && swimmerClassMatch[2]) {
-    return { kind: 'swimmerClass', childId: swimmerClassMatch[1], classId: swimmerClassMatch[2] }
+  if (pathname === PARENT_CREATE_SWIMMER_PATH) return { kind: 'createSwimmer' }
+  if (pathname === PARENT_COURSES_PATH) return { kind: 'courses' }
+  const swimmerCourseMatch = pathname.match(/^\/swimmers\/([^/]+)\/courses\/([^/]+)\/?$/)
+  if (swimmerCourseMatch?.[1] && swimmerCourseMatch[2]) {
+    return { kind: 'swimmerCourse', childId: swimmerCourseMatch[1], courseId: swimmerCourseMatch[2] }
   }
   const waiverMatch = pathname.match(/^\/swimmers\/([^/]+)\/waiver\/([^/]+)\/?$/)
   if (waiverMatch?.[1] && waiverMatch[2]) {
     return { kind: 'waiver', childId: waiverMatch[1], templateId: waiverMatch[2] }
   }
+  const documentMatch = pathname.match(/^\/swimmers\/([^/]+)\/documents\/?$/)
+  if (documentMatch?.[1]) return { kind: 'documents', childId: documentMatch[1] }
   const editMatch = pathname.match(/^\/swimmers\/([^/]+)\/edit\/?$/)
   if (editMatch?.[1]) return { kind: 'edit', childId: editMatch[1] }
   const activityMatch = pathname.match(/^\/swimmers\/([^/]+)\/activity\/?$/)
@@ -447,18 +469,16 @@ export function parseParentRoute(pathname: string): ParentRoute {
   return { kind: 'home' }
 }
 
-export type InstructorTab = 'agenda' | 'classes' | 'swimmers' | 'forms' | 'account'
+export type InstructorTab = 'agenda' | 'courses' | 'swimmers' | 'account'
 
 export function instructorPathForTab(tab: InstructorTab): string {
   switch (tab) {
     case 'agenda':
       return INSTRUCTOR_HOME_PATH
-    case 'classes':
-      return INSTRUCTOR_CLASSES_PATH
+    case 'courses':
+      return INSTRUCTOR_COURSES_PATH
     case 'swimmers':
       return INSTRUCTOR_SWIMMERS_PATH
-    case 'forms':
-      return INSTRUCTOR_FORMS_PATH
     case 'account':
       return INSTRUCTOR_ACCOUNT_PATH
   }
@@ -472,4 +492,40 @@ export function publicInstructorPath(instructorId: string): string {
 
 export function matchPublicInstructorPath(pathname: string): string | null {
   return pathname.match(/^\/learn\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i)?.[1] ?? null
+}
+
+/** Upgrade saved pre-Courses links, including nested back links and form parameters. */
+export function canonicalCoursePath(pathname: string, search: string): string | null {
+  const path = (pathname.replace(/\/+$/, '') || '/')
+    .replace(/^\/classes(?=\/|$)/, '/courses')
+    .replace(/^\/instructor\/classes(?=\/|$)/, '/instructor/courses')
+    .replace(/^(\/swimmers\/[^/]+)\/classes(?=\/|$)/, '$1/courses')
+  const params = new URLSearchParams(search)
+  let changed = path !== pathname
+  if (params.has('classId')) {
+    if (!params.has('courseId')) params.set('courseId', params.get('classId') ?? '')
+    params.delete('classId')
+    changed = true
+  }
+  for (const key of ['from', 'tab']) {
+    const value = params.get(key)
+    if (value === 'class' || value === 'classes') {
+      params.set(key, value === 'class' ? 'course' : 'courses')
+      changed = true
+    }
+  }
+  const from = params.get('from')
+  if (from?.startsWith('/') && !from.startsWith('//')) {
+    const question = from.indexOf('?')
+    const fromPath = question < 0 ? from : from.slice(0, question)
+    const fromSearch = question < 0 ? '' : from.slice(question)
+    const canonicalFrom = canonicalCoursePath(fromPath, fromSearch)
+    if (canonicalFrom) {
+      params.set('from', canonicalFrom)
+      changed = true
+    }
+  }
+  if (!changed) return null
+  const query = params.toString()
+  return `${path}${query ? `?${query}` : ''}`
 }

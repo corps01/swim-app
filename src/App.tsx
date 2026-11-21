@@ -1,30 +1,31 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
+const ParentDocumentHistoryPage = lazy(() => import('./pages/parent/ParentDocumentHistoryPage').then((module) => ({ default: module.ParentDocumentHistoryPage })))
 const PasswordPage = lazy(() => import('./pages/PasswordPage').then((module) => ({ default: module.PasswordPage })))
 const PublicInstructorPage = lazy(() => import('./pages/PublicInstructorPage').then((module) => ({ default: module.PublicInstructorPage })))
 const InstructorPublicPageSettings = lazy(() => import('./pages/instructor/InstructorPublicPageSettings').then((module) => ({ default: module.InstructorPublicPageSettings })))
 const LoginRegisterPage = lazy(() => import('./pages/LoginRegisterPage').then((module) => ({ default: module.LoginRegisterPage })))
 const EnrollChild = lazy(() => import('./pages/parent/EnrollChild').then((module) => ({ default: module.EnrollChild })))
 const EditSwimmerPage = lazy(() => import('./pages/parent/EditSwimmerPage').then((module) => ({ default: module.EditSwimmerPage })))
+const CreateSwimmerPage = lazy(() => import('./pages/parent/CreateSwimmerPage').then((module) => ({ default: module.CreateSwimmerPage })))
 const SwimmerDetail = lazy(() => import('./pages/parent/SwimmerDetail').then((module) => ({ default: module.SwimmerDetail })))
 const ParentQuestionnairePage = lazy(() => import('./pages/parent/ParentQuestionnairePage').then((module) => ({ default: module.ParentQuestionnairePage })))
 const ParentAccountPage = lazy(() => import('./pages/parent/ParentAccountPage').then((module) => ({ default: module.ParentAccountPage })))
 const ParentSwimmersPage = lazy(() => import('./pages/parent/ParentSwimmersPage').then((module) => ({ default: module.ParentSwimmersPage })))
-const ParentClassesPage = lazy(() => import('./pages/parent/ParentClassesPage').then((module) => ({ default: module.ParentClassesPage })))
-const ParentClassDetail = lazy(() => import('./pages/parent/ClassDetail').then((module) => ({ default: module.ClassDetail })))
+const ParentCoursesPage = lazy(() => import('./pages/parent/ParentCoursesPage').then((module) => ({ default: module.ParentCoursesPage })))
+const ParentCourseDetail = lazy(() => import('./pages/parent/CourseDetail').then((module) => ({ default: module.CourseDetail })))
 const InstructorAccountPage = lazy(() => import('./pages/instructor/InstructorAccountPage').then((module) => ({ default: module.InstructorAccountPage })))
-const InstructorCreateClassPage = lazy(() => import('./pages/InstructorCreateClassPage').then((module) => ({ default: module.InstructorCreateClassPage })))
+const InstructorCreateCoursePage = lazy(() => import('./pages/InstructorCreateCoursePage').then((module) => ({ default: module.InstructorCreateCoursePage })))
 const InstructorTimeSlotPage = lazy(() => import('./pages/instructor/slots/InstructorTimeSlotPage').then((module) => ({ default: module.InstructorTimeSlotPage })))
 const InstructorAgendaPage = lazy(() => import('./pages/instructor/InstructorAgendaPage').then((module) => ({ default: module.InstructorAgendaPage })))
-const InstructorClassesPage = lazy(() => import('./pages/instructor/InstructorClassesPage').then((module) => ({ default: module.InstructorClassesPage })))
-const InstructorEditClassPage = lazy(() => import('./pages/instructor/InstructorEditClassPage').then((module) => ({ default: module.InstructorEditClassPage })))
+const InstructorCoursesPage = lazy(() => import('./pages/instructor/InstructorCoursesPage').then((module) => ({ default: module.InstructorCoursesPage })))
+const InstructorEditCoursePage = lazy(() => import('./pages/instructor/InstructorEditCoursePage').then((module) => ({ default: module.InstructorEditCoursePage })))
 const InstructorSwimmersPage = lazy(() => import('./pages/instructor/InstructorSwimmersPage').then((module) => ({ default: module.InstructorSwimmersPage })))
 const InstructorSwimmerDetail = lazy(() => import('./pages/instructor/SwimmerDetail').then((module) => ({ default: module.InstructorSwimmerDetail })))
 const InstructorSessionPage = lazy(() => import('./pages/instructor/InstructorSessionPage').then((module) => ({ default: module.InstructorSessionPage })))
 const InstructorProgressLogPage = lazy(() => import('./pages/instructor/InstructorProgressLogPage').then((module) => ({ default: module.InstructorProgressLogPage })))
-const InstructorFormsPage = lazy(() => import('./pages/instructor/InstructorFormsPage').then((module) => ({ default: module.InstructorFormsPage })))
 const InstructorFormBuilderPage = lazy(() => import('./pages/instructor/InstructorFormBuilderPage').then((module) => ({ default: module.InstructorFormBuilderPage })))
 const InstructorSubmissionPage = lazy(() => import('./pages/instructor/InstructorSubmissionPage').then((module) => ({ default: module.InstructorSubmissionPage })))
-const ClassDetail = lazy(() => import('./pages/instructor/ClassDetail').then((module) => ({ default: module.ClassDetail })))
+const CourseDetail = lazy(() => import('./pages/instructor/CourseDetail').then((module) => ({ default: module.CourseDetail })))
 const TodayHome = lazy(() => import('./pages/parent/TodayHome').then((module) => ({ default: module.TodayHome })))
 const Settings = lazy(() => import('./pages/Settings').then((module) => ({ default: module.Settings })))
 import { PASSWORD_PATH, PASSWORD_RECOVERY_PATH } from './lib/appNavigation'
@@ -33,37 +34,38 @@ import { useAuth } from './hooks/useAuth'
 import { useAppPath } from './hooks/useAppPath'
 import {
   INSTRUCTOR_ACCOUNT_PATH,
-  INSTRUCTOR_CREATE_CLASS_PATH,
-  INSTRUCTOR_CLASSES_PATH,
+  INSTRUCTOR_CREATE_COURSE_PATH,
+  INSTRUCTOR_COURSES_PATH,
   INSTRUCTOR_FORM_NEW_PATH,
   INSTRUCTOR_FORMS_PATH,
   INSTRUCTOR_HOME_PATH,
   INSTRUCTOR_PROGRESS_LOG_PATH,
   INSTRUCTOR_SWIMMERS_PATH,
   LEGACY_INSTRUCTOR_ROSTER_PATH,
-  instructorShareClassPath,
+  instructorShareCoursePath,
   isKnownInstructorPath,
   isKnownParentPath,
-  classDetailBackPath,
+  courseDetailBackPath,
   instructorBackTarget,
-  instructorClassDetailPath,
-  matchInstructorClassDetailPath,
+  instructorCourseDetailPath,
+  matchInstructorCourseDetailPath,
   matchInstructorDeckPath,
-  matchInstructorManageClassPath,
+  matchInstructorManageCoursePath,
   matchInstructorTimeSlotPath,
   matchInstructorSwimmerPath,
   legacyInstructorSwimmerTab,
   instructorSwimmerPath,
-  matchLegacyClassDetailPath,
+  matchLegacyCourseDetailPath,
   PARENT_ACCOUNT_PATH,
-  PARENT_CLASSES_PATH,
+  PARENT_COURSES_PATH,
   PARENT_HOME_PATH,
   parentBackTarget,
-  parentSwimmerClassPath,
+  parentSwimmerCoursePath,
   PARENT_SWIMMERS_PATH,
   SETTINGS_PATH,
   parentSwimmerPath,
   parseParentRoute,
+  canonicalCoursePath,
   submissionBackPath,
 } from './lib/appNavigation'
 import { markQuestionnaireSigned } from './lib/questionnaireNotice'
@@ -92,19 +94,38 @@ function AppRoutes() {
   const [homeRefreshKey, setHomeRefreshKey] = useState(0)
 
   const authReady = !loading
-  useRoleHomeRedirect({ authReady, user, pathname, navigate })
+  useRoleHomeRedirect({ authReady, user, pathname, replace })
   const { blocking: navigationGate } = useAuthNavigationGate(authReady, user)
 
   useEffect(() => {
     if (!authReady || !signedIn || matchPublicInstructorPath(pathname) || pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH) return
+    const canonicalPath = canonicalCoursePath(pathname, search)
+    if (canonicalPath) {
+      replace(canonicalPath)
+      return
+    }
     if (isInstructor) {
+      if (pathname === INSTRUCTOR_FORMS_PATH) {
+        replace(INSTRUCTOR_COURSES_PATH)
+        return
+      }
       if (pathname === LEGACY_INSTRUCTOR_ROSTER_PATH) {
         replace(INSTRUCTOR_SWIMMERS_PATH + search)
         return
       }
-      const legacyClassId = matchLegacyClassDetailPath(pathname)
-      if (legacyClassId) {
-        replace(`${instructorClassDetailPath(legacyClassId)}${search}`)
+      const aliasCourseId = matchInstructorManageCoursePath(pathname)
+        ?? pathname.match(/^\/instructor\/courses\/([^/]+)\/(?:slots|share)\/?$/)?.[1]
+      if (aliasCourseId) {
+        const tab = /\/slots\/?$/.test(pathname) ? 'schedule' : /\/share\/?$/.test(pathname) ? 'share' : 'roster'
+        const params = new URLSearchParams(search)
+        params.set('tab', tab)
+        if (!params.has('from')) params.set('from', 'courses')
+        replace(`${instructorCourseDetailPath(aliasCourseId)}?${params.toString()}`)
+        return
+      }
+      const legacyCourseId = matchLegacyCourseDetailPath(pathname)
+      if (legacyCourseId) {
+        replace(`${instructorCourseDetailPath(legacyCourseId)}${search}`)
         return
       }
       const swimmerRoute = matchInstructorSwimmerPath(pathname)
@@ -160,74 +181,60 @@ function AppRoutes() {
 
   if (isInstructor) {
     if (pathname === INSTRUCTOR_PUBLIC_PAGE_PATH) return <InstructorPublicPageSettings />
-    if (pathname === INSTRUCTOR_CREATE_CLASS_PATH) {
+    if (pathname === INSTRUCTOR_CREATE_COURSE_PATH) {
       return (
-        <InstructorCreateClassPage
-          onBack={() => goBack(instructorBackTarget(search, INSTRUCTOR_CLASSES_PATH))}
-          onCreated={(created) => replace(instructorShareClassPath(created.id))}
+        <InstructorCreateCoursePage
+          onBack={() => goBack(instructorBackTarget(search, INSTRUCTOR_COURSES_PATH))}
+          onCreated={(created) => replace(instructorShareCoursePath(created.id))}
         />
       )
     }
 
-    const deckClassId = matchInstructorDeckPath(pathname)
-    if (deckClassId) {
-      return <InstructorSessionPage key={`${deckClassId}:${new URLSearchParams(search).get('date') ?? ''}`} classId={deckClassId} onNavigate={navigate} />
+    const deckCourseId = matchInstructorDeckPath(pathname)
+    if (deckCourseId) {
+      return <InstructorSessionPage key={`${deckCourseId}:${new URLSearchParams(search).get('date') ?? ''}`} courseId={deckCourseId} onNavigate={navigate} />
     }
 
     const timeSlotRoute = matchInstructorTimeSlotPath(pathname)
     if (timeSlotRoute) {
       return (
         <InstructorTimeSlotPage
-          key={`${timeSlotRoute.classId}-${timeSlotRoute.slotStart}`}
-          classId={timeSlotRoute.classId}
+          key={`${timeSlotRoute.courseId}-${timeSlotRoute.slotStart}`}
+          courseId={timeSlotRoute.courseId}
           slotStart={timeSlotRoute.slotStart}
           onNavigate={navigate}
         />
       )
     }
 
-    const slotsClassId = pathname.match(/^\/instructor\/classes\/([^/]+)\/slots\/?$/)?.[1]
-    if (slotsClassId) {
-      replace(instructorClassDetailPath(slotsClassId, { tab: 'schedule', from: 'classes' }))
-      return <RouteResolvingScreen />
-    }
-
-    const classDetailId = matchInstructorClassDetailPath(pathname)
-    if (classDetailId) {
+    const courseDetailId = matchInstructorCourseDetailPath(pathname)
+    if (courseDetailId) {
       return (
-        <ClassDetail
-          key={classDetailId}
-          classId={classDetailId}
-          onBack={() => goBack(classDetailBackPath(search, classDetailId))}
+        <CourseDetail
+          key={courseDetailId}
+          courseId={courseDetailId}
+          onBack={() => goBack(courseDetailBackPath(search, courseDetailId))}
           onNavigate={navigate}
         />
       )
     }
 
-    const manageClassId = matchInstructorManageClassPath(pathname)
-    if (manageClassId) {
-      replace(instructorClassDetailPath(manageClassId, { tab: 'roster', from: 'classes' }))
+    if (matchInstructorManageCoursePath(pathname) || /^\/instructor\/courses\/[^/]+\/(?:slots|share)\/?$/.test(pathname)) {
       return <RouteResolvingScreen />
     }
 
-    const shareClassMatch = pathname.match(/^\/instructor\/classes\/([^/]+)\/share\/?$/)
-    if (shareClassMatch?.[1]) {
-      replace(instructorClassDetailPath(shareClassMatch[1], { tab: 'share', from: 'classes' }))
-      return <RouteResolvingScreen />
-    }
-
-    const editClassMatch = pathname.match(/^\/instructor\/classes\/([^/]+)\/edit\/?$/)
-    if (editClassMatch?.[1]) {
+    const editCourseMatch = pathname.match(/^\/instructor\/courses\/([^/]+)\/edit\/?$/)
+    if (editCourseMatch?.[1]) {
       return (
-        <InstructorEditClassPage
-          key={editClassMatch[1]}
-          classId={editClassMatch[1]}
+        <InstructorEditCoursePage
+          key={editCourseMatch[1]}
+          courseId={editCourseMatch[1]}
           onBack={() => {
             const params = new URLSearchParams(search)
             const from = params.get('from')
             return goBack(
-              instructorClassDetailPath(editClassMatch[1], {
-                from: from === 'classes' || from === 'swimmers' ? from : undefined,
+              instructorCourseDetailPath(editCourseMatch[1], {
+                from: from === 'courses' || from === 'swimmers' ? from : undefined,
                 date: params.get('date') ?? undefined,
                 tab: 'schedule',
               }),
@@ -241,16 +248,16 @@ function AppRoutes() {
       return <InstructorProgressLogPage />
     }
 
-    if (pathname === INSTRUCTOR_CLASSES_PATH) {
+    if (pathname === INSTRUCTOR_COURSES_PATH) {
       return (
-        <InstructorClassesPage
+        <InstructorCoursesPage
           onNavigate={navigate}
-          onNewClass={() => navigate(INSTRUCTOR_CREATE_CLASS_PATH)}
+          onNewCourse={() => navigate(INSTRUCTOR_CREATE_COURSE_PATH)}
         />
       )
     }
 
-    if (pathname === LEGACY_INSTRUCTOR_ROSTER_PATH) {
+    if (pathname === LEGACY_INSTRUCTOR_ROSTER_PATH || pathname === INSTRUCTOR_FORMS_PATH) {
       return <RouteResolvingScreen />
     }
 
@@ -273,18 +280,14 @@ function AppRoutes() {
       return <InstructorAccountPage onNavigate={navigate} onSignOut={handleSignOut} />
     }
 
-    if (pathname === INSTRUCTOR_FORMS_PATH) {
-      return (
-        <InstructorFormsPage onNavigate={navigate} />
-      )
-    }
-
     if (pathname === INSTRUCTOR_FORM_NEW_PATH) {
+      const courseId = new URLSearchParams(search).get('courseId')?.trim()
+      const returnPath = courseId ? instructorCourseDetailPath(courseId, { tab: 'forms' }) : INSTRUCTOR_COURSES_PATH
       return (
         <InstructorFormBuilderPage
           templateId={null}
-          onBack={() => goBack(INSTRUCTOR_FORMS_PATH)}
-          onSaved={() => goBack(INSTRUCTOR_FORMS_PATH)}
+          onBack={() => goBack(returnPath)}
+          onSaved={() => goBack(returnPath)}
         />
       )
     }
@@ -302,12 +305,14 @@ function AppRoutes() {
 
     const editFormMatch = pathname.match(/^\/instructor\/forms\/([^/]+)\/edit\/?$/)
     if (editFormMatch?.[1]) {
+      const courseId = new URLSearchParams(search).get('courseId')?.trim()
+      const returnPath = courseId ? instructorCourseDetailPath(courseId, { tab: 'forms' }) : INSTRUCTOR_COURSES_PATH
       return (
         <InstructorFormBuilderPage
           key={editFormMatch[1]}
           templateId={editFormMatch[1]}
-          onBack={() => goBack(INSTRUCTOR_FORMS_PATH)}
-          onSaved={() => goBack(INSTRUCTOR_FORMS_PATH)}
+          onBack={() => goBack(returnPath)}
+          onSaved={() => goBack(returnPath)}
         />
       )
     }
@@ -315,7 +320,7 @@ function AppRoutes() {
     return (
       <InstructorAgendaPage
         onNavigate={navigate}
-        onNewClass={() => navigate(`${INSTRUCTOR_CREATE_CLASS_PATH}?from=${encodeURIComponent(INSTRUCTOR_HOME_PATH)}`)}
+        onNewCourse={() => navigate(`${INSTRUCTOR_CREATE_COURSE_PATH}?from=${encodeURIComponent(INSTRUCTOR_HOME_PATH)}`)}
       />
     )
   }
@@ -337,6 +342,20 @@ function AppRoutes() {
     )
   }
 
+  if (parentRoute.kind === 'createSwimmer') {
+    const returnPath = parentBackTarget(search, PARENT_SWIMMERS_PATH)
+    return (
+      <CreateSwimmerPage
+        onSignOut={handleSignOut}
+        onBack={() => goBack(returnPath)}
+        onCreated={(childId) => {
+          setHomeRefreshKey((key) => key + 1)
+          replace(parentSwimmerPath(childId, { from: returnPath }))
+        }}
+      />
+    )
+  }
+
   if (parentRoute.kind === 'edit') {
     return (
       <EditSwimmerPage
@@ -352,6 +371,10 @@ function AppRoutes() {
     )
   }
 
+  if (parentRoute.kind === 'documents') {
+    return <ParentDocumentHistoryPage key={parentRoute.childId} childId={parentRoute.childId} onNavigate={navigate} />
+  }
+
   if (parentRoute.kind === 'swimmer' || parentRoute.kind === 'activity') {
     return (
       <SwimmerDetail
@@ -363,12 +386,12 @@ function AppRoutes() {
   }
 
   if (parentRoute.kind === 'questionnaire' || parentRoute.kind === 'buds' || parentRoute.kind === 'waiver') {
-    const classId = new URLSearchParams(search).get('classId')
+    const courseId = new URLSearchParams(search).get('courseId')
     const returnPath =
       parentRoute.kind === 'buds'
         ? PARENT_HOME_PATH
-        : parentRoute.kind === 'waiver' && classId
-          ? parentSwimmerClassPath(parentRoute.childId, classId)
+        : parentRoute.kind === 'waiver' && courseId
+          ? parentSwimmerCoursePath(parentRoute.childId, courseId)
           : parentSwimmerPath(parentRoute.childId)
     return (
       <ParentQuestionnairePage
@@ -388,19 +411,19 @@ function AppRoutes() {
     return <ParentAccountPage onNavigate={navigate} onSignOut={handleSignOut} />
   }
 
-  if (parentRoute.kind === 'swimmerClass') {
+  if (parentRoute.kind === 'swimmerCourse') {
     return (
-      <ParentClassDetail
-        key={parentRoute.classId}
-        classId={parentRoute.classId}
-        onBack={() => goBack(parentBackTarget(search, PARENT_CLASSES_PATH))}
+      <ParentCourseDetail
+        key={parentRoute.courseId}
+        courseId={parentRoute.courseId}
+        onBack={() => goBack(parentBackTarget(search, PARENT_COURSES_PATH))}
         onNavigate={navigate}
       />
     )
   }
 
-  if (parentRoute.kind === 'classes') {
-    return <ParentClassesPage key={homeRefreshKey} onNavigate={navigate} />
+  if (parentRoute.kind === 'courses') {
+    return <ParentCoursesPage key={homeRefreshKey} onNavigate={navigate} />
   }
 
   if (parentRoute.kind === 'swimmers') {

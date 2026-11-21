@@ -1,11 +1,11 @@
-import type { LessonSlotAssignment } from './classSchedule'
+import type { SessionSlotAssignment } from './courseSchedule'
 import { ageFromDateOnly, formatDateOnlyForDisplay } from './dateOnly'
 
 export type ParentEnrollmentBadge = 'enrolled' | 'not_enrolled'
 
-export interface SwimmerClassEnrollment {
-  classId: string | null
-  className: string | null
+export interface SwimmerCourseEnrollment {
+  courseId: string | null
+  courseName: string | null
   scheduleDetails: string | null
   location: string | null
   instructorName: string | null
@@ -13,7 +13,7 @@ export interface SwimmerClassEnrollment {
   seasonEnd: string | null
   slotStartTime: string | null
   slotIntervalMinutes: number | null
-  slotAssignments: LessonSlotAssignment[]
+  slotAssignments: SessionSlotAssignment[]
   status: 'active' | 'pending' | 'inactive'
   price: number | null
   currency: string
@@ -26,7 +26,7 @@ export interface SwimmerRosterEntry {
   lastName: string
   dateOfBirth: string
   notes: string
-  enrollments: SwimmerClassEnrollment[]
+  enrollments: SwimmerCourseEnrollment[]
   enrollmentBadge: ParentEnrollmentBadge
 }
 
@@ -38,6 +38,6 @@ export function ageFromDateOfBirth(isoDate: string): number | null {
   return ageFromDateOnly(isoDate)
 }
 
-export function swimmerHasActiveClass(enrollment: SwimmerRosterEntry): boolean {
-  return enrollment.enrollments.some((row) => row.status === 'active' && Boolean(row.classId))
+export function swimmerHasActiveCourse(enrollment: SwimmerRosterEntry): boolean {
+  return enrollment.enrollments.some((row) => row.status === 'active' && Boolean(row.courseId))
 }

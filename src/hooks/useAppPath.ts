@@ -17,15 +17,17 @@ function currentPath() {
   return `${window.location.pathname}${window.location.search}`
 }
 
-function isInAppHistory(): boolean {
+/** Depth counts only entries pushed by this app, not unrelated browser history. */
+function appHistoryDepth(): number {
   const state: unknown = window.history.state
-  if (!state || typeof state !== 'object') return false
-  return 'splashpass' in state && (state as { splashpass?: unknown }).splashpass === true
+  if (!state || typeof state !== 'object' || !('splashpass' in state) || state.splashpass !== true) return 0
+  const depth = 'depth' in state ? state.depth : null
+  return typeof depth === 'number' && Number.isSafeInteger(depth) && depth >= 0 ? depth : 0
 }
 
 function commitHistory(path: string, mode: 'push' | 'replace') {
   if (path === currentPath()) return
-  const state = { splashpass: true }
+  const state = { splashpass: true, depth: appHistoryDepth() + (mode === 'push' ? 1 : 0) }
   if (mode === 'push') {
     window.history.pushState(state, '', path)
   } else {
@@ -45,7 +47,7 @@ export function useAppPath() {
   }, [])
   /** Pop history for back/cancel. Falls back when there is no prior entry. */
   const goBack = useCallback((fallbackPath: string) => {
-    if (!isInAppHistory() || window.history.length <= 1) {
+    if (appHistoryDepth() === 0 || window.history.length <= 1) {
       commitHistory(fallbackPath, 'replace')
       return
     }

@@ -26,6 +26,6 @@ export async function assertParentEnrollmentSession(expectedParentId: string): P
   }
 
   if (profile.role !== 'parent') {
-    throw new Error('Only parent accounts can join a class. Sign in with a parent account.')
+    throw new Error('Only parent accounts can join a course. Sign in with a parent account.')
   }
 }

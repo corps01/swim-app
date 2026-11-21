@@ -1,0 +1,26 @@
+import { MaterialIcon } from '../ui'
+
+export function AppPageHeading({
+  title,
+  onBack,
+}: {
+  title: string
+  onBack: () => void
+}) {
+  return (
+    <div className="flex w-full items-center gap-1 py-1 sm:py-2">
+      <button
+        type="button"
+        aria-label="Go back"
+        title="Go back"
+        onClick={onBack}
+        className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white/80 text-teal-800 transition-colors hover:border-slate-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:bg-slate-100"
+      >
+        <MaterialIcon name="chevron_left" size={19} />
+      </button>
+      <h1 className="min-w-0 break-words text-base font-bold leading-tight tracking-tight text-slate-900 sm:text-lg">
+        {title}
+      </h1>
+    </div>
+  )
+}

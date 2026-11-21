@@ -1,11 +1,10 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { ProgressLog } from '../../lib/api/progressLogs'
 import { splitProgressNote } from '../../lib/progressLogDisplay'
 import { cn } from '../../lib/cn'
 import { WavyImageFrame } from '../common/WavyImageFrame'
 import { AlertMessage, EmptyState, MaterialIcon } from '../ui'
-
-type ProgressFilter = 'all' | 'photos' | 'notes'
 
 interface ProgressTimelineProps {
   logs: ProgressLog[]
@@ -14,7 +13,7 @@ interface ProgressTimelineProps {
   error?: string | null
   /** Author line in the card header. Defaults to the instructor's name. */
   authorFor?: (log: ProgressLog) => string
-  /** Extra context after the time, e.g. the class name. */
+  /** Extra context after the time, e.g. the course name. */
   contextFor?: (log: ProgressLog) => string | null
   /** Badge on the right of the card header. */
   badgeFor?: (log: ProgressLog) => ReactNode
@@ -67,46 +66,63 @@ export function ProgressTimeline({
   badgeFor,
   footerFor,
 }: ProgressTimelineProps) {
-  const [filter, setFilter] = useState<ProgressFilter>('all')
+  const [preview, setPreview] = useState<{
+    logId: string
+    photoIndex: number
+    src: string
+    title: string
+    photoCount: number
+  } | null>(null)
+  const [downloadingPhoto, setDownloadingPhoto] = useState<string | null>(null)
+  const [downloadError, setDownloadError] = useState<string | null>(null)
+  const closePreviewRef = useRef<HTMLButtonElement>(null)
 
-  const groups = useMemo(
-    () =>
-      groupByDay(
-        logs.filter((log) => {
-          if (filter === 'photos') return log.photoUrls.length > 0 || Boolean(log.photoUrl)
-          if (filter === 'notes') return Boolean(log.note?.trim())
-          return true
-        }),
-      ),
-    [logs, filter],
-  )
+  useEffect(() => {
+    if (!preview) return
+    const previousOverflow = document.body.style.overflow
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    document.body.style.overflow = 'hidden'
+    closePreviewRef.current?.focus()
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPreview(null)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+      previouslyFocused?.focus()
+    }
+  }, [preview])
 
-  const filters: { id: ProgressFilter; label: string; count: number }[] = [
-    { id: 'all', label: 'All', count: logs.length },
-    { id: 'photos', label: 'Photos', count: logs.filter((log) => log.photoUrls.length > 0 || log.photoUrl).length },
-    { id: 'notes', label: 'Notes', count: logs.filter((log) => log.note?.trim()).length },
-  ]
+  async function downloadPhoto(src: string, key: string) {
+    setDownloadingPhoto(key)
+    setDownloadError(null)
+    try {
+      const response = await fetch(src)
+      if (!response.ok) throw new Error('Photo download failed')
+      const photo = await response.blob()
+      const objectUrl = URL.createObjectURL(photo)
+      const extension = photo.type.split('/')[1]?.split(';')[0]?.replace('jpeg', 'jpg') || 'jpg'
+      const link = document.createElement('a')
+      link.href = objectUrl
+      link.download = `swimmer-progress-${key}.${extension}`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+    } catch {
+      setDownloadError('Could not download this photo. Please try again.')
+    } finally {
+      setDownloadingPhoto(null)
+    }
+  }
+
+  const groups = useMemo(() => groupByDay(logs), [logs])
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-3">
+      <div>
         <h2 className="text-lg font-bold text-slate-900">Progress timeline</h2>
-        <div role="group" aria-label="Filter activity" className="flex gap-1 rounded-xl bg-slate-100 p-1">
-          {filters.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              aria-pressed={filter === item.id}
-              onClick={() => setFilter(item.id)}
-              className={cn(
-                'h-8 rounded-lg px-3 text-sm font-semibold',
-                filter === item.id ? 'bg-white text-cyan-800 shadow-sm' : 'text-slate-600 hover:text-slate-900',
-              )}
-            >
-              {item.label} <span className="font-normal text-slate-500">{item.count}</span>
-            </button>
-          ))}
-        </div>
       </div>
 
       {error ? <AlertMessage>{error}</AlertMessage> : null}
@@ -117,11 +133,11 @@ export function ProgressTimeline({
           description={logs.length === 0 ? emptyDescription : 'Try another filter.'}
         />
       ) : (
-        <ol className="flex flex-col gap-6">
+        <ol className="flex flex-col gap-4">
           {groups.map((group) => (
             <li key={group.key}>
-              <h3 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{group.label}</h3>
-              <ol className="ml-2 flex flex-col gap-4 border-l-2 border-slate-200 pl-5">
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{group.label}</h3>
+              <ol className="ml-2 flex flex-col gap-3 border-l-2 border-slate-200 pl-4">
                 {group.logs.map((log) => {
                   const time = new Date(log.createdAt).toLocaleTimeString(undefined, {
                     hour: 'numeric',
@@ -135,12 +151,12 @@ export function ProgressTimeline({
                     <li key={log.id} className="relative">
                       <span
                         aria-hidden
-                        className="absolute -left-[27px] top-6 size-3 rounded-full border-2 border-white bg-cyan-700 ring-2 ring-slate-200"
+                        className="absolute -left-[23px] top-5 size-3 rounded-full border-2 border-white bg-cyan-700 ring-2 ring-slate-200"
                       />
-                      <article className="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+                      <article className="flex flex-col gap-2.5 rounded-2xl border border-slate-100 bg-white p-3 shadow-sm sm:p-4">
                         <header className="flex items-start justify-between gap-3">
-                          <div className="flex min-w-0 items-center gap-3">
-                            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-cyan-700">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-cyan-700">
                               <MaterialIcon name={log.photoUrl ? 'photo_camera' : 'sticky_note_2'} size={18} />
                             </span>
                             <div className="min-w-0">
@@ -156,19 +172,36 @@ export function ProgressTimeline({
                         </header>
 
                         <div>
-                          <h4 className="font-semibold text-slate-900">{title}</h4>
+                          <h4 className="text-sm font-semibold text-slate-900">{title}</h4>
                           {note.body ? <p className="mt-1 text-sm leading-relaxed text-slate-600">{note.body}</p> : null}
                         </div>
 
                         {photos.length ? (
-                          <div className={cn('grid gap-3', photos.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1')}>
-                            {photos.map((photo, index) => (
-                              <WavyImageFrame key={`${log.id}-${index}`} src={photo} alt={`${title} ${index + 1}`} />
-                            ))}
+                          <div className={cn(
+                            'mx-auto grid w-full gap-2',
+                            photos.length > 1 ? 'max-w-md grid-cols-2' : 'max-w-xs grid-cols-1',
+                          )}>
+                            {photos.map((photo, index) => {
+                              const key = `${log.id}-${index}`
+                              return (
+                                <button
+                                  key={key}
+                                  type="button"
+                                  aria-label={`Preview ${title} photo ${index + 1}`}
+                                  onClick={() => {
+                                    setPreview({ logId: log.id, photoIndex: index, src: photo, title, photoCount: photos.length })
+                                    setDownloadError(null)
+                                  }}
+                                  className="w-full cursor-zoom-in rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
+                                >
+                                  <WavyImageFrame src={photo} alt={`${title} ${index + 1}`} />
+                                </button>
+                              )
+                            })}
                           </div>
                         ) : null}
 
-                        <footer className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                        <footer className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2">
                           {footerFor(log)}
                         </footer>
                       </article>
@@ -180,6 +213,48 @@ export function ProgressTimeline({
           ))}
         </ol>
       )}
+      {preview ? createPortal(
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${preview.title} photo preview`}
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/95 p-4 sm:p-8"
+          onClick={() => setPreview(null)}
+        >
+          <button
+            ref={closePreviewRef}
+            type="button"
+            aria-label="Close photo preview"
+            onClick={() => setPreview(null)}
+            className="absolute right-4 top-4 z-10 inline-flex size-11 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:right-7 sm:top-7"
+          >
+            <MaterialIcon name="close" size={24} />
+          </button>
+          <div className="flex max-h-full w-full flex-col items-center justify-center gap-4" onClick={(event) => event.stopPropagation()}>
+            <div className="max-w-full" style={{ width: 'min(92vw, 106.6vh)' }}>
+              <WavyImageFrame
+                src={preview.src}
+                alt={`${preview.title} ${preview.photoIndex + 1}`}
+                className="drop-shadow-[0_20px_60px_rgba(0,0,0,0.45)]"
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 text-white">
+              <span className="text-sm text-white/80">Photo {preview.photoIndex + 1} of {preview.photoCount}</span>
+              <button
+                type="button"
+                disabled={downloadingPhoto === `${preview.logId}-${preview.photoIndex}`}
+                onClick={() => void downloadPhoto(preview.src, `${preview.logId}-${preview.photoIndex}`)}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white/15 px-4 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/25 disabled:opacity-60"
+              >
+                <MaterialIcon name="download" size={18} />
+                {downloadingPhoto === `${preview.logId}-${preview.photoIndex}` ? 'Preparing…' : 'Download photo'}
+              </button>
+            </div>
+            {downloadError ? <p role="alert" className="text-sm text-rose-200">{downloadError}</p> : null}
+          </div>
+        </div>,
+        document.body,
+      ) : null}
     </div>
   )
 }

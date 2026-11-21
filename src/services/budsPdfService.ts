@@ -1,3 +1,4 @@
+import { sessionQuestionLabel } from '../lib/sessionTerminology'
 import type { jsPDF } from 'jspdf'
 import type { CellDef, CellHook, CellHookData, RowInput, Styles, UserOptions } from 'jspdf-autotable'
 import type { BudsDailyEntry, BudsReportPayload, BudsReportSignature } from '../types/budsReport'
@@ -120,19 +121,19 @@ const QUESTION_SECTIONS: QuestionSection[] = [
     rows: [
       {
         number: 1,
-        label: 'Were all bowel movements since last lesson normal in consistency and schedule?',
+        label: 'Were all bowel movements since last session normal in consistency and schedule?',
         value: (e) => yesNo(e.bowelNormal),
         tone: (e) => (e.bowelNormal === false ? 'caution' : null),
       },
       {
         number: 2,
-        label: 'Was urine output more, normal, or less than usual in the hour after last lesson?',
+        label: 'Was urine output more, normal, or less than usual in the hour after last session?',
         value: (e) => (e.urineOutput ? e.urineOutput[0].toUpperCase() + e.urineOutput.slice(1) : ''),
         tone: (e) => (e.urineOutput === 'more' || e.urineOutput === 'less' ? 'caution' : null),
       },
       {
         number: 3,
-        label: 'Has urination frequency/amount been normal since last lesson?',
+        label: 'Has urination frequency/amount been normal since last session?',
         value: (e) => yesNo(e.urinationFrequencyNormal),
         tone: (e) => (e.urinationFrequencyNormal === false ? 'caution' : null),
       },
@@ -153,7 +154,7 @@ const QUESTION_SECTIONS: QuestionSection[] = [
       },
       {
         number: 6,
-        label: 'Please list any new foods given since last lesson, as well as any reaction.',
+        label: 'Please list any new foods given since last session, as well as any reaction.',
         value: (e) => e.dietNewFoods ?? '',
       },
     ],
@@ -163,13 +164,13 @@ const QUESTION_SECTIONS: QuestionSection[] = [
     rows: [
       {
         number: 7,
-        label: "Was your child's sleep/nap schedule typical since last lesson?",
+        label: "Was your child's sleep/nap schedule typical since last session?",
         value: (e) => yesNo(e.sleepScheduleTypical),
         tone: (e) => (e.sleepScheduleTypical === false ? 'caution' : null),
       },
       {
         number: 8,
-        label: 'Did your child fall asleep within 10 minutes of last lesson?',
+        label: 'Did your child fall asleep within 10 minutes of last session?',
         value: (e) => yesNo(e.sleepFellAsleepWithin10Min),
       },
       {
@@ -193,9 +194,9 @@ const QUESTION_SECTIONS: QuestionSection[] = [
       },
       {
         number: 11,
-        label: 'Has your child been swimming/in water (other than bathing) since last lesson?',
-        value: (e) => yesNo(e.swimmingSinceLastLesson),
-        tone: (e) => (e.swimmingSinceLastLesson === true ? 'caution' : null),
+        label: 'Has your child been swimming/in water (other than bathing) since last session?',
+        value: (e) => yesNo(e.swimmingSinceLastSession),
+        tone: (e) => (e.swimmingSinceLastSession === true ? 'caution' : null),
       },
       {
         number: 12,
@@ -211,7 +212,7 @@ const QUESTION_SECTIONS: QuestionSection[] = [
       },
       {
         number: 14,
-        label: 'Taken any medication since last lesson?',
+        label: 'Taken any medication since last session?',
         value: (e) => yesNo(e.medicationTaken),
         tone: (e) => (e.medicationTaken === true ? 'safety' : null),
       },
@@ -227,7 +228,7 @@ const QUESTION_SECTIONS: QuestionSection[] = [
     rows: [
       {
         number: 16,
-        label: "Child's temperature within 1 hour of lesson and/or 24 hour activity notes",
+        label: "Child's temperature within 1 hour of session and/or 24 hour activity notes",
         value: (e) => joinLines(e.childTemperatureOneHour, e.activityNotes24Hr),
       },
     ],
@@ -237,14 +238,14 @@ const QUESTION_SECTIONS: QuestionSection[] = [
     rows: [
       {
         number: 17,
-        label: 'Do you have any questions or concerns about your child participating in lessons today?',
+        label: 'Do you have any questions or concerns about your child participating in sessions today?',
         value: (e) => joinLines(yesNo(e.questionsOrConcerns), e.questionsExplanation),
         tone: (e) => (e.questionsOrConcerns === true ? 'caution' : null),
       },
       {
         number: 18,
-        label: 'Explanation for any missed lessons / lesson notes',
-        value: (e) => e.missedLessonExplanation ?? '',
+        label: 'Explanation for any missed sessions / session notes',
+        value: (e) => e.missedSessionExplanation ?? '',
       },
     ],
   },
@@ -408,7 +409,7 @@ function drawCallout(ctx: PdfContext, y: number, tone: { fill: Rgb; text: Rgb },
 
 const LEGEND = [
   ['safety', 'Safety flag (illness, injury, medication)'],
-  ['caution', 'Change to review before the lesson'],
+  ['caution', 'Change to review before the session'],
 ] as const
 
 /** Draws the color key below content, or right-aligned at `y` when `alignRight` is set. */
@@ -631,7 +632,7 @@ function renderDaily(ctx: PdfContext, payload: BudsReportPayload) {
   const safety = flags.filter((flag) => flag.severity === 'safety')
   const caution = flags.filter((flag) => flag.severity === 'caution')
   if (safety.length > 0) y = drawCallout(ctx, y, TONES.safety, 'Safety flags', safety.map(describe))
-  if (caution.length > 0) y = drawCallout(ctx, y, TONES.caution, 'Review before the lesson', caution.map(describe))
+  if (caution.length > 0) y = drawCallout(ctx, y, TONES.caution, 'Review before the session', caution.map(describe))
   if (flags.length === 0) {
     y = drawCallout(ctx, y, TONES.ok, 'No safety flags reported', [
       'No illness, injury, medication, or routine changes were reported.',
@@ -659,7 +660,7 @@ function renderDaily(ctx: PdfContext, payload: BudsReportPayload) {
   for (const [index, answer] of (entry.otherAnswers ?? []).entries()) {
     const response = formatAnswer(answer.input_type, answer.answer)
     const cells: CellDef[] = [
-      { content: pdfText(`${lastNumber + index + 1}. ${answer.question_text}`), styles: { textColor: COLORS.muted } },
+      { content: pdfText(`${lastNumber + index + 1}. ${sessionQuestionLabel(answer.question_text)}`), styles: { textColor: COLORS.muted } },
       response
         ? { content: pdfText(response) }
         : { content: 'Not answered', styles: { textColor: COLORS.faint, fontStyle: 'italic' } },
@@ -776,12 +777,12 @@ function renderMonthly(ctx: PdfContext, payload: BudsReportPayload) {
     { value: String(monthEntries.length), label: 'Check-ins submitted', caption: 'Daily BUDS forms signed' },
     {
       value: hasAttendance ? String(attended) : '-',
-      label: 'Lessons completed',
+      label: 'Sessions completed',
       caption: hasAttendance ? 'Marked present on deck' : 'No deck attendance marked',
     },
     {
       value: hasAttendance ? String(missed) : '-',
-      label: 'Lessons missed',
+      label: 'Sessions missed',
       caption: hasAttendance ? 'Marked absent on deck' : 'No deck attendance marked',
       tone: missed > 0 ? COLORS.cautionText : undefined,
     },
@@ -823,7 +824,7 @@ function renderMonthly(ctx: PdfContext, payload: BudsReportPayload) {
       if (mark.kind === 'ok') checkCells.add(`${rowIndex}:${index + 2}`)
     })
     const mark = attendance.get(date)
-    const lesson: CellDef =
+    const session: CellDef =
       mark === 'present'
         ? { content: 'Attended', styles: { textColor: COLORS.okText, fontStyle: 'bold' } }
         : mark === 'absent'
@@ -834,14 +835,14 @@ function renderMonthly(ctx: PdfContext, payload: BudsReportPayload) {
       { content: formatBudsDayLabel(date), styles: dayStyles },
       { content: dayOfWeekFromDateKey(date).slice(0, 3), styles: dayStyles },
       ...marks.map(statusCell),
-      lesson,
+      session,
     ]
   })
 
   y = drawHeading(ctx, y, 'Daily status')
   ctx.autoTable(ctx.doc, {
     startY: y,
-    head: [['Date', 'Day', 'Check-in', 'Bowel / Urine', 'Diet / Sleep', 'Safety / Meds', 'Lesson']],
+    head: [['Date', 'Day', 'Check-in', 'Bowel / Urine', 'Diet / Sleep', 'Safety / Meds', 'Session']],
     body,
     theme: 'grid',
     showHead: 'everyPage',
@@ -870,7 +871,7 @@ function renderMonthly(ctx: PdfContext, payload: BudsReportPayload) {
       ['Illness / medications', entry.medicationAndYesExplanation],
       ['Temperature / activity notes', joinLines(entry.childTemperatureOneHour, entry.activityNotes24Hr)],
       ['Questions / concerns', entry.questionsExplanation],
-      ['Missed lesson / lesson notes', entry.missedLessonExplanation],
+      ['Missed session / session notes', entry.missedSessionExplanation],
     ]
     for (const [category, detail] of notes) {
       if (detail?.trim()) logRows.push({ date: entry.date, category, detail })
@@ -883,15 +884,15 @@ function renderMonthly(ctx: PdfContext, payload: BudsReportPayload) {
     }
   }
   for (const [date, mark] of attendance) {
-    if (mark === 'absent' && !byDate.get(date)?.missedLessonExplanation?.trim()) {
-      logRows.push({ date, category: 'Missed lesson', detail: 'Marked absent on deck; no explanation logged.', tone: 'caution' })
+    if (mark === 'absent' && !byDate.get(date)?.missedSessionExplanation?.trim()) {
+      logRows.push({ date, category: 'Missed session', detail: 'Marked absent on deck; no explanation logged.', tone: 'caution' })
     }
   }
   logRows.sort((a, b) => a.date.localeCompare(b.date))
 
   y = drawHeading(ctx, y + 6, 'Detailed log', 60)
   if (logRows.length === 0) {
-    drawCallout(ctx, y, TONES.ok, 'Nothing to report', ['No explanations, safety flags, or missed lessons were logged this month.'])
+    drawCallout(ctx, y, TONES.ok, 'Nothing to report', ['No explanations, safety flags, or missed sessions were logged this month.'])
     return
   }
   ctx.autoTable(ctx.doc, {
@@ -985,7 +986,7 @@ export async function downloadBudsPdf(payload: BudsReportPayload): Promise<strin
 export interface SignedFormPdfInput {
   title: string
   childName: string
-  className: string | null
+  courseName: string | null
   parentName: string
   answers: AnswerSnapshot[]
   signature: BudsReportSignature
@@ -998,7 +999,7 @@ function renderSignedForm(ctx: PdfContext, form: SignedFormPdfInput) {
     y,
     [
       ['Child name', form.childName],
-      ['Class', form.className ?? ''],
+      ['Course', form.courseName ?? ''],
       ['Parent', form.parentName],
       ['Signed', formatSignedAt(form.signature.signedAt)],
     ],
@@ -1014,7 +1015,7 @@ function renderSignedForm(ctx: PdfContext, form: SignedFormPdfInput) {
       body: form.answers.map((answer, index): RowInput => {
         const response = formatAnswer(answer.input_type, answer.answer)
         return [
-          { content: pdfText(`${index + 1}. ${answer.question_text}`), styles: { textColor: COLORS.muted } },
+          { content: pdfText(`${index + 1}. ${sessionQuestionLabel(answer.question_text)}`), styles: { textColor: COLORS.muted } },
           response
             ? { content: pdfText(response) }
             : { content: 'Not answered', styles: { textColor: COLORS.faint, fontStyle: 'italic' } },
@@ -1102,7 +1103,7 @@ export async function downloadFormSubmissionPdf(
   const form: SignedFormPdfInput = {
     title: review.templateTitle,
     childName: review.swimmerName,
-    className: review.className,
+    courseName: review.courseName,
     parentName: review.parentName,
     answers: review.answers,
     signature,

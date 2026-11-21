@@ -1,3 +1,4 @@
+import { sessionQuestionLabel } from './sessionTerminology'
 import type { AnswerSnapshot, FormInputType } from '../types/questionnaire'
 import type {
   BudsDailyEntry,
@@ -10,29 +11,29 @@ import { isoWeekdayFromDateKey } from './timeZone/calendar'
 
 /** Seeded ISR BUDS question text by question_bank.bank_order (docs/sql/07 and 10). */
 export const BUDS_BANK_QUESTION_TEXT: Record<number, string> = {
-  1: 'Were all bowel movements since the last lesson normal in consistency and schedule?',
-  2: 'Was urine output more, normal, or less than usual in the hour after the last lesson?',
-  3: 'Has urination frequency/amount been normal since the last lesson?',
+  1: 'Were all bowel movements since the last session normal in consistency and schedule?',
+  2: 'Was urine output more, normal, or less than usual in the hour after the last session?',
+  3: 'Has urination frequency/amount been normal since the last session?',
   4: 'Explanation for any changes to bowel & urine',
   5: 'What has your child had to eat or drink in the last two hours? Please note when.',
-  6: 'Please list any new foods given since the last lesson, as well as any reaction to the new food.',
-  7: "Was your child's sleep/nap schedule typical since the last lesson?",
-  8: 'Did your child fall asleep within 10 minutes of the last lesson?',
+  6: 'Please list any new foods given since the last session, as well as any reaction to the new food.',
+  7: "Was your child's sleep/nap schedule typical since the last session?",
+  8: 'Did your child fall asleep within 10 minutes of the last session?',
   9: 'Explanation for any changes to sleep',
-  10: "Have there been any changes to your child's activity/energy level or normal routine since the last lesson?",
-  11: 'Has your child been swimming or in the water (other than bathing) since the last lesson?',
-  12: 'Has your child had any illnesses, seizures, fever >100.5, vomiting or skin rashes since the last lesson?',
+  10: "Have there been any changes to your child's activity/energy level or normal routine since the last session?",
+  11: 'Has your child been swimming or in the water (other than bathing) since the last session?',
+  12: 'Has your child had any illnesses, seizures, fever >100.5, vomiting or skin rashes since the last session?',
   13: 'Has your child had any injuries or required any medical attention (including MD appts)?',
-  14: 'Has your child taken any medication since the last lesson?',
+  14: 'Has your child taken any medication since the last session?',
   15: 'Explanation for YES answers and list ALL medications',
-  16: "Child's temperature within one hour of lesson and/or 24 hour activity notes (if required)",
-  17: 'Do you have any questions or concerns about your child participating in lessons today, or about your child\'s progression so far?',
-  18: 'Explanation for any missed lessons/lesson notes',
-  19: 'Fever since the last lesson?',
-  20: 'Vomiting since the last lesson?',
-  21: 'Diarrhea since the last lesson?',
+  16: "Child's temperature within one hour of session and/or 24 hour activity notes (if required)",
+  17: 'Do you have any questions or concerns about your child participating in sessions today, or about your child\'s progression so far?',
+  18: 'Explanation for any missed sessions/session notes',
+  19: 'Fever since the last session?',
+  20: 'Vomiting since the last session?',
+  21: 'Diarrhea since the last session?',
   22: 'Time of last meal (pool local time)',
-  23: 'Hours of sleep since the last lesson',
+  23: 'Hours of sleep since the last session',
 }
 
 const DAY_NAMES: BudsDayOfWeek[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
@@ -53,7 +54,7 @@ const MONTH_NAMES = [
 ]
 
 export function normalizeQuestionText(text: string): string {
-  return text
+  return sessionQuestionLabel(text)
     .toLowerCase()
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/\s+/g, ' ')
@@ -149,7 +150,7 @@ export function budsEntryFromAnswers(
     sleepExplanation: text(byOrder.get(9)),
     // The form asks whether anything *changed*, so "yes" means activity was not normal.
     activityLevelNormal: changedActivity === null ? null : !changedActivity,
-    swimmingSinceLastLesson: yesNo(byOrder.get(11)),
+    swimmingSinceLastSession: yesNo(byOrder.get(11)),
     illnessOrSymptoms: anyTrue([
       yesNo(byOrder.get(12)),
       yesNo(byOrder.get(19)),
@@ -161,7 +162,7 @@ export function budsEntryFromAnswers(
     medicationAndYesExplanation: text(byOrder.get(15)),
     childTemperatureOneHour: temperatureNotes,
     questionsOrConcerns: yesNo(byOrder.get(17)),
-    missedLessonExplanation: text(byOrder.get(18)),
+    missedSessionExplanation: text(byOrder.get(18)),
     lastMealTime: text(byOrder.get(22)),
     sleepHours: parseSleepHours(byOrder.get(23) ?? ''),
     signedAt,
@@ -213,8 +214,8 @@ export function budsEntryFlags(entry: BudsDailyEntry): BudsFlag[] {
   if (entry.activityLevelNormal === false) {
     flags.push({ severity: 'caution', domain: 'safety', short: 'Activity', label: 'Activity/energy or routine changed' })
   }
-  if (entry.swimmingSinceLastLesson === true) {
-    flags.push({ severity: 'caution', domain: 'safety', short: 'Swam', label: 'Swimming since last lesson' })
+  if (entry.swimmingSinceLastSession === true) {
+    flags.push({ severity: 'caution', domain: 'safety', short: 'Swam', label: 'Swimming since last session' })
   }
   if (entry.illnessOrSymptoms === true) {
     flags.push({

@@ -1,17 +1,17 @@
 import { fetchDeckFitness, type DeckFitness } from './budsClearance'
-import { fetchParentClassForms } from './forms'
+import { fetchParentCourseForms } from './forms'
 import { fetchProgressLogsForChild, type ProgressLog } from './progressLogs'
 import { fitnessAnswersFromSnapshots } from '../budsFitness'
-import { formatTime12h, parentEnrollmentTimeLabel } from '../classSchedule'
-import { fetchSlotAssignments } from './classSlots'
+import { formatTime12h, parentEnrollmentTimeLabel } from '../courseSchedule'
+import { fetchSlotAssignments } from './courseSlots'
 import { ISR_BUDS_CATEGORY } from '../formQuestions'
 import { throwIfSupabaseError } from '../errors'
 import { getSupabaseClient } from '../supabase'
 import { formatCalendarDateKey } from '../timeZone/calendar'
 import type { AnswerSnapshot, FormInputType } from '../../types/questionnaire'
 
-export interface InstructorStudentClass {
-  classId: string
+export interface InstructorStudentCourse {
+  courseId: string
   name: string
   schedule: string | null
   location: string | null
@@ -26,7 +26,7 @@ export interface InstructorStudentProfile {
   notes: string
   parentName: string
   parentPhone: string | null
-  classes: InstructorStudentClass[]
+  courses: InstructorStudentCourse[]
 }
 
 export interface InstructorHealthDay {
@@ -41,7 +41,7 @@ export interface InstructorHealthDay {
 export interface InstructorWaiverItem {
   key: string
   title: string
-  className: string | null
+  courseName: string | null
   signed: boolean
   signedAt: string | null
   submissionId: string | null
@@ -108,8 +108,8 @@ export async function fetchInstructorStudent(childId: string): Promise<Instructo
     .eq('status', 'active')
   throwIfSupabaseError(linksError)
 
-  const classIds = [...new Set((links ?? []).map((row) => row.class_id).filter((id): id is string => Boolean(id)))]
-  const assignmentsByClass = await fetchSlotAssignments(classIds, [childId])
+  const courseIds = [...new Set((links ?? []).map((row) => row.class_id).filter((id): id is string => Boolean(id)))]
+  const assignmentsByCourse = await fetchSlotAssignments(courseIds, [childId])
 
   const { data: child, error: childError } = await supabase
     .from('children')
@@ -141,20 +141,20 @@ export async function fetchInstructorStudent(childId: string): Promise<Instructo
     parentPhone = parent?.phone?.trim() || null
   }
 
-  const classes: InstructorStudentClass[] = []
-  if (classIds.length > 0) {
-    const { data: classRows, error: classError } = await supabase
+  const courses: InstructorStudentCourse[] = []
+  if (courseIds.length > 0) {
+    const { data: courseRows, error: courseError } = await supabase
       .from('classes')
       .select('id, name, location, schedule_details, timezone, slot_interval_minutes')
-      .in('id', classIds)
-    throwIfSupabaseError(classError)
-    for (const row of classRows ?? []) {
-      classes.push({
-        classId: row.id,
+      .in('id', courseIds)
+    throwIfSupabaseError(courseError)
+    for (const row of courseRows ?? []) {
+      courses.push({
+        courseId: row.id,
         name: row.name,
         schedule: parentEnrollmentTimeLabel({
           scheduleDetails: row.schedule_details,
-          slotAssignments: assignmentsByClass.get(`${childId}:${row.id}`) ?? [],
+          slotAssignments: assignmentsByCourse.get(`${childId}:${row.id}`) ?? [],
           slotIntervalMinutes: typeof row.slot_interval_minutes === 'number' ? row.slot_interval_minutes : null,
         }),
         location: row.location,
@@ -165,8 +165,8 @@ export async function fetchInstructorStudent(childId: string): Promise<Instructo
 
   const [logs, formsByKey, budsQuestionIds] = await Promise.all([
     fetchProgressLogsForChild(childId),
-    classIds.length > 0
-      ? fetchParentClassForms(classIds.map((classId) => ({ childId, classId })))
+    courseIds.length > 0
+      ? fetchParentCourseForms(courseIds.map((courseId) => ({ childId, courseId })))
       : Promise.resolve(new Map()),
     supabase.from('question_bank').select('id').eq('category', ISR_BUDS_CATEGORY),
   ])
@@ -190,22 +190,22 @@ export async function fetchInstructorStudent(childId: string): Promise<Instructo
     .order('signed_at', { ascending: false })
   throwIfSupabaseError(submissions.error)
 
-  const classNameById = new Map(classes.map((row) => [row.classId, row.name]))
+  const courseNameById = new Map(courses.map((row) => [row.courseId, row.name]))
   const waivers: InstructorWaiverItem[] = []
   const seenWaiver = new Set<string>()
   for (const forms of formsByKey.values()) {
     for (const form of forms) {
       if (budsTemplateIds.has(form.templateId)) continue
-      const key = `${form.classId}:${form.templateId}`
+      const key = `${form.courseId}:${form.templateId}`
       if (seenWaiver.has(key)) continue
       seenWaiver.add(key)
       const signedRow = (submissions.data ?? []).find(
-        (row) => row.class_id === form.classId && row.template_id === form.templateId && !row.session_date,
+        (row) => row.class_id === form.courseId && row.template_id === form.templateId && !row.session_date,
       )
       waivers.push({
         key,
         title: form.title,
-        className: classNameById.get(form.classId) ?? null,
+        courseName: courseNameById.get(form.courseId) ?? null,
         signed: Boolean(signedRow) || form.signed,
         signedAt: signedRow?.signed_at ?? null,
         submissionId: signedRow?.id ?? null,
@@ -231,13 +231,13 @@ export async function fetchInstructorStudent(childId: string): Promise<Instructo
 
   const fitnessRows: DeckFitness[] = []
   await Promise.all(
-    classes.map(async (swimClass) => {
-      const dateKey = formatCalendarDateKey(new Date(), swimClass.timeZone)
+    courses.map(async (swimCourse) => {
+      const dateKey = formatCalendarDateKey(new Date(), swimCourse.timeZone)
       const map = await fetchDeckFitness({
-        classId: swimClass.classId,
+        courseId: swimCourse.courseId,
         childIds: [childId],
         dateKey,
-        timeZone: swimClass.timeZone,
+        timeZone: swimCourse.timeZone,
         startTime: null,
       })
       const fitness = map.get(childId)
@@ -269,7 +269,7 @@ export async function fetchInstructorStudent(childId: string): Promise<Instructo
       notes: child.notes?.trim() ?? '',
       parentName,
       parentPhone,
-      classes,
+      courses,
     },
     logs,
     cheerCounts,

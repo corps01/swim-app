@@ -6,7 +6,8 @@ import { useAppPath } from '../../hooks/useAppPath'
 import { fetchProfile, updateOwnPhone } from '../../lib/api/profile'
 import { INSTRUCTOR_PUBLIC_PAGE_PATH, PAYMENT_SETTINGS_PATH, SETTINGS_PATH } from '../../lib/appNavigation'
 import { formatAppError } from '../../lib/errors'
-import { MaterialIcon, ProfileAvatar } from '../../components/ui'
+import { AccountPageFrame } from '../../components/account/AccountPageFrame'
+import { MaterialIcon } from '../../components/ui'
 
 interface InstructorAccountPageProps {
   onNavigate: (path: string) => void
@@ -47,18 +48,12 @@ export function InstructorAccountPage({ onNavigate, onSignOut }: InstructorAccou
   }
 
   return (
-    <InstructorShell activeTab="account" onNavigate={onNavigate} instructorName={name} wideContent>
-      <div className="mx-auto max-w-4xl px-margin-screen pb-12 pt-4">
-        {/* Profile Hero Header */}
-        <div className="mb-6 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4 min-w-0">
-            <ProfileAvatar name={name} size="lg" />
-            <div className="min-w-0">
-              <h1 className="text-2xl font-bold text-slate-900 truncate">{name}</h1>
-              <p className="text-sm font-medium text-slate-500">Instructor Account</p>
-            </div>
-          </div>
-              <div className="flex flex-wrap gap-2">
+    <InstructorShell activeTab="account" onNavigate={onNavigate} instructorName={name}>
+      <AccountPageFrame
+        name={name}
+        roleLabel="Instructor account"
+        actions={
+          <>
                 <button
                   type="button"
                   onClick={() => onNavigate(SETTINGS_PATH)}
@@ -79,8 +74,9 @@ export function InstructorAccountPage({ onNavigate, onSignOut }: InstructorAccou
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-teal-800">
                   <MaterialIcon name="public" size={18} /> Public instructor page
                 </button>
-              </div>
-        </div>
+          </>
+        }
+      >
 
         {/* Desktop 2-Column Grid */}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 items-start">
@@ -226,7 +222,7 @@ export function InstructorAccountPage({ onNavigate, onSignOut }: InstructorAccou
           </div>
 
         </div>
-      </div>
+      </AccountPageFrame>
     </InstructorShell>
   )
 }

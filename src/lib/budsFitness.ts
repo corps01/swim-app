@@ -1,18 +1,19 @@
+import { sessionQuestionLabel } from './sessionTerminology'
 import type { AnswerSnapshot, FormTemplateQuestion } from '../types/questionnaire'
 import { formatCalendarDateKey } from './timeZone/calendar'
 import { formatZonedTime, zonedWallTimeToUtc } from './timeZone/zonedTime'
 
-/** Minutes that must elapse between the last meal and the start of class. */
+/** Minutes that must elapse between the last meal and the start of session. */
 export const MEAL_CLEARANCE_MINUTES = 120
 
 /** Sleep below this many hours flags the swimmer for instructor caution. */
 export const MIN_SLEEP_HOURS = 6
 
-export const BUDS_FEVER_QUESTION = 'Fever since the last lesson?'
-export const BUDS_VOMITING_QUESTION = 'Vomiting since the last lesson?'
-export const BUDS_DIARRHEA_QUESTION = 'Diarrhea since the last lesson?'
+export const BUDS_FEVER_QUESTION = 'Fever since the last session?'
+export const BUDS_VOMITING_QUESTION = 'Vomiting since the last session?'
+export const BUDS_DIARRHEA_QUESTION = 'Diarrhea since the last session?'
 export const BUDS_LAST_MEAL_QUESTION = 'Time of last meal (pool local time)'
-export const BUDS_SLEEP_HOURS_QUESTION = 'Hours of sleep since the last lesson'
+export const BUDS_SLEEP_HOURS_QUESTION = 'Hours of sleep since the last session'
 
 export const BUDS_FITNESS_QUESTION_IDS = {
   fever: '11111111-1111-4111-8111-111111111219',
@@ -33,7 +34,7 @@ export interface BudsFitnessAnswers {
   fever: boolean
   vomiting: boolean
   diarrhea: boolean
-  /** `HH:mm` on the class calendar day in the pool timezone. Null when not reported. */
+  /** `HH:mm` on the session calendar day in the pool timezone. Null when not reported. */
   lastMealTime: string | null
   sleepHours: number | null
 }
@@ -93,24 +94,24 @@ export function fitnessIntakeQuestions(): FormTemplateQuestion[] {
 
 /** Adds the fitness toggles when a daily BUDS template does not already ask them. */
 export function withFitnessIntakeQuestions(questions: FormTemplateQuestion[]): FormTemplateQuestion[] {
-  const seen = new Set(questions.map((question) => question.questionText.trim().toLowerCase()))
+  const seen = new Set(questions.map((question) => sessionQuestionLabel(question.questionText).trim().toLowerCase()))
   const missing = fitnessIntakeQuestions().filter(
-    (question) => !seen.has(question.questionText.trim().toLowerCase()),
+    (question) => !seen.has(sessionQuestionLabel(question.questionText).trim().toLowerCase()),
   )
   return [...questions, ...missing]
 }
 
 export function isLastMealQuestion(questionText: string): boolean {
-  return questionText.trim().toLowerCase() === BUDS_LAST_MEAL_QUESTION.toLowerCase()
+  return sessionQuestionLabel(questionText).trim().toLowerCase() === BUDS_LAST_MEAL_QUESTION.toLowerCase()
 }
 
 export function isSleepHoursQuestion(questionText: string): boolean {
-  return questionText.trim().toLowerCase() === BUDS_SLEEP_HOURS_QUESTION.toLowerCase()
+  return sessionQuestionLabel(questionText).trim().toLowerCase() === BUDS_SLEEP_HOURS_QUESTION.toLowerCase()
 }
 
 /** Fever, vomiting, or diarrhea toggles that can mark a swimmer not fit. */
 export function isBudsIllnessQuestion(questionText: string): boolean {
-  const text = questionText.trim().toLowerCase()
+  const text = sessionQuestionLabel(questionText).trim().toLowerCase()
   if (text === BUDS_FEVER_QUESTION.toLowerCase()) return true
   if (text === BUDS_VOMITING_QUESTION.toLowerCase()) return true
   if (text === BUDS_DIARRHEA_QUESTION.toLowerCase()) return true
@@ -179,7 +180,7 @@ export function fitnessAnswersFromSnapshots(answers: readonly AnswerSnapshot[]):
   }
 
   for (const answer of answers) {
-    const text = answer.question_text.trim().toLowerCase()
+    const text = sessionQuestionLabel(answer.question_text).trim().toLowerCase()
     if (text === BUDS_FEVER_QUESTION.toLowerCase() && yesAnswer(answer)) result.fever = true
     if (text === BUDS_VOMITING_QUESTION.toLowerCase() && yesAnswer(answer)) result.vomiting = true
     if (text === BUDS_DIARRHEA_QUESTION.toLowerCase() && yesAnswer(answer)) result.diarrhea = true
@@ -212,19 +213,19 @@ export function fitnessAnswersFromSnapshots(answers: readonly AnswerSnapshot[]):
  * Fitness-for-attendance decision.
  *
  * Illness (fever, vomiting, or diarrhea) is `NOT_FIT`.
- * A meal inside 120 minutes of class start, measured in `timezone`, is `HOLD_DIET`.
+ * A meal inside 120 minutes of session start, measured in `timezone`, is `HOLD_DIET`.
  * Sleep under 6 hours is `FLAGGED_CAUTION`. Otherwise `CLEARED`.
  *
- * `classStartTime` is the absolute start instant. `lastMealTime` is interpreted
+ * `sessionStartTime` is the absolute start instant. `lastMealTime` is interpreted
  * on that instant's calendar day in `timezone` (`classes.timezone`), not the device zone.
  */
 export function evaluateBudsFitness(
   answers: BudsFitnessAnswers | readonly AnswerSnapshot[],
-  classStartTime: Date,
+  sessionStartTime: Date,
   timezone: string,
 ): BudsFitnessEvaluation {
   if (!timezone.trim()) throw new Error('Pool timezone is required')
-  if (Number.isNaN(classStartTime.getTime())) throw new Error('Class start time is invalid')
+  if (Number.isNaN(sessionStartTime.getTime())) throw new Error('Session start time is invalid')
 
   const parsed = isStructuredAnswers(answers) ? answers : fitnessAnswersFromSnapshots(answers)
 
@@ -233,10 +234,10 @@ export function evaluateBudsFitness(
   }
 
   if (parsed.lastMealTime) {
-    const classDay = formatCalendarDateKey(classStartTime, timezone)
-    const mealAt = zonedWallTimeToUtc(classDay, parsed.lastMealTime, timezone)
-    const minutesBeforeClass = (classStartTime.getTime() - mealAt.getTime()) / 60_000
-    if (minutesBeforeClass < MEAL_CLEARANCE_MINUTES) {
+    const sessionDay = formatCalendarDateKey(sessionStartTime, timezone)
+    const mealAt = zonedWallTimeToUtc(sessionDay, parsed.lastMealTime, timezone)
+    const minutesBeforeSession = (sessionStartTime.getTime() - mealAt.getTime()) / 60_000
+    if (minutesBeforeSession < MEAL_CLEARANCE_MINUTES) {
       return {
         status: 'HOLD_DIET',
         clearanceAt: new Date(mealAt.getTime() + MEAL_CLEARANCE_MINUTES * 60_000),

@@ -10,8 +10,8 @@ export interface EnrollChildInput {
   slotStart?: string | null
   slotDays?: number[] | null
   parentUserId: string
-  /** 6-character class code from the instructor */
-  classCode: string
+  /** 6-character course code from the instructor */
+  courseCode: string
   /** Link an existing swimmer already on the parent account */
   childId?: string
   /** Create a new swimmer profile during enrollment */
@@ -23,8 +23,8 @@ export interface EnrollChildResult {
   childId: string
   instructorId: string
   instructorName: string
-  classId: string
-  classLabel: string
+  courseId: string
+  courseLabel: string
   location: string | null
   scheduleDetails: string | null
 }
