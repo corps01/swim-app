@@ -207,7 +207,7 @@ The legacy `/instructor/courses/:id/slots` route redirects here.
 - [ ] Success screen; **Back to home** returns to where you started.
 - [ ] Enrolling the same swimmer twice in the same course shows "already enrolled".
 - [ ] Enrolling a swimmer in a **second course with the same instructor** succeeds (fixed by `13` on 2026-11-01).
-- [ ] ⚠ Success doesn't send you to the course's required waivers; they appear later as **Required** badges.
+- [ ] Enrollment success offers **Review forms & waivers** for the enrolled swimmer and explains that daily BUDS appears on Today on session days.
 
 ### Today — `/`
 
@@ -264,22 +264,22 @@ The legacy `/instructor/courses/:id/slots` route redirects here.
 ### Daily BUDS check-in — `/swimmers/:id/buds`
 
 - [ ] Step 1: questions (bowel & urine, diet, sleep, activity, illness, notes, plus fever / vomiting / diarrhea, last meal time, hours of sleep).
-- [ ] **Clone yesterday** copies the previous answers except last meal time.
+- [ ] **Copy previous check-in** copies the last available check-in (not necessarily yesterday), except last meal time; review each answer.
 - [ ] Validation: meal time format, sleep 0–24 hours.
 - [ ] Step 2 result, then acknowledge pool rules, sign, **Send check-in to coach**:
   - [ ] Fever, vomiting, or diarrhea → stay home ("Confirm and send to coach").
-  - [ ] Last meal less than 2 hours before course start → meal hold with the time they're cleared.
+  - [ ] Last meal less than 2 hours before the assigned session start → meal hold with the time they're cleared.
   - [ ] Under 6 hours of sleep → caution.
   - [ ] Otherwise → cleared.
 - [ ] The coach sees the result on the deck and agenda right away.
-- [ ] Signing again the same day replaces that day's check-in.
+- [ ] **Update today’s check-in** reopens a signed daily form and replaces that day’s check-in after a fresh acknowledgment and signature.
 - [ ] No inert coach-message or Pool desk buttons appear on the questionnaire.
 - [ ] ⚠ "Today" for the check-in is the pool's date — check with a pool in another time zone.
 
 ### Account — `/account`
 
 - [ ] Profile card, Settings, Sign out.
-- [ ] ⚠ Parents can't add or edit their phone number anywhere, so instructors may never see one.
+- [ ] Parent Account contact information lets parents save their phone number for instructors.
 
 ---
 
@@ -333,3 +333,12 @@ The legacy `/instructor/courses/:id/slots` route redirects here.
 - [ ] Old BUDS questions mentioning lessons display as sessions and still produce the same health status, report grouping and fitness-question deduplication.
 
 - [ ] Parent document history downloads the selected saved form/BUDS record with its answers, agreement and recorded signature; loading/errors permit retry. History fetches beyond the default database response limit and keeps existing access policies.
+
+### Flow audit — 2026-11-21
+
+Verified locally with isolated browser fixtures (no real accounts, enrollments or signatures created): parent signup whitespace-name rejection and email-confirmation handoff; course timezone validation, save error and successful retry; enrollment lookup errors retain invites, failed swimmer loading blocks enrollment without a false new-swimmer state, and success links to the correct swimmer’s forms; BUDS required answers, scheduled-session result, same-day update entry, signature requirement and reset after editing, fixture submission, no-session blocking, and direct-review URL recovery. Targeted executable checks covered schedule bounds, optional-answer validation and all four BUDS fitness outcomes. Build succeeds; lint completes with warnings. These checks do not verify live Supabase writes, email delivery, access isolation, concurrent enrollment or Android behavior.
+
+- [ ] Real email confirmation returns invited parents to the course and slot, including confirmation in a different browser.
+- [ ] With live migrations through 22, create a course and enroll/sign using separate instructor and parent accounts; verify unauthorized users cannot read or write those records.
+- [ ] Exercise concurrent enrollment, duplicate signing and interrupted-network retries against the target database.
+- [ ] Verify touch signatures, keyboard/date/time inputs, back navigation and completion on Android.

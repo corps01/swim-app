@@ -1,5 +1,6 @@
 import { formatCalendarDateKey } from '../../lib/timeZone/calendar'
 import { fetchParentCourseOutlook } from '../../lib/api/budsClearance'
+import { questionnaireAnswerErrors } from '../../lib/questionnaireValidation'
 import { sessionQuestionLabel } from '../../lib/sessionTerminology'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
@@ -15,7 +16,7 @@ import {
   SIGNATURE_AGREEMENT,
   submitFormSignature,
 } from '../../lib/api/forms'
-import { isLastMealQuestion, isSleepHoursQuestion, parseMealClock, parseSleepHours } from '../../lib/budsFitness'
+import { isLastMealQuestion, isSleepHoursQuestion } from '../../lib/budsFitness'
 import type { AnswerSnapshot, ParentQuestionnaire } from '../../types/questionnaire'
 import { fetchParentSwimmers } from '../../lib/api/swimmers'
 import { parseParentQuestionnaireSearch } from '../../lib/appNavigation'
@@ -165,6 +166,8 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
   }
 
   function setAnswer(questionId: string, value: string) {
+    setSignature(null)
+    setAcknowledged(false)
     setAnswers((current) => ({ ...current, [questionId]: value }))
     setFieldErrors((current) => {
       if (!current[questionId]) return current
@@ -175,24 +178,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
   }
 
   function validateAnswers(questionnaire: ParentQuestionnaire) {
-    const nextErrors: Record<string, string> = {}
-    for (const question of questionnaire.questions) {
-      const value = (answers[question.questionId] ?? '').trim()
-      if (!question.isRequired && !value) continue
-      if (question.inputType === 'yes_no' && value !== 'yes' && value !== 'no') {
-        nextErrors[question.questionId] = 'Choose yes or no.'
-      } else if (question.inputType === 'select' && !question.options.includes(value)) {
-        nextErrors[question.questionId] = question.options.length
-          ? 'Choose an option.'
-          : 'This question has no options yet.'
-      } else if (question.inputType !== 'yes_no' && question.inputType !== 'select' && !value) {
-        nextErrors[question.questionId] = 'This answer is required.'
-      } else if (isLastMealQuestion(question.questionText) && !parseMealClock(value)) {
-        nextErrors[question.questionId] = 'Enter a time like 7:30 AM or 07:30.'
-      } else if (isSleepHoursQuestion(question.questionText) && parseSleepHours(value) == null) {
-        nextErrors[question.questionId] = 'Enter hours of sleep, from 0 to 24.'
-      }
-    }
+    const nextErrors = questionnaireAnswerErrors(questionnaire.questions, answers)
     setFieldErrors(nextErrors)
     const firstId = questionnaire.questions.find((question) => nextErrors[question.questionId])?.questionId
     if (firstId) {

@@ -1,5 +1,6 @@
 import { sessionQuestionLabel } from '../../lib/sessionTerminology'
-import { type FormEvent } from 'react'
+import { useEffect, type FormEvent } from 'react'
+import { questionnaireAnswerErrors } from '../../lib/questionnaireValidation'
 import { useAppPath } from '../../hooks/useAppPath'
 import { BudsCheckInResult } from './BudsCheckInResult'
 import { Field, MaterialIcon, ProfileAvatar } from '../ui'
@@ -66,8 +67,14 @@ export function BudsDailyCheckIn({
   onCloneYesterday,
 }: BudsDailyCheckInProps) {
   const { pathname, search, navigate, replace } = useAppPath()
-  const hasAnswers = form.questions.filter(question => question.isRequired).every(question => (answers[question.questionId] ?? '').trim())
+  const hasAnswers = Object.keys(questionnaireAnswerErrors(form.questions, answers)).length === 0
   const step = new URLSearchParams(search).get('step') === 'review' && hasAnswers ? 'results' : 'questions'
+  useEffect(() => {
+    const params = new URLSearchParams(search)
+    if (params.get('step') !== 'review' || hasAnswers) return
+    params.delete('step')
+    replace(`${pathname}${params.size ? `?${params}` : ''}`)
+  }, [hasAnswers, pathname, search, replace])
   function setStep(next: 'questions' | 'results') {
     const params = new URLSearchParams(search)
     if (next === 'results') params.set('step', 'review')

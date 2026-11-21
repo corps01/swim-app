@@ -19,12 +19,12 @@ export function PasswordPage({ recovery }: { recovery: boolean }) {
   const [message, setMessage] = useState('')
   async function submit(event: FormEvent) {
     event.preventDefault(); setError(''); setMessage('')
-    const normalizedPassword = password.trim()
-    if (!recovery && (normalizedPassword.length < 8 || normalizedPassword !== confirm.trim())) { setError('Use at least 8 characters and matching passwords.'); return }
+    const submittedPassword = password
+    if (!recovery && (submittedPassword.length < 8 || submittedPassword !== confirm)) { setError('Use at least 8 characters and matching passwords.'); return }
     setBusy(true)
     try {
       if (recovery) await requestPasswordReset(email)
-      else await changePassword(normalizedPassword)
+      else await changePassword(submittedPassword)
       setMessage(recovery ? 'If an account exists for this email, a recovery link has been sent. Open it to choose a new password.' : 'Password updated.')
       setPassword(''); setConfirm('')
     } catch (err) { setError(formatAppError(err)) } finally { setBusy(false) }

@@ -130,10 +130,10 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
       return urlMatch ?? swimmers[0]?.id ?? null
     })
   }, [swimmers, swimmersLoading, hasSwimmers])
-  const isFirstChildFlow = !swimmersLoading && !hasSwimmers
+  const isFirstChildFlow = !swimmersLoading && !swimmersError && !hasSwimmers
   const normalizedCourseCode = normalizeCourseCodeInput(courseCode)
   const courseReady = normalizedCourseCode.length === COURSE_CODE_LENGTH && Boolean(resolvedCourse)
-  const showStudentSection = courseReady || (hasSwimmers && !swimmersLoading)
+  const showStudentSection = !swimmersLoading && !swimmersError && (courseReady || hasSwimmers)
 
   useEffect(() => {
     if (normalizedCourseCode.length !== COURSE_CODE_LENGTH) {

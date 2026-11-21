@@ -401,7 +401,8 @@ function AppRoutes() {
         onFinished={() => {
           markQuestionnaireSigned()
           setHomeRefreshKey((key) => key + 1)
-          goBack(returnPath)
+          if (parentRoute.kind === 'buds') replace(returnPath)
+          else goBack(returnPath)
         }}
       />
     )
