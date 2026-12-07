@@ -111,7 +111,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
   }
 
   const age = swimmer ? ageFromDateOfBirth(swimmer.dateOfBirth) : null
-  const fullName = swimmer ? `${swimmer.firstName} ${swimmer.lastName}`.trim() : 'Swimmer'
+  const fullName = swimmer ? `${swimmer.firstName} ${swimmer.lastName}`.trim() : 'Student'
   const enrolled = swimmer ? swimmerHasActiveCourse(swimmer) : false
   const courses = swimmer?.enrollments.filter((row) => row.courseId && row.status !== 'inactive') ?? []
   const courseFormGroups = courses.map((course) => ({
@@ -182,7 +182,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
               variant="embedded"
               className="mt-5"
               notes={swimmer.notes}
-              emptyText="No health notes yet. Use Edit profile to add allergies, medications, or anything the coach should know."
+              emptyText="No health notes yet. Use Edit profile to add allergies, medications, or anything the instructor should know."
             />
           ) : null}
         </section>
@@ -213,14 +213,14 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
           </p>
         ) : null}
 
-        {loading ? <p className="py-8 text-body-md text-on-surface-variant">Loading swimmer…</p> : null}
+        {loading ? <p className="py-8 text-body-md text-on-surface-variant">Loading student…</p> : null}
 
         {!loading && tab === 'activity' ? (
           <section className="mt-3 pb-8" aria-label="Activity and photos">
             <ProgressTimeline
               logs={logs}
               emptyTitle="No updates yet"
-              emptyDescription="Your instructor will post notes and photos from the deck."
+              emptyDescription="Your instructor will post notes and photos from sessions."
               contextFor={(log) => courses.find((row) => row.courseId === log.courseId)?.courseName?.trim() || null}
               footerFor={(log) => {
                 const cheer = cheers.get(log.id) ?? { count: 0, cheeredByMe: false }

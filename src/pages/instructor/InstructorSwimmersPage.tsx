@@ -24,7 +24,7 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
 
   const { user } = useAuth()
   const instructorId = user?.id
-  const instructorName = user?.fullName ?? 'Coach'
+  const instructorName = user?.fullName ?? 'Instructor'
   const { courses } = useInstructorCourses(instructorId)
   const { swimmers, loading, error } = useInstructorSwimmers(courseIdFromUrl ?? undefined)
 
@@ -47,11 +47,11 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
     )
   }, [swimmers, search])
 
-  const heading = filteredCourse ? filteredCourse.name : 'All swimmers'
+  const heading = filteredCourse ? filteredCourse.name : 'All students'
   const subheading = loading
-    ? 'Loading swimmers…'
+    ? 'Loading students…'
     : filteredCourse
-      ? `${swimmers.length} swimmer${swimmers.length === 1 ? '' : 's'} in this course`
+      ? `${swimmers.length} student${swimmers.length === 1 ? '' : 's'} in this course`
       : `${swimmers.length} active across your courses`
 
   return (
@@ -84,7 +84,7 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
         </div>
         {courseIdFromUrl && !loading && !filteredCourse && courses.length > 0 ? (
           <p className="mt-2 text-body-sm text-on-surface-variant">
-            That course wasn&apos;t found — showing swimmers from your account.
+            That course wasn&apos;t found — showing students from your account.
             <button
               type="button"
               className="ml-1 font-semibold text-primary underline"
@@ -109,22 +109,22 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
 
       <section className="flex flex-col gap-3 px-margin-screen pt-stack-tight">
         {loading ? (
-          <p className="text-body-md text-on-surface-variant">Loading swimmers…</p>
+          <p className="text-body-md text-on-surface-variant">Loading students…</p>
         ) : swimmers.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-outline-variant/50 bg-surface-container-lowest p-8 text-center">
             <MaterialIcon name="groups" size={32} className="mx-auto mb-3 text-primary" />
             <p className="text-body-md text-on-surface-variant">
               {filteredCourse
-                ? 'No swimmers in this course yet. Share your course code so parents can enroll.'
-                : 'No swimmers yet. Share a course code so parents can enroll.'}
+                ? 'No students in this course yet. Share your course code so parents can enroll.'
+                : 'No students yet. Share a course code so parents can enroll.'}
             </p>
           </div>
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center py-12 text-center">
             <MaterialIcon name="search_off" size={32} className="mb-3 text-primary" />
-            <h4 className="text-headline-sm text-on-surface">No swimmers found</h4>
+            <h4 className="text-headline-sm text-on-surface">No students found</h4>
             <p className="mt-1 max-w-xs text-body-sm text-on-surface-variant">
-              Clear your search to see all {swimmers.length} swimmers.
+              Clear your search to see all {swimmers.length} students.
             </p>
             <Button type="button" variant="secondary" className="mt-4 rounded-full" onClick={() => setSearch('')}>
               Clear search

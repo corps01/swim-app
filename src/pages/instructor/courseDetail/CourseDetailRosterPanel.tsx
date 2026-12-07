@@ -96,7 +96,7 @@ export function CourseDetailRosterPanel({
       onRosterChanged()
       setSelectedChildId(null)
       setQuery('')
-      onToast(`${swimmer ? swimmer.firstName : 'Swimmer'} added to the course.`)
+      onToast(`${swimmer ? swimmer.firstName : 'Student'} added to the course.`)
     } catch (err) {
       setError(formatAppError(err))
     } finally {
@@ -132,12 +132,12 @@ export function CourseDetailRosterPanel({
     <div className="flex flex-col gap-4">
       {error ? <AlertMessage>{error}</AlertMessage> : null}
       <SectionCard
-        title="Add a swimmer"
+        title="Add a student"
         icon="person_add"
-        description="Swimmers already in your other courses. New families join with the Share tab."
+        description="Students already in your other courses. New families join with the Share tab."
       >
         <label className="flex flex-col gap-1">
-          <span className="sr-only">Search swimmers</span>
+          <span className="sr-only">Search students</span>
           <span className="relative">
             <MaterialIcon
               name="search"
@@ -148,7 +148,7 @@ export function CourseDetailRosterPanel({
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search by swimmer or parent name"
+              placeholder="Search by student or parent name"
               className="h-11 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-700/20"
             />
           </span>
@@ -156,12 +156,12 @@ export function CourseDetailRosterPanel({
 
         {available.length === 0 ? (
           <p className="mt-3 text-sm text-slate-500">
-            {query.trim() ? 'No swimmers match that search.' : 'Every swimmer on your roster is already in this course.'}
+            {query.trim() ? 'No students match that search.' : 'Every student on your roster is already in this course.'}
           </p>
         ) : (
           <ul
             role="listbox"
-            aria-label="Swimmers to add"
+            aria-label="Students to add"
             className="mt-3 flex max-h-64 flex-col gap-1 overflow-y-auto rounded-xl border border-slate-100 p-1"
           >
             {available.map((entry) => {
@@ -204,7 +204,7 @@ export function CourseDetailRosterPanel({
         </button>
       </SectionCard>
       <SectionCard
-        title="Enrolled swimmers"
+        title="Enrolled students"
         icon="groups"
         count={enrolledCount}
         description={
@@ -231,8 +231,8 @@ export function CourseDetailRosterPanel({
 
         {roster.length === 0 ? (
           <EmptyState
-            title="No swimmers yet"
-            description={`Add a swimmer below, or share code ${formatCourseCodeDisplay(courseCode)} so parents can join.`}
+            title="No students yet"
+            description={`Add a student below, or share code ${formatCourseCodeDisplay(courseCode)} so parents can join.`}
           />
         ) : (
           <ul className="flex flex-col gap-2">

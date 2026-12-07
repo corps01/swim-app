@@ -166,7 +166,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
 
   if (loading && !swimmer) {
     return (
-      <RoleFlowLayout title="Edit swimmer" onBack={onBack} onSignOut={onSignOut} variant="flow">
+      <RoleFlowLayout title="Edit student" onBack={onBack} onSignOut={onSignOut} variant="flow">
         <p className="text-body-md text-on-surface-variant">Loading profile…</p>
       </RoleFlowLayout>
     )
@@ -174,8 +174,8 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
 
   if (!swimmer) {
     return (
-      <RoleFlowLayout title="Edit swimmer" onBack={onBack} onSignOut={onSignOut} variant="flow">
-        <p className="text-body-md text-on-surface-variant">Swimmer not found on your account.</p>
+      <RoleFlowLayout title="Edit student" onBack={onBack} onSignOut={onSignOut} variant="flow">
+        <p className="text-body-md text-on-surface-variant">Student not found on your account.</p>
         <Button type="button" className="mt-4" onClick={onBack}>Back to home</Button>
       </RoleFlowLayout>
     )
@@ -184,7 +184,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
   const displayName = `${swimmer.firstName} ${swimmer.lastName}`
 
   return (
-    <RoleFlowLayout title="Edit swimmer profile" subtitle={displayName} onBack={requestBack} onSignOut={onSignOut} variant="flow">
+    <RoleFlowLayout title="Edit student profile" subtitle={displayName} onBack={requestBack} onSignOut={onSignOut} variant="flow">
       <div className="flex flex-col gap-stack-loose pb-8">
         {dirty ? (
           <div className="flex items-center justify-between rounded-2xl bg-amber-500/10 px-3.5 py-3">
@@ -266,7 +266,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
           <section className="flex flex-col gap-3 rounded-3xl bg-surface-container-lowest p-card-padding shadow-sm">
             <h3 className="flex items-center gap-2 text-headline-sm text-on-surface">
               <MaterialIcon name="health_and_safety" size={22} className="text-tertiary" />
-              Poolside notes
+            Additional notes
             </h3>
             <label className="flex flex-col gap-1.5">
               <span className="text-label-md text-on-surface">Medical &amp; equipment notes</span>
@@ -296,7 +296,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
                 Discard unsaved changes?
               </h4>
               <p className="mt-1 text-body-sm text-on-error-container/90">
-                Your edits to this swimmer profile will be lost.
+                Your edits to this student profile will be lost.
               </p>
               <div className="mt-4 flex flex-col gap-2">
                 <Button

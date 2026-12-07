@@ -72,7 +72,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
   }
 
   const profile = record?.profile ?? null
-  const fullName = profile ? `${profile.firstName} ${profile.lastName}`.trim() : 'Swimmer'
+  const fullName = profile ? `${profile.firstName} ${profile.lastName}`.trim() : 'Student'
   const age = profile?.dateOfBirth ? ageFromDateOfBirth(profile.dateOfBirth) : null
   const phone = profile?.parentPhone?.replace(/\s/g, '') || null
   const firstCourseId = profile?.courses[0]?.courseId ?? null
@@ -81,24 +81,24 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
     <InstructorShell
       activeTab="swimmers"
       onNavigate={onNavigate}
-      instructorName={user?.fullName ?? 'Coach'}
+      instructorName={user?.fullName ?? 'Instructor'}
       wideContent
       screenTitle="Student details"
       onBack={() => goBack(backTarget)}
     >
       <div className="flex flex-col px-margin-screen">
         {error ? <AlertMessage className="mb-4">{error}</AlertMessage> : null}
-        {loading && !record ? <p className="py-10 text-center text-sm text-slate-500">Loading swimmer…</p> : null}
+        {loading && !record ? <p className="py-10 text-center text-sm text-slate-500">Loading student…</p> : null}
         {!loading && !profile && !error ? (
           <p className="rounded-2xl border border-slate-100 bg-white p-6 text-sm text-slate-600 shadow-sm">
-            This swimmer is not on your roster.
+            This student is not on your roster.
           </p>
         ) : null}
 
         {profile ? (
           <div className="flex flex-col gap-4 pb-10">
             <section
-              aria-label="Swimmer profile"
+              aria-label="Student profile"
               className="flex flex-col gap-5 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm md:flex-row md:items-center md:justify-between"
             >
               <div className="flex min-w-0 items-center gap-4">
@@ -143,7 +143,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
             </section>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <SectionCard title="Active courses" icon="pool" count={profile.courses.length}>
+              <SectionCard title="Active courses" icon="menu_book" count={profile.courses.length}>
                 {profile.courses.length === 0 ? (
                   <p className="text-sm text-slate-500">No active course on your roster.</p>
                 ) : (
@@ -175,7 +175,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
 
             <div
               role="tablist"
-              aria-label="Swimmer workspace"
+              aria-label="Student workspace"
               className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1"
             >
               {TABS.map((item) => {

@@ -54,7 +54,7 @@ const zones: Record<
     text: 'text-cyan-800',
     marker: 'bg-secondary-container text-on-secondary-container',
     markerIcon: 'check',
-    title: 'Cleared to swim',
+    title: 'Ready for session',
     shadow: 'shadow-[0_4px_18px_-2px_rgba(0,100,124,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]',
   },
   NOT_FIT: {
@@ -81,7 +81,7 @@ const zones: Record<
     text: 'text-orange-900',
     marker: 'bg-orange-300 text-orange-950',
     markerIcon: 'bedtime',
-    title: 'Low sleep: swim with caution',
+    title: 'Low sleep: use caution',
     shadow: 'shadow-[0_4px_18px_-2px_rgba(0,100,124,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]',
   },
 }
@@ -105,13 +105,13 @@ function statusDetail(buds: TodayBudsState, name: string): string | null {
   }
   if (buds.status === 'HOLD_DIET') {
     return buds.clearanceTimeLabel
-      ? `Clear for water at ${buds.clearanceTimeLabel}.`
+      ? `Ready at ${buds.clearanceTimeLabel}.`
       : 'Waiting out the two-hour meal window.'
   }
   if (buds.status === 'FLAGGED_CAUTION') {
     return buds.reasons[0] ?? `${name} slept under 6 hours. The session can still happen.`
   }
-  return `About 30 seconds. The deck needs it before ${name} swims.`
+  return `About 30 seconds. The instructor needs it before ${name}'s session.`
 }
 
 export function TodayChildCard({
@@ -123,12 +123,12 @@ export function TodayChildCard({
   onOpenCourse,
 }: TodayChildCardProps) {
   const [now, setNow] = useState(() => Date.now())
-  const name = child.firstName.trim() || 'Your swimmer'
+  const name = child.firstName.trim() || 'Your student'
   const fullName = `${child.firstName} ${child.lastName}`.trim()
   const zone = budsSubmission ? zones[budsSubmission.status] : null
   const countdown = countdownLabel(todaySession.startsAt, now)
   const timeRange = todaySession.endLabel ? `${todaySession.startLabel} – ${todaySession.endLabel}` : todaySession.startLabel
-  const detailLine = [todaySession.location?.trim(), todaySession.instructorName?.trim() && `Coach ${todaySession.instructorName.trim()}`]
+  const detailLine = [todaySession.location?.trim(), todaySession.instructorName?.trim() && `Instructor ${todaySession.instructorName.trim()}`]
     .filter(Boolean)
     .join(' · ')
   const detail = budsSubmission ? statusDetail(budsSubmission, name) : null
@@ -166,7 +166,7 @@ export function TodayChildCard({
               </span>
             </div>
             <p className="mt-1 text-headline-sm font-bold leading-snug text-amber-950">
-              {name}&apos;s swim session starts at {todaySession.startLabel}
+              {name}&apos;s session starts at {todaySession.startLabel}
             </p>
             <p className="mt-0.5 text-body-md text-amber-900/90">
               {name}&apos;s daily BUDS form must be signed before check-in.
@@ -192,7 +192,7 @@ export function TodayChildCard({
     <article
       role={onOpenChild ? 'group' : undefined}
       tabIndex={onOpenChild ? 0 : undefined}
-      aria-label={onOpenChild ? `View ${fullName}’s swimmer profile` : undefined}
+      aria-label={onOpenChild ? `View ${fullName}’s student profile` : undefined}
       onClick={onOpenChild}
       onKeyDown={(event) => {
         if (!onOpenChild || event.target !== event.currentTarget) return
@@ -239,7 +239,7 @@ export function TodayChildCard({
           >
             <div className="min-w-0 flex-1">
               <p className="flex min-w-0 items-center gap-1 text-label-sm font-bold text-primary">
-                <MaterialIcon name="pool" size={14} className="shrink-0" />
+                <MaterialIcon name="event" size={14} className="shrink-0" />
                 <span className="truncate">{todaySession.courseName}</span>
               </p>
               <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-label-lg text-on-surface">

@@ -9,6 +9,7 @@ import { isLastMealQuestion, isSleepHoursQuestion } from '../../lib/budsFitness'
 import type { ParentQuestionnaire } from '../../types/questionnaire'
 import { calendarMonthDayLabel } from '../../lib/timeZone/calendar'
 import { cn } from '../../lib/cn'
+import { useBranding } from '../../contexts/BrandingContext'
 
 interface BudsDailyCheckInProps {
   form: ParentQuestionnaire
@@ -33,7 +34,7 @@ interface BudsDailyCheckInProps {
 }
 
 function firstName(fullName: string): string {
-  return fullName.trim().split(/\s+/)[0] || 'your swimmer'
+  return fullName.trim().split(/\s+/)[0] || 'your student'
 }
 
 function questionIcon(questionText: string): string {
@@ -66,6 +67,7 @@ export function BudsDailyCheckIn({
   canCloneYesterday = false,
   onCloneYesterday,
 }: BudsDailyCheckInProps) {
+  const { branding } = useBranding()
   const { pathname, search, navigate, replace } = useAppPath()
   const hasAnswers = Object.keys(questionnaireAnswerErrors(form.questions, answers)).length === 0
   const step = new URLSearchParams(search).get('step') === 'review' && hasAnswers ? 'results' : 'questions'
@@ -87,7 +89,7 @@ export function BudsDailyCheckIn({
   const sessionBits = [
     form.sessionDate && form.timeZone ? `Today, ${calendarMonthDayLabel(form.sessionDate, form.timeZone)}` : 'Today',
     courseName,
-    instructorName ? `Coach ${instructorName}` : null,
+    instructorName ? `Instructor ${instructorName}` : null,
   ].filter(Boolean)
 
   if (step === 'results') {
@@ -155,10 +157,10 @@ export function BudsDailyCheckIn({
 
       <section className="flex items-center gap-3 rounded-xl bg-secondary-fixed/40 p-3.5">
         <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container shadow-sm">
-          <MaterialIcon name="water_drop" size={20} filled />
+          <MaterialIcon name="health_and_safety" size={20} filled />
         </div>
         <p className="text-body-sm font-medium leading-snug text-on-secondary-fixed">
-          A quick health check before the pool, so {name} and the other swimmers can splash safely.
+          A quick health check before the session, so {name} and the other {branding.studentTermPlural} can participate safely.
         </p>
       </section>
 

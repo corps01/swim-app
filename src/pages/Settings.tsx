@@ -1,7 +1,7 @@
 import { type FormEvent } from 'react'
 import { ParentShell } from '../components/navigation/ParentShell'
 import { InstructorShell } from '../components/navigation/InstructorShell'
-import { GENERAL_SETTINGS_PATH, INSTRUCTOR_ACCOUNT_PATH, PAYMENT_SETTINGS_PATH, SETTINGS_PATH, PARENT_ACCOUNT_PATH } from '../lib/appNavigation'
+import { GENERAL_SETTINGS_PATH, INSTRUCTOR_ACCOUNT_PATH, INSTRUCTOR_BRANDING_PATH, PAYMENT_SETTINGS_PATH, SETTINGS_PATH, PARENT_ACCOUNT_PATH } from '../lib/appNavigation'
 import { SettingsToggle } from '../components/settings/SettingsToggle'
 import { Badge, Button, Card, MaterialIcon, Spinner } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
@@ -22,7 +22,7 @@ type SettingsTab = 'notifications' | 'general' | 'payments'
 const SETTINGS_TABS: Array<{ id: SettingsTab; label: string; icon: string }> = [
   { id: 'notifications', label: 'Notifications', icon: 'notifications' },
   { id: 'general', label: 'General', icon: 'tune' },
-  { id: 'payments', label: 'Payments', icon: 'payment' },
+  { id: 'payments', label: 'Payment links', icon: 'payment' },
 ]
 
 /** Placeholder rows for settings that are not wired yet. Add real state here later. */
@@ -44,7 +44,7 @@ const FUTURE_SETTINGS: Array<{
     id: 'sound',
     icon: 'volume_up',
     title: 'Sound options',
-    description: 'Sounds for reminders and deck actions.',
+    description: 'Sounds for reminders and session actions.',
     value: 'Not available',
   },
   {
@@ -106,6 +106,25 @@ export function Settings({ onBack }: SettingsProps) {
                 More options will live here as they are added.
               </p>
             </Card>
+            {user?.role === 'instructor' ? (
+              <button
+                type="button"
+                onClick={() => navigate(INSTRUCTOR_BRANDING_PATH)}
+                className="flex min-h-11 items-center gap-3 rounded-3xl border border-outline-variant/40 bg-surface-container-lowest p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
+                  <MaterialIcon name="branding_watermark" size={20} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-label-lg text-on-surface">White-labeling</span>
+                  <span className="block text-body-sm text-on-surface-variant">Business name, logo, and student terminology.</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-2 text-label-md text-primary">
+                  Manage
+                  <MaterialIcon name="arrow_forward" size={18} />
+                </span>
+              </button>
+            ) : null}
             {FUTURE_SETTINGS.map((item) => item.id === 'profile' ? (
               <button
                 key={item.id}

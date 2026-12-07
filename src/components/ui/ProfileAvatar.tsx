@@ -1,6 +1,6 @@
 import { cn } from '../../lib/cn'
 
-/** SplashPass swimmer avatar colorways. `to-tr` runs bottom-left to upper-right. */
+/** SplashPass profile avatar colorways. `to-tr` runs bottom-left to upper-right. */
 const PROFILE_COLORS = [
   'bg-gradient-to-tr from-cyan-600 to-emerald-400',
   'bg-gradient-to-tr from-sky-600 to-blue-400',
@@ -49,7 +49,7 @@ function colorForProfile(seed: string): string {
 }
 
 export function ProfileAvatar({ name, firstName, lastName, size = 'md', className }: ProfileAvatarProps) {
-  const seed = `${firstName ?? ''} ${lastName ?? ''} ${name ?? ''}`.trim() || 'swimmer'
+  const seed = `${firstName ?? ''} ${lastName ?? ''} ${name ?? ''}`.trim() || 'profile'
   return (
     <span
       className={cn(

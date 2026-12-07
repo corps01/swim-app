@@ -24,10 +24,10 @@ function resolveChildTarget(input: EnrollChildInput): 'existing' | 'new' {
   const hasNewChild = Boolean(input.child)
 
   if (hasChildId && hasNewChild) {
-    throw new Error('Choose either an existing swimmer or enter details for a new one.')
+    throw new Error('Choose either an existing student or enter details for a new one.')
   }
   if (!hasChildId && !hasNewChild) {
-    throw new Error('Select an existing swimmer or add a new one.')
+    throw new Error('Select an existing student or add a new one.')
   }
   return hasChildId ? 'existing' : 'new'
 }

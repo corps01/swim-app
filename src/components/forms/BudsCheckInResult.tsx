@@ -10,6 +10,7 @@ import {
 import type { ParentQuestionnaire } from '../../types/questionnaire'
 import { POOL_TIMEZONE_API_FALLBACK } from '../../lib/timeZone/pool'
 import { cn } from '../../lib/cn'
+import { useBranding } from '../../contexts/BrandingContext'
 
 interface BudsCheckInResultProps {
   form: ParentQuestionnaire
@@ -30,7 +31,7 @@ interface BudsCheckInResultProps {
 }
 
 function firstName(fullName: string): string {
-  return fullName.trim().split(/\s+/)[0] || 'your swimmer'
+  return fullName.trim().split(/\s+/)[0] || 'your student'
 }
 
 function symptomLine(form: ParentQuestionnaire, answers: Record<string, string>): string | null {
@@ -51,7 +52,7 @@ function symptomLine(form: ParentQuestionnaire, answers: Record<string, string>)
 const returnSteps = [
   { title: '24 hours fever-free', detail: 'Temperature under 100°F without fever-reducing medicine.' },
   { title: '48 hours gastro-clear', detail: 'No vomiting or diarrhea for 48 hours before the next session.' },
-  { title: 'Full energy restored', detail: 'Ready to kick, float, and splash with the coach and other swimmers.' },
+  { title: 'Full energy restored', detail: 'Ready to participate with the instructor and other students.' },
 ]
 
 export function BudsCheckInResult({
@@ -70,8 +71,9 @@ export function BudsCheckInResult({
   onSubmit,
   onBackToQuestions,
 }: BudsCheckInResultProps) {
+  const { branding } = useBranding()
   const name = firstName(swimmerName)
-  const coach = instructorName?.trim() || 'Your coach'
+  const coach = instructorName?.trim() || 'Your instructor'
   const timeZone = form.timeZone?.trim() || POOL_TIMEZONE_API_FALLBACK
   const snapshots = form.questions.map((question) => ({
     question_text: question.questionText,
@@ -91,30 +93,30 @@ export function BudsCheckInResult({
     ? {
         icon: 'bedtime',
         title: `${name} should stay home and rest today`,
-        body: `Resting keeps ${name} on a faster path back to the pool and keeps the water safe for the other swimmers.`,
+        body: `Resting helps ${name} return ready for the next session and keeps the group safer for the other ${branding.studentTermPlural}.`,
         wrap: 'bg-gradient-to-br from-error-container via-surface-container-low to-surface-container-lowest',
         iconWrap: 'bg-tertiary text-on-tertiary',
       }
     : status === 'HOLD_DIET'
       ? {
           icon: 'restaurant',
-          title: clearance ? `${name} can swim at ${clearance}` : `${name} is inside the meal window`,
-          body: 'The two-hour meal rule is still running. The deck will hold water entry until that window closes.',
+          title: clearance ? `${name} can attend at ${clearance}` : `${name} is inside the meal window`,
+          body: 'The two-hour meal rule is still running. The instructor will hold attendance until that window closes.',
           wrap: 'bg-gradient-to-br from-tertiary-fixed via-surface-container-low to-surface-container-lowest',
           iconWrap: 'bg-tertiary text-on-tertiary',
         }
       : status === 'FLAGGED_CAUTION'
         ? {
             icon: 'bedtime',
-            title: `${name} can swim, with a low-sleep note`,
-            body: 'Sleep was under 6 hours. The session can still happen. The coach will see the caution on the deck.',
+          title: `${name} can attend, with a low-sleep note`,
+          body: 'Sleep was under 6 hours. The session can still happen. The instructor will see the caution.',
             wrap: 'bg-gradient-to-br from-primary-fixed via-surface-container-low to-surface-container-lowest',
             iconWrap: 'bg-primary text-on-primary',
           }
         : {
             icon: 'verified',
-            title: `${name} is cleared to swim`,
-            body: 'Nothing on today’s check-in blocks the pool. Send it so the coach can see a clear deck badge.',
+          title: `${name} is cleared for the session`,
+          body: 'Nothing on today’s check-in blocks attendance. Send it so the instructor can see a clear status.',
             wrap: 'bg-gradient-to-br from-secondary-container/70 via-surface-container-low to-surface-container-lowest',
             iconWrap: 'bg-secondary text-on-secondary',
           }
@@ -158,11 +160,11 @@ export function BudsCheckInResult({
           </span>
         </div>
         <div className="min-w-0">
-          <h3 className="text-headline-sm text-on-surface">Coach will see this on the deck</h3>
+          <h3 className="text-headline-sm text-on-surface">Instructor will see this in the roster</h3>
           <p className="text-body-sm text-on-surface-variant">
             {stayHome
-              ? `Sending this shows ${name}’s stay-home result on the deck.`
-              : `Sending this puts today’s result on ${coach}’s deck before the session.`}
+              ? `Sending this shows ${name}’s stay-home result in the roster.`
+              : `Sending this puts today’s result in ${coach}’s roster before the session.`}
           </p>
         </div>
       </section>
@@ -171,7 +173,7 @@ export function BudsCheckInResult({
         <section className="flex flex-col gap-3 rounded-3xl bg-surface-container-low p-card-padding">
           <div className="flex items-center gap-2">
             <MaterialIcon name="event_available" size={20} className="text-primary" />
-            <h3 className="text-headline-sm text-on-surface">When can {name} splash back?</h3>
+            <h3 className="text-headline-sm text-on-surface">When can {name} return?</h3>
           </div>
           {returnSteps.map((step, index) => (
             <div key={step.title} className="flex items-start gap-3">
@@ -201,7 +203,7 @@ export function BudsCheckInResult({
           />
           <span className="text-body-md leading-snug text-on-surface">
             {stayHome
-              ? `I acknowledge ${name} will not attend today’s session and I understand the return-to-pool timeline.`
+              ? `I acknowledge ${name} will not attend today’s session and I understand the return timeline.`
               : `I confirm these answers are accurate and ${name} should follow today’s result.`}
           </span>
         </label>
@@ -223,7 +225,7 @@ export function BudsCheckInResult({
         className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-label-lg text-on-primary shadow-[0_4px_16px_rgba(0,100,124,0.25)] active:scale-[0.98] disabled:opacity-60"
       >
         <MaterialIcon name="check_circle" size={20} />
-        {submitting ? 'Sending…' : stayHome ? 'Confirm and send to coach' : 'Send check-in to coach'}
+        {submitting ? 'Sending…' : stayHome ? 'Confirm and send to instructor' : 'Send check-in to instructor'}
       </button>
 
     </form>

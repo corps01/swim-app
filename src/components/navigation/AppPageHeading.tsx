@@ -14,7 +14,7 @@ export function AppPageHeading({
         aria-label="Go back"
         title="Go back"
         onClick={onBack}
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white/80 text-teal-800 transition-colors hover:border-slate-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:bg-slate-100"
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white/80 text-teal-800 transition-colors hover:border-slate-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:bg-slate-100"
       >
         <MaterialIcon name="chevron_left" size={19} />
       </button>

@@ -9,6 +9,14 @@ One entry per decision that someone will later ask "why on earth…" about. Not 
 - Status and open tasks do **not** live here; those are rewritten in place in `AGENTS.md`.
 - Only `user decided` lines are binding. Anything marked `[inferred]` was reconstructed by an agent from code/docs and has not been confirmed — correct or delete it.
 
+## 2026-12-03 — Build the provider-integrated payment flow after the UI pass
+
+**User decided direction:** build the payment UI first, then integrate hosted PayPal/Square checkout with provider OAuth/authorization and signed webhooks. SplashPass should keep the course/family/student context, expected amount/currency, due date, provider reference/status, notes/reminders, and provider receipt history needed by the approved workflow.
+
+**Why:** hosted checkout keeps card data and payment movement with the provider while giving families a clear handoff and giving instructors trustworthy provider-event context in SplashPass.
+
+**Rules out:** collecting provider passwords, handling card data directly, claiming SplashPass processed or verified a payment before a valid provider event, and adding autopay or broader reconciliation without a separate decision.
+
 ---
 
 ## 2026-11-10 — Keep money movement external; track payment follow-up manually
@@ -18,6 +26,8 @@ One entry per decision that someone will later ask "why on earth…" about. Not 
 **Why:** the instructor can use her existing payment provider while parents can see payment follow-up and receipts in SplashPass, without connecting accounts or automating transfers.
 
 **Rules out:** processing or verifying transactions inside SplashPass, provider account connections, and automatic payment reconciliation. This defines the product model; launch timing and exact workflow remain open for the revised plan.
+
+**Superseded 2026-12-03 by:** the user approved a UI-first move toward hosted PayPal/Square checkout, provider authorization, and signed webhooks. Its rule that money movement and card handling stay with the external provider remains in force.
 
 ## 2026-11-05 — External checkout links are the payment scope
 

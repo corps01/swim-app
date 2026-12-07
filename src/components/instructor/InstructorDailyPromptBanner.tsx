@@ -34,7 +34,7 @@ export function InstructorDailyPromptBanner({
           After your last session today
         </p>
         <p className="mt-0.5 text-body-sm text-on-secondary-container/90">
-          Capture a quick photo or note from the deck so parents see it on their activity feed.
+          Capture a quick photo or note from the session so parents see it on their activity feed.
         </p>
         {onLogProgress ? (
           <button

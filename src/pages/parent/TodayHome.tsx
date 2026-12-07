@@ -195,13 +195,13 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
           <div className="relative z-10 flex flex-col gap-1">
             <div className="flex items-center justify-between gap-2">
               <span className="flex min-w-0 items-center gap-1 truncate text-label-sm text-primary">
-                <MaterialIcon name="pool" size={16} className="shrink-0" />
+                <MaterialIcon name="event" size={16} className="shrink-0" />
                 <span className="truncate">Family home</span>
               </span>
               {todaySessions.length > 0 ? (
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-secondary-fixed/50 px-2.5 py-0.5 text-label-sm font-semibold text-on-secondary-fixed-variant">
                   <span className="size-1.5 animate-pulse rounded-full bg-secondary" aria-hidden />
-                  On deck today
+                  Today&apos;s sessions
                 </span>
               ) : null}
             </div>
@@ -211,7 +211,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
             <div className="mt-3 flex items-center gap-2 rounded-2xl bg-surface-container-low/70 p-2.5 pt-3">
               <WelcomeMetric icon="class" label="Courses" value={courseCount} />
               <div className="h-6 w-px bg-outline-variant/30" aria-hidden />
-              <WelcomeMetric icon="groups" label="Swimmers" value={swimmers.length} variant="fixed" />
+              <WelcomeMetric icon="groups" label="Students" value={swimmers.length} variant="fixed" />
               <div className="h-6 w-px bg-outline-variant/30" aria-hidden />
               <WelcomeMetric icon="assignment_late" label="Forms" value={pendingForms} variant="alert" />
             </div>
@@ -238,7 +238,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                   onClick={() => setFocusedChildId(selected ? null : swimmer.id)}
                 >
                   <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} size="xs" />
-                  <span className="text-label-md font-bold">{swimmer.firstName.trim() || 'Swimmer'}</span>
+                  <span className="text-label-md font-bold">{swimmer.firstName.trim() || 'Student'}</span>
                   <span
                     className={`size-2 rounded-full ${
                       needsForm ? 'animate-pulse bg-tertiary-container' : session ? 'bg-secondary' : 'bg-outline-variant'
@@ -265,7 +265,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
               <MaterialIcon name="person_add" size={28} />
             </div>
             <div>
-              <h3 className="text-headline-sm text-on-surface">No swimmers yet</h3>
+              <h3 className="text-headline-sm text-on-surface">No students yet</h3>
               <p className="mx-auto mt-1 max-w-xs text-body-sm text-on-surface-variant">
                 Add your child’s profile now. You can join a course whenever you have a course code.
               </p>

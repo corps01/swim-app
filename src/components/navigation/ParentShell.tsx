@@ -4,18 +4,22 @@ import {
   PARENT_COURSES_PATH,
   PARENT_CREATE_SWIMMER_PATH,
   PARENT_HOME_PATH,
+  PARENT_PAYMENTS_PATH,
   PARENT_SWIMMERS_PATH,
 } from '../../lib/appNavigation'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
-import { MobileTabNav, type TabNavItem } from './ResponsiveTabNav'
+import { DesktopSidebar, MobileTabNav, type TabNavItem } from './ResponsiveTabNav'
 import { AppNavigationHeader } from './AppNavigationHeader'
 import { AppPageHeading } from './AppPageHeading'
+import { useBranding } from '../../contexts/BrandingContext'
+import { capitalizeLabel } from '../../types/branding'
 
 const PARENT_TABS: TabNavItem[] = [
   { id: 'today', label: 'Today', icon: 'today', href: PARENT_HOME_PATH },
-  { id: 'swimmers', label: 'Swimmers', icon: 'pool', href: PARENT_SWIMMERS_PATH },
+  { id: 'swimmers', label: 'Students', icon: 'groups', href: PARENT_SWIMMERS_PATH },
   { id: 'courses', label: 'Courses', icon: 'menu_book', href: PARENT_COURSES_PATH },
+  { id: 'payments', label: 'Payments', icon: 'payments', href: PARENT_PAYMENTS_PATH },
   { id: 'account', label: 'Account', icon: 'account_circle', href: PARENT_ACCOUNT_PATH },
 ]
 
@@ -38,13 +42,14 @@ export function ParentShell({
 }: ParentShellProps) {
   const { user } = useAuth()
   const { pathname, goBack } = useAppPath()
+  const { branding } = useBranding()
   const resolvedTitle = screenTitle ?? (
     pathname === PARENT_HOME_PATH ? 'Today'
       : pathname === PARENT_COURSES_PATH ? 'Your courses'
-        : pathname === PARENT_SWIMMERS_PATH ? 'Your swimmers'
+      : pathname === PARENT_SWIMMERS_PATH ? `Your ${branding.studentTermPlural}`
           : pathname === PARENT_ACCOUNT_PATH ? 'Account'
             : pathname === '/settings' ? 'Settings'
-              : pathname === PARENT_CREATE_SWIMMER_PATH ? 'Add swimmer'
+              : pathname === PARENT_CREATE_SWIMMER_PATH ? 'Add student'
                 : /\/buds\/?$/.test(pathname) ? 'Daily BUDS check-in'
               : /\/documents\/?$/.test(pathname) ? 'Document history'
                 : /\/courses\/[^/]+\/?$/.test(pathname) ? 'Course details'
@@ -52,24 +57,29 @@ export function ParentShell({
                     : /\/questionnaire\/?$/.test(pathname) ? 'Questionnaire'
                       : /\/waiver\//.test(pathname) ? 'Sign form'
                         : /^\/swimmers\/[^/]+\/?$/.test(pathname) ? 'Student details'
-                          : pathname === '/enroll' ? 'Enroll in a course' : 'Swim sessions'
+                          : pathname === '/enroll' ? 'Enroll in a course' : 'Sessions'
   )
   const navProps = {
-    items: PARENT_TABS,
+    items: PARENT_TABS.map((item) => item.id === 'swimmers'
+      ? { ...item, label: capitalizeLabel(branding.studentTermPlural) }
+      : item),
     activeHref: activePath,
     onNavigate,
     ariaLabel: 'Parent navigation',
   }
 
   return (
-    <div className="flex min-h-svh flex-col bg-surface pt-[calc(4rem+env(safe-area-inset-top))] text-on-surface">
+    <div className={`flex min-h-svh flex-col bg-surface pt-[calc(4rem+env(safe-area-inset-top))] text-on-surface ${publicPreview ? '' : 'lg:pl-64'}`}>
       <AppNavigationHeader
         {...navProps}
         profileHref={PARENT_ACCOUNT_PATH}
         profileName={user?.fullName}
         showProfile={!publicPreview}
         showNavigation={!publicPreview}
+        branding={branding}
       />
+
+      {!publicPreview ? <DesktopSidebar {...navProps} /> : null}
 
       <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-40 w-full glass-bar glass-title-bar">
         <div className="mx-auto w-full max-w-md px-2 md:max-w-4xl">
@@ -80,7 +90,7 @@ export function ParentShell({
         </div>
       </div>
 
-      <main className="mx-auto w-full max-w-md flex-1 px-margin-screen pb-24 md:max-w-4xl md:pb-8">
+      <main className="mx-auto w-full max-w-md flex-1 px-margin-screen pb-[calc(4rem+env(safe-area-inset-bottom))] md:max-w-4xl md:pb-8">
         {children}
       </main>
 

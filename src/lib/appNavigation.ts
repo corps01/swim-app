@@ -10,6 +10,10 @@ export const SETTINGS_PATH = '/settings'
 export const GENERAL_SETTINGS_PATH = `${SETTINGS_PATH}?tab=general`
 export const PAYMENT_SETTINGS_PATH = `${SETTINGS_PATH}?tab=payments`
 export const PARENT_ACCOUNT_PATH = '/account'
+export const PARENT_PAYMENTS_PATH = '/payments'
+export const PARENT_PAYMENT_CHECKOUT_PATH = '/payments/checkout'
+export const DEMO_PARENT_PAYMENTS_PATH = '/demo/payments/parent'
+export const DEMO_PARENT_PAYMENT_CHECKOUT_PATH = '/demo/payments/checkout'
 export const PARENT_ENROLL_PATH = '/enroll'
 
 export const INSTRUCTOR_HOME_PATH = '/instructor'
@@ -32,9 +36,33 @@ export function parseInstructorSwimmersCourseId(search: string): string | null {
 }
 
 export const INSTRUCTOR_ACCOUNT_PATH = '/instructor/account'
+export const INSTRUCTOR_PAYMENTS_PATH = '/instructor/payments'
+export const INSTRUCTOR_PAYMENT_REPORTS_PATH = '/instructor/payments/reports'
+export const INSTRUCTOR_PAYMENT_SETTINGS_PATH = '/instructor/payments/settings'
+export const INSTRUCTOR_PAYMENT_PROVIDERS_PATH = '/instructor/payments/providers'
 export const INSTRUCTOR_CREATE_COURSE_PATH = '/instructor/courses/new'
 export const INSTRUCTOR_FORMS_PATH = '/instructor/forms'
 export const INSTRUCTOR_FORM_NEW_PATH = '/instructor/forms/new'
+
+export type PaymentProviderSetupId = 'paypal' | 'square'
+
+export function instructorPaymentProviderPath(provider: PaymentProviderSetupId): string {
+  return `${INSTRUCTOR_PAYMENT_PROVIDERS_PATH}?provider=${encodeURIComponent(provider)}`
+}
+
+export function instructorPaymentReportsPath(options?: { childId?: string; studentName?: string; courseName?: string }): string {
+  const params = new URLSearchParams()
+  if (options?.childId?.trim()) params.set('student', options.childId.trim())
+  if (options?.studentName?.trim()) params.set('studentName', options.studentName.trim())
+  if (options?.courseName?.trim()) params.set('courseName', options.courseName.trim())
+  const query = params.toString()
+  return `${INSTRUCTOR_PAYMENT_REPORTS_PATH}${query ? `?${query}` : ''}`
+}
+
+export function parentPaymentCheckoutPath(recordId: string, demo = false): string {
+  const params = new URLSearchParams({ record: recordId })
+  return `${demo ? DEMO_PARENT_PAYMENT_CHECKOUT_PATH : PARENT_PAYMENT_CHECKOUT_PATH}?${params.toString()}`
+}
 
 export function instructorEditFormPath(templateId: string): string {
   return `/instructor/forms/${templateId}/edit`
@@ -178,7 +206,7 @@ export function matchInstructorDeckPath(pathname: string): string | null {
 
 export function instructorEditCoursePath(
   courseId: string,
-  options?: { date?: string; from?: 'courses' | 'today' | 'swimmers' },
+  options?: { date?: string; from?: 'courses' | 'today' | 'swimmers' | 'payments' },
 ): string {
   const params = new URLSearchParams()
   if (options?.date?.trim()) params.set('date', options.date.trim())
@@ -284,7 +312,12 @@ export function isKnownInstructorPath(pathname: string): boolean {
     pathname === INSTRUCTOR_SWIMMERS_PATH ||
     pathname === LEGACY_INSTRUCTOR_ROSTER_PATH ||
     pathname === INSTRUCTOR_ACCOUNT_PATH ||
+    pathname === INSTRUCTOR_PAYMENTS_PATH ||
+    pathname === INSTRUCTOR_PAYMENT_REPORTS_PATH ||
+    pathname === INSTRUCTOR_PAYMENT_SETTINGS_PATH ||
+    pathname === INSTRUCTOR_PAYMENT_PROVIDERS_PATH ||
     pathname === INSTRUCTOR_PUBLIC_PAGE_PATH ||
+    pathname === INSTRUCTOR_BRANDING_PATH ||
     pathname === INSTRUCTOR_PROGRESS_LOG_PATH ||
     pathname === INSTRUCTOR_FORMS_PATH ||
     pathname === INSTRUCTOR_FORM_NEW_PATH
@@ -313,6 +346,8 @@ export function isKnownParentPath(pathname: string): boolean {
     pathname === PARENT_COURSES_PATH ||
     pathname === SETTINGS_PATH ||
     pathname === PARENT_ACCOUNT_PATH ||
+    pathname === PARENT_PAYMENTS_PATH ||
+    pathname === PARENT_PAYMENT_CHECKOUT_PATH ||
     pathname === PARENT_ENROLL_PATH
   ) {
     return true
@@ -469,7 +504,7 @@ export function parseParentRoute(pathname: string): ParentRoute {
   return { kind: 'home' }
 }
 
-export type InstructorTab = 'agenda' | 'courses' | 'swimmers' | 'account'
+export type InstructorTab = 'agenda' | 'courses' | 'swimmers' | 'payments' | 'account'
 
 export function instructorPathForTab(tab: InstructorTab): string {
   switch (tab) {
@@ -479,12 +514,15 @@ export function instructorPathForTab(tab: InstructorTab): string {
       return INSTRUCTOR_COURSES_PATH
     case 'swimmers':
       return INSTRUCTOR_SWIMMERS_PATH
+    case 'payments':
+      return INSTRUCTOR_PAYMENTS_PATH
     case 'account':
       return INSTRUCTOR_ACCOUNT_PATH
   }
 }
 
 export const INSTRUCTOR_PUBLIC_PAGE_PATH = '/instructor/account/public-page'
+export const INSTRUCTOR_BRANDING_PATH = '/instructor/account/branding'
 
 export function publicInstructorPath(instructorId: string): string {
   return `/learn/${encodeURIComponent(instructorId)}`

@@ -49,13 +49,13 @@ function facilityLabelFromSessions(sessions: AgendaSession[], courses: { locatio
   const fromSession = sessions.find((s) => s.location?.trim())?.location?.trim()
   if (fromSession) return fromSession
   const fromCourse = courses.find((c) => c.location?.trim())?.location?.trim()
-  return fromCourse ?? 'Your pool schedule'
+  return fromCourse ?? 'Your schedule'
 }
 
 export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgendaPageProps) {
   const { search, replace } = useAppPath()
   const { user } = useAuth()
-  const instructorName = user?.fullName ?? 'Coach'
+  const instructorName = user?.fullName ?? 'Instructor'
   const instructorId = user?.id
   const { courses, loading: coursesLoading, error: coursesError } = useInstructorCourses(instructorId)
   const deviceTimeZone = useDeviceTimeZone()
@@ -204,7 +204,7 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
         </div>
       </section>
 
-      <section className="mt-4 flex min-h-48 flex-col gap-4 px-margin-screen pb-8" aria-busy={loading} aria-label="Pool agenda">
+      <section className="mt-4 flex min-h-48 flex-col gap-4 px-margin-screen pb-8" aria-busy={loading} aria-label="Session agenda">
         {loading ? (
           <p role="status" className="py-8 text-sm text-slate-500">Loading agenda…</p>
         ) : pageError ? (
@@ -214,14 +214,14 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
         ) : sortedSessions.length === 0 ? (
           <div className="relative flex flex-col items-center overflow-hidden rounded-2xl bg-surface-container-low p-card-padding text-center shadow-sm">
             <div className="mb-3 flex size-14 items-center justify-center rounded-full bg-primary-fixed text-primary">
-              <MaterialIcon name="water" size={30} />
+              <MaterialIcon name="event_note" size={30} />
             </div>
             <span className="mb-1 rounded-full bg-surface-container-highest px-2.5 py-0.5 text-label-sm uppercase tracking-wider text-on-surface-variant">
               {isToday ? 'Rest day' : 'No sessions'} · {calendarDayHeading(selectedDate, deviceTimeZone)}
             </span>
             <h4 className="text-headline-sm font-bold text-on-surface">No sessions scheduled</h4>
             <p className="mt-1 max-w-xs text-body-md text-on-surface-variant">
-              Add session times on a course, or open your full course list to manage codes and swimmers.
+              Add session times on a course, or open your full course list to manage codes and students.
             </p>
             <div className="mt-4 flex w-full flex-wrap justify-center gap-2">
               <Button type="button" variant="secondary" className="min-w-[140px] flex-1 rounded-full" onClick={openCourses}>

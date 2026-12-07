@@ -2,7 +2,7 @@ import { formatAppError, throwIfSupabaseError } from '../errors'
 import { getSupabaseClient } from '../supabase'
 
 const ROSTER_SQL_HINT =
-  'Adding swimmers from the course page needs docs/sql/15-instructor-class-roster.sql. Run it in the Supabase SQL Editor, then try again.'
+  'Adding students from the course page needs docs/sql/15-instructor-class-roster.sql. Run it in the Supabase SQL Editor, then try again.'
 
 function isPermissionError(error: { code?: string; message?: string }): boolean {
   const message = error.message?.toLowerCase() ?? ''
@@ -58,7 +58,7 @@ export async function assignChildToCourse(input: { courseId: string; childId: st
   throw new Error(formatAppError(error))
 }
 
-/** Removes a swimmer from a course: their session slots in it, then the enrollment row. */
+/** Removes a student from a course: their session slots in it, then the enrollment row. */
 export async function removeChildFromCourse(input: { courseId: string; childId: string }): Promise<void> {
   const supabase = getSupabaseClient()
   await currentUserId()

@@ -33,7 +33,7 @@ export function BrandMark({ size = 'lg', className }: BrandMarkProps) {
         )}
       >
         <div className="flex size-full items-center justify-center rounded-full bg-primary-fixed text-primary">
-          <MaterialIcon name="waves" filled size={style.icon} />
+          <MaterialIcon name="business" filled size={style.icon} />
         </div>
       </div>
     </div>

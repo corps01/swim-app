@@ -46,7 +46,7 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
       <div className="flex flex-col gap-4 pb-10 pt-3">
         <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="mt-0.5 text-sm text-slate-600">Open a swimmer for progress, health notes, and forms.</p>
+            <p className="mt-0.5 text-sm text-slate-600">Open a student for progress, health notes, and forms.</p>
           </div>
           <button
             type="button"
@@ -54,18 +54,18 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
             className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 self-start rounded-full bg-teal-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 sm:self-auto"
           >
             <MaterialIcon name="add" size={18} />
-            Add child
+            Add student
           </button>
         </section>
 
         {error ? <AlertMessage>{error}</AlertMessage> : null}
 
         {loading ? (
-          <p className="py-10 text-center text-sm text-slate-500">Loading swimmers…</p>
+          <p className="py-10 text-center text-sm text-slate-500">Loading students…</p>
         ) : swimmers.length === 0 ? (
           <EmptyState
-            title="No swimmers yet"
-            description="Create a child profile now. You can join a course later with your instructor’s code."
+            title="No students yet"
+            description="Create a student profile now. You can join a course later with your instructor’s code."
             action={
               <button
                 type="button"
@@ -73,7 +73,7 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
                 className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white hover:bg-teal-800"
               >
                 <MaterialIcon name="person_add" size={18} />
-                Add child profile
+                Add student profile
               </button>
             }
           />

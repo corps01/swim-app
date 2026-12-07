@@ -6,13 +6,13 @@ import { formatZonedTime, zonedWallTimeToUtc } from './timeZone/zonedTime'
 /** Minutes that must elapse between the last meal and the start of session. */
 export const MEAL_CLEARANCE_MINUTES = 120
 
-/** Sleep below this many hours flags the swimmer for instructor caution. */
+/** Sleep below this many hours flags the student for instructor caution. */
 export const MIN_SLEEP_HOURS = 6
 
 export const BUDS_FEVER_QUESTION = 'Fever since the last session?'
 export const BUDS_VOMITING_QUESTION = 'Vomiting since the last session?'
 export const BUDS_DIARRHEA_QUESTION = 'Diarrhea since the last session?'
-export const BUDS_LAST_MEAL_QUESTION = 'Time of last meal (pool local time)'
+export const BUDS_LAST_MEAL_QUESTION = 'Time of last meal (location local time)'
 export const BUDS_SLEEP_HOURS_QUESTION = 'Hours of sleep since the last session'
 
 export const BUDS_FITNESS_QUESTION_IDS = {
@@ -29,12 +29,12 @@ export type ParentClearanceStatus = BudsFitnessStatus | 'MISSING'
 
 export type DeckFitnessStatus = ParentClearanceStatus
 
-/** Structured intake the decision engine reads. Meal time is a pool-local clock. */
+/** Structured intake the decision engine reads. Meal time is a location-local clock. */
 export interface BudsFitnessAnswers {
   fever: boolean
   vomiting: boolean
   diarrhea: boolean
-  /** `HH:mm` on the session calendar day in the pool timezone. Null when not reported. */
+  /** `HH:mm` on the session calendar day in the location timezone. Null when not reported. */
   lastMealTime: string | null
   sleepHours: number | null
 }
@@ -109,7 +109,7 @@ export function isSleepHoursQuestion(questionText: string): boolean {
   return sessionQuestionLabel(questionText).trim().toLowerCase() === BUDS_SLEEP_HOURS_QUESTION.toLowerCase()
 }
 
-/** Fever, vomiting, or diarrhea toggles that can mark a swimmer not fit. */
+/** Fever, vomiting, or diarrhea toggles that can mark a student not fit. */
 export function isBudsIllnessQuestion(questionText: string): boolean {
   const text = sessionQuestionLabel(questionText).trim().toLowerCase()
   if (text === BUDS_FEVER_QUESTION.toLowerCase()) return true
@@ -224,7 +224,7 @@ export function evaluateBudsFitness(
   sessionStartTime: Date,
   timezone: string,
 ): BudsFitnessEvaluation {
-  if (!timezone.trim()) throw new Error('Pool timezone is required')
+  if (!timezone.trim()) throw new Error('Location timezone is required')
   if (Number.isNaN(sessionStartTime.getTime())) throw new Error('Session start time is invalid')
 
   const parsed = isStructuredAnswers(answers) ? answers : fitnessAnswersFromSnapshots(answers)

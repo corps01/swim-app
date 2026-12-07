@@ -5,6 +5,7 @@ import { cn } from '../../lib/cn'
 import { controlClass } from '../ui/styles'
 import type { ChildEnrollmentDraft } from '../../types/enrollment'
 import { StepHeader } from './StepHeader'
+import { useBranding } from '../../contexts/BrandingContext'
 
 interface ChildDetailsStepProps {
   value: ChildEnrollmentDraft
@@ -25,6 +26,7 @@ export function ChildDetailsStep({
   showStepHeader = true,
   hideActions = false,
 }: ChildDetailsStepProps) {
+  const { branding } = useBranding()
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
     onContinue()
@@ -66,7 +68,7 @@ export function ChildDetailsStep({
         <span className="text-label-md text-on-surface">Notes</span>
         <textarea
           rows={3}
-          placeholder="Allergies, comfort level in water, or other notes"
+          placeholder="Accessibility, comfort level, or other notes"
           value={value.notes}
           onChange={(event) => onChange({ notes: event.target.value })}
           className={cn(controlClass, 'h-auto min-h-[96px] resize-y py-3')}
@@ -88,7 +90,7 @@ export function ChildDetailsStep({
           <StepHeader
             step={stepNumber}
             total={stepTotal}
-            title="Swimmer profile"
+            title={`${branding.studentTermSingular} profile`}
             description="Tell us about the child you are enrolling."
           />
         ) : null}
@@ -103,7 +105,7 @@ export function ChildDetailsStep({
         <StepHeader
           step={stepNumber}
           total={stepTotal}
-          title="Swimmer profile"
+            title={`${branding.studentTermSingular} profile`}
           description="Tell us about the child you are enrolling."
         />
       ) : null}

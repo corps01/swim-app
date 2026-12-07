@@ -1,6 +1,6 @@
 import { cn } from '../../lib/cn'
 
-/** Stable 0–7 offset so repeated cards do not share a start frame. */
+/** Stable offset so repeated cards have slightly different accent placement. */
 export function wavePhaseFor(seed: string | null | undefined, index = 0): number {
   const text = seed || String(index)
   let hash = index * 3
@@ -8,7 +8,7 @@ export function wavePhaseFor(seed: string | null | undefined, index = 0): number
   return hash % 8
 }
 
-/** Rotating water blobs, clipped by a relative overflow-hidden parent. */
+/** Generic decorative accent shapes used behind colorful course headers. */
 export function DriftWaves({
   align = 'start',
   colors,
@@ -16,38 +16,20 @@ export function DriftWaves({
   phase = 0,
 }: {
   align?: 'start' | 'end'
-  /** Back, middle, and front fills. Defaults to the shared aqua drift. */
   colors?: [string, string, string]
-  /** Show the accent colors at full depth. */
   deep?: boolean
-  /** Shifts the loop so neighboring cards do not start together. */
   phase?: number
 }) {
-  const [back, mid, front] = colors ?? []
-  const animationDelay = phase > 0 ? `-${phase * 9}s` : undefined
+  const [back, mid, front] = colors ?? ['#ffffff', '#ffffff', '#ffffff']
+  const offset = (phase % 8) * 3
+  const side = align === 'end' ? 'right-[-8rem]' : 'left-[-8rem]'
+  const opacity = deep ? 0.28 : 0.14
 
   return (
-    <div
-      className={cn(
-        'pointer-events-none absolute inset-0 overflow-hidden',
-        deep && 'invite-wave-deep',
-      )}
-      aria-hidden
-    >
-      <div className={align === 'end' ? 'invite-wave-box invite-wave-box-end' : 'invite-wave-box'}>
-        <div
-          className="invite-wave"
-          style={{ background: back, animationDelay }}
-        />
-        <div
-          className="invite-wave invite-wave-two"
-          style={{ background: mid, animationDelay }}
-        />
-        <div
-          className="invite-wave invite-wave-three"
-          style={{ background: front, animationDelay }}
-        />
-      </div>
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+      <div className={cn('absolute top-[-5rem] size-64 rounded-full blur-3xl', side)} style={{ background: back, opacity, transform: `translateX(${offset}px)` }} />
+      <div className={cn('absolute top-8 size-48 rounded-full blur-3xl', align === 'end' ? 'right-8' : 'left-8')} style={{ background: mid, opacity: opacity * 0.75 }} />
+      <div className={cn('absolute bottom-[-6rem] size-72 rounded-full blur-3xl', align === 'end' ? 'right-[-4rem]' : 'left-[-4rem]')} style={{ background: front, opacity: opacity * 0.6 }} />
     </div>
   )
 }

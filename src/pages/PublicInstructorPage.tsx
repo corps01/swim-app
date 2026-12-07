@@ -33,7 +33,7 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
   useEffect(() => {
     if (!page) return
     const original = document.title
-    document.title = `${page.name} · Swim sessions · SplashPass`
+    document.title = `${page.name} · Courses · SplashPass`
     return () => { document.title = original }
   }, [page])
 
@@ -51,19 +51,19 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
       </section> : <>
         <section id="profile" className="scroll-mt-20 overflow-hidden rounded-2xl border border-teal-100 bg-white shadow-sm">
           <div className="bg-gradient-to-br from-teal-700 to-cyan-800 px-6 py-5 text-white">
-            <p className="text-xs font-semibold uppercase tracking-wide">Swim sessions · SplashPass</p>
+            <p className="text-xs font-semibold uppercase tracking-wide">Courses · SplashPass</p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight">{page.name}</h1>
             {page.headline && <p className="mt-2 text-lg">{page.headline}</p>}
           </div>
           <div className="flex flex-col gap-4 p-6">
             <div className="flex items-center gap-3"><ProfileAvatar name={page.name} size="lg" /><h2 className="text-lg font-bold">Meet your instructor</h2></div>
-            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600">{page.bio || 'Explore available sessions below and choose a course for your swimmer.'}</p>
-            <a href="#courses" className={primaryLink}><MaterialIcon name="pool" size={20} /> Explore sessions</a>
+            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600">{page.bio || 'Explore available sessions below and choose a course for your student.'}</p>
+            <a href="#courses" className={primaryLink}><MaterialIcon name="event" size={20} /> Explore sessions</a>
           </div>
         </section>
         <section id="courses" aria-labelledby="courses-title" className="flex scroll-mt-20 flex-col gap-4">
           <div><h2 id="courses-title" className="text-xl font-bold">Courses & available times</h2>
-            <p className="mt-1 text-sm text-slate-600">Browse freely. Create an account to add your swimmer and finalize registration.</p></div>
+            <p className="mt-1 text-sm text-slate-600">Browse freely. Create an account to add your student and finalize registration.</p></div>
           {page.courses.length === 0 && <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-sm text-slate-600">New sessions haven’t been published yet. Check back here for courses and times.</p>}
           {page.courses.map((course, index) => {
             const hasSchedule = course.schedule.length > 0
@@ -84,7 +84,7 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
                   <p className="mt-1 text-lg font-bold">{course.price == null ? 'Ask instructor for pricing' : `${course.price.toFixed(2)} ${course.currency} per session`}</p>
                   {course.slot_minutes && <p className="mt-1 text-sm text-slate-600">{course.slot_minutes}-minute sessions</p>}
                 </div>
-                <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-semibold uppercase text-slate-500">Pool location</p>
+                <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-semibold uppercase text-slate-500">Location</p>
                   <p className="mt-1 break-words text-sm">{course.location || 'Location to be confirmed'}</p>
                   <p className="mt-1 break-words text-xs text-slate-500">All times in {course.timezone}</p>
                 </div>
@@ -118,8 +118,8 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
           })}
         </section>
         <section id="registration" className="flex scroll-mt-20 flex-col gap-3 rounded-2xl border border-teal-100 bg-teal-50 p-5">
-          <h2 className="text-xl font-bold">Ready to join the pool?</h2>
-          <p className="text-sm text-slate-600">Choose a course above, create your parent account, and add your swimmer to finish registration. Your spot is confirmed during enrollment.</p>
+          <h2 className="text-xl font-bold">Ready to join a course?</h2>
+          <p className="text-sm text-slate-600">Choose a course above, create your parent account, and add your student to finish registration. Your spot is confirmed during enrollment.</p>
           {downloads.map(item => <a key={item.label} href={item.url} target="_blank" rel="noopener noreferrer" className={primaryLink}>{item.label}<MaterialIcon name="open_in_new" size={18} /></a>)}
           {!downloads.length && <p className="text-sm font-semibold text-teal-800">Mobile app coming soon. You can register and manage sessions on the web today.</p>}
           <a href={parentEnrollPath({ createAccount: !user })} className={primaryLink}>{user ? 'Continue to registration' : 'Create a parent account'}</a>

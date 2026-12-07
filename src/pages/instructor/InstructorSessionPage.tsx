@@ -199,7 +199,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
     <InstructorShell
       activeTab="agenda"
       onNavigate={onNavigate}
-      instructorName={user?.fullName ?? 'Coach'}
+      instructorName={user?.fullName ?? 'Instructor'}
       screenTitle="Session roster"
       onBack={() =>
         goBack(
@@ -209,7 +209,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
     >
       <div className="flex flex-col gap-4 px-margin-screen">
         {loading ? (
-          <p className="py-10 text-center text-sm text-slate-500">Loading deck…</p>
+          <p className="py-10 text-center text-sm text-slate-500">Loading roster…</p>
         ) : (
           <section aria-label="Session" className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
             <CompactCourseHeader
@@ -244,7 +244,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
                 {timeLabel}
               </span>
               <span className="inline-flex items-center gap-1">
-                <MaterialIcon name="pool" size={16} className="text-cyan-700" />
+                <MaterialIcon name="event" size={16} className="text-cyan-700" />
                 {locationLabel}
               </span>
             </p>
@@ -255,14 +255,14 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
                     <span className="font-semibold text-slate-900">{counts.present}</span> of {swimmers.length} present
                     {counts.absent > 0 ? ` · ${counts.absent} absent` : ''}
                   </p>
-                  <p className="text-xs text-slate-500">Unmarked swimmers don't count toward attendance</p>
+                  <p className="text-xs text-slate-500">Unmarked students don't count toward attendance</p>
                 </div>
                 <div
                   role="progressbar"
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={presentPercent}
-                  aria-label="Swimmers present"
+                  aria-label="Students present"
                   className="mt-2 h-2 overflow-hidden rounded bg-slate-100"
                 >
                   <div className="h-full bg-cyan-700" style={{ width: `${presentPercent}%` }} />
@@ -276,7 +276,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
         {error ? (
           <div className="flex flex-col items-start gap-2">
             <AlertMessage>{error}</AlertMessage>
-            <Button type="button" variant="secondary" onClick={() => void load()}>Retry loading deck</Button>
+          <Button type="button" variant="secondary" onClick={() => void load()}>Retry loading roster</Button>
           </div>
         ) : null}
 

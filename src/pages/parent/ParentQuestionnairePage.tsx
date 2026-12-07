@@ -78,12 +78,12 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
         const swimmers = user?.id ? await fetchParentSwimmers(user.id) : []
         const swimmer = swimmers.find((row) => row.id === childId)
         if (!swimmer) {
-          if (!cancelled) setError('This swimmer is not on your account.')
+          if (!cancelled) setError('This student is not on your account.')
           return
         }
         const enrollment = swimmer.enrollments.find((row) => row.courseId === courseId && row.status !== 'inactive')
         if (!enrollment) {
-          if (!cancelled) setError('This swimmer is not enrolled in this course.')
+          if (!cancelled) setError('This student is not enrolled in this course.')
           return
         }
         const questionnaire = await fetchParentQuestionnaire({ childId, courseId, templateId })
@@ -100,7 +100,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
           if (cancelled) return
           const session = outlook.find(row => row.childId === childId && row.courseId === courseId)
           if (!session?.meetsToday || !session.sessionStartsAt) {
-            setError('There is no session scheduled for this swimmer today. Return to Today to see the next session.')
+            setError('There is no session scheduled for this student today. Return to Today to see the next session.')
             return
           }
           questionnaire.sessionStartsAt = session.sessionStartsAt
@@ -190,7 +190,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
   function validate(questionnaire: ParentQuestionnaire) {
     const answersOk = validateAnswers(questionnaire)
     const needsAcknowledgement = questionnaire.isDailyBuds && !acknowledged
-    setAcknowledgeError(needsAcknowledgement ? 'Confirm the pool rule before sending.' : null)
+    setAcknowledgeError(needsAcknowledgement ? 'Confirm the location rule before sending.' : null)
     const missingSignature = !signature
     setSignatureError(missingSignature ? 'Sign in the box to agree.' : null)
     return answersOk && !missingSignature && !needsAcknowledgement
@@ -202,7 +202,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
     if (!form || !courseId || !templateId || !user?.id || form.alreadySigned) return
     setError(null)
     if (form.isDailyBuds && form.timeZone && form.sessionDate !== formatCalendarDateKey(new Date(), form.timeZone)) {
-      setError('The pool date has changed. Return to Today and open the current check-in before signing.')
+      setError('The session date has changed. Return to Today and open the current check-in before signing.')
       return
     }
     if (!validate(form)) return
@@ -246,7 +246,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
           ? 'Pre-session check-in'
           : swimmerName
             ? `For ${swimmerName}`
-            : 'Sign the form for this swimmer'
+            : 'Sign the form for this student'
       }
       onBack={onBack}
       backLabel={form?.isDailyBuds ? 'Back to Today' : 'Back'}

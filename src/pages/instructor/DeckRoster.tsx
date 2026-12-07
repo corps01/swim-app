@@ -67,7 +67,7 @@ export function DeckRoster({
   if (swimmers.length === 0) {
     return (
       <EmptyState
-        title="No swimmers enrolled in this course yet"
+        title="No students enrolled in this course yet"
         description="Share the course code so parents can join."
         action={
           <button
@@ -85,7 +85,7 @@ export function DeckRoster({
 
   return (
     <div className="flex flex-col gap-4">
-      <div role="group" aria-label="Filter swimmers" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 md:grid-cols-4">
+      <div role="group" aria-label="Filter students" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 md:grid-cols-4">
         {filters.map((item) => {
           const active = filter === item.id
           return (
@@ -109,7 +109,7 @@ export function DeckRoster({
 
       {visible.length === 0 ? (
         <EmptyState
-          title="No swimmers match this filter"
+          title="No students match this filter"
           action={
             <button
               type="button"

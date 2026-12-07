@@ -100,7 +100,7 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
     }
 
     const schedule = scheduleInputFromFormValues(scheduleValues)
-    const scheduleError = validateCourseSchedule(schedule)
+    const scheduleError = validateCourseSchedule(schedule, scheduleValues.maxCapacity)
     if (scheduleError) {
       setError(scheduleError)
       return
@@ -128,8 +128,8 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
 
   return (
     <RoleFlowLayout
-      title="Schedule"
-      subtitle="Course times, sessions, and pricing"
+      title="Edit course"
+      subtitle="Name, schedule, location, enrollment, and payment"
       onBack={onBack}
       backLabel="Back to course"
       variant="flow"
@@ -164,7 +164,7 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
             {savedMessage ? <p className="text-body-sm text-secondary">{savedMessage}</p> : null}
 
             <Button type="submit" fullWidth className="h-12 rounded-2xl" disabled={submitting}>
-              {submitting ? 'Saving…' : 'Save schedule'}
+              {submitting ? 'Saving…' : 'Save changes'}
               <MaterialIcon name="check" size={18} />
             </Button>
           </form>
@@ -180,7 +180,7 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
             <span className="min-w-0 flex-1">
               <span className="block font-bold text-cyan-800">Sessions</span>
               <span className="block text-sm text-cyan-800">
-                Place swimmers into session times and share each session time's QR code.
+                Place students into session times and share each session time's QR code.
               </span>
             </span>
             <MaterialIcon name="chevron_right" size={22} className="shrink-0 text-cyan-700" />

@@ -98,6 +98,28 @@ export function buildCourseSlots(
   return slots
 }
 
+/** Number of one-on-one time slots in a course block, or null for whole-block sessions. */
+export function courseSlotCount(schedule: NewCourseScheduleInput): number | null {
+  if (!parseSlotInterval(schedule.slotIntervalMinutes)) return null
+  return buildCourseSlots(schedule.startTime, schedule.endTime, schedule.slotIntervalMinutes).length
+}
+
+export function validateCourseCapacity(
+  schedule: NewCourseScheduleInput,
+  maxCapacity: number | null | undefined,
+): string | null {
+  if (maxCapacity == null) return null
+  if (!Number.isInteger(maxCapacity) || maxCapacity < 1) {
+    return 'Maximum students must be a whole number of at least 1.'
+  }
+
+  const slotCount = courseSlotCount(schedule)
+  if (slotCount != null && slotCount > 0 && maxCapacity > slotCount) {
+    return `Maximum students cannot exceed the ${slotCount} available one-on-one time slots.`
+  }
+  return null
+}
+
 export function assignedSlotRange(
   slotStartTime: string | null | undefined,
   intervalMinutes: number | null | undefined,
@@ -222,7 +244,10 @@ export function parentEnrollmentTimeLabel(enrollment: {
   return 'Time not assigned yet'
 }
 
-export function validateCourseSchedule(schedule: NewCourseScheduleInput): string | null {
+export function validateCourseSchedule(
+  schedule: NewCourseScheduleInput,
+  maxCapacity?: number | null,
+): string | null {
   if (schedule.daysOfWeek.length === 0) {
     return 'Select at least one day this course meets.'
   }
@@ -250,7 +275,7 @@ export function validateCourseSchedule(schedule: NewCourseScheduleInput): string
       return 'Slot length must fit inside the course block.'
     }
   }
-  return null
+  return validateCourseCapacity(schedule, maxCapacity)
 }
 
 /** "Season: Oct 1, 2026 – Dec 15, 2026", or a one-sided range when only one date is set. */

@@ -362,7 +362,7 @@ function decideStatus(
   if (evaluation.status === 'HOLD_DIET') {
     reasons.push(
       clearanceTimeLabel
-        ? `Last meal is inside 2 hours of course. Clear for water at ${clearanceTimeLabel}`
+        ? `Last meal is inside 2 hours of the session. Ready at ${clearanceTimeLabel}`
         : 'Last meal is inside 2 hours of course',
     )
   }

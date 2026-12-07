@@ -745,7 +745,7 @@ export async function fetchFormSubmissionReview(submissionId: string): Promise<F
   throwIfSupabaseError(courseResult.error)
 
   const child = childResult.data as { first_name?: string; last_name?: string; date_of_birth?: string | null } | null
-  const swimmerName = [child?.first_name, child?.last_name].filter(Boolean).join(' ') || 'Swimmer'
+  const swimmerName = [child?.first_name, child?.last_name].filter(Boolean).join(' ') || 'Student'
   const parent = parentResult.data as { full_name?: string } | null
   const template = templateResult.data as { title?: string } | null
   const courseRow = courseResult.data as { name?: string } | null

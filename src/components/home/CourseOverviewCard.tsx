@@ -14,7 +14,7 @@ interface CourseOverviewCardProps {
   activeLabel?: string
   /** Omit when the viewer is the instructor. */
   instructor?: string
-  /** Omit on parent cards when each swimmer row carries its own time. */
+  /** Omit on parent cards when each student row carries its own time. */
   schedule?: string
   scheduleLabel?: string
   /** Small line under the schedule (e.g. why the course is missing from Today). */
@@ -22,11 +22,14 @@ interface CourseOverviewCardProps {
   location: string
   season: string | null
   wavePhase?: number
-  /** The viewer's own swimmers, one row each (parent view). */
+  /** The viewer's own students, one row each (parent view). */
   swimmers?: CourseOverviewSwimmer[]
   /** Roster size as a single row (instructor view). */
   swimmerCount?: number
   onOpen: () => void
+  /** Instructor-only secondary action shown below the course card. */
+  onEdit?: () => void
+  editLabel?: string
 }
 
 export function CourseOverviewCard({
@@ -44,6 +47,8 @@ export function CourseOverviewCard({
   swimmers = [],
   swimmerCount,
   onOpen,
+  onEdit,
+  editLabel = 'Edit course',
 }: CourseOverviewCardProps) {
   const seasonText = season?.replace(/^Season:\s*/, '') || 'Season dates not set'
 
@@ -62,7 +67,7 @@ export function CourseOverviewCard({
         />
 
         <div className="flex flex-col bg-surface-container-lowest p-5">
-          {instructor ? <p className="text-sm text-slate-600">Coach {instructor}</p> : null}
+          {instructor ? <p className="text-sm text-slate-600">Instructor {instructor}</p> : null}
           <div className={`mt-4 grid gap-3 rounded-lg bg-slate-50 p-3 text-sm ${schedule ? 'sm:grid-cols-2' : ''}`}>
             {schedule ? (
               <div>
@@ -75,7 +80,7 @@ export function CourseOverviewCard({
             ) : null}
             <div>
               <p className="flex items-center gap-1.5 font-semibold text-slate-600">
-                <MaterialIcon name="location_on" size={16} /> Pool
+                <MaterialIcon name="location_on" size={16} /> Location
               </p>
               <p className="mt-1 text-slate-900">{location}</p>
             </div>
@@ -83,13 +88,13 @@ export function CourseOverviewCard({
           <p className="mt-2 text-xs text-slate-500">{seasonText}</p>
           {swimmerCount != null ? (
             <p className="mt-3 text-xs font-semibold text-slate-600">
-              {swimmerCount === 1 ? '1 swimmer' : `${swimmerCount} swimmers`} enrolled
+              {swimmerCount === 1 ? '1 student' : `${swimmerCount} students`} enrolled
             </p>
           ) : null}
           {swimmers.length > 0 ? (
             <div className="mt-4">
               <p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">
-                Swimmers
+                Students
               </p>
               <div className="flex flex-wrap gap-2">
                 {swimmers.map((swimmer) => {
@@ -109,6 +114,18 @@ export function CourseOverviewCard({
           ) : null}
         </div>
       </button>
+      {onEdit ? (
+        <div className="flex justify-end border-t border-outline-variant/25 px-5 py-3">
+          <button
+            type="button"
+            onClick={onEdit}
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-teal-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
+          >
+            <MaterialIcon name="edit" size={17} />
+            {editLabel}
+          </button>
+        </div>
+      ) : null}
     </article>
   )
 }

@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { AccountPageFrame, AccountSectionHeading } from '../../components/account/AccountPageFrame'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { useAuth } from '../../hooks/useAuth'
-import { PARENT_ACCOUNT_PATH, SETTINGS_PATH, PASSWORD_PATH } from '../../lib/appNavigation'
+import { PARENT_ACCOUNT_PATH, PARENT_PAYMENTS_PATH, SETTINGS_PATH, PASSWORD_PATH } from '../../lib/appNavigation'
 import { MaterialIcon } from '../../components/ui'
 import { fetchProfile, updateOwnPhone } from '../../lib/api/profile'
 import { formatAppError } from '../../lib/errors'
@@ -49,14 +49,24 @@ export function ParentAccountPage({ onNavigate, onSignOut }: ParentAccountPagePr
         name={name}
         roleLabel="Parent account"
         actions={
-          <button
-            type="button"
-            onClick={() => onNavigate(SETTINGS_PATH)}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-xs hover:bg-slate-50"
-          >
-            <MaterialIcon name="settings" size={18} />
-            Settings
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => onNavigate(PARENT_PAYMENTS_PATH)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3.5 py-2 text-sm font-semibold text-teal-800 shadow-xs hover:bg-teal-100"
+            >
+              <MaterialIcon name="payments" size={18} />
+              Payment center
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate(SETTINGS_PATH)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-xs hover:bg-slate-50"
+            >
+              <MaterialIcon name="settings" size={18} />
+              Settings
+            </button>
+          </div>
         }
       >
         <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
@@ -64,7 +74,7 @@ export function ParentAccountPage({ onNavigate, onSignOut }: ParentAccountPagePr
             <section className="space-y-4 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
               <AccountSectionHeading icon="family_restroom">Family account</AccountSectionHeading>
               <p className="text-sm leading-relaxed text-slate-600">
-                Manage swimmer profiles, courses, and daily check-ins from their tabs.
+                Manage student profiles, courses, and daily check-ins from their tabs.
               </p>
             </section>
 
@@ -157,9 +167,9 @@ export function ParentAccountPage({ onNavigate, onSignOut }: ParentAccountPagePr
 
           <div className="space-y-6">
             <section className="space-y-4 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-              <AccountSectionHeading icon="info">About Swim App</AccountSectionHeading>
+              <AccountSectionHeading icon="info">About</AccountSectionHeading>
               <p className="text-sm leading-relaxed text-slate-600">
-                Today is for the daily check-in. Swimmers holds schedules, enrollment, and photos.
+                Today is for the daily check-in. Student profiles hold schedules, enrollment, and photos.
               </p>
             </section>
 

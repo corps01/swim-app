@@ -67,7 +67,7 @@ export async function fetchUpcomingSessionAlarms(userId: string): Promise<Upcomi
     if (!record || typeof record.id !== 'string') continue
     const first = typeof record.first_name === 'string' ? record.first_name.trim() : ''
     const last = typeof record.last_name === 'string' ? record.last_name.trim() : ''
-    nameByChild.set(record.id, `${first} ${last}`.trim() || 'your swimmer')
+    nameByChild.set(record.id, `${first} ${last}`.trim() || 'your student')
   }
 
   const courseIds = new Set<string>()
@@ -148,7 +148,7 @@ export async function fetchUpcomingSessionAlarms(userId: string): Promise<Upcomi
     const timeZone = zoneByCourse.get(pair.courseId)
     const courseRules = rulesByCourse.get(pair.courseId) ?? []
     if (!timeZone || courseRules.length === 0) continue
-    const childName = nameByChild.get(pair.childId) ?? 'your swimmer'
+    const childName = nameByChild.get(pair.childId) ?? 'your student'
     const assignments = slotAssignments.get(`${pair.childId}:${pair.courseId}`) ?? []
 
     let dateKey = formatCalendarDateKey(new Date(), timeZone)

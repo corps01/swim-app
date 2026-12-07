@@ -47,7 +47,7 @@ async function instructorNamesForIds(ids: string[]): Promise<Map<string, string>
   const { data, error } = await supabase.from('profiles').select('id, full_name').in('id', ids)
   throwIfSupabaseError(error)
   for (const row of data ?? []) {
-    map.set(row.id, row.full_name?.trim() || 'Coach')
+    map.set(row.id, row.full_name?.trim() || 'Instructor')
   }
   return map
 }
@@ -103,7 +103,7 @@ export async function createProgressLog(input: CreateProgressLogInput): Promise<
     throw new Error(formatAppError(error))
   }
   const names = await instructorNamesForIds([user.id])
-  return mapRow(data as ProgressLogRow, names.get(user.id) ?? 'Coach')
+  return mapRow(data as ProgressLogRow, names.get(user.id) ?? 'Instructor')
 }
 
 export async function fetchProgressLogsForChild(childId: string): Promise<ProgressLog[]> {
@@ -119,7 +119,7 @@ export async function fetchProgressLogsForChild(childId: string): Promise<Progre
   const instructorIds = [...new Set(rows.map((row) => row.instructor_id))]
   const names = await instructorNamesForIds(instructorIds)
 
-  return rows.map((row) => mapRow(row, names.get(row.instructor_id) ?? 'Coach'))
+  return rows.map((row) => mapRow(row, names.get(row.instructor_id) ?? 'Instructor'))
 }
 
 export async function deleteProgressLog(logId: string): Promise<void> {
@@ -149,7 +149,7 @@ export async function fetchLatestProgressLogsByChildIds(
 
   for (const row of rows) {
     if (!result.has(row.child_id)) {
-      result.set(row.child_id, mapRow(row, names.get(row.instructor_id) ?? 'Coach'))
+      result.set(row.child_id, mapRow(row, names.get(row.instructor_id) ?? 'Instructor'))
     }
   }
   return result

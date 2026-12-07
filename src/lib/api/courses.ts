@@ -7,6 +7,13 @@ import { getSupabaseClient } from '../supabase'
 
 const CODE_LENGTH = 6
 
+function nullableNumber(value: unknown): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null
+  if (typeof value !== 'string' || !value.trim()) return null
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
 function parseResolvedCourse(data: unknown): ResolvedCourseInvite | null {
   if (!data || typeof data !== 'object') return null
   const row = data as Record<string, unknown>
@@ -39,7 +46,7 @@ function parseResolvedCourse(data: unknown): ResolvedCourseInvite | null {
         : scheduleDetails === null
           ? null
           : null,
-    price: typeof row.price === 'number' ? row.price : null,
+    price: nullableNumber(row.price),
     currency: typeof row.currency === 'string' ? row.currency : 'USD',
     paymentTermsNotes: typeof row.payment_terms_notes === 'string' ? row.payment_terms_notes : null,
   }
@@ -73,9 +80,9 @@ function parseSwimCourseRow(data: unknown): SwimCourse | null {
         ? row.timezone
         : POOL_TIMEZONE_API_FALLBACK,
     courseCode,
-    max_capacity: typeof row.max_capacity === 'number' ? row.max_capacity : null,
-    slot_interval_minutes: typeof row.slot_interval_minutes === 'number' ? row.slot_interval_minutes : null,
-    price: typeof row.price === 'number' ? row.price : null,
+    max_capacity: nullableNumber(row.max_capacity),
+    slot_interval_minutes: nullableNumber(row.slot_interval_minutes),
+    price: nullableNumber(row.price),
     currency: typeof row.currency === 'string' ? row.currency : 'USD',
     payment_terms_notes: typeof row.payment_terms_notes === 'string' ? row.payment_terms_notes : null,
     created_at,

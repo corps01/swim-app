@@ -12,6 +12,7 @@ import { validateCourseSchedule } from '../lib/courseSchedule'
 import type { SwimCourse } from '../types/course'
 import { formatAppError } from '../lib/errors'
 import { Button, MaterialIcon } from '../components/ui'
+import { useBranding } from '../contexts/BrandingContext'
 
 interface InstructorCreateCoursePageProps {
   onBack: () => void
@@ -32,6 +33,7 @@ const initialScheduleValues = (): CourseScheduleFormValues => ({
 
 export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCreateCoursePageProps) {
   const { user } = useAuth()
+  const { branding } = useBranding()
   const instructorId = user?.id
 
   const submitLock = useRef(false)
@@ -52,7 +54,7 @@ export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCrea
     }
 
     const schedule = scheduleInputFromFormValues(scheduleValues)
-    const scheduleError = validateCourseSchedule(schedule)
+    const scheduleError = validateCourseSchedule(schedule, scheduleValues.maxCapacity)
     if (scheduleError) {
       setError(scheduleError)
       return
@@ -61,7 +63,7 @@ export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCrea
     try {
       new Intl.DateTimeFormat(undefined, { timeZone: scheduleValues.timezone.trim() }).format()
     } catch {
-      setError('Enter a valid pool timezone, such as the Area/City shown by your pool.')
+      setError('Enter a valid location timezone, such as the Area/City shown by your location.')
       return
     }
     submitLock.current = true
@@ -89,13 +91,13 @@ export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCrea
   return (
     <RoleFlowLayout
       title="New course"
-      subtitle="Name, pool, weekly times, and sessions"
+      subtitle="Name, location, weekly times, and sessions"
       onBack={onBack}
       variant="flow"
     >
       <form className="flex flex-col gap-4 pb-8" onSubmit={(event) => void handleSubmit(event)}>
         <p className="text-body-sm text-on-surface-variant">
-          SplashPass generates a unique 6-character course code.{' '}
+          {branding.businessName} generates a unique 6-character course code.{' '}
           <strong className="font-semibold text-on-surface">Weekly session days and times are required</strong>{' '}
           so this course appears on your <strong className="font-semibold text-on-surface">Today</strong> agenda.
         </p>

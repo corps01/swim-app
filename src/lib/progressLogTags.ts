@@ -1,4 +1,4 @@
-const PROGRESS_QUICK_TAGS = ['Head Underwater', 'Flutter Kicks', 'Floating'] as const
+const PROGRESS_QUICK_TAGS = ['Focus', 'Coordination', 'Confidence'] as const
 
 const PROGRESS_EXTRA_QUICK_TAGS = [
   'Back Float',

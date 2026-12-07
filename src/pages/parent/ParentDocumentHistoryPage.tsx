@@ -36,7 +36,7 @@ export function ParentDocumentHistoryPage({ childId, onNavigate }: ParentDocumen
         if (!user?.id) throw new Error('Sign in to view document history.')
         const swimmers = await fetchParentSwimmers(user.id)
         const child = swimmers.find((row) => row.id === childId) ?? null
-        if (!child) throw new Error('This swimmer is not available on your account.')
+        if (!child) throw new Error('This student is not available on your account.')
         const history = await fetchChildFormHistory(childId)
         if (cancelled) return
         setSwimmer(child)

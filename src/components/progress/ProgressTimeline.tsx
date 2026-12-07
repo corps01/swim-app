@@ -55,7 +55,7 @@ function groupByDay(logs: ProgressLog[]): DayGroup[] {
   return groups
 }
 
-/** Day-grouped progress feed shared by the instructor and parent swimmer views. */
+/** Day-grouped progress feed shared by the instructor and parent student views. */
 export function ProgressTimeline({
   logs,
   emptyTitle,
@@ -105,7 +105,7 @@ export function ProgressTimeline({
       const extension = photo.type.split('/')[1]?.split(';')[0]?.replace('jpeg', 'jpg') || 'jpg'
       const link = document.createElement('a')
       link.href = objectUrl
-      link.download = `swimmer-progress-${key}.${extension}`
+      link.download = `student-progress-${key}.${extension}`
       document.body.appendChild(link)
       link.click()
       link.remove()
@@ -144,7 +144,7 @@ export function ProgressTimeline({
                     minute: '2-digit',
                   })
                   const note = splitProgressNote(log.note)
-                  const title = note.title || (log.photoUrl ? 'Progress photo' : 'Deck update')
+                  const title = note.title || (log.photoUrl ? 'Progress photo' : 'Session update')
                   const photos = log.photoUrls.length ? log.photoUrls : log.photoUrl ? [log.photoUrl] : []
                   const context = contextFor?.(log)
                   return (

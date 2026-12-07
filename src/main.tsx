@@ -5,6 +5,7 @@ import App from './App.tsx'
 import { AppSplash } from './components/layout/AppSplash'
 import { NativeNotificationEngine } from './components/notifications/NativeNotificationEngine'
 import { AuthProvider } from './contexts/AuthContext'
+import { BrandingProvider } from './contexts/BrandingContext'
 
 function markFontsReady() {
   document.documentElement.classList.add('fonts-ready')
@@ -22,9 +23,11 @@ if (typeof document !== 'undefined') {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthProvider>
-      <NativeNotificationEngine />
-      <App />
-      <AppSplash />
+      <BrandingProvider>
+        <NativeNotificationEngine />
+        <App />
+        <AppSplash />
+      </BrandingProvider>
     </AuthProvider>
   </StrictMode>,
 )

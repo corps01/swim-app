@@ -6,9 +6,10 @@ import { cn } from '../../lib/cn'
 import { accentForCourse } from '../../lib/courseAccent'
 import { wavePhaseFor } from '../graphics/DriftWaves'
 import { CompactCourseHeader } from '../home/CompactCourseHeader'
+import { useBranding } from '../../contexts/BrandingContext'
 
 function locationBadge(session: AgendaSession): string {
-  const base = session.location?.trim() || 'Pool TBD'
+  const base = session.location?.trim() || 'Location TBD'
   const detail = session.locationDetail?.trim()
   return detail ? `${base} — ${detail}` : base
 }
@@ -62,6 +63,7 @@ export function AgendaSessionCard({
   emphasize = false,
   onOpenDeck,
 }: AgendaSessionCardProps) {
+  const { branding } = useBranding()
   const accent = accentForCourse(session.courseId)
   const enrolled = session.swimmers.length
   const pendingForms = session.swimmers.filter((swimmer) => swimmer.hasFormAlert).length
@@ -103,7 +105,7 @@ export function AgendaSessionCard({
 
           <div>
             <p className="text-xs text-slate-500">
-              {enrolled === 1 ? '1 swimmer' : `${enrolled} swimmers`}
+              {enrolled === 1 ? `1 ${branding.studentTermSingular}` : `${enrolled} ${branding.studentTermPlural}`}
               {session.formsAssigned && enrolled > 0 ? (
                 <span className={pendingForms > 0 ? 'font-medium text-amber-900' : ''}>
                   {pendingForms > 0 ? ` · ${pendingForms} with forms pending` : ' · Forms complete'}

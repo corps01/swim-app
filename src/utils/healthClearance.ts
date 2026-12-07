@@ -30,7 +30,7 @@ export function getDeckClearanceState(
       status: 'BARRED',
       label: 'Stay home',
       icon: 'dangerous',
-      detail: fitness.detail?.trim() || 'Illness reported. This swimmer stays out of the pool.',
+        detail: fitness.detail?.trim() || 'Illness reported. This student should skip the session.',
     }
   }
 
@@ -40,7 +40,7 @@ export function getDeckClearanceState(
       label: 'Form pending',
       icon: 'warning',
       detail: fitness?.status === 'MISSING'
-        ? 'Daily BUDS is due. The parent must sign before this swimmer can get in the pool.'
+        ? 'Daily BUDS is due. The parent must sign before this student can attend the session.'
         : 'A required form still needs a parent signature.',
     }
   }

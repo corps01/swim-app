@@ -48,7 +48,7 @@ export function WaiversTab({ waivers, onOpenSubmission }: WaiversTabProps) {
       {waivers.length === 0 ? (
         <EmptyState
           title="No seasonal forms assigned"
-          description="Forms linked to this swimmer's courses will appear here."
+          description="Forms linked to this student's courses will appear here."
         />
       ) : (
         <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">

@@ -42,7 +42,7 @@ const pills: Record<ParentClearanceStatus, { label: string; icon: string; classN
 
 const heroes: Record<ParentClearanceStatus, { icon: string; iconClass: string; wash: string }> = {
   CLEARED: {
-    icon: 'pool',
+    icon: 'health_and_safety',
     iconClass: 'bg-secondary text-on-secondary',
     wash: 'bg-gradient-to-br from-secondary-container via-surface-container-low to-surface-container-lowest',
   },
@@ -69,14 +69,14 @@ const heroes: Record<ParentClearanceStatus, { icon: string; iconClass: string; w
 }
 
 function firstName(fullName: string): string {
-  return fullName.trim().split(/\s+/)[0] || 'Your swimmer'
+  return fullName.trim().split(/\s+/)[0] || 'Your student'
 }
 
 function headline(clearance: TodayClearance, name: string): string {
   if (clearance.status === 'CLEARED') return `${name} is clear for the ${clearance.sessionTimeLabel} session`
   if (clearance.status === 'NOT_FIT') return `${name} should stay home & rest today`
   if (clearance.status === 'HOLD_DIET') {
-    return `Meal hold — clear for water at ${clearance.clearanceTimeLabel ?? 'the end of the meal window'}`
+    return `Meal hold — ready at ${clearance.clearanceTimeLabel ?? 'the end of the meal window'}`
   }
   if (clearance.status === 'FLAGGED_CAUTION') {
     return `Caution for ${name}'s ${clearance.sessionTimeLabel} session`
@@ -86,18 +86,18 @@ function headline(clearance: TodayClearance, name: string): string {
 
 function supportCopy(clearance: TodayClearance, name: string): string {
   if (clearance.status === 'CLEARED') {
-    return `${name} can go in the water for today's session. The deck will see a clear badge.`
+    return `${name} can attend today's session. The instructor will see a clear badge.`
   }
   if (clearance.status === 'NOT_FIT') {
-    return `Resting today keeps ${name} on a quicker path back to the pool, and keeps the water safer for the other swimmers.`
+    return `Resting today helps ${name} return ready for the next session and keeps the group safer.`
   }
   if (clearance.status === 'HOLD_DIET') {
-    return `A meal needs two hours before a session, measured on the pool's clock. ${name} can enter the water once that window ends.`
+    return `A meal needs two hours before a session, measured on the location's clock. ${name} can join once that window ends.`
   }
   if (clearance.status === 'FLAGGED_CAUTION') {
-    return `${name} slept under 6 hours. The session can still happen, and the coach will see a caution badge on the deck.`
+    return `${name} slept under 6 hours. The session can still happen, and the instructor will see a caution badge.`
   }
-  return `Today's health check is still open. The deck cannot clear ${name} until this form is in.`
+  return `Today's health check is still open. The instructor cannot clear ${name} until this form is in.`
 }
 
 export function ParentClearanceCard({
@@ -138,7 +138,7 @@ export function ParentClearanceCard({
               ) : null}
             </div>
             <p className="mt-0.5 flex flex-wrap items-center gap-1 text-body-sm text-on-surface-variant">
-              <MaterialIcon name="pool" size={15} className="text-primary" />
+              <MaterialIcon name="event" size={15} className="text-primary" />
               <span>{clearance.courseName}</span>
               <span className="text-outline-variant">•</span>
               <span>Today, {clearance.sessionTimeLabel}</span>
@@ -207,7 +207,7 @@ export function ParentClearanceCard({
 
       {coach && clearance.status !== 'NOT_FIT' ? (
         <p className="text-center text-body-sm text-on-surface-variant">
-          Coach {coach} sees this status on the deck.
+          Instructor {coach} sees this status.
         </p>
       ) : null}
     </article>
@@ -271,9 +271,9 @@ function NotFitFollowUp({
         <div className="flex items-start gap-stack-base rounded-xl bg-surface-container p-card-padding">
           <ProfileAvatar name={coach} size="md" />
           <div className="min-w-0">
-            <h4 className="text-headline-sm text-on-surface">On Coach {coach}&apos;s deck</h4>
+          <h4 className="text-headline-sm text-on-surface">With instructor {coach}</h4>
             <p className="text-body-sm text-on-surface-variant">
-              {name}&apos;s lane shows a stay-home badge so the coach knows this session is excused.
+              {name}&apos;s record shows a stay-home badge so the instructor knows this session is excused.
             </p>
           </div>
         </div>
@@ -282,7 +282,7 @@ function NotFitFollowUp({
       <div className="flex flex-col gap-stack-base rounded-xl bg-surface-container-low p-card-padding">
         <div className="flex items-center gap-2">
           <MaterialIcon name="event_available" size={20} className="text-primary" />
-          <h3 className="text-headline-sm text-on-surface">When can {name} splash back?</h3>
+          <h3 className="text-headline-sm text-on-surface">When can {name} return?</h3>
         </div>
         <ol className="flex flex-col gap-3">
           <ReturnStep
@@ -298,7 +298,7 @@ function NotFitFollowUp({
           <ReturnStep
             step="3"
             title="Energy back"
-            body={`Ready to kick, float, and splash safely with the coach and other swimmers.`}
+            body={`Ready to participate safely with the instructor and other students.`}
           />
         </ol>
       </div>
@@ -311,7 +311,7 @@ function NotFitFollowUp({
             className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-label-md text-primary hover:bg-surface-container-high"
           >
             <MaterialIcon name="call" size={18} />
-            Contact the school
+            Contact the instructor
           </button>
         </div>
       </div>

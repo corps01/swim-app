@@ -97,7 +97,7 @@ export function InstructorTimeSlotPage({ courseId, slotStart, onNavigate }: Inst
       await reload()
       setPickerDay(null)
       setSelectedChildId(null)
-      setToast(`${swimmer?.firstName ?? 'Swimmer'} placed on ${weekdayListLabel(days)}.`)
+      setToast(`${swimmer?.firstName ?? 'Student'} placed on ${weekdayListLabel(days)}.`)
     } catch (err) {
       setError(formatAppError(err))
     } finally {
@@ -135,7 +135,7 @@ export function InstructorTimeSlotPage({ courseId, slotStart, onNavigate }: Inst
     <InstructorShell
       activeTab="courses"
       onNavigate={onNavigate}
-      instructorName={user?.fullName ?? 'Coach'}
+      instructorName={user?.fullName ?? 'Instructor'}
       wideContent
       screenTitle="Session time"
       onBack={() => goBack(slotsPath)}
@@ -171,7 +171,7 @@ export function InstructorTimeSlotPage({ courseId, slotStart, onNavigate }: Inst
           error ? (
             <AlertMessage>{error}</AlertMessage>
           ) : (
-            <EmptyState title="Course not found" description="It may have been deleted, or it belongs to another coach." />
+            <EmptyState title="Course not found" description="It may have been deleted, or it belongs to another instructor." />
           )
         ) : !slot ? (
           <EmptyState
@@ -209,14 +209,14 @@ export function InstructorTimeSlotPage({ courseId, slotStart, onNavigate }: Inst
 
             <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
               <SectionCard
-                title="Swimmers by day"
+                title="Students by day"
                 icon="groups"
-                description="One swimmer per day. Placing a swimmer moves them from any other time that day."
+                description="One student per day. Placing a student moves them from any other time that day."
               >
                 {board.swimmers.length === 0 ? (
                   <EmptyState
-                    title="No swimmers in this course yet"
-                    description="Share this session time's QR code, or add swimmers from the roster."
+                    title="No students in this course yet"
+                    description="Share this session time's QR code, or add students from the roster."
                     action={
                       <button
                         type="button"
@@ -292,7 +292,7 @@ export function InstructorTimeSlotPage({ courseId, slotStart, onNavigate }: Inst
                           {pickerOpen ? (
                             <div className="mt-3 flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3">
                               <label>
-                                <span className="sr-only">Search swimmers</span>
+                                <span className="sr-only">Search students</span>
                                 <span className="relative block">
                                   <MaterialIcon
                                     name="search"
@@ -304,15 +304,15 @@ export function InstructorTimeSlotPage({ courseId, slotStart, onNavigate }: Inst
                                     autoFocus
                                     value={query}
                                     onChange={(event) => setQuery(event.target.value)}
-                                    placeholder="Search swimmers in this course"
+                                    placeholder="Search students in this course"
                                     className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-700/20"
                                   />
                                 </span>
                               </label>
                               {candidates.length === 0 ? (
-                                <p className="px-1 text-sm text-slate-500">No swimmers match.</p>
+                                <p className="px-1 text-sm text-slate-500">No students match.</p>
                               ) : (
-                                <ul role="listbox" aria-label="Swimmers" className="flex max-h-56 flex-col gap-1 overflow-y-auto">
+                                <ul role="listbox" aria-label="Students" className="flex max-h-56 flex-col gap-1 overflow-y-auto">
                                   {candidates.map((candidate) => {
                                     const current = assignmentForWeekday(candidate.assignments, day)
                                     const selected = selectedChildId === candidate.childId
@@ -438,7 +438,7 @@ export function InstructorTimeSlotPage({ courseId, slotStart, onNavigate }: Inst
                       </button>
                     </div>
                     <p className="mt-1 text-xs text-slate-500">
-                      The code alone joins the course without a session time; you place the swimmer here afterwards.
+                      The code alone joins the course without a session time; you place the student here afterwards.
                     </p>
                   </div>
                 </div>

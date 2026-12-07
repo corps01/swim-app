@@ -12,6 +12,7 @@ interface InstructorCourseCardProps {
   seasonEnd?: string | null
   listIndex?: number
   onOpenDetails: () => void
+  onEditCourse: () => void
 }
 
 export function InstructorCourseCard({
@@ -22,6 +23,7 @@ export function InstructorCourseCard({
   seasonEnd = null,
   listIndex = 0,
   onOpenDetails,
+  onEditCourse,
 }: InstructorCourseCardProps) {
   return (
     <CourseOverviewCard
@@ -34,6 +36,7 @@ export function InstructorCourseCard({
       wavePhase={wavePhaseFor(courseRow.id, listIndex)}
       swimmerCount={swimmerCount}
       onOpen={onOpenDetails}
+      onEdit={onEditCourse}
     />
   )
 }

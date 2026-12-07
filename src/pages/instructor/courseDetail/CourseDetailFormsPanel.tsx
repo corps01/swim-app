@@ -284,7 +284,7 @@ export function CourseDetailFormsPanel({
             description="Add the ISR Daily BUDS questions to a questionnaire assigned above."
           />
         ) : swimmers.length === 0 ? (
-          <EmptyState title="No check-ins yet" description="BUDS check-ins appear here once swimmers enroll." />
+          <EmptyState title="No check-ins yet" description="BUDS check-ins appear here once students enroll." />
         ) : (
           <>
             <div

@@ -36,7 +36,7 @@ export function InstructorInviteCodeBanner({
         accent="primary"
         pill="Join a course"
         title="Have a course code?"
-        subtitle="Ask your coach for their 6-character code to connect swimmer records."
+        subtitle="Ask your instructor for their 6-character code to connect student records."
         driftWaves
       >
         <form className="flex flex-col gap-2 sm:flex-row" onSubmit={handleSubmit}>

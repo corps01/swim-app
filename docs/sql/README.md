@@ -43,11 +43,12 @@ If those tables are missing, create them in the Table Editor or from your origin
 | **20** | [`20-progress-log-photos.sql`](./20-progress-log-photos.sql) | Adds up to five photo URLs per log and backfills each existing `photo_url`; keeps the existing progress-log permissions and public bucket. |
 | **21** | [`21-form-submission-access.sql`](./21-form-submission-access.sql) | Limits signature writes to the selected swimmer’s active or pending enrollment and fixes daily submission identity. Apply after 07 and 10. |
 | **22** | [`22-payment-method-access.sql`](./22-payment-method-access.sql) | Restricts direct payment-column reads. The read RPC returns all methods to their owner and only visible methods to other signed-in users. |
+| **23** | [`23-instructor-branding.sql`](./23-instructor-branding.sql) | Adds per-instructor business identity, student terminology and private logo storage. |
 
 For a fresh project, follow the table from top to bottom. For an existing installation:
 
 1. Apply missing prerequisites in the table. Confirm 12a (pricing), 12b (slots) and 16 are in place before 17.
-2. Apply 17 and 18, reapply 13b (payment methods), then apply 19–21.
+2. Apply 17 and 18, reapply 13b (payment methods), then apply 19–23.
 3. Deploy the updated client, then apply 22. Earlier builds request the payment column during profile loads. Refresh any already-open clients after rollout.
 
 If 12b or 16 is reapplied, reapply 17 and 18 afterward. Never rerun 03 or 04 after slots. If 07 or 10 is rerun, reapply 21 to restore the current signature policies. If 01 is rerun, reapply 22 to restore the restricted profile SELECT grants.

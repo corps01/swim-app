@@ -4,7 +4,7 @@ import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
 import { fetchProfile, updateOwnPhone } from '../../lib/api/profile'
-import { INSTRUCTOR_PUBLIC_PAGE_PATH, PAYMENT_SETTINGS_PATH, SETTINGS_PATH } from '../../lib/appNavigation'
+import { INSTRUCTOR_BRANDING_PATH, INSTRUCTOR_PAYMENTS_PATH, INSTRUCTOR_PUBLIC_PAGE_PATH, SETTINGS_PATH } from '../../lib/appNavigation'
 import { formatAppError } from '../../lib/errors'
 import { AccountPageFrame } from '../../components/account/AccountPageFrame'
 import { MaterialIcon } from '../../components/ui'
@@ -17,7 +17,7 @@ interface InstructorAccountPageProps {
 export function InstructorAccountPage({ onNavigate, onSignOut }: InstructorAccountPageProps) {
   const { user } = useAuth()
   const { search } = useAppPath()
-  const name = user?.fullName ?? 'Coach'
+  const name = user?.fullName ?? 'Instructor'
   const editingPhone = new URLSearchParams(search).get('edit') === 'phone'
   const [phone, setPhone] = useState('')
   const [phoneEditor, setPhoneEditor] = useState(editingPhone)
@@ -64,11 +64,19 @@ export function InstructorAccountPage({ onNavigate, onSignOut }: InstructorAccou
                 </button>
                 <button
                   type="button"
-                  onClick={() => onNavigate(PAYMENT_SETTINGS_PATH)}
+                  onClick={() => onNavigate(INSTRUCTOR_PAYMENTS_PATH)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3.5 py-2 text-sm font-semibold text-teal-800 shadow-xs hover:bg-teal-100"
+                >
+                  <MaterialIcon name="payments" size={18} />
+                  Payment center
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate(INSTRUCTOR_BRANDING_PATH)}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-xs hover:bg-slate-50"
                 >
-                  <MaterialIcon name="payment" size={18} />
-                  Payment Methods
+                  <MaterialIcon name="branding_watermark" size={18} />
+                  Branding
                 </button>
                 <button type="button" onClick={() => onNavigate(INSTRUCTOR_PUBLIC_PAGE_PATH)}
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-teal-800">
@@ -187,7 +195,7 @@ export function InstructorAccountPage({ onNavigate, onSignOut }: InstructorAccou
             <div className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm space-y-4">
               <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <MaterialIcon name="info" size={20} className="text-teal-700" />
-                About Swim App
+                About
               </h2>
 
               <div className="space-y-2 text-xs text-slate-600">

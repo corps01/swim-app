@@ -91,7 +91,7 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
         <section className="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
           <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
             <MaterialIcon name="health_and_safety" size={20} className="text-amber-600" />
-            Poolside notes
+            Additional notes
             <span className="text-sm font-normal text-slate-500">Optional</span>
           </h2>
           <label className="flex flex-col gap-1.5">

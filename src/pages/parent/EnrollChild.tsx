@@ -436,7 +436,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
       return isFirstChildFlow ? 'Adding & joining…' : 'Enrolling…'
     }
     if (isFirstChildFlow && courseReady) {
-      return 'Add swimmer and join course'
+    return 'Add student and join course'
     }
     const courseName = resolvedCourse?.courseName
     if (childDisplayName && courseName) {
@@ -452,7 +452,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
       : isFirstChildFlow && !courseReady
         ? 'Enter course code'
         : isFirstChildFlow && courseReady
-          ? 'Add your swimmer'
+          ? 'Add your student'
           : 'Add a course'
 
   const formSubtitle =
@@ -464,7 +464,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
           ? 'Confirm your child’s details to finish enrolling.'
           : resolvedCourse
             ? 'Review the course details, then confirm enrollment.'
-            : 'Enter the code your instructor shared to enroll your swimmer.'
+            : 'Enter the code your instructor shared to enroll your student.'
 
   return (
     <RoleFlowLayout
@@ -477,9 +477,9 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
       {step === 'form' ? (
         <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4">
           {showStudentSection && !swimmersLoading ? (
-            <section aria-label="Swimmer" className="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+            <section aria-label="Student" className="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
               <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                {mode === 'existing' && selectedSwimmer && !choosingSwimmer ? 'Enrolling swimmer' : mode === 'new' ? 'Add a swimmer' : 'Choose a swimmer'}
+                {mode === 'existing' && selectedSwimmer && !choosingSwimmer ? 'Enrolling student' : mode === 'new' ? 'Add a student' : 'Choose a student'}
               </h2>
               {mode === 'existing' && selectedSwimmer && !choosingSwimmer ? (
                 <div className="flex items-center gap-3">
@@ -489,7 +489,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
                 </div>
               ) : null}
               {showStudentSection && hasSwimmers && (choosingSwimmer || mode === 'new' || !selectedSwimmer) ? (
-                <div role="group" aria-label="Swimmer type" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+                <div role="group" aria-label="Student type" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
                   <Button
                     type="button"
                     variant="secondary"
@@ -497,7 +497,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
                     className={cn('h-10 rounded-lg text-sm shadow-none', mode === 'existing' ? 'bg-white text-teal-800 shadow-sm' : 'bg-transparent text-slate-600')}
                     onClick={() => setModeOverride('existing')}
                   >
-                    Existing swimmer
+                    Existing student
                   </Button>
                   <Button
                     type="button"
@@ -506,7 +506,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
                     className={cn('h-10 rounded-lg text-sm shadow-none', mode === 'new' ? 'bg-white text-teal-800 shadow-sm' : 'bg-transparent text-slate-600')}
                     onClick={() => setModeOverride('new')}
                   >
-                    New swimmer
+                    New student
                   </Button>
                 </div>
               ) : null}
@@ -582,7 +582,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
                 schedule={
                   resolvedCourse.scheduleDetails || 'Ask your instructor for session times'
                 }
-                location={resolvedCourse.location || 'Ask your instructor for the pool location'}
+                location={resolvedCourse.location || 'Ask your instructor for the location'}
                 instructor={resolvedCourse.instructorName}
                 price={resolvedCourse.price}
                 currency={resolvedCourse.currency}
@@ -619,7 +619,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
                             <span className="block break-words text-sm font-semibold text-teal-800">{course.courseName || 'Course'}</span>
                             <span className="mt-1 block text-sm text-slate-600">{enrolledNames.join(', ')} already enrolled</span>
                             {course.instructorName || course.scheduleDetails ? (
-                              <span className="mt-1 block text-xs text-slate-500">{[course.instructorName ? `Coach ${course.instructorName}` : null, course.scheduleDetails].filter(Boolean).join(' · ')}</span>
+                              <span className="mt-1 block text-xs text-slate-500">{[course.instructorName ? `Instructor ${course.instructorName}` : null, course.scheduleDetails].filter(Boolean).join(' · ')}</span>
                             ) : null}
                           </span>
                           <MaterialIcon name="chevron_right" size={20} className="text-slate-400" />
@@ -664,14 +664,14 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
                   <p className="font-semibold text-cyan-800">
                     Session time: {formatTime12h(slotStart)} on {weekdayListLabel(slotOpenDays)}
                   </p>
-                  <p className="text-sm text-cyan-800">Your swimmer takes this time when you finish enrolling.</p>
+                  <p className="text-sm text-cyan-800">Your student takes this time when you finish enrolling.</p>
                 </div>
               </div>
             ) : slotOpenDays ? (
               <div className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
                 <p className="text-sm text-amber-900">
-                  The {formatTime12h(slotStart)} session time is already taken. Ask your coach for a new link, or join
-                  the course without a session time and your coach will choose one.
+                  The {formatTime12h(slotStart)} session time is already taken. Ask your instructor for a new link, or join
+                  the course without a session time and your instructor will choose one.
                 </p>
                 <button
                   type="button"
@@ -690,11 +690,11 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
           {swimmersError ? (
             <div role="alert" className="flex flex-col gap-2 text-red-800">
               <p>{swimmersError}</p>
-              <Button type="button" variant="secondary" onClick={() => void refreshSwimmers()}>Retry swimmers</Button>
+              <Button type="button" variant="secondary" onClick={() => void refreshSwimmers()}>Retry students</Button>
             </div>
           ) : null}
           {swimmersLoading ? (
-            <p className="text-body-md text-on-surface-variant">Loading swimmers…</p>
+              <p className="text-body-md text-on-surface-variant">Loading students…</p>
           ) : null}
 
           {formError ? (
@@ -758,7 +758,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
                     <dd className="text-body-md font-medium text-on-surface">
                       {claimedDays.length > 0
                         ? `${formatTime12h(slotStart)} on ${weekdayListLabel(claimedDays)}`
-                        : 'That time filled up just now — your coach will choose a session time.'}
+                        : 'That time filled up just now — your instructor will choose a session time.'}
                     </dd>
                   </div>
                 </div>
@@ -766,9 +766,9 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
               <div className="flex gap-3 px-4 py-3">
                 <MaterialIcon name="location_on" size={20} className="mt-0.5 text-primary" />
                 <div>
-                  <dt className="text-label-sm text-on-surface-variant">Pool location</dt>
+                  <dt className="text-label-sm text-on-surface-variant">Location</dt>
                   <dd className="text-body-md font-medium text-on-surface">
-                    {successResult.location || 'Ask your instructor for the pool location'}
+                    {successResult.location || 'Ask your instructor for the location'}
                   </dd>
                 </div>
               </div>

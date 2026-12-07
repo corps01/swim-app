@@ -19,6 +19,7 @@ import {
 import {
   courseDetailOrigin,
   instructorCourseDetailPath,
+  instructorEditCoursePath,
   instructorSessionPath,
   parseCourseDetailTab,
 } from '../../lib/appNavigation'
@@ -145,17 +146,30 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
     )
   }
 
+  function openEditCourse() {
+    const from = origin === 'today' || origin === 'swimmers' ? origin : 'courses'
+    onNavigate(instructorEditCoursePath(courseId, { date: dateKey ?? undefined, from }))
+  }
+
   return (
     <InstructorShell
       activeTab="courses"
       onNavigate={onNavigate}
-      instructorName={user?.fullName ?? 'Coach'}
+      instructorName={user?.fullName ?? 'Instructor'}
       wideContent
       screenTitle={activeTab === 'forms' ? 'Course forms' : activeTab === 'schedule' ? 'Course schedule' : 'Course details'}
       onBack={onBack}
     >
       <div className="flex flex-col px-margin-screen">
-        <div className="flex justify-end py-2">
+        <div className="flex flex-wrap justify-end gap-2 py-2">
+          <button
+            type="button"
+            onClick={openEditCourse}
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-teal-800 shadow-sm hover:bg-slate-50"
+          >
+            <MaterialIcon name="edit" size={18} />
+            Edit course
+          </button>
           <button
             type="button"
             disabled={!meta}
@@ -163,7 +177,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
             className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-cyan-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-cyan-800 disabled:opacity-50"
           >
             <MaterialIcon name="fact_check" size={18} />
-            Open deck
+            Open roster
           </button>
         </div>
         {loading ? (
@@ -171,7 +185,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
         ) : error ? (
           <AlertMessage>{error}</AlertMessage>
         ) : !meta ? (
-          <EmptyState title="Course not found" description="It may have been deleted, or it belongs to another coach." />
+          <EmptyState title="Course not found" description="It may have been deleted, or it belongs to another instructor." />
         ) : (
           <div className="flex flex-col gap-4 pb-10">
             <CourseContextBanner

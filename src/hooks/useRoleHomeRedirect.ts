@@ -9,6 +9,8 @@ import {
   matchLegacyCourseDetailPath,
   PARENT_ENROLL_PATH,
   PARENT_HOME_PATH,
+  DEMO_PARENT_PAYMENTS_PATH,
+  DEMO_PARENT_PAYMENT_CHECKOUT_PATH,
   SETTINGS_PATH,
 } from '../lib/appNavigation'
 import { normalizeCourseCodeInput } from '../lib/courseCode'
@@ -32,7 +34,7 @@ export function getRoleCorrectionPath(
   if (!authReady || !user) return null
 
   const pathname = window.location.pathname
-  if (matchPublicInstructorPath(pathname) || pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH) return null
+  if (matchPublicInstructorPath(pathname) || pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH || (import.meta.env.DEV && (pathname === DEMO_PARENT_PAYMENTS_PATH || pathname === DEMO_PARENT_PAYMENT_CHECKOUT_PATH))) return null
   const canonicalPath = canonicalCoursePath(pathname, window.location.search)
   if (canonicalPath) return canonicalPath
   const isInstructor = user.role === 'instructor'
@@ -83,7 +85,7 @@ export function useRoleHomeRedirect(options: {
   const { authReady, user, pathname, replace } = options
 
   useEffect(() => {
-    if (!authReady || matchPublicInstructorPath(pathname) || pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH) return
+    if (!authReady || matchPublicInstructorPath(pathname) || pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH || (import.meta.env.DEV && (pathname === DEMO_PARENT_PAYMENTS_PATH || pathname === DEMO_PARENT_PAYMENT_CHECKOUT_PATH))) return
 
     if (!user) {
       persistInviteFromCurrentUrl()

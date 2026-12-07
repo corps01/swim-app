@@ -67,7 +67,7 @@ export function BudsHealthTab({ childId, todayFitness, healthDays, onOpenSubmiss
             {clearance?.label ?? 'No check-in due'}
           </p>
           <p className="mt-1 text-sm opacity-90">
-            {clearance?.detail ?? 'This swimmer has no session with a daily BUDS form today.'}
+            {clearance?.detail ?? 'This student has no session with a daily BUDS form today.'}
           </p>
         </div>
       </section>

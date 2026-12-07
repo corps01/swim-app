@@ -3,6 +3,11 @@ const ParentDocumentHistoryPage = lazy(() => import('./pages/parent/ParentDocume
 const PasswordPage = lazy(() => import('./pages/PasswordPage').then((module) => ({ default: module.PasswordPage })))
 const PublicInstructorPage = lazy(() => import('./pages/PublicInstructorPage').then((module) => ({ default: module.PublicInstructorPage })))
 const InstructorPublicPageSettings = lazy(() => import('./pages/instructor/InstructorPublicPageSettings').then((module) => ({ default: module.InstructorPublicPageSettings })))
+const InstructorBrandingPage = lazy(() => import('./pages/instructor/InstructorBrandingPage').then((module) => ({ default: module.InstructorBrandingPage })))
+const InstructorPaymentsPage = lazy(() => import('./pages/instructor/InstructorPaymentsPage').then((module) => ({ default: module.InstructorPaymentsPage })))
+const InstructorPaymentReportsPage = lazy(() => import('./pages/instructor/InstructorPaymentReportsPage').then((module) => ({ default: module.InstructorPaymentReportsPage })))
+const InstructorPaymentSettingsPage = lazy(() => import('./pages/instructor/InstructorPaymentSettingsPage').then((module) => ({ default: module.InstructorPaymentSettingsPage })))
+const InstructorPaymentProviderPage = lazy(() => import('./pages/instructor/InstructorPaymentProviderPage').then((module) => ({ default: module.InstructorPaymentProviderPage })))
 const LoginRegisterPage = lazy(() => import('./pages/LoginRegisterPage').then((module) => ({ default: module.LoginRegisterPage })))
 const EnrollChild = lazy(() => import('./pages/parent/EnrollChild').then((module) => ({ default: module.EnrollChild })))
 const EditSwimmerPage = lazy(() => import('./pages/parent/EditSwimmerPage').then((module) => ({ default: module.EditSwimmerPage })))
@@ -10,6 +15,8 @@ const CreateSwimmerPage = lazy(() => import('./pages/parent/CreateSwimmerPage').
 const SwimmerDetail = lazy(() => import('./pages/parent/SwimmerDetail').then((module) => ({ default: module.SwimmerDetail })))
 const ParentQuestionnairePage = lazy(() => import('./pages/parent/ParentQuestionnairePage').then((module) => ({ default: module.ParentQuestionnairePage })))
 const ParentAccountPage = lazy(() => import('./pages/parent/ParentAccountPage').then((module) => ({ default: module.ParentAccountPage })))
+const ParentPaymentsPage = lazy(() => import('./pages/parent/ParentPaymentsPage').then((module) => ({ default: module.ParentPaymentsPage })))
+const ParentPaymentCheckoutPage = lazy(() => import('./pages/parent/ParentPaymentCheckoutPage').then((module) => ({ default: module.ParentPaymentCheckoutPage })))
 const ParentSwimmersPage = lazy(() => import('./pages/parent/ParentSwimmersPage').then((module) => ({ default: module.ParentSwimmersPage })))
 const ParentCoursesPage = lazy(() => import('./pages/parent/ParentCoursesPage').then((module) => ({ default: module.ParentCoursesPage })))
 const ParentCourseDetail = lazy(() => import('./pages/parent/CourseDetail').then((module) => ({ default: module.CourseDetail })))
@@ -29,11 +36,17 @@ const CourseDetail = lazy(() => import('./pages/instructor/CourseDetail').then((
 const TodayHome = lazy(() => import('./pages/parent/TodayHome').then((module) => ({ default: module.TodayHome })))
 const Settings = lazy(() => import('./pages/Settings').then((module) => ({ default: module.Settings })))
 import { PASSWORD_PATH, PASSWORD_RECOVERY_PATH } from './lib/appNavigation'
-import { INSTRUCTOR_PUBLIC_PAGE_PATH, matchPublicInstructorPath } from './lib/appNavigation'
+import { INSTRUCTOR_BRANDING_PATH, INSTRUCTOR_PUBLIC_PAGE_PATH, matchPublicInstructorPath } from './lib/appNavigation'
 import { useAuth } from './hooks/useAuth'
 import { useAppPath } from './hooks/useAppPath'
 import {
   INSTRUCTOR_ACCOUNT_PATH,
+  INSTRUCTOR_PAYMENTS_PATH,
+  INSTRUCTOR_PAYMENT_REPORTS_PATH,
+  INSTRUCTOR_PAYMENT_SETTINGS_PATH,
+  INSTRUCTOR_PAYMENT_PROVIDERS_PATH,
+  DEMO_PARENT_PAYMENTS_PATH,
+  DEMO_PARENT_PAYMENT_CHECKOUT_PATH,
   INSTRUCTOR_CREATE_COURSE_PATH,
   INSTRUCTOR_COURSES_PATH,
   INSTRUCTOR_FORM_NEW_PATH,
@@ -57,6 +70,8 @@ import {
   instructorSwimmerPath,
   matchLegacyCourseDetailPath,
   PARENT_ACCOUNT_PATH,
+  PARENT_PAYMENTS_PATH,
+  PARENT_PAYMENT_CHECKOUT_PATH,
   PARENT_COURSES_PATH,
   PARENT_HOME_PATH,
   parentBackTarget,
@@ -98,7 +113,7 @@ function AppRoutes() {
   const { blocking: navigationGate } = useAuthNavigationGate(authReady, user)
 
   useEffect(() => {
-    if (!authReady || !signedIn || matchPublicInstructorPath(pathname) || pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH) return
+    if (!authReady || !signedIn || matchPublicInstructorPath(pathname) || pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH || (import.meta.env.DEV && (pathname === DEMO_PARENT_PAYMENTS_PATH || pathname === DEMO_PARENT_PAYMENT_CHECKOUT_PATH))) return
     const canonicalPath = canonicalCoursePath(pathname, search)
     if (canonicalPath) {
       replace(canonicalPath)
@@ -167,6 +182,14 @@ function AppRoutes() {
 
   if (pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH) return <PasswordPage key={pathname} recovery={pathname === PASSWORD_RECOVERY_PATH} />
 
+  if (import.meta.env.DEV && pathname === DEMO_PARENT_PAYMENTS_PATH) {
+    return <ParentPaymentsPage />
+  }
+
+  if (import.meta.env.DEV && pathname === DEMO_PARENT_PAYMENT_CHECKOUT_PATH) {
+    return <ParentPaymentCheckoutPage />
+  }
+
   if (!signedIn) {
     return <LoginRegisterPage />
   }
@@ -180,6 +203,11 @@ function AppRoutes() {
   }
 
   if (isInstructor) {
+    if (pathname === INSTRUCTOR_BRANDING_PATH) return <InstructorBrandingPage />
+    if (pathname === INSTRUCTOR_PAYMENTS_PATH) return <InstructorPaymentsPage />
+    if (pathname === INSTRUCTOR_PAYMENT_REPORTS_PATH) return <InstructorPaymentReportsPage />
+    if (pathname === INSTRUCTOR_PAYMENT_SETTINGS_PATH) return <InstructorPaymentSettingsPage />
+    if (pathname === INSTRUCTOR_PAYMENT_PROVIDERS_PATH) return <InstructorPaymentProviderPage />
     if (pathname === INSTRUCTOR_PUBLIC_PAGE_PATH) return <InstructorPublicPageSettings />
     if (pathname === INSTRUCTOR_CREATE_COURSE_PATH) {
       return (
@@ -232,6 +260,7 @@ function AppRoutes() {
           onBack={() => {
             const params = new URLSearchParams(search)
             const from = params.get('from')
+            if (from === 'payments') return goBack(INSTRUCTOR_PAYMENTS_PATH)
             return goBack(
               instructorCourseDetailPath(editCourseMatch[1], {
                 from: from === 'courses' || from === 'swimmers' ? from : undefined,
@@ -326,6 +355,14 @@ function AppRoutes() {
   }
 
   const parentRoute = parseParentRoute(pathname)
+
+  if (pathname === PARENT_PAYMENTS_PATH) {
+    return <ParentPaymentsPage />
+  }
+
+  if (pathname === PARENT_PAYMENT_CHECKOUT_PATH) {
+    return <ParentPaymentCheckoutPage />
+  }
 
   if (parentRoute.kind === 'enroll') {
     const returnPath = parentBackTarget(search, PARENT_SWIMMERS_PATH)

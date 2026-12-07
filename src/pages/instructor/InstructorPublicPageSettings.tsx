@@ -12,7 +12,7 @@ import type { SwimCourse } from '../../types/course'
 
 export function InstructorPublicPageSettings() {
   const { user } = useAuth()
-  const { navigate } = useAppPath()
+  const { navigate, goBack } = useAppPath()
   const [settings, setSettings] = useState<PublicPageSettings | null>(null)
   const [courses, setCourses] = useState<SwimCourse[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -61,7 +61,7 @@ export function InstructorPublicPageSettings() {
       onNavigate={navigate}
       instructorName={user?.fullName ?? 'Instructor'}
       screenTitle="Public instructor page"
-      onBack={() => navigate(INSTRUCTOR_ACCOUNT_PATH)}
+      onBack={() => goBack(INSTRUCTOR_ACCOUNT_PATH)}
     >
       <div className="flex flex-col gap-4 px-margin-screen pb-10">
         <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
@@ -77,7 +77,7 @@ export function InstructorPublicPageSettings() {
             <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
               <h2 className="text-lg font-bold">Instructor profile</h2>
               <p className="text-sm text-slate-600">Your name appears as {user?.fullName}.</p>
-              <Input label="Headline" value={settings.headline} maxLength={120} placeholder="Swim sessions for confident, happy swimmers"
+              <Input label="Headline" value={settings.headline} maxLength={120} placeholder="Courses for confident, happy students"
                 onChange={event => setSettings({ ...settings, headline: event.target.value })} />
               <label className="flex flex-col gap-2 text-sm font-semibold">About you
                 <textarea rows={5} maxLength={3000} value={settings.bio} className="rounded-lg border border-slate-200 p-3 font-normal"
@@ -87,7 +87,7 @@ export function InstructorPublicPageSettings() {
             </section>
             <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
               <h2 className="text-lg font-bold">Courses to show</h2>
-              <p className="text-sm text-slate-600">Selected courses share their pool location, session price, schedule and enrollment link. Availability updates from your courses.</p>
+              <p className="text-sm text-slate-600">Selected courses share their location, session price, schedule and enrollment link. Availability updates from your courses.</p>
               {!courses.length && <p className="text-sm text-slate-600">Create a course from the Courses tab, then return here to include it.</p>}
               {courses.map(course => {
                 const selected = settings.courses.find(row => row.courseId === course.id)

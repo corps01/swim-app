@@ -1,6 +1,7 @@
 import { ChevronLeft } from 'lucide-react'
 import { Button } from '../ui'
-import { BrandMark } from './BrandMark'
+import { BrandLogo } from './BrandLogo'
+import { useBranding } from '../../contexts/BrandingContext'
 
 export interface NavbarProps {
   title: string
@@ -12,6 +13,7 @@ export interface NavbarProps {
 }
 
 export function Navbar({ title, subtitle, onBack, backLabel = '← Back', wide = false, onSignOut }: NavbarProps) {
+  const { branding } = useBranding()
   return (
     <header className="sticky top-0 z-20 border-b border-outline-variant/40 bg-surface/90 px-margin-screen pt-safe backdrop-blur-md print:hidden">
       <div className={`mx-auto flex w-full items-center justify-between gap-4 py-3 ${wide ? 'max-w-4xl' : 'max-w-md'}`}>
@@ -29,10 +31,10 @@ export function Navbar({ title, subtitle, onBack, backLabel = '← Back', wide =
               )}
             </button>
           ) : (
-            <BrandMark size="sm" />
+            <BrandLogo branding={branding} size="sm" />
           )}
           <div className="min-w-0">
-            <p className="text-label-sm text-primary uppercase">SplashPass</p>
+            <p className="text-label-sm text-primary uppercase">{branding.businessName}</p>
             <h1 className="text-headline-sm text-on-surface">{title}</h1>
             {subtitle ? (
               <p className="text-body-sm text-on-surface-variant">{subtitle}</p>

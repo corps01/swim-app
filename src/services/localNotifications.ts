@@ -81,7 +81,7 @@ async function ensureAndroidChannel(): Promise<void> {
   await LocalNotifications.createChannel({
     id: SESSION_ALARM_CHANNEL,
     name: 'Session reminders',
-    description: 'Reminders before a swim session',
+    description: 'Reminders before a session',
     importance: 4,
     visibility: 1,
     vibration: true,
@@ -107,7 +107,7 @@ export function listenForForegroundReminders(onReminder: ForegroundHandler): voi
   foregroundListening = true
   void LocalNotifications.addListener('localNotificationReceived', (notification) => {
     onReminder({
-      title: notification.title ?? 'Swim session',
+      title: notification.title ?? 'Upcoming session',
       body: notification.body ?? '',
     })
   })
@@ -158,14 +158,14 @@ export async function syncSessionReminders(
       hour: 'numeric',
       minute: '2-digit',
     }).format(startsAt)
-    const childName = session.childName.trim() || 'your swimmer'
+    const childName = session.childName.trim() || 'your student'
     const id = alarmId(session)
     const existing = byId.get(id)
     if (existing && existing.at.getTime() <= triggerAt.getTime()) continue
 
     byId.set(id, {
       at: triggerAt,
-      title: `Swim Session Today — ${childName}`,
+      title: `Session Today — ${childName}`,
       body: `Session starts at ${timeLabel}. Please complete today's BUDS health check!`,
       extra: {
         kind: SESSION_ALARM_KIND,

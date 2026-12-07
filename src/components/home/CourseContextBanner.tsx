@@ -17,9 +17,9 @@ interface CourseContextBannerProps {
   aside?: ReactNode
   children?: ReactNode
   className?: string
-  /** Rotating water drift behind the header. */
+  /** Rotating accent shapes behind the header. */
   driftWaves?: boolean
-  /** Offsets the wave loop when several cards are on screen. */
+  /** Offsets the accent loop when several cards are on screen. */
   wavePhase?: number
   /** Short title strip for list cards. */
   compact?: boolean

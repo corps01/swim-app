@@ -5,7 +5,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useInstructorCourses } from '../../hooks/useInstructorCourses'
 import { useInstructorSwimmers } from '../../hooks/useInstructorSwimmers'
 import { fetchCourseSeasonRanges, type CourseSeasonRange } from '../../lib/api/courseSchedule'
-import { instructorCourseDetailPath } from '../../lib/appNavigation'
+import { instructorCourseDetailPath, instructorEditCoursePath } from '../../lib/appNavigation'
 import { Button, MaterialIcon } from '../../components/ui'
 
 interface InstructorCoursesPageProps {
@@ -16,7 +16,7 @@ interface InstructorCoursesPageProps {
 export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCoursesPageProps) {
   const { user } = useAuth()
   const instructorId = user?.id
-  const instructorName = user?.fullName ?? 'Coach'
+  const instructorName = user?.fullName ?? 'Instructor'
   const { courses, loading: coursesLoading } = useInstructorCourses(instructorId)
   const { swimmers: allSwimmers, loading: swimmersLoading, error } = useInstructorSwimmers()
   const [seasonByCourseId, setSeasonByCourseId] = useState<Map<string, CourseSeasonRange>>(new Map())
@@ -56,7 +56,7 @@ export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCou
     <InstructorShell
       activeTab="courses"
       onNavigate={onNavigate}
-      instructorName={instructorName}
+      instructorName={instructorName || 'Instructor'}
       wideContent
     >
       <section className="flex flex-col gap-3 px-margin-screen pb-stack-tight pt-stack-base sm:flex-row sm:items-end sm:justify-between">
@@ -85,7 +85,7 @@ export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCou
         ) : courses.length === 0 ? (
           <div className="col-span-full rounded-3xl border border-dashed border-outline-variant/50 bg-surface-container-lowest p-8 text-center">
             <div className="mx-auto mb-3 flex size-16 items-center justify-center rounded-full bg-surface-container text-primary">
-              <MaterialIcon name="pool" size={32} />
+              <MaterialIcon name="menu_book" size={32} />
             </div>
             <p className="text-body-md text-on-surface-variant">
               No courses yet. Create a course to generate an invite code for parents.
@@ -106,6 +106,7 @@ export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCou
               seasonStart={seasonByCourseId.get(courseRow.id)?.seasonStart ?? null}
               seasonEnd={seasonByCourseId.get(courseRow.id)?.seasonEnd ?? null}
               onOpenDetails={() => onNavigate(instructorCourseDetailPath(courseRow.id, { from: 'courses' }))}
+              onEditCourse={() => onNavigate(instructorEditCoursePath(courseRow.id, { from: 'courses' }))}
             />
           ))
         )}

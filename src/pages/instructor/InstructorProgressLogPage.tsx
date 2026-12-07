@@ -58,7 +58,7 @@ export function InstructorProgressLogPage() {
 
   const displayName = activeSwimmer
     ? `${activeSwimmer.firstName} ${activeSwimmer.lastName}`
-    : fallbackLabel ?? 'Swimmer'
+    : fallbackLabel ?? 'Student'
 
   const parentLine = activeSwimmer?.parentName ?? fallbackParent ?? 'Parent'
 
@@ -177,14 +177,14 @@ export function InstructorProgressLogPage() {
       <InstructorShell
         activeTab={courseId ? 'courses' : 'swimmers'}
         onNavigate={navigate}
-        instructorName={user?.fullName ?? 'Coach'}
-        screenTitle="Log swimmer progress"
+        instructorName={user?.fullName ?? 'Instructor'}
+        screenTitle="Log student progress"
         onBack={leaveLog}
       >
         <div className="flex min-h-64 flex-col items-center justify-center gap-3 px-margin-screen">
-          <p className="text-body-md text-on-surface-variant">Choose a swimmer to log progress.</p>
+          <p className="text-body-md text-on-surface-variant">Choose a student to log progress.</p>
           <Button type="button" variant="secondary" className="rounded-full" onClick={leaveLog}>
-            Go to swimmers
+            Go to students
           </Button>
         </div>
       </InstructorShell>
@@ -195,8 +195,8 @@ export function InstructorProgressLogPage() {
     <InstructorShell
       activeTab={courseId ? 'courses' : 'swimmers'}
       onNavigate={navigate}
-      instructorName={user?.fullName ?? 'Coach'}
-      screenTitle="Log swimmer progress"
+      instructorName={user?.fullName ?? 'Instructor'}
+      screenTitle="Log student progress"
       onBack={leaveLog}
     >
       <div className="mx-auto w-full max-w-lg flex-1 px-margin-screen pb-44 pt-4">
@@ -227,12 +227,12 @@ export function InstructorProgressLogPage() {
                 </div>
               </div>
               <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-fixed text-primary">
-                <MaterialIcon name="pool" size={24} />
+                <MaterialIcon name="edit_note" size={24} />
               </div>
             </div>
             <div className="flex items-center gap-2.5 rounded-xl bg-surface-container px-3 py-2 text-on-surface">
-              <MaterialIcon name="water_drop" size={20} className="shrink-0 text-primary" />
-              <p className="flex-1 text-body-sm">Capture today&apos;s milestone &amp; photo on the pool deck</p>
+              <MaterialIcon name="photo_camera" size={20} className="shrink-0 text-primary" />
+              <p className="flex-1 text-body-sm">Capture today&apos;s milestone and photo from the session</p>
             </div>
           </div>
         </section>
@@ -243,10 +243,10 @@ export function InstructorProgressLogPage() {
               <div className="flex items-center gap-1.5">
                 <MaterialIcon name="group" size={18} className="text-primary" />
                 <span className="text-label-lg font-bold uppercase tracking-wider text-on-surface">
-                  Session swimmers
+                  Session students
                 </span>
               </div>
-              <span className="text-label-sm text-on-surface-variant">{deckSwimmers.length} on deck</span>
+              <span className="text-label-sm text-on-surface-variant">{deckSwimmers.length} in session</span>
             </div>
             <div className="flex gap-3 overflow-x-auto py-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {deckSwimmers.map((swimmer) => {
@@ -296,7 +296,7 @@ export function InstructorProgressLogPage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <MaterialIcon name="photo_camera" size={20} className="text-primary" />
-                <h3 className="text-headline-sm text-on-surface">Poolside snapshot</h3>
+                <h3 className="text-headline-sm text-on-surface">Session snapshot</h3>
               </div>
               {photoFiles.length > 0 ? (
                 <span className="flex items-center gap-1 rounded-full bg-secondary-container px-2.5 py-1 text-label-sm font-semibold text-on-secondary-container">
@@ -356,7 +356,7 @@ export function InstructorProgressLogPage() {
                 onChange={(event) => setNote(event.target.value)}
                 rows={4}
                 maxLength={500}
-                placeholder="E.g., Put her head underwater today! Fantastic rotary breathing on back stroke drills."
+                placeholder="E.g., Great focus today! Add a note about progress or next steps."
                 className="w-full resize-none bg-transparent text-body-md text-on-surface outline-none placeholder:text-outline"
               />
               <div className="flex justify-end pt-2">
@@ -394,7 +394,7 @@ export function InstructorProgressLogPage() {
 
         {error ? <p className="mt-3 text-body-sm text-error">{error}</p> : null}
         {loadingMeta ? (
-          <p className="mt-3 text-body-sm text-on-surface-variant">Loading swimmer…</p>
+          <p className="mt-3 text-body-sm text-on-surface-variant">Loading student…</p>
         ) : null}
       </div>
 

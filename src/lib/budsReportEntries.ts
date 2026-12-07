@@ -21,7 +21,7 @@ export const BUDS_BANK_QUESTION_TEXT: Record<number, string> = {
   8: 'Did your child fall asleep within 10 minutes of the last session?',
   9: 'Explanation for any changes to sleep',
   10: "Have there been any changes to your child's activity/energy level or normal routine since the last session?",
-  11: 'Has your child been swimming or in the water (other than bathing) since the last session?',
+  11: 'Has your child participated in any activity since the last session?',
   12: 'Has your child had any illnesses, seizures, fever >100.5, vomiting or skin rashes since the last session?',
   13: 'Has your child had any injuries or required any medical attention (including MD appts)?',
   14: 'Has your child taken any medication since the last session?',
@@ -32,7 +32,7 @@ export const BUDS_BANK_QUESTION_TEXT: Record<number, string> = {
   19: 'Fever since the last session?',
   20: 'Vomiting since the last session?',
   21: 'Diarrhea since the last session?',
-  22: 'Time of last meal (pool local time)',
+  22: 'Time of last meal (location local time)',
   23: 'Hours of sleep since the last session',
 }
 
@@ -215,7 +215,7 @@ export function budsEntryFlags(entry: BudsDailyEntry): BudsFlag[] {
     flags.push({ severity: 'caution', domain: 'safety', short: 'Activity', label: 'Activity/energy or routine changed' })
   }
   if (entry.swimmingSinceLastSession === true) {
-    flags.push({ severity: 'caution', domain: 'safety', short: 'Swam', label: 'Swimming since last session' })
+    flags.push({ severity: 'caution', domain: 'safety', short: 'Activity', label: 'Activity since last session' })
   }
   if (entry.illnessOrSymptoms === true) {
     flags.push({

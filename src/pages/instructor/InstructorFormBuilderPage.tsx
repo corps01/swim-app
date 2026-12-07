@@ -513,7 +513,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
                   label="Question"
                   value={customText}
                   onChange={(event) => setCustomText(event.target.value)}
-                  placeholder="Does your swimmer need a life jacket?"
+                  placeholder="Does your student need any accessibility support?"
                 />
               </div>
               {customCategoryMode === 'new' ? (
@@ -560,7 +560,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
             <div>
               <h2 className="text-headline-sm text-on-surface">Assign to courses</h2>
               <p className="text-body-sm text-on-surface-variant">
-                Parents of swimmers in a checked course can open this questionnaire.
+                Parents of students in a checked course can open this questionnaire.
               </p>
             </div>
             {courses.length === 0 ? (

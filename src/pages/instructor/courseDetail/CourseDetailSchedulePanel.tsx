@@ -75,7 +75,7 @@ export function CourseDetailSchedulePanel({
 
   return (
     <div className="flex flex-col gap-4">
-      <SectionCard title="Course schedule" icon="edit_calendar" description="Weekly days, season dates, and pool location.">
+      <SectionCard title="Course schedule" icon="edit_calendar" description="Weekly days, season dates, and location.">
         <ul className="flex flex-col gap-2 text-sm text-slate-700">
           <li className="flex items-start gap-2">
             <MaterialIcon name="schedule" size={18} className="mt-0.5 shrink-0 text-cyan-700" />
@@ -107,7 +107,7 @@ export function CourseDetailSchedulePanel({
           <label className="flex flex-col gap-1 text-sm font-semibold text-slate-700">Session date<input type="date" value={exceptionDate} onChange={e=>setExceptionDate(e.target.value)} className="h-11 rounded-lg border border-slate-200 bg-white px-3" /></label>
           <label className="flex min-h-10 items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={cancelled} onChange={e=>setCancelled(e.target.checked)} /> Cancel this session</label>
           {!cancelled && <div className="grid grid-cols-2 gap-3"><label className="text-sm font-semibold text-slate-700">New start<input type="time" value={startTime} onChange={e=>setStartTime(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3" /></label><label className="text-sm font-semibold text-slate-700">New end<input type="time" value={endTime} onChange={e=>setEndTime(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3" /></label></div>}
-          <label className="flex flex-col gap-1 text-sm font-semibold text-slate-700">Note (optional)<input value={exceptionNote} onChange={e=>setExceptionNote(e.target.value)} className="h-11 rounded-lg border border-slate-200 px-3" placeholder="Reason or pool update" /></label>
+          <label className="flex flex-col gap-1 text-sm font-semibold text-slate-700">Note (optional)<input value={exceptionNote} onChange={e=>setExceptionNote(e.target.value)} className="h-11 rounded-lg border border-slate-200 px-3" placeholder="Reason or location update" /></label>
           {exceptionError && <AlertMessage>{exceptionError}</AlertMessage>}
           {exceptionLoadError && <button type="button" className="min-h-11 self-start rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-800" onClick={() => void loadExceptions()}>Retry loading date changes</button>}
           <button type="button" disabled={exceptionBusy || !exceptionDate} onClick={()=>void saveException()} className="min-h-11 rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white disabled:opacity-50">{exceptionBusy ? 'Saving…' : 'Save date change'}</button>
@@ -130,7 +130,7 @@ export function CourseDetailSchedulePanel({
             title="Session times"
             icon="view_timeline"
             count={board.slots.length}
-            description={`${board.slotIntervalMinutes}-minute sessions on ${weekdayListLabel(board.daysOfWeek)}. Tap a time to place swimmers or share its QR code.`}
+            description={`${board.slotIntervalMinutes}-minute sessions on ${weekdayListLabel(board.daysOfWeek)}. Tap a time to place students or share its QR code.`}
           >
             <ul className="flex flex-col gap-2">
               {cellsBySlot.map(({ slot, cells }) => {
@@ -179,7 +179,7 @@ export function CourseDetailSchedulePanel({
             description={
               waiting.length > 0
                 ? 'Enrolled in the course but without a session time. Open a session time to place them.'
-                : 'Every enrolled swimmer has a session time.'
+                : 'Every enrolled student has a session time.'
             }
           >
             {waiting.length > 0 ? (

@@ -61,7 +61,7 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
       <div className="flex flex-col gap-stack-loose pb-8 pt-2">
         <section>
           <p className="text-body-sm text-on-surface-variant">
-            Every course your swimmers are in. Join another with a coach’s code.
+            Every course your students are in. Join another with your instructor’s code.
           </p>
         </section>
 
@@ -81,7 +81,7 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
           <p className="text-body-md text-on-surface-variant">Loading courses…</p>
         ) : courses.length === 0 ? (
           <Card variant="outline" className="items-center gap-2 rounded-3xl border-dashed py-8 text-center">
-            <MaterialIcon name="pool" size={28} className="text-primary" />
+            <MaterialIcon name="menu_book" size={28} className="text-primary" />
             <p className="text-body-sm text-on-surface-variant">No courses yet. Use a course code above to enroll.</p>
           </Card>
         ) : (
@@ -105,7 +105,7 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
                   title={enrollment.courseName ?? 'Course'}
                   status={enrollment.status === 'pending' ? 'pending' : 'active'}
                   activeLabel="Enrolled"
-                  instructor={enrollment.instructorName?.trim() || 'Coach not set'}
+                  instructor={enrollment.instructorName?.trim() || 'Instructor not set'}
                   schedule={
                     soloEnrollment ? parentEnrollmentTimeLabel(soloEnrollment) : undefined
                   }

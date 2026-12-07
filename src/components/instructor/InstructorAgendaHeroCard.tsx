@@ -2,6 +2,7 @@ import type { AgendaSession } from '../../lib/api/agenda'
 import { greetingForTimeZone } from '../../lib/agendaSessionTiming'
 import { DriftWaves } from '../graphics/DriftWaves'
 import { MaterialIcon } from '../ui'
+import { useBranding } from '../../contexts/BrandingContext'
 
 interface InstructorAgendaHeroCardProps {
   instructorName: string
@@ -36,7 +37,8 @@ export function InstructorAgendaHeroCard({
   facilityLabel,
   loading = false,
 }: InstructorAgendaHeroCardProps) {
-  const firstName = instructorName.trim().split(/\s+/)[0] ?? 'Coach'
+  const firstName = instructorName.trim().split(/\s+/)[0] ?? 'Instructor'
+  const { branding } = useBranding()
   const greeting = greetingForTimeZone(timeZone)
   const metrics = agendaMetrics(sessions)
 
@@ -51,25 +53,25 @@ export function InstructorAgendaHeroCard({
       <div className="relative z-10 flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2">
           <span className="flex min-w-0 items-center gap-1 truncate text-label-sm text-primary">
-            <MaterialIcon name="pool" size={16} className="shrink-0" />
+            <MaterialIcon name="location_on" size={16} className="shrink-0" />
             <span className="truncate">{facilityLabel}</span>
           </span>
           {!loading && sessions.length > 0 ? (
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-secondary-fixed/50 px-2.5 py-0.5 text-label-sm font-semibold text-on-secondary-fixed-variant">
               <span className="size-1.5 animate-pulse rounded-full bg-secondary" aria-hidden />
-              On deck today
+              Sessions today
             </span>
           ) : null}
         </div>
 
         <h2 className="mt-0.5 text-headline-lg-mobile tracking-tight text-on-surface">
-          {greeting}, Coach {firstName}
+          {greeting}, Instructor {firstName}
         </h2>
 
         <div className="mt-3 flex items-center gap-2 rounded-2xl bg-surface-container-low/70 p-2.5 pt-3">
           <MetricCell icon="class" label="Sessions" value={loading ? '—' : metrics.sessionCount} />
           <Divider />
-          <MetricCell icon="groups" label="Swimmers" value={loading ? '—' : metrics.swimmerCount} variant="fixed" />
+          <MetricCell icon="groups" label={branding.studentTermPlural} value={loading ? '—' : metrics.swimmerCount} variant="fixed" />
           <Divider />
           <MetricCell
             icon="health_and_safety"

@@ -6,6 +6,7 @@ import { isCalendarDateKey, formatDeviceCalendarDateKey } from '../../lib/timeZo
 import { cn } from '../../lib/cn'
 import type { BudsReportPeriod } from '../../types/budsReport'
 import { AlertMessage, MaterialIcon } from '../ui'
+import { useBranding } from '../../contexts/BrandingContext'
 
 const PERIODS: Array<{ id: BudsReportPeriod; label: string; dateLabel: string }> = [
   { id: 'daily', label: 'Day', dateLabel: 'Day' },
@@ -18,6 +19,7 @@ interface BudsReportExportCardProps {
 }
 
 export function BudsReportExportCard({ childId }: BudsReportExportCardProps) {
+  const { branding } = useBranding()
   const [period, setPeriod] = useState<BudsReportPeriod>('weekly')
   const [date, setDate] = useState(() => formatDeviceCalendarDateKey())
   const [exporting, setExporting] = useState(false)
@@ -36,7 +38,7 @@ export function BudsReportExportCard({ childId }: BudsReportExportCardProps) {
     try {
       const payload = await fetchBudsReportPayload({ childId, period, anchorDate: date })
       const { downloadBudsPdf } = await import('../../services/budsPdfService')
-      setSavedName(await downloadBudsPdf(payload))
+      setSavedName(await downloadBudsPdf(payload, { branding }))
     } catch (err) {
       setError(formatAppError(err))
     } finally {
@@ -57,7 +59,7 @@ export function BudsReportExportCard({ childId }: BudsReportExportCardProps) {
           <h2 id="buds-export-title" className="text-lg font-bold text-slate-900">
             Export BUDS report
           </h2>
-          <p className="text-sm text-slate-500">PDF of this swimmer's daily check-ins</p>
+          <p className="text-sm text-slate-500">PDF of this {branding.studentTermSingular}'s daily check-ins</p>
         </div>
       </div>
 

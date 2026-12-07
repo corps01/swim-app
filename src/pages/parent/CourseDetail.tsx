@@ -162,7 +162,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
         <p role="alert" className="pb-8 text-body-md text-error">{error}</p>
       ) : !match.enrollment ? (
         <div className="flex flex-col items-start gap-3 pb-8">
-          <p className="text-body-md text-on-surface-variant">None of your swimmers are in this course.</p>
+          <p className="text-body-md text-on-surface-variant">None of your students are in this course.</p>
           <Button type="button" variant="secondary" className="rounded-full" onClick={() => onNavigate(PARENT_COURSES_PATH)}>
             Back to courses
           </Button>
@@ -312,23 +312,23 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
           </section>
 
           <section className="flex flex-col gap-3">
-            <SectionHeader eyebrow="About" title="Course details" description="Instructor, pool, and season." />
+            <SectionHeader eyebrow="About" title="Course details" description="Instructor, location, and season." />
             <div className="flex flex-col gap-4 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
               <div className="flex items-center gap-3">
-                <ProfileAvatar name={match.enrollment.instructorName ?? 'Coach'} size="lg" />
+                  <ProfileAvatar name={match.enrollment.instructorName ?? 'Instructor'} size="lg" />
                 <div>
-                  <h4 className="text-headline-sm text-on-surface">{match.enrollment.instructorName?.trim() || 'Coach'}</h4>
+                  <h4 className="text-headline-sm text-on-surface">{match.enrollment.instructorName?.trim() || 'Instructor'}</h4>
                   <p className="text-body-sm text-on-surface-variant">Lead instructor</p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
-                <button type="button" className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-surface-container text-label-md text-primary" onClick={() => setToast('Messaging the coach isn’t available yet.')}>
+                <button type="button" className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-surface-container text-label-md text-primary" onClick={() => setToast('Messaging the instructor isn’t available yet.')}>
                   <MaterialIcon name="chat" size={20} />
                   Message
                 </button>
-                <button type="button" className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-surface-container text-label-md text-primary" onClick={() => setToast('Coach email isn’t on file yet.')}>
+                <button type="button" className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-surface-container text-label-md text-primary" onClick={() => setToast('Instructor email isn’t on file yet.')}>
                   <MaterialIcon name="mail" size={20} />
-                  Email coach
+                  Email instructor
                 </button>
               </div>
             </div>
@@ -338,7 +338,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                 <MaterialIcon name="location_on" size={24} />
               </div>
               <div>
-                <h4 className="text-label-lg text-on-surface">Pool</h4>
+                <h4 className="text-label-lg text-on-surface">Location</h4>
                 <p className="text-body-md text-on-surface-variant">{match.enrollment.location?.trim() || 'Location not set'}</p>
               </div>
             </div>

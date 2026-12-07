@@ -21,6 +21,8 @@ import {
   type BudsFlagSeverity,
 } from '../lib/budsReportEntries'
 import { formatDeviceCalendarDateKey } from '../lib/timeZone/calendar'
+import { fetchBrandingForCourse } from '../lib/api/branding'
+import { defaultBranding, replaceStudentTerminology, type InstructorBranding } from '../types/branding'
 
 type Rgb = [number, number, number]
 type AutoTable = (doc: jsPDF, options: UserOptions) => void
@@ -73,6 +75,54 @@ interface PdfContext {
   margin: number
   pageWidth: number
   pageHeight: number
+  branding: PdfBranding
+}
+
+interface PdfBranding {
+  businessName: string
+  studentTermSingular: string
+  studentTermPlural: string
+  logoDataUrl: string | null
+}
+
+async function dataUrlFromImageUrl(url: string | null): Promise<string | null> {
+  if (!url) return null
+  try {
+    const response = await fetch(url)
+    if (!response.ok) return null
+    const blob = await response.blob()
+    return await new Promise<string | null>((resolve) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null)
+      reader.onerror = () => resolve(null)
+      reader.readAsDataURL(blob)
+    })
+  } catch {
+    return null
+  }
+}
+
+async function preparePdfBranding(branding?: InstructorBranding, fallbackName?: string): Promise<PdfBranding> {
+  const base = branding ?? defaultBranding('', fallbackName || 'SplashPass')
+  return {
+    businessName: base.businessName || fallbackName || 'SplashPass',
+    studentTermSingular: base.studentTermSingular,
+    studentTermPlural: base.studentTermPlural,
+    logoDataUrl: await dataUrlFromImageUrl(base.logoUrl),
+  }
+}
+
+function brandedPdfText(value: string, branding: PdfBranding): string {
+  return replaceStudentTerminology(value, {
+    ...defaultBranding('', branding.businessName),
+    businessName: branding.businessName,
+    studentTermSingular: branding.studentTermSingular,
+    studentTermPlural: branding.studentTermPlural,
+  })
+}
+
+function capitalizePdfTerm(value: string): string {
+  return value ? value.charAt(0).toUpperCase() + value.slice(1) : value
 }
 
 /** Standard PDF fonts only cover Latin-1; map common typography and drop the rest (e.g. emoji). */
@@ -194,7 +244,7 @@ const QUESTION_SECTIONS: QuestionSection[] = [
       },
       {
         number: 11,
-        label: 'Has your child been swimming/in water (other than bathing) since last session?',
+        label: 'Has your child participated in any activity since last session?',
         value: (e) => yesNo(e.swimmingSinceLastSession),
         tone: (e) => (e.swimmingSinceLastSession === true ? 'caution' : null),
       },
@@ -326,7 +376,7 @@ function tableMargins(ctx: PdfContext): UserOptions['margin'] {
 }
 
 function drawTitle(ctx: PdfContext, subtitle: string, title = 'ISR Daily BUDS Interview'): number {
-  const { doc, margin, pageWidth } = ctx
+  const { doc, margin, pageWidth, branding } = ctx
   const text = pdfText(title)
   const maxWidth = pageWidth - margin * 2 - 80
   doc.setFont('helvetica', 'bold')
@@ -341,11 +391,23 @@ function drawTitle(ctx: PdfContext, subtitle: string, title = 'ISR Daily BUDS In
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(9)
   doc.setTextColor(...COLORS.primary)
-  doc.text('SplashPass', pageWidth - margin, margin + 14, { align: 'right' })
+  if (branding.logoDataUrl) {
+    try {
+      const image = doc.getImageProperties(branding.logoDataUrl)
+      const size = 18
+      const width = Math.min(size, (size * image.width) / image.height)
+      doc.addImage(branding.logoDataUrl, image.fileType, pageWidth - margin - width, margin - 4, width, size)
+      doc.text(pdfText(branding.businessName), pageWidth - margin - width - 5, margin + 8, { align: 'right' })
+    } catch {
+      doc.text(pdfText(branding.businessName), pageWidth - margin, margin + 14, { align: 'right' })
+    }
+  } else {
+    doc.text(pdfText(branding.businessName), pageWidth - margin, margin + 14, { align: 'right' })
+  }
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(9)
   doc.setTextColor(...COLORS.muted)
-  doc.text(pdfText(subtitle), margin, margin + 28)
+  doc.text(pdfText(brandedPdfText(subtitle, branding)), margin, margin + 28)
   return margin + 38
 }
 
@@ -354,7 +416,7 @@ function drawFields(ctx: PdfContext, startY: number, fields: Array<[string, stri
   for (let index = 0; index < fields.length; index += perRow) {
     body.push(
       fields.slice(index, index + perRow).flatMap(([label, value]): CellDef[] => [
-        { content: label, styles: { fillColor: COLORS.header, textColor: COLORS.muted, fontStyle: 'bold', fontSize: 7.5 } },
+        { content: brandedPdfText(label, ctx.branding), styles: { fillColor: COLORS.header, textColor: COLORS.muted, fontStyle: 'bold', fontSize: 7.5 } },
         { content: pdfText(value) },
       ]),
     )
@@ -433,7 +495,7 @@ function drawLegend(ctx: PdfContext, y: number, alignRight = false): number {
 }
 
 function drawFooters(ctx: PdfContext, source = 'parent BUDS check-ins') {
-  const { doc, margin, pageWidth, pageHeight } = ctx
+  const { doc, margin, pageWidth, pageHeight, branding } = ctx
   const generated = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
   const total = doc.getNumberOfPages()
   for (let page = 1; page <= total; page += 1) {
@@ -441,7 +503,7 @@ function drawFooters(ctx: PdfContext, source = 'parent BUDS check-ins') {
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(7.5)
     doc.setTextColor(...COLORS.faint)
-    doc.text(`Generated ${generated} from ${source} in SplashPass`, margin, pageHeight - margin + 8)
+    doc.text(pdfText(`Generated ${generated} from ${source} in ${branding.businessName}`), margin, pageHeight - margin + 8)
     doc.text(`Page ${page} of ${total}`, pageWidth - margin, pageHeight - margin + 8, { align: 'right' })
   }
 }
@@ -552,7 +614,7 @@ function renderWeekly(ctx: PdfContext, payload: BudsReportPayload, fontSize: num
   const body: RowInput[] = []
   QUESTION_SECTIONS.forEach((section, sectionIndex) => {
     section.rows.forEach((row, rowIndex) => {
-      const cells: CellDef[] = [{ content: pdfText(`${row.number}. ${row.label}`) }]
+      const cells: CellDef[] = [{ content: pdfText(`${row.number}. ${brandedPdfText(row.label, ctx.branding)}`) }]
       for (const day of days) {
         const entry = byDate.get(day)
         if (entry) {
@@ -646,7 +708,7 @@ function renderDaily(ctx: PdfContext, payload: BudsReportPayload) {
     section.rows.forEach((row, rowIndex) => {
       const answer = answerCell(entry, row)
       const cells: CellDef[] = [
-        { content: pdfText(`${row.number}. ${row.label}`), styles: { textColor: COLORS.muted } },
+        { content: pdfText(`${row.number}. ${brandedPdfText(row.label, ctx.branding)}`), styles: { textColor: COLORS.muted } },
         answer.content
           ? answer
           : { content: 'Not answered', styles: { textColor: COLORS.faint, fontStyle: 'italic' } },
@@ -671,7 +733,7 @@ function renderDaily(ctx: PdfContext, payload: BudsReportPayload) {
 
   ctx.autoTable(ctx.doc, {
     startY: y + 2,
-    head: [['Question', 'Response']],
+    head: [[`${capitalizePdfTerm(ctx.branding.studentTermSingular)} question`, 'Response']],
     body,
     theme: 'grid',
     rowPageBreak: 'avoid',
@@ -778,12 +840,12 @@ function renderMonthly(ctx: PdfContext, payload: BudsReportPayload) {
     {
       value: hasAttendance ? String(attended) : '-',
       label: 'Sessions completed',
-      caption: hasAttendance ? 'Marked present on deck' : 'No deck attendance marked',
+      caption: hasAttendance ? 'Marked present' : 'No attendance marked',
     },
     {
       value: hasAttendance ? String(missed) : '-',
       label: 'Sessions missed',
-      caption: hasAttendance ? 'Marked absent on deck' : 'No deck attendance marked',
+      caption: hasAttendance ? 'Marked absent' : 'No attendance marked',
       tone: missed > 0 ? COLORS.cautionText : undefined,
     },
     {
@@ -885,7 +947,7 @@ function renderMonthly(ctx: PdfContext, payload: BudsReportPayload) {
   }
   for (const [date, mark] of attendance) {
     if (mark === 'absent' && !byDate.get(date)?.missedSessionExplanation?.trim()) {
-      logRows.push({ date, category: 'Missed session', detail: 'Marked absent on deck; no explanation logged.', tone: 'caution' })
+      logRows.push({ date, category: 'Missed session', detail: 'Marked absent; no explanation logged.', tone: 'caution' })
     }
   }
   logRows.sort((a, b) => a.date.localeCompare(b.date))
@@ -925,8 +987,9 @@ const WEEKLY_FONT_SIZES = [7, 6.5, 6]
  * Renders a BUDS report as PDF bytes. Weekly is landscape Letter; daily and monthly are portrait.
  * jsPDF is loaded on demand so it stays out of the main bundle.
  */
-export async function generateBudsPdf(payload: BudsReportPayload): Promise<Uint8Array<ArrayBuffer>> {
+export async function generateBudsPdf(payload: BudsReportPayload, branding?: InstructorBranding): Promise<Uint8Array<ArrayBuffer>> {
   const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
+  const pdfBranding = await preparePdfBranding(branding, payload.instructorName)
 
   function render(weeklyFontSize: number): PdfContext {
     const doc = new jsPDF({
@@ -937,7 +1000,7 @@ export async function generateBudsPdf(payload: BudsReportPayload): Promise<Uint8
     doc.setProperties({
       title: budsPdfFilename(payload).replace(/\.pdf$/, ''),
       subject: 'ISR Daily BUDS Interview',
-      creator: 'SplashPass',
+      creator: pdfBranding.businessName,
     })
     const ctx: PdfContext = {
       doc,
@@ -945,6 +1008,7 @@ export async function generateBudsPdf(payload: BudsReportPayload): Promise<Uint8
       margin: payload.period === 'weekly' ? 30 : 36,
       pageWidth: doc.internal.pageSize.getWidth(),
       pageHeight: doc.internal.pageSize.getHeight(),
+      branding: pdfBranding,
     }
     if (payload.period === 'weekly') renderWeekly(ctx, payload, weeklyFontSize)
     else if (payload.period === 'daily') renderDaily(ctx, payload)
@@ -965,7 +1029,7 @@ export async function generateBudsPdf(payload: BudsReportPayload): Promise<Uint8
 
 /** BUDS_Weekly_[ChildName]_[StartDate].pdf, BUDS_Daily_[ChildName]_[Date].pdf, BUDS_Monthly_[ChildName]_[YYYY-MM].pdf */
 export function budsPdfFilename(payload: BudsReportPayload): string {
-  const name = fileSlug(payload.childName, 'Swimmer')
+  const name = fileSlug(payload.childName, 'Student')
   const start = reportStart(payload)
   if (payload.period === 'weekly') return `BUDS_Weekly_${name}_${start}.pdf`
   if (payload.period === 'daily') return `BUDS_Daily_${name}_${start}.pdf`
@@ -973,9 +1037,9 @@ export function budsPdfFilename(payload: BudsReportPayload): string {
 }
 
 /** Generates the report and saves it through the browser's download flow. Returns the filename. */
-export async function downloadBudsPdf(payload: BudsReportPayload): Promise<string> {
+export async function downloadBudsPdf(payload: BudsReportPayload, options: { branding?: InstructorBranding } = {}): Promise<string> {
   const filename = budsPdfFilename(payload)
-  await savePdf(await generateBudsPdf(payload), filename)
+  await savePdf(await generateBudsPdf(payload, options.branding), filename)
   return filename
 }
 
@@ -1015,7 +1079,7 @@ function renderSignedForm(ctx: PdfContext, form: SignedFormPdfInput) {
       body: form.answers.map((answer, index): RowInput => {
         const response = formatAnswer(answer.input_type, answer.answer)
         return [
-          { content: pdfText(`${index + 1}. ${sessionQuestionLabel(answer.question_text)}`), styles: { textColor: COLORS.muted } },
+          { content: pdfText(`${index + 1}. ${brandedPdfText(sessionQuestionLabel(answer.question_text), ctx.branding)}`), styles: { textColor: COLORS.muted } },
           response
             ? { content: pdfText(response) }
             : { content: 'Not answered', styles: { textColor: COLORS.faint, fontStyle: 'italic' } },
@@ -1034,16 +1098,18 @@ function renderSignedForm(ctx: PdfContext, form: SignedFormPdfInput) {
   drawSignature(ctx, y, form.signature)
 }
 
-export async function generateSignedFormPdf(form: SignedFormPdfInput): Promise<Uint8Array<ArrayBuffer>> {
+export async function generateSignedFormPdf(form: SignedFormPdfInput, branding?: InstructorBranding): Promise<Uint8Array<ArrayBuffer>> {
   const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
+  const pdfBranding = await preparePdfBranding(branding)
   const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'letter' })
-  doc.setProperties({ title: pdfText(form.title), subject: 'Signed form', creator: 'SplashPass' })
+  doc.setProperties({ title: pdfText(form.title), subject: 'Signed form', creator: pdfBranding.businessName })
   const ctx: PdfContext = {
     doc,
     autoTable,
     margin: 36,
     pageWidth: doc.internal.pageSize.getWidth(),
     pageHeight: doc.internal.pageSize.getHeight(),
+    branding: pdfBranding,
   }
   renderSignedForm(ctx, form)
   drawFooters(ctx, 'signed forms')
@@ -1064,18 +1130,19 @@ function fileSlug(value: string, fallback: string): string {
 export function signedFormPdfFilename(form: SignedFormPdfInput): string {
   const signed = new Date(form.signature.signedAt)
   const date = Number.isNaN(signed.getTime()) ? formatDeviceCalendarDateKey() : formatDeviceCalendarDateKey(signed)
-  return `Form_${fileSlug(form.title, 'Form')}_${fileSlug(form.childName, 'Swimmer')}_${date}.pdf`
+  return `Form_${fileSlug(form.title, 'Form')}_${fileSlug(form.childName, 'Student')}_${date}.pdf`
 }
 
 /**
  * Single export of one signed submission. A daily BUDS check-in uses the daily BUDS layout built
  * from this submission's own answers; any other form uses the signed-form layout. Never loads
- * other days or swimmers.
+ * other days or students.
  */
 export async function downloadFormSubmissionPdf(
   review: FormSubmissionReview,
-  options: { instructorName?: string } = {},
+  options: { instructorName?: string; branding?: InstructorBranding } = {},
 ): Promise<string> {
+  const branding = options.branding ?? (review.courseId ? await fetchBrandingForCourse(review.courseId) : undefined)
   const signature: BudsReportSignature = {
     signerName: review.parentName,
     signedAt: review.signedAt,
@@ -1097,7 +1164,7 @@ export async function downloadFormSubmissionPdf(
       endDate: date,
       entries: [entry],
       signature,
-    })
+    }, { branding: branding ?? undefined })
   }
 
   const form: SignedFormPdfInput = {
@@ -1109,7 +1176,7 @@ export async function downloadFormSubmissionPdf(
     signature,
   }
   const filename = signedFormPdfFilename(form)
-  await savePdf(await generateSignedFormPdf(form), filename)
+  await savePdf(await generateSignedFormPdf(form, branding ?? defaultBranding('', options.instructorName || 'SplashPass')), filename)
   return filename
 }
 

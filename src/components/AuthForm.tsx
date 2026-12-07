@@ -1,4 +1,4 @@
-import { PASSWORD_RECOVERY_PATH } from '../lib/appNavigation'
+import { INSTRUCTOR_BRANDING_PATH, PASSWORD_RECOVERY_PATH } from '../lib/appNavigation'
 import { useAppPath } from '../hooks/useAppPath'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '../hooks/useAuth'
@@ -8,6 +8,7 @@ import { BrandMark } from './layout'
 import { Badge, Button, Card, Input, MaterialIcon } from './ui'
 
 type AuthMode = 'sign-in' | 'sign-up'
+const INSTRUCTOR_BRANDING_ONBOARDING_KEY = 'splashpass:instructor-branding-onboarding'
 
 // Both copies share a grid cell so wrapping never moves the form when roles change.
 function StableRoleCopy({ isParent, parent, instructor }: {
@@ -70,11 +71,18 @@ export function AuthForm() {
       if (signingUp) {
         const result = await signUp(nameClean, emailClean, passwordClean, role)
         if (result.needsEmailConfirmation) {
+          if (role === 'instructor') window.localStorage.setItem(INSTRUCTOR_BRANDING_ONBOARDING_KEY, '1')
           setConfirmationSent(true)
           setMode('sign-in')
+        } else if (role === 'instructor') {
+          navigate(INSTRUCTOR_BRANDING_PATH)
         }
       } else {
         await signIn(emailClean, passwordClean)
+        if (window.localStorage.getItem(INSTRUCTOR_BRANDING_ONBOARDING_KEY) === '1') {
+          window.localStorage.removeItem(INSTRUCTOR_BRANDING_ONBOARDING_KEY)
+          navigate(INSTRUCTOR_BRANDING_PATH)
+        }
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Authentication failed.'
@@ -112,13 +120,13 @@ export function AuthForm() {
     <div className="relative z-10 flex flex-col pb-8">
       <div className="mt-2 mb-6 flex flex-col items-center text-center">
         <BrandMark className="mb-3.5" />
-        <h1 className="text-headline-lg-mobile tracking-tight text-on-surface">Dive into SplashPass</h1>
+        <h1 className="text-headline-lg-mobile tracking-tight text-on-surface">Welcome to SplashPass</h1>
         <p className="mt-1 max-w-xs text-body-md text-on-surface-variant">
           <StableRoleCopy
             isParent={isParent}
             parent={signingUp
-              ? 'Create your account, then add a swimmer and instructor invite.'
-              : 'Sign in to manage swimmers and pre-session forms.'}
+              ? 'Create your account, then add a student and instructor invite.'
+              : 'Sign in to manage students and pre-session forms.'}
             instructor={signingUp
               ? 'Create your instructor account, then add a course and share its code with parents.'
               : 'Sign in to see the families linked to your courses.'}
@@ -243,7 +251,7 @@ export function AuthForm() {
 
       <Card variant="muted" className="mt-5 flex-row items-start gap-3">
         <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
-          <MaterialIcon name="pool" size={18} />
+          <MaterialIcon name="person" size={18} />
         </div>
         <div className="flex flex-col gap-0.5">
           <span className="text-label-md text-on-surface">
@@ -255,7 +263,7 @@ export function AuthForm() {
               parent={<>
                 {signingUp
                   ? 'Sign in with the email you already confirmed.'
-                  : 'Create a parent account to enroll a swimmer.'}{' '}
+                  : 'Create a parent account to enroll a student.'}{' '}
             <button
               type="button"
               className="text-label-sm text-primary underline"
