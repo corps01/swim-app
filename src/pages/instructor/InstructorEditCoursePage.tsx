@@ -43,6 +43,7 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
     let cancelled = false
     async function load() {
       setLoading(true)
+      setScheduleValues(null)
       setError(null)
       try {
         const courseRow = await fetchInstructorCourse(courseId)

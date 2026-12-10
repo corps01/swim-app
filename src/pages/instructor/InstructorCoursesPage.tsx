@@ -6,7 +6,9 @@ import { useInstructorCourses } from '../../hooks/useInstructorCourses'
 import { useInstructorSwimmers } from '../../hooks/useInstructorSwimmers'
 import { fetchCourseSeasonRanges, type CourseSeasonRange } from '../../lib/api/courseSchedule'
 import { instructorCourseDetailPath, instructorEditCoursePath } from '../../lib/appNavigation'
-import { Button, MaterialIcon } from '../../components/ui'
+import { AlertMessage, MaterialIcon } from '../../components/ui'
+import { ActionButton as Button } from '../../components/ui/ActionButton'
+
 
 interface InstructorCoursesPageProps {
   onNavigate: (path: string) => void
@@ -17,8 +19,10 @@ export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCou
   const { user } = useAuth()
   const instructorId = user?.id
   const instructorName = user?.fullName ?? 'Instructor'
-  const { courses, loading: coursesLoading } = useInstructorCourses(instructorId)
-  const { swimmers: allSwimmers, loading: swimmersLoading, error } = useInstructorSwimmers()
+  const { courses, loading: coursesLoading, error: coursesError, refresh: refreshCourses } = useInstructorCourses(instructorId)
+  const { swimmers: allSwimmers, loading: swimmersLoading, error: swimmersError, refresh: refreshSwimmers } = useInstructorSwimmers()
+  const error = coursesError || swimmersError
+  const retry = () => { void refreshCourses(); void refreshSwimmers() }
   const [seasonByCourseId, setSeasonByCourseId] = useState<Map<string, CourseSeasonRange>>(new Map())
 
   useEffect(() => {
@@ -69,20 +73,18 @@ export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCou
                 : 'Open a course to manage its roster and invite parents'}
           </p>
         </div>
-        <Button type="button" className="shrink-0 rounded-full" onClick={onNewCourse}>
+        <Button type="button" className="w-full shrink-0 sm:w-auto" onClick={onNewCourse}>
           <MaterialIcon name="add" size={18} />
           Create course
         </Button>
       </section>
 
-      {error ? (
-        <p className="px-margin-screen pb-2 text-body-md text-error">{error}</p>
-      ) : null}
+      {error ? <div className="space-y-2 px-margin-screen pb-2"><AlertMessage>{error}</AlertMessage><Button variant="secondary" onClick={retry}>Retry Courses</Button></div> : null}
 
       <section className="grid grid-cols-1 gap-3 px-margin-screen md:grid-cols-2 md:gap-4">
         {coursesLoading || swimmersLoading ? (
           <p className="col-span-full text-body-md text-on-surface-variant">Loading courses…</p>
-        ) : courses.length === 0 ? (
+        ) : error ? null : courses.length === 0 ? (
           <div className="col-span-full rounded-3xl border border-dashed border-outline-variant/50 bg-surface-container-lowest p-8 text-center">
             <div className="mx-auto mb-3 flex size-16 items-center justify-center rounded-full bg-surface-container text-primary">
               <MaterialIcon name="menu_book" size={32} />
@@ -90,10 +92,7 @@ export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCou
             <p className="text-body-md text-on-surface-variant">
               No courses yet. Create a course to generate an invite code for parents.
             </p>
-            <Button type="button" className="mt-4 rounded-full" onClick={onNewCourse}>
-              <MaterialIcon name="add" size={20} />
-              Create Course
-            </Button>
+
           </div>
         ) : (
           courses.map((courseRow, index) => (

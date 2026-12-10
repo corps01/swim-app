@@ -105,13 +105,13 @@ export function CourseDetailSchedulePanel({
       <SectionCard title="Date changes" icon="event_busy" description="Cancel a single session or change its time. Agenda, BUDS checks, and local reminders follow saved exceptions.">
         <div className="flex flex-col gap-3">
           <label className="flex flex-col gap-1 text-sm font-semibold text-slate-700">Session date<input type="date" value={exceptionDate} onChange={e=>setExceptionDate(e.target.value)} className="h-11 rounded-lg border border-slate-200 bg-white px-3" /></label>
-          <label className="flex min-h-10 items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={cancelled} onChange={e=>setCancelled(e.target.checked)} /> Cancel this session</label>
+          <label className="flex min-h-11 items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={cancelled} onChange={e=>setCancelled(e.target.checked)} /> Cancel this session</label>
           {!cancelled && <div className="grid grid-cols-2 gap-3"><label className="text-sm font-semibold text-slate-700">New start<input type="time" value={startTime} onChange={e=>setStartTime(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3" /></label><label className="text-sm font-semibold text-slate-700">New end<input type="time" value={endTime} onChange={e=>setEndTime(e.target.value)} className="mt-1 h-11 w-full rounded-lg border border-slate-200 px-3" /></label></div>}
           <label className="flex flex-col gap-1 text-sm font-semibold text-slate-700">Note (optional)<input value={exceptionNote} onChange={e=>setExceptionNote(e.target.value)} className="h-11 rounded-lg border border-slate-200 px-3" placeholder="Reason or location update" /></label>
           {exceptionError && <AlertMessage>{exceptionError}</AlertMessage>}
           {exceptionLoadError && <button type="button" className="min-h-11 self-start rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-800" onClick={() => void loadExceptions()}>Retry loading date changes</button>}
           <button type="button" disabled={exceptionBusy || !exceptionDate} onClick={()=>void saveException()} className="min-h-11 rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white disabled:opacity-50">{exceptionBusy ? 'Saving…' : 'Save date change'}</button>
-          {exceptions.length > 0 && <ul className="divide-y divide-slate-100">{exceptions.map(item=><li key={item.id} className="flex items-center justify-between gap-2 py-3 text-sm"><span><strong>{item.exceptionDate}</strong> · {item.isCancelled ? 'Cancelled' : `${item.startTime}–${item.endTime}`}{item.note ? ` · ${item.note}` : ''}</span>{removeDate===item.exceptionDate ? <span className="flex gap-2"><button type="button" className="min-h-10 px-2" onClick={()=>setRemoveDate(null)}>Keep</button><button type="button" disabled={exceptionBusy} className="min-h-10 rounded bg-red-600 px-3 text-white" onClick={()=>void removeException(item.exceptionDate)}>Remove change</button></span> : <span className="flex gap-1"><button type="button" className="min-h-10 px-2 text-teal-800" onClick={()=>editException(item)}>Edit</button><button type="button" className="min-h-10 px-2 text-teal-800" onClick={()=>setRemoveDate(item.exceptionDate)}>Remove</button></span>}</li>)}</ul>}
+          {exceptions.length > 0 && <ul className="divide-y divide-slate-100">{exceptions.map(item=><li key={item.id} className="flex items-center justify-between gap-2 py-3 text-sm"><span><strong>{item.exceptionDate}</strong> · {item.isCancelled ? 'Cancelled' : `${item.startTime}–${item.endTime}`}{item.note ? ` · ${item.note}` : ''}</span>{removeDate===item.exceptionDate ? <span className="flex gap-2"><button type="button" className="min-h-11 px-2" onClick={()=>setRemoveDate(null)}>Keep</button><button type="button" disabled={exceptionBusy} className="min-h-11 rounded bg-red-600 px-3 text-white" onClick={()=>void removeException(item.exceptionDate)}>Remove change</button></span> : <span className="flex gap-1"><button type="button" className="min-h-11 px-2 text-teal-800" onClick={()=>editException(item)}>Edit</button><button type="button" className="min-h-11 px-2 text-teal-800" onClick={()=>setRemoveDate(item.exceptionDate)}>Remove</button></span>}</li>)}</ul>}
         </div>
       </SectionCard>
 
@@ -134,7 +134,7 @@ export function CourseDetailSchedulePanel({
           >
             <ul className="flex flex-col gap-2">
               {cellsBySlot.map(({ slot, cells }) => {
-                const open = cells.filter((cell) => !cell.swimmer).length
+                const open = cells.reduce((n, cell) => n + cell.remaining, 0)
                 return (
                   <li key={slot.start}>
                     <button
@@ -156,7 +156,7 @@ export function CourseDetailSchedulePanel({
                               )}
                             >
                               <span className="font-semibold">{weekdayShort(cell.day)}</span>
-                              {cell.swimmer ? cell.swimmer.firstName : 'Open'}
+                              {cell.swimmers.map(s => s.firstName).join(', ') || 'Open'} · {cell.remaining}/{cell.capacity} places open
                             </span>
                           ))}
                         </span>

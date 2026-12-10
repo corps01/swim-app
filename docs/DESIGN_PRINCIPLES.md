@@ -20,8 +20,8 @@ When building or redesigning a view, copy the patterns below rather than inventi
 
 1. **Context first, then work.** Every detail screen reads top to bottom as: *who/what this is* (hero) → *the key facts at a glance* (context cards) → *the workspace* (tabs). The user should never lose sight of whose record they're in.
 2. **Workspaces are routes, not pop-ups.** No modals or overlays. Each tab or sub-view has its own URL (e.g. `/instructor/swimmers/:id/buds`), so back/forward, refresh, and shared links all work. Switching tabs keeps the header and doesn't refetch.
-3. **One primary action per screen.** It lives top-right in the page top bar (e.g. **+ Log progress**). Everything else is secondary, ghost, or a row tap.
-4. **The app tabs never disappear.** Every screen, including detail screens, renders inside its role shell (`InstructorShell` / `ParentShell`) so the Today / Courses / Swimmers / Account tabs stay visible, with the section the screen belongs to highlighted.
+3. **One primary action per screen.** Keep it in the workspace header on desktop and allow a full-width action beside the task on mobile. Everything else is secondary, ghost, or a row tap. Repeated roster rows may repeat the same operational action.
+4. **The app tabs never disappear.** Every screen, including detail screens, renders inside its role shell (`InstructorShell` / `ParentShell`) so the Today / Courses / Students / Payments / Account tabs stay visible, with the section the screen belongs to highlighted.
 5. **Flat and calm.** White cards on the light page background, thin borders, small shadows. Color is reserved for meaning (status, highlights, the primary action), not decoration.
 6. **Shape tells you what something is.** Big cards are `rounded-2xl`, blocks inside them `rounded-xl`, anything you press or type into `rounded-lg`. Fully round (`rounded-full`) is only for avatars, dots, and tiny pills — never cards, inputs, or rows.
 7. **Status is color + word + icon.** Never color alone. Today's status gets a bold solid banner; history gets small soft badges.
@@ -122,7 +122,7 @@ Copy is sentence case ("Recent intake logs", "Export BUDS report"). Uppercase is
 
 Only the full-width sticky header containing the title and back button uses `glass-bar` styling: a translucent surface, background blur, soft reflective edges, and opaque fallbacks. Title text and the separate plain back button have no glass capsule. Main navigation and selected tabs retain their original styling, with shadows removed from desktop/mobile navigation and the title header.
 
-Role shells render the shared `AppPageHeading`: one compact row with a 32px circular back control and a left-aligned page title (20px on phones, 24px from `sm`). The heading shares the content column’s width and gutters; long titles wrap rather than truncate. No decorative stripe or separate back-link row.
+Role shells render the shared `AppPageHeading`: one compact row with a 44px circular back control and a left-aligned page title (20px on phones, 24px from `sm`). The heading shares the content column’s width and gutters; long titles wrap rather than truncate. No decorative stripe or separate back-link row.
 
 ```tsx
 <InstructorShell activeTab="courses" onNavigate={onNavigate} instructorName={name}
@@ -141,7 +141,15 @@ Role shells render the shared `AppPageHeading`: one compact row with a 32px circ
 
 ### Tools row (secondary actions)
 
-When a page has several secondary actions (Schedule, Forms, Copy code, Share), put them in one row under the hero instead of stacking big buttons: `grid grid-cols-2 gap-2 sm:grid-cols-4`, each `h-11 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-slate-700 shadow-sm` with a teal 18px icon.
+Keep task navigation (Schedule, Forms, Share) in its existing URL-backed tabs. **MUST** place occasional maintenance commands such as Edit and settings in the shared `MoreActions` ellipsis disclosure when tightening a screen. Put destructive commands last and retain an inline Keep/Remove confirmation. *Why: maintenance stays discoverable without competing with the daily task or causing incidental writes.*
+
+**PREFER** the shared `Disclosure` for optional filters, assignment tools and QR sharing. Active deep-linked filters should open initially. Use normal document flow; a disclosure is a temporary control state, not a new workspace or overlay. *Why: staff reach the roster sooner while required choices and saved routes stay available.*
+
+### Touch and keyboard controls
+
+**MUST** keep button and summary targets at least 44 by 44 CSS pixels, give icon-only commands an accessible name, and preserve visible keyboard focus. `MoreActions` closes with Escape and returns focus to its trigger. *Why: the same controls must work with touch, keyboard and assistive technology, including when a visual icon is small.*
+
+**MUST** show fetch errors with recovery rather than empty onboarding, and keep unknown readiness distinct from a positive status. *Why: unavailable data must not suggest that no students, Courses or obligations exist.*
 
 ### Hero card
 

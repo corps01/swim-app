@@ -13,7 +13,7 @@ const receipts = [
   { title: 'Weekly practice · December', detail: 'Mateo Martínez · Square · Nov 30, 2026', amount: '$300' },
 ]
 
-export function ParentPaymentsPage() {
+export function ParentPaymentDemoPage() {
   const { navigate, goBack } = useAppPath()
 
   return (
@@ -24,7 +24,7 @@ export function ParentPaymentsPage() {
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Your payment center</h2>
-              <p className="mt-2 max-w-xl text-sm leading-relaxed text-teal-50">Review balances, open a hosted checkout, and return when the provider confirms the result. SplashPass keeps the course status and receipt history together.</p>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-teal-50">Review balances, open a hosted checkout, and return when the provider confirms the result. Deep Goal keeps the course status and receipt history together.</p>
             </div>
             <div className="rounded-xl bg-white/10 p-3 text-sm"><p className="text-xs text-teal-100">Open balance</p><p className="mt-1 text-2xl font-extrabold">$375</p></div>
           </div>
@@ -63,7 +63,7 @@ export function ParentPaymentsPage() {
 
         <section className="grid grid-cols-1 gap-5 lg:grid-cols-[1.1fr_0.9fr]">
           <Card variant="outline">
-            <div className="flex items-start justify-between gap-3"><div><h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><MaterialIcon name="receipt_long" size={20} className="text-teal-700" />Receipts and payment history</h2><p className="mt-1 text-sm text-slate-600">Provider receipts appear here after confirmation; SplashPass does not verify the external payment itself.</p></div><StatusBadge tone="neutral">Provider history</StatusBadge></div>
+            <div className="flex items-start justify-between gap-3"><div><h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><MaterialIcon name="receipt_long" size={20} className="text-teal-700" />Receipts and payment history</h2><p className="mt-1 text-sm text-slate-600">Provider receipts appear here after confirmation; Deep Goal does not verify the external payment itself.</p></div><StatusBadge tone="neutral">Provider history</StatusBadge></div>
             <div className="mt-3 divide-y divide-slate-100">
               {receipts.map((receipt) => <div key={receipt.title} className="flex items-center gap-3 py-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700"><MaterialIcon name="description" size={19} /></span><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-900">{receipt.title}</p><p className="truncate text-xs text-slate-500">{receipt.detail}</p></div><div className="text-right"><p className="font-bold text-slate-900">{receipt.amount}</p><span className="text-xs font-semibold text-slate-500">Available after confirmation</span></div></div>)}
             </div>
@@ -71,17 +71,19 @@ export function ParentPaymentsPage() {
 
           <Card variant="outline">
             <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><MaterialIcon name="payments" size={20} className="text-teal-700" />Hosted checkout</h2>
-            <p className="mt-1 text-sm text-slate-600">The instructor’s connected provider opens outside SplashPass. You do not enter card details here.</p>
+            <p className="mt-1 text-sm text-slate-600">The instructor’s connected provider opens outside Deep Goal. You do not enter card details here.</p>
             <div className="mt-4 space-y-2">
               {[
                 ['PayPal', 'account_balance_wallet', 'Provider handoff'],
                 ['Square', 'storefront', 'Provider handoff'],
               ].map(([name, icon, detail]) => <div key={name} className="flex items-center gap-3 rounded-xl bg-slate-50 p-3"><MaterialIcon name={icon} size={19} className="text-teal-700" /><div className="min-w-0 flex-1"><p className="text-sm font-semibold text-slate-900">{name}</p><p className="text-xs text-slate-500">{detail}</p></div><StatusBadge tone="neutral">Preview</StatusBadge></div>)}
             </div>
-            <div className="mt-4 flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600"><MaterialIcon name="shield" size={17} className="mt-0.5 shrink-0 text-teal-700" />The provider handles authorization and payment details. SplashPass will show a confirmed status only after a provider event is received.</div>
+            <div className="mt-4 flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600"><MaterialIcon name="shield" size={17} className="mt-0.5 shrink-0 text-teal-700" />The provider handles authorization and payment details. Deep Goal will show a confirmed status only after a provider event is received.</div>
           </Card>
         </section>
       </div>
     </ParentShell>
   )
 }
+
+export { BillingOverviewPage as ParentPaymentsPage } from '../payments/BillingOverviewPage'

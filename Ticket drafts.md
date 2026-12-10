@@ -4,6 +4,10 @@ Uploaded to the Swim App – Wavefront Trello board on 2026-11-24. Requirements 
 
 Board columns: To-do → Work in progress → Cynthia review → Done.
 
+## Four related backlog tickets — implementation status (2026-12-07)
+
+Implemented locally: student/Course price overrides; structured invoice/receipt/PDF settings and downloads; student-specific Session payment stages; weekly-rule group capacity with atomic claims and parent availability. See [implementation assumptions, routes and verification](docs/BILLING_AND_GROUP_SESSIONS.md). The Course base price and historical payment records remain intact. Migrations 24/25/26 and targeted live Supabase billing/Storage/concurrency checks are complete with synthetic data removed. Web deployment, leaked-key retirement, upload-content validation, provider integration, branded PDF rendering and native-platform verification remain release work; see the [security assessment](docs/SECURITY_CHECKLIST_2026-12-07.md). This status does not mark unrelated calendar, credit, marketing or notification candidates complete.
+
 ## Reference app implementation candidates
 
 Added 2026-12-03 from the reference-app feature comparison. These are desired implementation candidates, not yet a release commitment. Reference lesson wording is recorded as SplashPass Session terminology where applicable. Automatic payment settlement remains subject to the existing external-payment/manual-tracking decision.

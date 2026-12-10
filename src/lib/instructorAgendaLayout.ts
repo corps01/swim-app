@@ -20,7 +20,7 @@ function startHour(startTime: string): number {
   return Number(startTime.split(':')[0] ?? 0)
 }
 
-export function shiftForSession(session: AgendaSession): AgendaShiftId {
+export function shiftForSession(session: Pick<AgendaSession, 'startTime'>): AgendaShiftId {
   const hour = startHour(session.startTime)
   if (hour < 12) return 'morning'
   if (hour < 17) return 'afternoon'

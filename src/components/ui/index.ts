@@ -22,3 +22,7 @@ export type { InputProps } from './Input'
 export type { PageTopBarProps } from './PageTopBar'
 export type { SectionCardProps } from './SectionCard'
 export type { StatusBadgeProps, StatusTone } from './StatusBadge'
+
+export { MoreActions } from './MoreActions'
+export type { MoreAction } from './MoreActions'
+export { Disclosure } from './Disclosure'

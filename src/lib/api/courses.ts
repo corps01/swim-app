@@ -49,6 +49,12 @@ function parseResolvedCourse(data: unknown): ResolvedCourseInvite | null {
     price: nullableNumber(row.price),
     currency: typeof row.currency === 'string' ? row.currency : 'USD',
     paymentTermsNotes: typeof row.payment_terms_notes === 'string' ? row.payment_terms_notes : null,
+    maxCapacity: nullableNumber(row.max_capacity),
+    spotsLeft: nullableNumber(row.spots_left),
+    status: row.status === 'full' || row.status === 'cancelled' || row.status === 'completed' || row.status === 'draft' ? row.status : 'open',
+    ageMin: nullableNumber(row.age_min),
+    ageMax: nullableNumber(row.age_max),
+    waitlistEnabled: row.waitlist_enabled === true,
   }
 }
 

@@ -251,7 +251,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
             <button
               type="button"
               aria-label="Add a child"
-              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-container-low text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-container-low text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
               onClick={() => onNavigate(parentCreateSwimmerPath(PARENT_HOME_PATH))}
             >
               <MaterialIcon name="add" size={20} />

@@ -5,7 +5,7 @@ import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
 import { fetchInstructorAgenda, type AgendaSession } from '../../lib/api/agenda'
 import { fetchSessionDeckCourse, fetchSessionDeckSwimmers, type SessionDeckSwimmer } from '../../lib/api/sessionDeck'
-import { formatTimeRange12h } from '../../lib/courseSchedule'
+import { buildCourseSlots, formatTimeRange12h, normalizeClock } from '../../lib/courseSchedule'
 import { formatAppError } from '../../lib/errors'
 import {
   INSTRUCTOR_HOME_PATH,
@@ -52,7 +52,11 @@ function pickSessionForCourse(sessions: AgendaSession[], courseId: string): Agen
 export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessionPageProps) {
   const { search, goBack } = useAppPath()
   const { user } = useAuth()
-  const dateParam = new URLSearchParams(search).get('date')?.trim() ?? ''
+  const params = new URLSearchParams(search)
+  const dateParam = params.get('date')?.trim() ?? ''
+  const rawSlot = params.get('slot')
+  const slotStart = rawSlot && /^\d{4}$/.test(rawSlot) ? normalizeClock(`${rawSlot.slice(0, 2)}:${rawSlot.slice(2)}`) : null
+  const calendarReturn = params.get('from') ?? undefined
 
   const [courseMeta, setCourseMeta] = useState<Awaited<ReturnType<typeof fetchSessionDeckCourse>> | null>(
     null,
@@ -80,15 +84,20 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
         fetchSessionDeckSwimmers(courseId, sessionDate),
         fetchInstructorAgenda(sessionDate),
       ])
+      const block = pickSessionForCourse(agenda.sessions, courseId)
+      const selectedSlot = slotStart && block && meta?.slotIntervalMinutes
+        ? buildCourseSlots(block.startTime, block.endTime, meta.slotIntervalMinutes).find(slot => slot.start === slotStart) : null
+      if (rawSlot && !selectedSlot) throw new Error('This Session time is no longer available. Return to the calendar and refresh.')
       setCourseMeta(meta)
       setDateKey(sessionDate)
       setSwimmers(
         roster.filter((swimmer) => {
+          if (slotStart) return normalizeClock(block?.swimmers.find(s => s.childId === swimmer.childId)?.slotStartTime) === slotStart
           if (!swimmer.slotIntervalMinutes || swimmer.slotAssignments.length === 0) return true
           return Boolean(swimmer.slotStartTime)
-        }),
+        }).map(swimmer => ({ ...swimmer, slotStartTime: block?.swimmers.find(s => s.childId === swimmer.childId)?.slotStartTime ?? swimmer.slotStartTime })),
       )
-      setSessionSlot(pickSessionForCourse(agenda.sessions, courseId))
+      setSessionSlot(block && selectedSlot ? { ...block, startTime: selectedSlot.start, endTime: selectedSlot.end } : block)
       const attendance = await loadSessionAttendance(courseId, sessionDate)
       setMarks(attendance.marks)
       setAttendanceWarning(attendance.warning)
@@ -97,7 +106,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
     } finally {
       setLoading(false)
     }
-  }, [courseId, dateParam])
+  }, [courseId, dateParam, slotStart, rawSlot])
 
   useEffect(() => {
     void load()
@@ -141,7 +150,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
     }
   }, [swimmers, courseId, dateKey])
 
-  const counts = useMemo(() => countAttendance(marks, swimmers.length), [marks, swimmers.length])
+  const counts = useMemo(() => countAttendance(Object.fromEntries(swimmers.filter(s => marks[s.childId]).map(s => [s.childId, marks[s.childId]])), swimmers.length), [marks, swimmers])
 
   const formPendingByChild = useMemo(() => {
     const pending = new Map<string, boolean>()
@@ -292,7 +301,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
             onOpenSwimmer={(childId) =>
               onNavigate(
                 instructorSwimmerPath(childId, {
-                  from: instructorSessionPath(courseId, dateKey ?? undefined),
+                  from: instructorSessionPath(courseId, dateKey ?? undefined, { slotStart: slotStart ?? undefined, from: calendarReturn }),
                 }),
               )
             }
@@ -311,7 +320,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
             onShare={() =>
               onNavigate(
                 `${instructorShareCoursePath(courseId)}?from=${encodeURIComponent(
-                  instructorSessionPath(courseId, dateKey ?? undefined),
+                  instructorSessionPath(courseId, dateKey ?? undefined, { slotStart: slotStart ?? undefined, from: calendarReturn }),
                 )}`,
               )
             }

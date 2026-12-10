@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   AlertMessage,
+  Disclosure,
   EmptyState,
   MaterialIcon,
+  MoreActions,
   ProfileAvatar,
   SectionCard,
   StatusBadge,
@@ -131,11 +133,8 @@ export function CourseDetailRosterPanel({
   return (
     <div className="flex flex-col gap-4">
       {error ? <AlertMessage>{error}</AlertMessage> : null}
-      <SectionCard
-        title="Add a student"
-        icon="person_add"
-        description="Students already in your other courses. New families join with the Share tab."
-      >
+      <Disclosure title="Add a student" icon="person_add">
+        <p className="mb-3 text-sm text-slate-600">Students already in your other courses. New families join with the Share tab.</p>
         <label className="flex flex-col gap-1">
           <span className="sr-only">Search students</span>
           <span className="relative">
@@ -202,7 +201,7 @@ export function CourseDetailRosterPanel({
           <MaterialIcon name="person_add" size={18} />
           {assigning ? 'Adding…' : 'Assign child'}
         </button>
-      </SectionCard>
+      </Disclosure>
       <SectionCard
         title="Enrolled students"
         icon="groups"
@@ -263,7 +262,7 @@ export function CourseDetailRosterPanel({
                       <button
                         type="button"
                         onClick={() => setConfirmRemoveId(null)}
-                        className="h-8 rounded-lg px-2.5 text-sm font-semibold text-slate-600 hover:bg-white"
+                        className="min-h-11 min-w-11 rounded-lg px-2.5 text-sm font-semibold text-slate-600 hover:bg-white"
                       >
                         Keep
                       </button>
@@ -271,21 +270,14 @@ export function CourseDetailRosterPanel({
                         type="button"
                         disabled={removingId === swimmer.childId}
                         onClick={() => void removeSwimmer(swimmer)}
-                        className="h-8 rounded-lg bg-red-600 px-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                        className="min-h-11 min-w-11 rounded-lg bg-red-600 px-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
                       >
                         {removingId === swimmer.childId ? 'Removing…' : 'Remove'}
                       </button>
                     </div>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmRemoveId(swimmer.childId)}
-                      aria-label={`Remove ${fullName} from this course`}
-                      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2.5 text-sm font-semibold text-slate-500 hover:bg-white hover:text-red-700"
-                    >
-                      <MaterialIcon name="person_remove" size={16} />
-                      <span className="hidden sm:inline">Remove</span>
-                    </button>
+                    <MoreActions label={`More actions for ${fullName}`} items={[{ label: 'Remove from course', icon: 'person_remove', destructive: true, onSelect: () => setConfirmRemoveId(swimmer.childId) }]}/>
+
                   )}
                 </li>
               )

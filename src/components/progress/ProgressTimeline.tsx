@@ -244,7 +244,7 @@ export function ProgressTimeline({
                 type="button"
                 disabled={downloadingPhoto === `${preview.logId}-${preview.photoIndex}`}
                 onClick={() => void downloadPhoto(preview.src, `${preview.logId}-${preview.photoIndex}`)}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-white/15 px-4 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/25 disabled:opacity-60"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white/15 px-4 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/25 disabled:opacity-60"
               >
                 <MaterialIcon name="download" size={18} />
                 {downloadingPhoto === `${preview.logId}-${preview.photoIndex}` ? 'Preparing…' : 'Download photo'}

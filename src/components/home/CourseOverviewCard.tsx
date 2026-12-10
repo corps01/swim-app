@@ -1,6 +1,6 @@
 import type { CourseAccentKey } from '../../lib/courseAccent'
 import { CompactCourseHeader } from './CompactCourseHeader'
-import { MaterialIcon, ProfileAvatar } from '../ui'
+import { MaterialIcon, MoreActions, ProfileAvatar } from '../ui'
 
 export interface CourseOverviewSwimmer {
   id: string
@@ -114,18 +114,9 @@ export function CourseOverviewCard({
           ) : null}
         </div>
       </button>
-      {onEdit ? (
-        <div className="flex justify-end border-t border-outline-variant/25 px-5 py-3">
-          <button
-            type="button"
-            onClick={onEdit}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-teal-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
-          >
-            <MaterialIcon name="edit" size={17} />
-            {editLabel}
-          </button>
-        </div>
-      ) : null}
+      {onEdit ? <div className="border-t border-outline-variant/25 px-4 py-2">
+        <MoreActions label={`More actions for ${title}`} items={[{ label: editLabel, icon: 'edit', onSelect: onEdit }]}/>
+      </div> : null}
     </article>
   )
 }

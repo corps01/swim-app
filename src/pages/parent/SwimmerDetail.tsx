@@ -26,7 +26,7 @@ import { HealthNotesCard } from '../../components/common/HealthNotesCard'
 import { CourseOverviewCard } from '../../components/home/CourseOverviewCard'
 import { wavePhaseFor } from '../../components/graphics/DriftWaves'
 import { ParentShell } from '../../components/navigation/ParentShell'
-import { Badge, Button, MaterialIcon, ProfileAvatar, StatusBadge } from '../../components/ui'
+import { Badge, Button, MaterialIcon, MoreActions, ProfileAvatar, StatusBadge } from '../../components/ui'
 import { cn } from '../../lib/cn'
 
 type HubTab = 'activity' | 'courses' | 'waivers'
@@ -144,10 +144,10 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
               <ProfileAvatar firstName={swimmer?.firstName} lastName={swimmer?.lastName} size="xl" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="truncate text-headline-md text-on-surface">{fullName}</h1>
-                  <Badge tone={enrolled ? 'success' : 'warning'} size="sm">
+                  <h2 className="break-words text-headline-md text-on-surface">{loading ? 'Loading student…' : fullName}</h2>
+                  {!loading && swimmer && <Badge tone={enrolled ? 'success' : 'warning'} size="sm">
                     {enrolled ? 'Enrolled' : 'Not enrolled'}
-                  </Badge>
+                  </Badge>}
                 </div>
                 <p className="mt-0.5 text-body-sm text-on-surface-variant">
                   {age != null ? `Age ${age}` : 'Age not set'}
@@ -156,15 +156,8 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
               </div>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-2">
-              <button
-                type="button"
-                className="inline-flex h-10 items-center gap-1 rounded-full bg-surface-container-low px-3 text-label-md text-primary"
-                onClick={() => onNavigate(parentEditSwimmerPath(childId))}
-              >
-                <MaterialIcon name="edit" size={16} />
-                Edit profile
-              </button>
-              {!enrolled ? (
+              <MoreActions label={`More actions for ${fullName}`} items={[{ label: 'Edit profile', icon: 'edit', onSelect: () => onNavigate(parentEditSwimmerPath(childId)), disabled: loading || !swimmer }]}/>
+              {!loading && swimmer && !enrolled ? (
                 <Button
                   type="button"
                   variant="secondary"
@@ -378,7 +371,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
             </button>
             <div className="rounded-xl bg-slate-50 p-4">
               <p className="text-sm text-slate-600">Need to complete today’s BUDS check-in? Open Today before the session.</p>
-              <button type="button" onClick={() => onNavigate(PARENT_HOME_PATH)} className="mt-2 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-teal-800 hover:underline">
+              <button type="button" onClick={() => onNavigate(PARENT_HOME_PATH)} className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-teal-800 hover:underline">
                 Go to Today <MaterialIcon name="arrow_forward" size={18} />
               </button>
             </div>

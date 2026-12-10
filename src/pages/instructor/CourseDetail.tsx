@@ -4,7 +4,7 @@ import { CourseContextBanner, CourseDetailRows } from '../../components/home/Cou
 import {
   AlertMessage,
   EmptyState,
-  MaterialIcon,
+  MaterialIcon, MoreActions,
 } from '../../components/ui'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
@@ -19,6 +19,7 @@ import {
 import {
   courseDetailOrigin,
   instructorCourseDetailPath,
+  instructorCourseWaitlistPath,
   instructorEditCoursePath,
   instructorSessionPath,
   parseCourseDetailTab,
@@ -128,6 +129,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
   const selfPath = instructorCourseDetailPath(courseId, {
     date: dateKey ?? undefined,
     from: origin === 'today' ? undefined : origin,
+    returnTo: new URLSearchParams(search).get('returnTo') ?? undefined,
     tab: activeTab,
   })
   function selectTab(tab: CourseDetailTab) {
@@ -135,6 +137,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
       instructorCourseDetailPath(courseId, {
         date: dateKey ?? undefined,
         from: origin === 'today' ? undefined : origin,
+        returnTo: new URLSearchParams(search).get('returnTo') ?? undefined,
         tab,
       }),
     )
@@ -164,21 +167,14 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
         <div className="flex flex-wrap justify-end gap-2 py-2">
           <button
             type="button"
-            onClick={openEditCourse}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-teal-800 shadow-sm hover:bg-slate-50"
-          >
-            <MaterialIcon name="edit" size={18} />
-            Edit course
-          </button>
-          <button
-            type="button"
             disabled={!meta}
             onClick={openDeck}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-cyan-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-cyan-800 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-cyan-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-cyan-800 disabled:opacity-50"
           >
             <MaterialIcon name="fact_check" size={18} />
             Open roster
           </button>
+          <MoreActions label="More Course actions" items={[{ label: 'Edit course', icon: 'edit', onSelect: openEditCourse, disabled: !meta },{label:'Course waitlist',icon:'hourglass_empty',onSelect:()=>onNavigate(instructorCourseWaitlistPath(courseId)),disabled:!meta}]}/>
         </div>
         {loading ? (
           <p className="py-10 text-center text-sm text-slate-500">Loading course…</p>
@@ -248,6 +244,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                       instructorCourseDetailPath(courseId, {
                         date: nextDate,
                         from: origin === 'today' ? undefined : origin,
+        returnTo: new URLSearchParams(search).get('returnTo') ?? undefined,
                         tab: 'forms',
                       }),
                     )

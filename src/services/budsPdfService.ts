@@ -103,9 +103,9 @@ async function dataUrlFromImageUrl(url: string | null): Promise<string | null> {
 }
 
 async function preparePdfBranding(branding?: InstructorBranding, fallbackName?: string): Promise<PdfBranding> {
-  const base = branding ?? defaultBranding('', fallbackName || 'SplashPass')
+  const base = branding ?? defaultBranding('', fallbackName || 'Deep Goal')
   return {
-    businessName: base.businessName || fallbackName || 'SplashPass',
+    businessName: base.businessName || fallbackName || 'Deep Goal',
     studentTermSingular: base.studentTermSingular,
     studentTermPlural: base.studentTermPlural,
     logoDataUrl: await dataUrlFromImageUrl(base.logoUrl),
@@ -1176,7 +1176,7 @@ export async function downloadFormSubmissionPdf(
     signature,
   }
   const filename = signedFormPdfFilename(form)
-  await savePdf(await generateSignedFormPdf(form, branding ?? defaultBranding('', options.instructorName || 'SplashPass')), filename)
+  await savePdf(await generateSignedFormPdf(form, branding ?? defaultBranding('', options.instructorName || 'Deep Goal')), filename)
   return filename
 }
 
@@ -1184,7 +1184,7 @@ export async function downloadFormSubmissionPdf(
 // Saving
 // ---------------------------------------------------------------------------
 
-async function savePdf(bytes: Uint8Array<ArrayBuffer>, filename: string): Promise<void> {
+export async function savePdf(bytes: Uint8Array<ArrayBuffer>, filename: string): Promise<void> {
   const file = new File([bytes], filename, { type: 'application/pdf' })
 
   if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] }) && isTouchDevice()) {

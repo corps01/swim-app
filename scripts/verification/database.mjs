@@ -36,7 +36,7 @@ const login=async id=>db.query("select set_config('request.jwt.claim.sub',$1,fal
 await login(coach)
 const validMethods=[{provider:'paypal',account_identifier:'https://paypal.me/alex',instructions:'Include swimmer name',is_active:true}]
 await db.query('select update_payment_methods($1,$2)',[coach,validMethods])
-await assert.rejects(db.query('select update_payment_methods($1,$2)',[coach,{provider:'paypal'}]))
+await assert.rejects(db.query(`select update_payment_methods($1,$2)`,[coach,{provider:'paypal'}]))
 await assert.rejects(db.query('select update_payment_methods($1,$2)',[coach,[{provider:'square',account_identifier:'https://evil.example/pay',is_active:true}]]))
 await assert.rejects(db.query('update profiles set payment_methods=$1 where id=$2',[validMethods,coach]))
 await login(coach2)
@@ -127,4 +127,159 @@ await assert.rejects(sign(result.childId, c.id, '2026-11-06'), { code: '42501' }
 assert.equal((await db.query("UPDATE form_submissions SET answers_json='[]' WHERE id=$1 RETURNING id", [checkIn])).rows.length, 0)
 console.log('Verified exact swimmer enrollment for signatures, duplicate waiver rejection, daily update permissions, fixed row identity, and instructor isolation.')
 console.log('Verified fresh/replayed migrations, existing photo URL backfill, pricing rollback, capacity and timezone rules, instructor payment isolation and direct-read denial, class lookup, atomic/idempotent enrollment, final-place rejection, slot-conflict rollback and parent ownership. PGlite serializes requests; real concurrent-connection verification is separate.')
+// Four-ticket billing/group-capacity fixtures (no live database access).
+await db.exec('RESET ROLE')
+await db.exec(fs.readFileSync('docs/sql/24-group-session-capacity.sql','utf8'))
+await db.exec(fs.readFileSync('docs/sql/25-student-billing.sql','utf8'))
+await db.exec(fs.readFileSync('docs/sql/26-receipt-upload-cleanup.sql','utf8'))
+await db.exec('SET ROLE authenticated'); await login(coach)
+const groupSchedule = { ...schedule, days_of_week:[1,3], start_time:'09:00',end_time:'13:00',slot_interval_minutes:45,capacity_by_day:{1:3,3:2},effective_from:'2026-01-01' }
+const group = (await db.query(`select create_class_with_pricing('Group Sessions','Studio','America/New_York',10,$1,100,'USD',null) c`,[groupSchedule])).rows[0].c
+assert.equal(group.slot_interval_minutes,45)
+await assert.rejects(db.query(`select create_class_with_pricing('Duplicate days','Studio','America/New_York',null,$1,100,'USD',null)`,[{...groupSchedule,days_of_week:[1,1]}]),/weekday once/)
+const available = (await db.query('select class_slot_availability($1) a',[group.class_code])).rows[0].a
+assert.equal(available.length,10) // five full 45-minute times on two days, with 15 minutes unused
+assert.equal(available.filter(a=>a.day===1)[0].capacity,3)
+assert.equal(available.filter(a=>a.day===3)[0].capacity,2)
+assert.equal(available.at(-1).start,'12:00:00') // no partial 12:45 Session
+const groupChildren=[]
+for(let i=0;i<3;i++){
+ await login(parent)
+ const res=(await db.query(`select enroll_with_slot($1,$2,null,$3,'09:00',ARRAY[1]) r`,[crypto.randomUUID(),group.class_code,{...child,firstName:'Group '+i}])).rows[0].r
+ groupChildren.push(res.childId)
+}
+await login(parent2)
+await assert.rejects(db.query(`select enroll_with_slot($1,$2,null,$3,'09:00',ARRAY[1])`,[crypto.randomUUID(),group.class_code,{...child,firstName:'Full'}]),/full/)
+assert.equal((await db.query('select class_slot_availability($1) a',[group.class_code])).rows[0].a.find(a=>a.day===1 && a.start==='09:00:00').remaining,0)
+await login(coach)
+await assert.rejects(db.query(`select update_class_with_pricing($1,$2,$3,$4,10,$5,100,'USD',null)`,[group.id,'Group Sessions','Studio',group.timezone,{...groupSchedule,capacity_by_day:{1:2,3:2}}]),/below an existing/)
+// A second Course cannot place the same student in an overlapping weekly Session.
+const otherGroup=(await db.query(`select create_class_with_pricing('Conflict','Studio',$1,null,$2,100,'USD',null) c`,[group.timezone,groupSchedule])).rows[0].c
+await login(parent)
+await assert.rejects(db.query(`select enroll_with_slot($1,$2,$3,null,'09:00',ARRAY[1])`,[crypto.randomUUID(),otherGroup.class_code,groupChildren[0]]),/conflicting/)
+await login(coach)
+const lateSchedule={...groupSchedule,start_time:'11:00',end_time:'13:00'}
+const late=(await db.query(`select create_class_with_pricing('Later','Studio',$1,null,$2,100,'USD',null) c`,[group.timezone,lateSchedule])).rows[0].c
+await login(parent)
+await db.query(`select enroll_with_slot($1,$2,$3,null,'11:00',ARRAY[1])`,[crypto.randomUUID(),late.class_code,groupChildren[0]])
+await login(coach)
+await assert.rejects(db.query("insert into class_schedule_exceptions(class_id,exception_date,is_cancelled,override_start_time,override_end_time) values($1,'2027-01-04',false,'09:00','11:00')",[late.id]),/conflicts/)
+await assert.rejects(db.query("insert into class_schedule_exceptions(class_id,exception_date,is_cancelled,override_start_time,override_end_time) values($1,'2027-01-04',false,'09:00','09:20')",[group.id]),/partial Session/)
+await login(coach2)
+assert.equal((await db.query('select * from class_schedule_rules where class_id=$1',[group.id])).rows.length,0)
+await assert.rejects(db.query("select assign_class_slot($1,$2,1,'10:00')",[group.id,groupChildren[0]]),/not found/)
+await login(coach)
+const eid=(await db.query('select id from child_instructor_relationships where class_id=$1 and child_id=$2',[group.id,groupChildren[0]])).rows[0].id
+await db.exec('RESET ROLE')
+// Deterministic enrollment date; this is fixture-only.
+await db.query("update child_instructor_relationships set created_at='2026-12-07T12:00:00Z' where id=$1",[eid])
+await db.exec('SET ROLE authenticated');await login(coach)
+await db.query(`select save_student_price($1,80,'USD','Scholarship',0)`,[eid])
+await assert.rejects(db.query(`select save_student_price($1,70,'USD','Stale',0)`,[eid]),/another device/)
+const stages=[{name:'Beginning',kind:'percent',value:50,dueRule:'enrollment',daysBefore:0},{name:'Before Session',kind:'percent',value:50,dueRule:'selected_session',daysBefore:7}]
+const preview=(await db.query(`select * from billing_plan_stages($1,'2027-01-04',$2)`,[eid,stages])).rows
+assert.deepEqual(preview.map(s=>Number(s.amount)),[40,40]);assert.equal(new Date(preview[1].due_date).toISOString().slice(0,10),'2026-12-28')
+await assert.rejects(db.query(`select save_billing_plan($1,'2027-01-04',$2,0)`,[eid,[{...stages[0],value:99}]]),/total/)
+const fixed=[{...stages[0],kind:'fixed',value:30},{...stages[1],kind:'fixed',value:50}]
+assert.deepEqual((await db.query("select * from billing_plan_stages($1,'2027-01-04',$2)",[eid,fixed])).rows.map(s=>Number(s.amount)),[30,50])
+await assert.rejects(db.query("select * from billing_plan_stages($1,'2027-01-04',$2)",[eid,[{...fixed[0],value:29},fixed[1]]]),/total/)
+const pid=(await db.query(`select save_billing_plan($1,'2027-01-04',$2,0) id`,[eid,stages])).rows[0].id
+let workspace=(await db.query('select get_billing_workspace($1) w',[eid])).rows[0].w[0]
+assert.equal(workspace.basePrice,100);assert.equal(workspace.pricing.amount,80)
+assert.equal(workspace.plans[0].effective_amount,80)
+const obligation=workspace.plans[0].obligations[0]
+const recordId=crypto.randomUUID()
+await db.query(`select record_payment($1,$2,'recorded','External payment noted')`,[obligation.id,recordId])
+await db.query(`select record_payment($1,$2,'recorded','External payment noted')`,[obligation.id,recordId])
+assert.equal((await db.query('select * from payment_records')).rows.length,1)
+await db.query(`select save_student_price($1,60,'USD','Future change',1)`,[eid])
+workspace=(await db.query('select get_billing_workspace($1) w',[eid])).rows[0].w[0]
+assert.equal(workspace.pricing.amount,60);assert.equal(workspace.plans[0].effective_amount,80);assert.equal(workspace.plans[0].obligations[0].amount,40)
+await assert.rejects(db.query(`select save_billing_plan($1,'2027-01-04',$2,1)`,[eid,stages]),/historical or recorded/)
+// Entirely future, untouched plans are repriced; revisions and superseded stages remain.
+const futureStages=stages.map(s=>({...s,dueRule:'selected_session'}))
+await db.query(`select save_billing_plan($1,'2027-02-01',$2,0)`,[eid,futureStages])
+await db.query(`select save_student_price($1,50,'EUR','Future only',2)`,[eid])
+workspace=(await db.query('select get_billing_workspace($1) w',[eid])).rows[0].w[0]
+assert.equal(workspace.plans[1].effective_amount,50);assert.equal(workspace.plans[1].obligations[0].amount,25);assert.equal(workspace.plans[1].obligations[0].currency,'EUR')
+await db.query('select save_payment_document_settings($1)',[{invoiceTitle:'Session invoice',receiptTitle:'Payment record',showStudent:true}])
+await assert.rejects(db.query('select save_payment_document_settings($1)',[{showLogo:'yes'}]),/must be true/)
+await login(parent)
+assert.equal((await db.query('select get_billing_workspace($1) w',[eid])).rows[0].w.length,1)
+await assert.rejects(db.query(`select save_student_price($1,1,'USD','Unauthorized',3)`,[eid]),/access denied/)
+await assert.rejects(db.query(`select save_billing_plan($1,'2027-02-01',$2,2)`,[eid,futureStages]),/access denied/)
+await assert.rejects(db.query(`insert into payment_provider_events(obligation_id,provider,reference,status,amount,currency,verified_at) values($1,'paypal','fake','confirmed',40,'USD',now())`,[obligation.id]),{code:'42501'})
+for(const outsider of [other,coach2]) {
+ await login(outsider)
+ assert.deepEqual((await db.query('select get_billing_workspace($1) w',[eid])).rows[0].w,[])
+ for(const table of ['enrollment_pricing','billing_plans','payment_obligations','payment_records','payment_receipts','payment_provider_events','billing_history','payment_document_settings']) assert.equal((await db.query('select * from '+table)).rows.length,0)
+ await assert.rejects(db.query(`select record_payment($1,$2,'recorded','no')`,[obligation.id,crypto.randomUUID()]),/access denied/)
+}
+await db.exec('RESET ROLE')
+// Private storage metadata is authoritative; outsiders cannot mint receipt URLs.
+const rid=crypto.randomUUID(),path=eid+'/'+rid+'/receipt.pdf'
+await db.query("insert into storage.objects(bucket_id,name) values('payment-receipts',$1)",[path])
+await db.exec('SET ROLE authenticated');await login(coach)
+await db.query(`select attach_payment_receipt($1,$2,$3,'Provider receipt.pdf')`,[obligation.id,rid,path])
+await login(parent)
+assert.equal((await db.query('select * from payment_receipts')).rows.length,1)
+await db.exec('RESET ROLE');await db.exec('ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY; GRANT SELECT ON storage.objects TO authenticated')
+await db.exec('SET ROLE authenticated');await login(other)
+assert.equal((await db.query("select * from storage.objects where bucket_id='payment-receipts'")).rows.length,0)
+await login(parent)
+assert.equal((await db.query("select * from storage.objects where bucket_id='payment-receipts'")).rows.length,1)
+// Storage deletion needs SELECT as well as DELETE on an unattached upload.
+await db.exec('RESET ROLE; GRANT DELETE ON storage.objects TO authenticated')
+const orphanPath=eid+'/'+crypto.randomUUID()+'/unattached.pdf'
+await db.query("insert into storage.objects(bucket_id,name) values('payment-receipts',$1)",[orphanPath])
+await db.exec('SET ROLE authenticated');await login(parent)
+assert.equal((await db.query('select * from storage.objects where name=$1',[orphanPath])).rows.length,0)
+assert.equal((await db.query('delete from storage.objects where name=$1 returning id',[orphanPath])).rows.length,0)
+await login(coach2)
+assert.equal((await db.query('select * from storage.objects where name=$1',[orphanPath])).rows.length,0)
+await login(coach)
+assert.equal((await db.query('select * from storage.objects where name=$1',[orphanPath])).rows.length,1)
+assert.equal((await db.query('delete from storage.objects where name=$1 returning id',[path])).rows.length,0)
+assert.equal((await db.query('delete from storage.objects where name=$1 returning id',[orphanPath])).rows.length,1)
+await db.exec('RESET ROLE')
+// Verified provider events are a trusted-server boundary, never a client status toggle.
+await db.query("insert into payment_provider_events(obligation_id,provider,reference,status,amount,currency,verified_at) values($1,'paypal','fixture-confirmed','confirmed',40,'USD',now())",[obligation.id])
+assert.equal((await db.query('select get_billing_workspace($1) w',[eid])).rows[0].w[0].plans[0].obligations[0].events[0].status,'confirmed')
+await assert.rejects(db.query("insert into payment_provider_events(obligation_id,provider,reference,status,amount,currency,verified_at) values($1,'paypal','fixture-confirmed','confirmed',40,'USD',now())",[obligation.id]),{code:'23505'})
+// Instructor removal releases places and retains the invoice/receipt relationship atomically.
+await db.exec('SET ROLE authenticated');await login(coach)
+await db.query('select retire_course_enrollment($1,$2)',[group.id,groupChildren[0]])
+assert.equal((await db.query('select status from child_instructor_relationships where id=$1',[eid])).rows[0].status,'inactive')
+await login(parent)
+assert.equal((await db.query('select get_billing_workspace($1) w',[eid])).rows[0].w[0].plans.length,2)
+await db.exec('RESET ROLE')
+// Restore fixture enrollment for browser screens and capacity-preservation replay.
+await db.query("update child_instructor_relationships set status='active' where id=$1",[eid])
+await db.query("insert into class_slot_assignments(class_id,child_id,day_of_week,slot_start_time) values($1,$2,1,'09:00')",[group.id,groupChildren[0]])
+for(const migration of ['24-group-session-capacity.sql','25-student-billing.sql','26-receipt-upload-cleanup.sql']) await db.exec(fs.readFileSync('docs/sql/'+migration,'utf8'))
+assert.equal((await db.query('select count(*)::int n from class_slot_assignments where class_id=$1',[group.id])).rows[0].n,3)
+assert.equal((await db.query('select amount from payment_obligations where id=$1',[obligation.id])).rows[0].amount,'40.00')
+console.log('Verified group capacity 3, final-place rollback, weekly capacities, full Session remainder, overlapping assignment rejection, student-price override, 50/50 dates, immutable recorded invoices, future repricing, stale-write rejection, parent read-only access, instructor/family isolation, private receipts and populated migration replay. Separate live connections are still needed to verify actual contention.')
+if (process.env.SPLASHPASS_FIXTURE_OUTPUT) {
+ const rows=(await db.query('select get_billing_workspace($1) w',[eid])).rows[0].w
+ const rules=(await db.query('select * from class_schedule_rules where class_id=$1',[group.id])).rows
+ const students=(await db.query('select * from children where id=ANY($1::uuid[])',[groupChildren])).rows
+ const assignments=(await db.query('select * from class_slot_assignments where class_id=$1',[group.id])).rows
+ fs.writeFileSync(process.env.SPLASHPASS_FIXTURE_OUTPUT,JSON.stringify({rows,rules,students,assignments,course:group,coach,parent,other,coach2,eid,pid}))
+}
+// Calendar reminder summaries must never expose another instructor's recipients/provider details.
+await db.exec('RESET ROLE')
+await db.query(`insert into form_reminders_log(user_id,child_id,class_id,session_date,status,onesignal_player_id,error) values($1,$2,$3,'2026-12-09','failed','private-player','private-error'),($4,$2,$3,'2026-12-09','sent','private-player-2',null)`,[parent,result.childId,c.id,parent2])
+await db.exec(fs.readFileSync('docs/sql/27-instructor-reminder-status.sql','utf8'))
+await db.exec('SET ROLE authenticated');await login(coach)
+const summary=(await db.query(`select * from get_instructor_reminder_status('2026-12-09')`)).rows
+assert.equal(summary.length,1);assert.equal(Number(summary[0].sent_count),1);assert.equal(Number(summary[0].failed_count),1)
+assert.deepEqual(Object.keys(summary[0]).sort(),['course_id','child_id','session_date','pending_count','sent_count','failed_count','last_attempt_at'].sort())
+assert.equal((await db.query(`select * from form_reminders_log where session_date='2026-12-09'`)).rows.length,0)
+await login(coach2);assert.equal((await db.query(`select * from get_instructor_reminder_status('2026-12-09')`)).rows.length,0)
+await login(parent);await assert.rejects(db.query(`select * from get_instructor_reminder_status('2026-12-09')`),{code:'42501'})
+assert.equal((await db.query(`select * from form_reminders_log where session_date='2026-12-09'`)).rows.length,1)
+await db.exec('RESET ROLE;SET ROLE anon');await login('');await assert.rejects(db.query(`select * from get_instructor_reminder_status('2026-12-09')`),{code:'42501'})
+await db.exec('RESET ROLE')
+console.log('Verified migration 27 populated replay, owner-only aggregate reminder counts, parent/anonymous denial, and unchanged parent raw-log access.')
 await db.close()

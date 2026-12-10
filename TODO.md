@@ -1,28 +1,29 @@
 # SplashPass backlog
 
-Reviewed 2026-11-05 against the local source, SQL and isolated browser fixtures. Production database, email and push delivery, Android behavior and deployment remain release checks.
+Reviewed 2026-12-09 against local source, isolated fixtures and the connected Supabase project. Migrations 24/25/26, targeted billing/Storage access and concurrent group enrollment are verified live. Deployed credential exposure, upload-content validation, web rollout, email/push and native behavior remain release checks. See the [security assessment](docs/SECURITY_CHECKLIST_2026-12-07.md).
 
-The working tree includes uncommitted payment and public-page work. `main` matches the locally cached `origin/main` commit; that does not establish what is deployed. Earlier public-page checks used isolated database/browser fixtures.
+The current branch and working tree are the implementation source of truth; local builds and fixtures do not establish what is deployed. See [student billing and group Session implementation](docs/BILLING_AND_GROUP_SESSIONS.md) for this change’s assumptions and release boundary.
 
 ## Current capability snapshot
 
 | Area | Present in local source | Remaining gap |
 | --- | --- | --- |
 | Accounts | Parent/instructor signup, sign-in, recovery and password change | Editable profile details; actual email-provider reset delivery |
-| Enrollment | Course-code flow, capacity enforcement and atomic slot enrollment | Production concurrent-connection verification |
-| Courses | Transactional pricing, preserved pool timezone, weekly slots and date exceptions | Production migration and device reminder verification |
+| Enrollment | Course-code flow, capacity enforcement and atomic slot enrollment; live final-group-place race verified | Course-code abuse controls; broader release/device verification |
+| Courses | Transactional pricing, preserved location timezone, rule-owned group capacity, 5–60 minute full Sessions, weekly slots and checked date exceptions | Device reminders and broader live schedule-exception verification |
 | Pool deck | Persisted attendance, BUDS clearance, progress logging and next-swimmer flow | Durable offline upload queue |
 | Forms | Templates, course assignments, signed submissions and date-aware BUDS compliance | Production form/RLS verification and native PDF save/share |
-| Payments | Course-owned pricing/payment notes, external links, UI-first PayPal/Square provider-flow preview, and instructor student-focused payment reports with selected-student hierarchy | Persisted provider-neutral records, hosted checkout, OAuth/authorization, signed webhooks, provider receipt handling, and live access/provider verification remain open; SplashPass must not handle card data or provider passwords |
+| Payments | Course base prices, student overrides, persisted Session payment plans and ledger/report views, structured invoice/record PDFs, private receipt metadata and external links | Live billing/receipt RLS, Storage and contention verified; web deployment, upload-content validation, provider OAuth/checkout/signed webhooks remain open |
 | Public previews | Opt-in instructor profiles, courses, prices and open recurring slots | Production migration, public URL/deployment and published store links |
-| Notifications | Per-course preferences, local reminders and server BUDS reminder function | End-to-end provider/device delivery verification |
+| Calendar | URL-based Day/Week/Month, daily BUDS/forms alerts, recorded reminder outcomes and remaining recurring places | Apply migration 27, release updated client/reminder function and verify live outcomes |
+| Notifications | Per-course preferences, local reminders and a two-hour BUDS reminder window in local server source | End-to-end provider/device delivery verification |
 
 ## P0 — Before a public release
 
-- [ ] **R1 · Establish a reproducible deployment.** Blocked on deployment tooling/production configuration. `vercel` and `supabase` CLIs are unavailable, `PUBLIC_APP_URL` and real Android/iOS store URLs are unset, and no production migration was applied. Next: configure real URLs/redirects, follow the documented upgrade and rollout through migration 22 in the target Supabase project, then verify external registration/email confirmation. Local source/build is not deployment evidence.
-- [x] **R2 · Make the migration sequence reliable.** `docs/sql/README.md` now documents duplicate 12/13 script ordering and upgrade steps; pricing migration uses guarded columns. PGlite fixture applied the fresh sequence, replayed the upgrade with 03/04 skipped, then replayed 18, 21 and 22 against populated data. This verifies fixture replay only, not an existing production upgrade.
+- [ ] **R1 · Establish a reproducible deployment.** Blocked on deployment tooling/production configuration. `vercel` and `supabase` CLIs are unavailable, `PUBLIC_APP_URL` and real Android/iOS store URLs are unset, while migrations 24/25/26 are now live via the connector. Next: deploy the locally corrected browser environment exposure, retire exposed privileged keys, resolve upload-content validation, configure real URLs/redirects and verify external registration/email confirmation. Local source/build is not deployment evidence.
+- [x] **R2 · Make the migration sequence reliable.** `docs/sql/README.md` now documents duplicate 12/13 script ordering and upgrade steps; pricing migration uses guarded columns. PGlite fixture applied the fresh sequence, replayed the upgrade with 03/04 skipped, then replayed 18, 21 and 22 against populated data. Fresh/full replay remains fixture-only; the existing connected project was subsequently inspected and upgraded with 24/25/26.
 - [x] **R3 · Stop silent pricing-save failures.** Create/update pricing and schedule now go through transactional RPCs. Fixture confirmed failed negative-price saves roll back and preserve the old course. Browser fixture confirmed create form submits price, terms and timezone and displays failed-save errors.
-- [x] **R4 · Enforce capacity at enrollment.** Migration 18 locks course rows before enrollment/reactivation counts, rejects full capacity, and also prevents instructor reductions below active/pending count. PGlite verified sequential final-place rejection and rollback; actual two-connection production race verification remains part of R1 release verification.
+- [x] **R4 · Enforce capacity at enrollment.** Migration 18 locks course rows before enrollment/reactivation counts, rejects full capacity, and also prevents instructor reductions below active/pending count. PGlite verified sequential final-place rejection and rollback; a subsequent live two-parent final-group-place race produced exactly one winner and one full rejection.
 - [x] **R5 · Preserve the selected slot through failures.** Migration 18 records request IDs/results and transactionally enrolls plus claims every requested weekday. Retry returns the same result; slot conflicts roll back the new swimmer/enrollment. PGlite fixture verified retry, conflict rollback and parent ownership. Phone-width browser fixture forced an ambiguous gateway timeout, refreshed the enrollment screen, re-entered the same child details and verified the same request ID reached the confirmed result. Storage holds only the request UUID; child details are not persisted.
 
 ## P1 — Complete the core experience
@@ -45,7 +46,7 @@ The working tree includes uncommitted payment and public-page work. `main` match
 - [x] **Q3 · Make payment settings recoverable and accessible.** Retry, unsaved-change indication, inline keep/remove confirmation and accessible touch/focus treatment added; browser fixture covered these states and widths.
 - [x] **Q4 · Consolidate obsolete screens and documentation.** Confirmed old standalone share and slots-list components had no callers, then removed them; checklist refreshed and account version/environment labels now use build metadata. Build validates route imports.
 - [x] **Q5 · Centralize remaining data access.** Auth, progress-photo upload, alarm scheduling, and notification API calls are behind `src/lib/api`; legacy wrappers remain where callers need them. Source scan found no direct app Supabase calls outside the API module/client.
-- [ ] **Q6 · Establish a repeatable release verification pass.** Local PGlite migrations/permissions and browser fixtures cover targeted saves, enrollment, retry, date exceptions, deck-next-swimmer, and key phone/desktop screens. Route-level lazy loading reduced the entry chunk from 926 kB to 529 kB (153 kB gzip); the build still warns about shared chunk size and the large PDF libraries remain lazy-loaded. `npm run lint` exits successfully with React warnings. Remaining: target Supabase two-account/deep-link/form-signing pass, genuine concurrent final-place claims, push/device behavior, and slow-phone bundle assessment. Next: configure target environment and run the release/device checklist in [FEATURE_CHECKLIST.md](docs/FEATURE_CHECKLIST.md).
+- [ ] **Q6 · Establish a repeatable release verification pass.** Local PGlite migrations/permissions and browser fixtures cover targeted saves, enrollment, retry, date exceptions, deck-next-swimmer, and key phone/desktop screens. Route-level lazy loading reduced the entry chunk from 926 kB to 529 kB (153 kB gzip); the build still warns about shared chunk size and the large PDF libraries remain lazy-loaded. `npm run lint` exits successfully with React warnings. Remaining: target Supabase two-account/deep-link/form-signing pass, broader live form/signature access, push/device behavior, and slow-phone bundle assessment. The targeted billing/Storage and genuine final-group-place race passed on 2026-12-07. Next: configure target environment and run the release/device checklist in [FEATURE_CHECKLIST.md](docs/FEATURE_CHECKLIST.md).
 
 ## Deferred enhancements retained from the previous backlog
 
@@ -55,7 +56,7 @@ The working tree includes uncommitted payment and public-page work. `main` match
 
 ## Remaining release work
 
-R3–R5, C1–C7, C9 and Q1–Q5 have local implementation and verification. C8 needs target-account verification. The remaining release gate is R1/C10/Q6. Follow the documented migration and deployment sequence, then verify live URLs, production access and concurrency, and Android behavior. Deferred offline queue work remains separately scoped above.
+R3–R5, C1–C7, C9 and Q1–Q5 have local implementation and verification. C8 needs target-account verification. The remaining release gate is R1/C10/Q6. Follow the documented migration and deployment sequence, then verify live URLs, broader production form/auth access and Android behavior. Targeted billing/Storage isolation and concurrent group enrollment were verified; security blockers are recorded separately. Deferred offline queue work remains separately scoped above.
 
 ## New planning draft
 
@@ -68,3 +69,27 @@ The detailed candidate list from the December 3 feature comparison is recorded i
 ## Structured gap analysis and module plan
 
 The evidence-based comparison, current-state audit, per-module implementation plans, phased roadmap, decisions, and verification matrix are in [docs/SPLASHPASS_GAP_ANALYSIS.md](docs/SPLASHPASS_GAP_ANALYSIS.md). Actionable module items are maintained in [docs/SPLASHPASS_MODULE_TODOS.md](docs/SPLASHPASS_MODULE_TODOS.md). The prototype remains a reference for management patterns, not an automatic SplashPass backlog; teaching/progress work is tracked separately from prototype-derived operational gaps.
+
+## December 8 meeting checklist — added 2026-12-09
+
+Requested by Caleb in the December 8 chat checklist and explicitly requested for addition on December 9. These are open follow-ups; existing local payment stages and document settings do not establish that the full requested workflows are complete. Details, source excerpts and unresolved scope live in the module register. This checklist does not assign owners or deadlines.
+
+- [ ] **Scheduled 50/50 payments:** 50% at enrollment and 50% before classes begin. [PAY-05](docs/SPLASHPASS_MODULE_TODOS.md#pay-05--support-the-requested-5050-payment-schedule)
+- [ ] **Customizable payment plans.** [PAY-06](docs/SPLASHPASS_MODULE_TODOS.md#pay-06--complete-customizable-payment-plans)
+- [ ] **Invoice customization:** upload an instructor's own format or their logo. [PAY-07](docs/SPLASHPASS_MODULE_TODOS.md#pay-07--support-invoice-format-or-logo-customization)
+- [ ] **Connect with ChatGPT.** [INT-01](docs/SPLASHPASS_MODULE_TODOS.md#int-01--connect-with-chatgpt)
+- [x] **Instructor calendar (local).** Day/Week/Month, BUDS-first daily readiness, reminder outcome counts and recurring available-place assignment implemented under [SCH-01](docs/SPLASHPASS_MODULE_TODOS.md#sch-01--add-an-instructor-calendar-overview). Migration 27 and the updated client/Edge Function remain to release.
+- [ ] **Waitlist.** [FAM-03](docs/SPLASHPASS_MODULE_TODOS.md#fam-03--add-a-waitlist)
+- [ ] **Booking.** Clarify the requested flow before expanding the existing enrollment/slot selection. [SCH-06](docs/SPLASHPASS_MODULE_TODOS.md#sch-06--define-and-complete-the-booking-workflow)
+
+## Four-ticket implementation — 2026-12-07
+
+- [x] Student/Course pricing overrides and audit history, with immutable historical invoice amounts.
+- [x] URL-based structured invoice/receipt settings, shared branding logo and instructor/parent PDF download actions.
+- [x] Student-specific Session payment plans with percentage/fixed stages, Course-local due dates and separate recorded/provider statuses.
+- [x] Weekly-rule group capacity, full Session generation/remainder display, parent aggregate availability and atomic capacity/conflict enforcement.
+- [x] Apply 24/25 and user-approved 26; verify live billing RLS/private Storage and a genuine two-parent final-group-place race; remove all synthetic accounts/data/files.
+- [ ] Deploy the browser-env security fix, retire leaked privileged keys, add trusted upload-content validation and verify Auth OTP protections.
+- [ ] Complete provider events/OAuth, actual branded PDF rendering and Android/iOS verification. No live provider, autopay, reconciliation, planned-break editor or mixed-duration window was added.
+
+Implementation details and verification evidence are maintained in [BILLING_AND_GROUP_SESSIONS.md](docs/BILLING_AND_GROUP_SESSIONS.md).

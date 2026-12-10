@@ -1,6 +1,6 @@
 import { cn } from '../../lib/cn'
 
-/** SplashPass profile avatar colorways. `to-tr` runs bottom-left to upper-right. */
+/** Deep Goal profile avatar colorways. `to-tr` runs bottom-left to upper-right. */
 const PROFILE_COLORS = [
   'bg-gradient-to-tr from-cyan-600 to-emerald-400',
   'bg-gradient-to-tr from-sky-600 to-blue-400',

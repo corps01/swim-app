@@ -14,7 +14,7 @@ import { cn } from '../../lib/cn'
 
 function FormSection({ id, icon, title, description, children }: { id: string; icon: string; title: string; description: string; children: ReactNode }) {
   return (
-    <section className="rounded-3xl border border-outline-variant/40 bg-surface-container-lowest p-5 shadow-xs md:p-6" aria-labelledby={id}>
+    <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-xs md:p-6" aria-labelledby={id}>
       <div className="flex items-start gap-3">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-fixed/60 text-primary">
           <MaterialIcon name={icon} size={22} />
@@ -41,6 +41,7 @@ export interface CourseScheduleFormValues {
   location: string
   laneDetail: string
   daysOfWeek: number[]
+  capacityByDay?: Record<number, number>
   startTime: string
   endTime: string
   seasonStart: string
@@ -97,9 +98,9 @@ export function CourseScheduleFormFields({
     values.slotIntervalMinutes && values.startTime && values.endTime ? (
       <p className="text-body-sm text-on-surface-variant">
         {generatedSlots.length > 0
-          ? `${generatedSlots.length} one-on-one time slots of ${values.slotIntervalMinutes} minutes (${formatTimeRange12h(generatedSlots[0].start, generatedSlots[generatedSlots.length - 1].end)}). Assign one student per time slot after parents enroll.`
+          ? `${generatedSlots.length} full Session times of ${values.slotIntervalMinutes} minutes (${formatTimeRange12h(generatedSlots[0].start, generatedSlots[generatedSlots.length - 1].end)}). Capacity is set separately for each weekly day below.`
           : 'Session length must fit inside the scheduled session.'}
-        {leftover ? ' Remaining minutes at the end of the block stay unused.' : ''}
+        {leftover ? ` Unused remainder: ${generatedSlots[generatedSlots.length - 1].end}–${values.endTime}. This is buffer time, not a planned break or a partial Session.` : ''}
       </p>
     ) : null
 
@@ -129,7 +130,7 @@ export function CourseScheduleFormFields({
                   type="button"
                   onClick={() => toggleDay(day.value)}
                   className={cn(
-                    'min-h-11 min-w-[3rem] rounded-full border px-3 py-2 text-label-sm font-semibold transition-colors',
+                    'min-h-11 min-w-[3rem] rounded-lg border px-3 py-2 text-label-sm font-semibold transition-colors',
                     selected
                       ? 'border-primary bg-primary-fixed/50 text-primary'
                       : 'border-outline-variant/50 bg-surface-container-lowest text-on-surface-variant',
@@ -151,7 +152,7 @@ export function CourseScheduleFormFields({
               required
               value={values.startTime}
               onChange={(event) => onChange({ startTime: event.target.value })}
-              className="h-12 w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest px-4 text-body-md text-on-surface"
+              className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-4 text-body-md text-on-surface"
             />
           </Field>
           <Field id="session-end" label="Session end" hint="Required">
@@ -161,7 +162,7 @@ export function CourseScheduleFormFields({
               required
               value={values.endTime}
               onChange={(event) => onChange({ endTime: event.target.value })}
-              className="h-12 w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest px-4 text-body-md text-on-surface"
+              className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-4 text-body-md text-on-surface"
             />
           </Field>
         </div>
@@ -179,7 +180,7 @@ export function CourseScheduleFormFields({
                 slotIntervalMinutes: parseSlotInterval(event.target.value ? Number(event.target.value) : null),
               })
             }
-            className="h-12 w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest px-4 text-body-md text-on-surface"
+            className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-4 text-body-md text-on-surface"
           >
             <option value="">Whole session (no per-child times)</option>
             {SLOT_INTERVAL_OPTIONS.map((minutes) => (
@@ -190,6 +191,7 @@ export function CourseScheduleFormFields({
           </select>
         </Field>
         {slotPreview}
+        {values.slotIntervalMinutes && values.daysOfWeek.length > 0 ? <div className="rounded-xl border border-slate-200 bg-white p-4"><h3 className="font-semibold text-slate-900">Capacity per Session</h3><p className="mt-1 text-sm text-slate-600">1 = one-on-one. Use a larger number for group Sessions. Each day shares the availability window and duration above.</p><div className="mt-3 grid gap-3 sm:grid-cols-2">{values.daysOfWeek.map(day => <Input key={day} label={`${ISO_WEEKDAYS.find(d => d.value === day)?.label} maximum per Session`} type="number" min="1" max="100" step="1" required value={values.capacityByDay?.[day] ?? 1} onChange={e => onChange({ capacityByDay: { ...values.capacityByDay, [day]: Number(e.target.value) } })} />)}</div></div> : null}
 
         <div className="grid grid-cols-2 gap-3">
           <Field id="season-start" label="Season start (optional)">
@@ -198,7 +200,7 @@ export function CourseScheduleFormFields({
               type="date"
               value={values.seasonStart}
               onChange={(event) => onChange({ seasonStart: event.target.value })}
-              className="h-12 w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest px-4 text-body-md text-on-surface"
+              className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-4 text-body-md text-on-surface"
             />
           </Field>
           <Field id="season-end" label="Season end (optional)">
@@ -207,7 +209,7 @@ export function CourseScheduleFormFields({
               type="date"
               value={values.seasonEnd}
               onChange={(event) => onChange({ seasonEnd: event.target.value })}
-              className="h-12 w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest px-4 text-body-md text-on-surface"
+              className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-4 text-body-md text-on-surface"
             />
           </Field>
         </div>
@@ -225,7 +227,7 @@ export function CourseScheduleFormFields({
       <FormSection id="course-enrollment-heading" icon="groups" title="Enrollment" description="Set the number of students this course can accept.">
         <Input
           label="Maximum students (optional)"
-          hint={availableSlotCount != null && availableSlotCount > 0 ? `Up to ${availableSlotCount} time slots` : undefined}
+          hint={availableSlotCount != null && availableSlotCount > 0 ? `${availableSlotCount} full Session times × per-Session capacity` : undefined}
           error={capacityError ?? undefined}
           type="number"
           min="1"
@@ -233,7 +235,7 @@ export function CourseScheduleFormFields({
           value={values.maxCapacity ?? ''}
           onChange={(event) => onChange({ maxCapacity: event.target.value ? Number(event.target.value) : null })}
         />
-        <p className="flex items-start gap-2 rounded-2xl bg-surface-container-low px-4 py-3 text-sm leading-relaxed text-on-surface-variant"><MaterialIcon name="info" size={18} className="mt-0.5 shrink-0 text-primary" />Capacity is checked against the available one-on-one time slots when the schedule is saved.</p>
+        <p className="flex items-start gap-2 rounded-2xl bg-surface-container-low px-4 py-3 text-sm leading-relaxed text-on-surface-variant"><MaterialIcon name="info" size={18} className="mt-0.5 shrink-0 text-primary" />Course maximum enrollment is separate from per-Session capacity. It cannot exceed the available places on any selected weekly day.</p>
       </FormSection>
 
       <FormSection id="course-payment-heading" icon="payments" title="Course payment" description="Set what families are charged for each scheduled session. Payment Center reads this course pricing.">
@@ -261,7 +263,7 @@ export function CourseScheduleFormFields({
         </div>
 
         <Field id="payment-terms" label="Payment terms notes (optional)" hint="Shown to families">
-          <input id="payment-terms" type="text" value={payment_terms_notes || ''} onChange={(event) => onPaymentTermsChange?.(event.target.value)} placeholder="e.g. 50% deposit required" className="h-12 w-full rounded-2xl border border-outline-variant/50 bg-surface-container-lowest px-4 text-body-md text-on-surface" />
+          <input id="payment-terms" type="text" value={payment_terms_notes || ''} onChange={(event) => onPaymentTermsChange?.(event.target.value)} placeholder="e.g. 50% deposit required" className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-4 text-body-md text-on-surface" />
         </Field>
       </FormSection>
     </>
@@ -278,6 +280,7 @@ export function scheduleFormValuesFromInput(
     location,
     laneDetail: schedule.locationDetail ?? '',
     daysOfWeek: schedule.daysOfWeek,
+    capacityByDay: schedule.capacityByDay,
     startTime: schedule.startTime,
     endTime: schedule.endTime,
     seasonStart: schedule.seasonStart ?? '',
@@ -289,6 +292,7 @@ export function scheduleFormValuesFromInput(
 export function scheduleInputFromFormValues(values: CourseScheduleFormValues): NewCourseScheduleInput {
   return {
     daysOfWeek: values.daysOfWeek,
+    capacityByDay: values.capacityByDay,
     startTime: values.startTime,
     endTime: values.endTime,
     locationDetail: values.laneDetail || null,

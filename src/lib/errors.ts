@@ -44,6 +44,10 @@ function formatRawAppError(err: unknown): string {
 function enrichMessage(message: string, err: SupabaseLikeError): string {
   if (message.includes('Run docs/sql/01-core-rls.sql')) return message
   const lower = message.toLowerCase()
+  if (['42P01','PGRST202','PGRST204','PGRST205'].includes(err.code ?? '')) {
+    if (/billing|payment_obligations|payment_records|payment_provider_events|payment_receipts|payment_document_settings|enrollment_pricing|student_price/.test(lower)) return `${message} Apply docs/sql/25-student-billing.sql after migration 24, then reload.`
+    if (/max_students|class_slot_availability/.test(lower)) return `${message} Apply docs/sql/24-group-session-capacity.sql after migration 23, then reload.`
+  }
   if (lower.includes('instructor_public_page') || lower.includes('public_course_listings')) {
     return `${message} Run docs/sql/17-public-instructor-pages.sql in Supabase SQL Editor to enable public instructor pages.`
   }

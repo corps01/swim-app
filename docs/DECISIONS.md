@@ -9,6 +9,28 @@ One entry per decision that someone will later ask "why on earth…" about. Not 
 - Status and open tasks do **not** live here; those are rewritten in place in `AGENTS.md`.
 - Only `user decided` lines are binding. Anything marked `[inferred]` was reconstructed by an agent from code/docs and has not been confirmed — correct or delete it.
 
+## 2026-12-10 — Preserve features while tightening action hierarchy
+
+**User decided:** audit parent and instructor workflows, then make targeted changes using the existing design language. Occasional edit, sharing, setup and destructive commands belong under More or inline progressive disclosure; features and existing behavior remain available. Controls need 44px targets, accessible contrast and keyboard support.
+
+**Why:** daily BUDS, roster and enrollment work should be easy to find without competing with maintenance tools. The extra tap for editing is an intentional tradeoff.
+
+**Rules out:** removing features, replacing the framework, adding overlay-based workspaces or silently changing consent/signature semantics. Required safety review and attendance remain directly accessible. Earlier visible Edit Course placement is superseded by More → Edit course; the edit route remains unchanged.
+
+---
+
+## 2026-12-09 — Calendar views and daily readiness
+
+**User decided:** implement Day, Week and Month views within the instructor calendar. Day prioritizes BUDS and notifications; saved recurring Sessions expose remaining places and link to the existing checked assignment flow. Date and filters are carried in real URLs.
+
+**Why:** instructors need to address readiness first and find usable scheduled places quickly. A blank calendar area does not establish instructor availability.
+
+**User decided refinement (2026-12-09):** retain the greeting/wave banner and morning/afternoon/evening grouping. Put open counts on day pills and available places, BUDS and reminder indicators inside the actual Session rows/cells. Use one calendar workspace rather than detached readiness, reminder and availability sections. *Why: staff should scan and act within the schedule itself.*
+
+**Rules out:** drag rescheduling, new one-off bookings, parent make-ups and inferred lane/location capacity in this change. Assignment changes a recurring weekly placement and must say so. Reminder outcomes describe recorded attempts; provider acceptance does not establish device delivery. The approved two-hour BUDS window is best-effort on the existing cron cadence.
+
+---
+
 ## 2026-12-03 — Build the provider-integrated payment flow after the UI pass
 
 **User decided direction:** build the payment UI first, then integrate hosted PayPal/Square checkout with provider OAuth/authorization and signed webhooks. SplashPass should keep the course/family/student context, expected amount/currency, due date, provider reference/status, notes/reminders, and provider receipt history needed by the approved workflow.

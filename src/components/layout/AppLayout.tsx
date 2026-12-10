@@ -14,7 +14,7 @@ export interface AppLayoutProps {
 
 export function AppLayout({
   children,
-  title = 'SplashPass',
+  title = 'Deep Goal',
   subtitle,
   onBack,
   backLabel,

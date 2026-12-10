@@ -26,7 +26,7 @@ export function InstructorPaymentProviderPage() {
 
   const connectionCopy = useMemo(() => {
     if (connected) return `The ${provider.label} connection is represented as ready in this sandbox preview.`
-    return `Use the provider’s authorization page to connect ${provider.label}. SplashPass never collects provider passwords.`
+    return `Use the provider’s authorization page to connect ${provider.label}. Deep Goal never collects provider passwords.`
   }, [connected, provider.label])
 
   function previewAuthorization() {
@@ -48,7 +48,7 @@ export function InstructorPaymentProviderPage() {
           <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="max-w-2xl">
               <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Connect {provider.label} for hosted checkout.</h2>
-              <p className="mt-2 text-sm leading-relaxed text-teal-50">Families will leave SplashPass to pay through {provider.label}. SplashPass will receive the provider’s status through a webhook when the integration is live.</p>
+              <p className="mt-2 text-sm leading-relaxed text-teal-50">Families will leave Deep Goal to pay through {provider.label}. Deep Goal will receive the provider’s status through a webhook when the integration is live.</p>
             </div>
             <span className={`flex size-14 shrink-0 items-center justify-center rounded-2xl ${provider.accent}`}>
               <MaterialIcon name={provider.icon} size={28} />
@@ -86,7 +86,7 @@ export function InstructorPaymentProviderPage() {
         </Card>
 
         <Card variant="muted">
-          <div className="flex items-start gap-3"><MaterialIcon name="verified_user" size={21} className="mt-0.5 text-teal-700" /><div><h2 className="font-bold text-slate-900">What stays outside SplashPass</h2><p className="mt-1 text-sm leading-relaxed text-slate-600">Provider credentials, card details, payment capture, and provider-side refunds stay with {provider.label}. This screen is only a UI preview until OAuth, hosted checkout, webhook signing, and reconciliation are implemented.</p></div></div>
+          <div className="flex items-start gap-3"><MaterialIcon name="verified_user" size={21} className="mt-0.5 text-teal-700" /><div><h2 className="font-bold text-slate-900">What stays outside Deep Goal</h2><p className="mt-1 text-sm leading-relaxed text-slate-600">Provider credentials, card details, payment capture, and provider-side refunds stay with {provider.label}. This screen is only a UI preview until OAuth, hosted checkout, webhook signing, and reconciliation are implemented.</p></div></div>
         </Card>
 
         <div className="flex flex-wrap gap-2">

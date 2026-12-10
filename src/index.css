@@ -1,4 +1,11 @@
 @tailwind base;
+
+@layer base {
+  /* Keep icon and text controls reachable without changing larger control styles. */
+  button, summary { min-width: 44px; min-height: 44px; }
+  button:focus-visible, summary:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
+}
+
 @tailwind components;
 @tailwind utilities;
 
@@ -93,6 +100,46 @@ html:not(.fonts-ready) .material-symbols-outlined {
   visibility: hidden;
 }
 
+/* Original greeting-banner drift, scoped so Course accents stay unchanged. */
+@keyframes agenda-wave-drift {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.agenda-wave-box {
+  position: absolute;
+  top: 0;
+  right: 0;
+  transform: rotate(-80deg);
+}
+
+.agenda-wave {
+  position: absolute;
+  top: 3%;
+  right: 8%;
+  width: 1500px;
+  height: 1300px;
+  margin-top: -250px;
+  margin-right: -180px;
+  transform-origin: 50% 48%;
+  border-radius: 43%;
+  background: #0af;
+  opacity: 0.08;
+  animation: agenda-wave-drift 72s infinite linear;
+}
+
+.agenda-wave-two {
+  background: #000;
+  opacity: 0.03;
+  animation-duration: 54s;
+}
+
+.agenda-wave-three {
+  background: #77daff;
+  opacity: 0.1;
+  animation-duration: 96s;
+}
+
 @layer utilities {
   .pt-safe {
     padding-top: env(safe-area-inset-top, 0px);
@@ -105,7 +152,8 @@ html:not(.fonts-ready) .material-symbols-outlined {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .motion-reduce\:animate-none {
+  .motion-reduce\:animate-none,
+  .agenda-wave {
     animation: none;
   }
 }

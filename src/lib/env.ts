@@ -1,17 +1,13 @@
 const PLACEHOLDER_KEY = 'your-anon-key'
 
-function read(key: keyof ImportMetaEnv): string {
-  return import.meta.env[key]?.trim() ?? ''
-}
-
 export const env = {
-  supabaseUrl: read('SUPABASE_URL'),
-  supabaseAnonKey: read('SUPABASE_ANON_KEY'),
-  publicAppUrl: read('PUBLIC_APP_URL'),
-  androidAppUrl: read('PUBLIC_ANDROID_APP_URL'),
-  iosAppUrl: read('PUBLIC_IOS_APP_URL'),
+  supabaseUrl: import.meta.env.SUPABASE_URL?.trim() ?? '',
+  supabaseAnonKey: import.meta.env.SUPABASE_ANON_KEY?.trim() ?? '',
+  publicAppUrl: import.meta.env.PUBLIC_APP_URL?.trim() ?? '',
+  androidAppUrl: import.meta.env.PUBLIC_ANDROID_APP_URL?.trim() ?? '',
+  iosAppUrl: import.meta.env.PUBLIC_IOS_APP_URL?.trim() ?? '',
   /** Public OneSignal App ID. The REST API key stays in Supabase secrets. */
-  oneSignalAppId: read('ONESIGNAL_APP_ID'),
+  oneSignalAppId: import.meta.env.ONESIGNAL_APP_ID?.trim() ?? '',
 } as const
 
 /** Canonical app origin for invite links / QR (falls back to current browser origin). */

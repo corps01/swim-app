@@ -79,7 +79,7 @@ export function InstructorBrandingPage() {
             <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">Business identity</h2>
-                <p className="mt-1 text-sm text-slate-600">This identity replaces SplashPass after an instructor or parent signs in.</p>
+                <p className="mt-1 text-sm text-slate-600">This identity replaces Deep Goal after an instructor or parent signs in.</p>
               </div>
               <Input
                 label="Business name"

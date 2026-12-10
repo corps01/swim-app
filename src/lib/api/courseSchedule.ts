@@ -6,6 +6,7 @@ import { getSupabaseClient } from '../supabase'
 
 export interface CourseScheduleRuleRow {
   day_of_week: number
+  max_students?: number
   start_time: string
   end_time: string
   location_detail: string | null
@@ -16,6 +17,7 @@ export interface CourseScheduleRuleRow {
 export function schedulePayloadForRpc(schedule: NewCourseScheduleInput): Record<string, unknown> {
   return {
     days_of_week: schedule.daysOfWeek,
+    capacity_by_day: schedule.capacityByDay ?? {},
     start_time: toPostgresTime(schedule.startTime),
     end_time: toPostgresTime(schedule.endTime),
     location_detail: schedule.locationDetail?.trim() || null,
@@ -35,6 +37,7 @@ export function scheduleInputFromRules(rows: CourseScheduleRuleRow[]): NewCourse
   if (!rows.length) return null
 
   const first = rows[0]
+  if (rows.some(r => r.start_time !== first.start_time || r.end_time !== first.end_time || r.effective_from !== first.effective_from || r.effective_until !== first.effective_until)) throw new Error('This Course has multiple availability windows. Editing them together is not supported; no schedule changes were made.')
   const daysOfWeek = [...new Set(rows.map((row) => row.day_of_week))].sort((a, b) => a - b)
   const seasonStart = rows.reduce(
     (min, row) => (row.effective_from < min ? row.effective_from : min),
@@ -52,6 +55,7 @@ export function scheduleInputFromRules(rows: CourseScheduleRuleRow[]): NewCourse
 
   return {
     daysOfWeek,
+    capacityByDay: Object.fromEntries(rows.map(r => [r.day_of_week, r.max_students ?? 1])),
     startTime: postgresTimeToInput(first.start_time),
     endTime: postgresTimeToInput(first.end_time),
     locationDetail: first.location_detail,
@@ -107,7 +111,7 @@ export async function fetchCourseScheduleRules(courseId: string): Promise<Course
   const supabase = getSupabaseClient()
   const { data, error } = await supabase
     .from('class_schedule_rules')
-    .select('day_of_week, start_time, end_time, location_detail, effective_from, effective_until')
+    .select('day_of_week, start_time, end_time, location_detail, effective_from, effective_until, max_students')
     .eq('class_id', courseId)
     .order('day_of_week')
 

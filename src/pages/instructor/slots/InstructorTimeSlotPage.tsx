@@ -1,461 +1,74 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
-import { wavePhaseFor } from '../../../components/graphics/DriftWaves'
-import { CourseContextBanner } from '../../../components/home/CourseContextBanner'
+import { ActionButton as Button } from '../../../components/ui/ActionButton'
 import { InstructorShell } from '../../../components/navigation/InstructorShell'
-import {
-  AlertMessage,
-  EmptyState,
-  MaterialIcon,
-  ProfileAvatar,
-  SectionCard,
-  StatusBadge,
-} from '../../../components/ui'
+import { AlertMessage, Disclosure, EmptyState, MoreActions, SectionCard, StatusBadge } from '../../../components/ui'
 import { useAppPath } from '../../../hooks/useAppPath'
 import { useAuth } from '../../../hooks/useAuth'
-import { assignCourseSlot, assignmentForWeekday, type CourseSlotSwimmer } from '../../../lib/api/courseSlots'
-import {
-  instructorCourseDetailPath,
-  instructorSwimmerPath,
-  instructorTimeSlotPath,
-} from '../../../lib/appNavigation'
-import { accentForCourse } from '../../../lib/courseAccent'
-import {
-  formatTime12h,
-  formatTimeRange12h,
-  normalizeClock,
-  weekdayListLabel,
-  weekdayLong,
-  weekdayShort,
-} from '../../../lib/courseSchedule'
-import { cn } from '../../../lib/cn'
+import { assignCourseSlot } from '../../../lib/api/courseSlots'
+import { instructorBackTarget, instructorCourseDetailPath, instructorSwimmerPath } from '../../../lib/appNavigation'
+import { formatTimeRange12h, weekdayLong } from '../../../lib/courseSchedule'
 import { formatAppError } from '../../../lib/errors'
-import { formatCourseCodeDisplay, inviteLinkForSlot } from '../../../lib/instructorInvite'
+import { inviteLinkForSlot } from '../../../lib/instructorInvite'
 import { slotDayCells, useCourseSlotData } from './useCourseSlotData'
 
-interface InstructorTimeSlotPageProps {
-  courseId: string
-  slotStart: string
-  onNavigate: (path: string) => void
-}
-
-function fullName(swimmer: CourseSlotSwimmer): string {
-  return `${swimmer.firstName} ${swimmer.lastName}`.trim()
-}
-
-export function InstructorTimeSlotPage({ courseId, slotStart, onNavigate }: InstructorTimeSlotPageProps) {
+export function InstructorTimeSlotPage({ courseId, slotStart, onNavigate }: {
+  courseId: string; slotStart: string; onNavigate: (path: string) => void
+}) {
   const { user } = useAuth()
-  const { goBack, replace } = useAppPath()
+  const { goBack, search } = useAppPath()
   const { board, courseRow, loading, error, setError, reload } = useCourseSlotData(courseId)
-  const [pickerDay, setPickerDay] = useState<number | null>(null)
-  const [query, setQuery] = useState('')
-  const [selectedChildId, setSelectedChildId] = useState<string | null>(null)
-  const [savingDay, setSavingDay] = useState<number | 'all' | null>(null)
-  const [toast, setToast] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [selected, setSelected] = useState<Record<number, string>>({})
+  const [notice, setNotice] = useState('')
+  const [removing, setRemoving] = useState<{ childId: string; day: number } | null>(null)
+  const selectedDay = Number(new URLSearchParams(search).get('day'))
+  const slot = board?.slots.find(s => s.start === slotStart)
+  const cells = board && slot ? slotDayCells(board, slot).filter(cell => selectedDay >= 1 && selectedDay <= 7 ? cell.day === selectedDay : true) : []
 
-  useEffect(() => {
-    if (!toast) return
-    const timer = window.setTimeout(() => setToast(null), 2600)
-    return () => window.clearTimeout(timer)
-  }, [toast])
-
-  const start = normalizeClock(slotStart) ?? slotStart
-  const slotIndex = board ? board.slots.findIndex((row) => row.start === start) : -1
-  const slot = board && slotIndex >= 0 ? board.slots[slotIndex] : null
-  const previous = board && slotIndex > 0 ? board.slots[slotIndex - 1] : null
-  const next = board && slotIndex >= 0 && slotIndex < board.slots.length - 1 ? board.slots[slotIndex + 1] : null
-  const cells = board && slot ? slotDayCells(board, slot) : []
-  const openDays = cells.filter((cell) => !cell.swimmer).map((cell) => cell.day)
-
-  const holderId = pickerDay === null ? null : cells.find((cell) => cell.day === pickerDay)?.swimmer?.childId
-  const needle = query.trim().toLowerCase()
-  const candidates =
-    board && pickerDay !== null
-      ? board.swimmers.filter(
-          (swimmer) =>
-            swimmer.childId !== holderId &&
-            swimmer.enrollmentStatus !== 'inactive' &&
-            (!needle || fullName(swimmer).toLowerCase().includes(needle)),
-        )
-      : []
-
-  function openPicker(day: number) {
-    setPickerDay((current) => (current === day ? null : day))
-    setQuery('')
-    setSelectedChildId(null)
-  }
-
-  async function assign(days: number[]) {
-    if (!selectedChildId || !slot || days.length === 0) return
-    const swimmer = board?.swimmers.find((row) => row.childId === selectedChildId)
-    setSavingDay(days.length > 1 ? 'all' : days[0])
-    setError(null)
+  async function place(child: string, day: number, time: string | null) {
+    if (busy) return
+    setBusy(true); setError(null); setNotice('')
     try {
-      for (const day of days) {
-        await assignCourseSlot(courseId, selectedChildId, day, slot.start)
-      }
+      await assignCourseSlot(courseId, child, day, time)
       await reload()
-      setPickerDay(null)
-      setSelectedChildId(null)
-      setToast(`${swimmer?.firstName ?? 'Student'} placed on ${weekdayListLabel(days)}.`)
+      setRemoving(null)
+      setNotice(time ? 'Recurring weekly assignment saved.' : 'Recurring weekly assignment removed.')
     } catch (err) {
       setError(formatAppError(err))
     } finally {
-      setSavingDay(null)
+      setBusy(false)
     }
   }
 
-  async function removeFromDay(swimmer: CourseSlotSwimmer, day: number) {
-    setSavingDay(day)
-    setError(null)
-    try {
-      await assignCourseSlot(courseId, swimmer.childId, day, null)
-      await reload()
-      setToast(`${swimmer.firstName} removed from ${weekdayShort(day)}.`)
-    } catch (err) {
-      setError(formatAppError(err))
-    } finally {
-      setSavingDay(null)
-    }
-  }
-
-  async function copy(text: string, message: string) {
-    try {
-      await navigator.clipboard.writeText(text)
-      setToast(message)
-    } catch {
-      setToast('Could not copy. Select the text and copy it manually.')
-    }
-  }
-
-  const slotLink = courseRow && slot ? inviteLinkForSlot(courseRow.courseCode, slot.start) : ''
-  const slotsPath = instructorCourseDetailPath(courseId, { tab: 'schedule', from: 'courses' })
-
-  return (
-    <InstructorShell
-      activeTab="courses"
-      onNavigate={onNavigate}
-      instructorName={user?.fullName ?? 'Instructor'}
-      wideContent
-      screenTitle="Session time"
-      onBack={() => goBack(slotsPath)}
-    >
-      <div className="flex flex-col px-margin-screen">
-        {slot ? (
-          <div className="flex justify-end gap-1 py-2">
-          <button
-            type="button"
-            disabled={!previous}
-            onClick={() => previous && replace(instructorTimeSlotPath(courseId, previous.start))}
-            aria-label={previous ? `Earlier session, ${formatTime12h(previous.start)}` : 'No earlier session'}
-            className="inline-flex h-10 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-semibold text-cyan-800 shadow-sm hover:bg-slate-50 disabled:opacity-40"
-          >
-            <MaterialIcon name="chevron_left" size={20} />
-            <span className="hidden sm:inline">Earlier</span>
-          </button>
-          <button
-            type="button"
-            disabled={!next}
-            onClick={() => next && replace(instructorTimeSlotPath(courseId, next.start))}
-            aria-label={next ? `Later session, ${formatTime12h(next.start)}` : 'No later session'}
-            className="inline-flex h-10 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-semibold text-cyan-800 shadow-sm hover:bg-slate-50 disabled:opacity-40"
-          >
-            <span className="hidden sm:inline">Later</span>
-            <MaterialIcon name="chevron_right" size={20} />
-          </button>
-          </div>
-        ) : null}
-        {loading ? (
-          <p className="py-10 text-center text-sm text-slate-500">Loading session time…</p>
-        ) : !board || !courseRow ? (
-          error ? (
-            <AlertMessage>{error}</AlertMessage>
-          ) : (
-            <EmptyState title="Course not found" description="It may have been deleted, or it belongs to another instructor." />
-          )
-        ) : !slot ? (
-          <EmptyState
-            title="This session time no longer exists"
-            description="The course schedule or session length may have changed."
-            action={
-              <button
-                type="button"
-                onClick={() => replace(slotsPath)}
-                className="inline-flex h-10 items-center rounded-lg bg-cyan-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-cyan-800"
-              >
-                See all sessions
-              </button>
-            }
-          />
-        ) : (
-          <div className="flex flex-col gap-4 pb-10">
-            <CourseContextBanner
-              accent={accentForCourse(courseId)}
-              title={formatTimeRange12h(slot.start, slot.end)}
-              pill="Session"
-              subtitle={`${board.courseName} · ${weekdayListLabel(board.daysOfWeek)}`}
-              wavePhase={wavePhaseFor(courseId)}
-              aside={
-                <div className="rounded-lg border border-white/25 bg-white/15 px-3 py-2 text-center backdrop-blur-sm">
-                  <span className="block text-[10px] font-semibold uppercase tracking-wider text-white/90">Days filled</span>
-                  <span className="text-headline-sm font-extrabold text-white">
-                    {cells.length - openDays.length} / {cells.length}
-                  </span>
-                </div>
-              }
-            />
-
-            {error ? <AlertMessage>{error}</AlertMessage> : null}
-
-            <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-              <SectionCard
-                title="Students by day"
-                icon="groups"
-                description="One student per day. Placing a student moves them from any other time that day."
-              >
-                {board.swimmers.length === 0 ? (
-                  <EmptyState
-                    title="No students in this course yet"
-                    description="Share this session time's QR code, or add students from the roster."
-                    action={
-                      <button
-                        type="button"
-                        onClick={() => onNavigate(instructorCourseDetailPath(courseId, { tab: 'roster', from: 'courses' }))}
-                        className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-cyan-800 hover:bg-slate-50"
-                      >
-                        <MaterialIcon name="group_add" size={18} />
-                        Roster & invite
-                      </button>
-                    }
-                  />
-                ) : (
-                  <ul className="flex flex-col gap-2">
-                    {cells.map(({ day, swimmer }) => {
-                      const pickerOpen = pickerDay === day
-                      return (
-                        <li key={day} className="rounded-xl bg-slate-50 px-4 py-3">
-                          <div className="flex items-center gap-3">
-                            <span className="w-24 shrink-0 text-sm font-semibold text-slate-900">{weekdayLong(day)}</span>
-                            {swimmer ? (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    onNavigate(
-                                      instructorSwimmerPath(swimmer.childId, {
-                                        from: instructorTimeSlotPath(courseId, slot.start),
-                                      }),
-                                    )
-                                  }
-                                  className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                                >
-                                  <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} size="xs" />
-                                  <span className="truncate font-semibold text-slate-900 hover:text-cyan-800">
-                                    {fullName(swimmer)}
-                                  </span>
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => openPicker(day)}
-                                  className="h-8 shrink-0 rounded-lg px-2.5 text-sm font-semibold text-cyan-800 hover:bg-white"
-                                >
-                                  Change
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={savingDay === day}
-                                  onClick={() => void removeFromDay(swimmer, day)}
-                                  aria-label={`Remove ${fullName(swimmer)} from ${weekdayLong(day)}`}
-                                  className="h-8 shrink-0 rounded-lg px-2.5 text-sm font-semibold text-slate-500 hover:bg-white hover:text-red-700 disabled:opacity-50"
-                                >
-                                  {savingDay === day ? 'Removing…' : 'Remove'}
-                                </button>
-                              </>
-                            ) : (
-                              <>
-                                <span className="flex-1">
-                                  <StatusBadge tone="attention">Open</StatusBadge>
-                                </span>
-                                <button
-                                  type="button"
-                                  aria-expanded={pickerOpen}
-                                  onClick={() => openPicker(day)}
-                                  className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-cyan-800 hover:bg-slate-50"
-                                >
-                                  <MaterialIcon name="person_add" size={16} />
-                                  Assign
-                                </button>
-                              </>
-                            )}
-                          </div>
-
-                          {pickerOpen ? (
-                            <div className="mt-3 flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3">
-                              <label>
-                                <span className="sr-only">Search students</span>
-                                <span className="relative block">
-                                  <MaterialIcon
-                                    name="search"
-                                    size={18}
-                                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                                  />
-                                  <input
-                                    type="search"
-                                    autoFocus
-                                    value={query}
-                                    onChange={(event) => setQuery(event.target.value)}
-                                    placeholder="Search students in this course"
-                                    className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-700/20"
-                                  />
-                                </span>
-                              </label>
-                              {candidates.length === 0 ? (
-                                <p className="px-1 text-sm text-slate-500">No students match.</p>
-                              ) : (
-                                <ul role="listbox" aria-label="Students" className="flex max-h-56 flex-col gap-1 overflow-y-auto">
-                                  {candidates.map((candidate) => {
-                                    const current = assignmentForWeekday(candidate.assignments, day)
-                                    const selected = selectedChildId === candidate.childId
-                                    return (
-                                      <li key={candidate.childId} role="option" aria-selected={selected}>
-                                        <button
-                                          type="button"
-                                          onClick={() => setSelectedChildId(selected ? null : candidate.childId)}
-                                          className={cn(
-                                            'interactive-card flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left',
-                                            selected ? 'bg-emerald-50 ring-2 ring-cyan-700' : 'hover:bg-slate-50',
-                                          )}
-                                        >
-                                          <ProfileAvatar firstName={candidate.firstName} lastName={candidate.lastName} size="xs" />
-                                          <span className="min-w-0 flex-1">
-                                            <span className="block truncate text-sm font-semibold text-slate-900">
-                                              {fullName(candidate)}
-                                            </span>
-                                            <span className="block truncate text-xs text-slate-500">
-                                              {current
-                                                ? `Now at ${formatTime12h(current.slotStartTime)} on ${weekdayShort(day)} — moves here`
-                                                : `Free on ${weekdayShort(day)}`}
-                                            </span>
-                                          </span>
-                                          {selected ? (
-                                            <MaterialIcon name="check_circle" size={18} className="text-cyan-700" filled />
-                                          ) : null}
-                                        </button>
-                                      </li>
-                                    )
-                                  })}
-                                </ul>
-                              )}
-                              <div className="flex flex-wrap items-center gap-2 pt-1">
-                                <button
-                                  type="button"
-                                  disabled={!selectedChildId || savingDay !== null}
-                                  onClick={() => void assign([day])}
-                                  className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-cyan-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-cyan-800 disabled:opacity-50"
-                                >
-                                  {savingDay === day ? 'Placing…' : `Place on ${weekdayShort(day)}`}
-                                </button>
-                                {openDays.filter((openDay) => openDay !== day).length > 0 ? (
-                                  <button
-                                    type="button"
-                                    disabled={!selectedChildId || savingDay !== null}
-                                    onClick={() => void assign([...new Set([day, ...openDays])].sort((a, b) => a - b))}
-                                    className="inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-cyan-800 hover:bg-slate-50 disabled:opacity-50"
-                                  >
-                                    {savingDay === 'all'
-                                      ? 'Placing…'
-                                      : `Place on all open days (${new Set([day, ...openDays]).size})`}
-                                  </button>
-                                ) : null}
-                                <button
-                                  type="button"
-                                  onClick={() => setPickerDay(null)}
-                                  className="h-10 rounded-lg px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100"
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                            </div>
-                          ) : null}
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-              </SectionCard>
-
-              <SectionCard
-                title="Invite for this session time"
-                icon="qr_code_2"
-                description="Parents who scan or open this link join the course and take this time on every open day."
-              >
-                <div className="flex flex-col items-center gap-4">
-                  {openDays.length === 0 ? (
-                    <p className="w-full rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                      Every day is filled. Parents who use this link will be told the session time is full and can join the
-                      course without a session time.
-                    </p>
-                  ) : (
-                    <p className="w-full text-sm text-slate-600">
-                      Open on <span className="font-semibold text-slate-900">{weekdayListLabel(openDays)}</span>.
-                    </p>
-                  )}
-
-                  <div className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
-                    <QRCodeSVG value={slotLink} size={184} level="M" marginSize={0} aria-label="Session invite QR code" />
-                  </div>
-
-                  <div className="w-full">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Session time link</p>
-                    <div className="mt-1 flex items-center gap-3 rounded-xl bg-slate-50 px-4 py-3">
-                      <span className="min-w-0 flex-1 truncate text-sm text-slate-700" title={slotLink}>
-                        {slotLink}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => void copy(slotLink, 'Session time link copied.')}
-                        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-cyan-700 px-3 text-sm font-semibold text-white hover:bg-cyan-800"
-                      >
-                        <MaterialIcon name="link" size={16} />
-                        Copy link
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="w-full">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Course join code</p>
-                    <div className="mt-1 flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3">
-                      <span className="font-mono text-xl font-bold tracking-[0.2em] text-slate-900">
-                        {formatCourseCodeDisplay(courseRow.courseCode)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => void copy(courseRow.courseCode, 'Join code copied.')}
-                        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-cyan-800 hover:bg-slate-50"
-                      >
-                        <MaterialIcon name="content_copy" size={16} />
-                        Copy code
-                      </button>
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      The code alone joins the course without a session time; you place the student here afterwards.
-                    </p>
-                  </div>
-                </div>
-              </SectionCard>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {toast ? (
-        <div
-          role="status"
-          className="pointer-events-none fixed bottom-24 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-lg md:bottom-8"
-        >
-          {toast}
-        </div>
-      ) : null}
-    </InstructorShell>
-  )
+  return <InstructorShell activeTab="courses" onNavigate={onNavigate} instructorName={user?.fullName ?? ''} wideContent screenTitle="Session capacity & students" onBack={() => goBack(instructorBackTarget(search, instructorCourseDetailPath(courseId, { tab: 'schedule' })))}>
+    <div className="flex flex-col gap-4 bg-surface px-margin-screen pb-10 pt-5">
+      {loading ? <p role="status">Loading Session…</p> : error && !board ? <><AlertMessage>{error}</AlertMessage><Button onClick={() => window.location.reload()}>Retry</Button></> : !board || !courseRow || !slot ? <EmptyState title="Session unavailable" description="It may belong to another instructor or its schedule has changed."/> : <>
+        <SectionCard title={formatTimeRange12h(slot.start, slot.end)} icon="groups" description={`${board.courseName} · ${board.slotIntervalMinutes} minutes per full Session`}>
+          <p className="text-sm text-slate-600">This changes the recurring weekly assignment for the weekday shown, including future dates. It is not a one-time booking. Moving a student keeps other students in place.</p>
+        </SectionCard>
+        {error && <AlertMessage>{error}</AlertMessage>}
+        {notice && <p role="status" className="text-sm text-teal-800">{notice}</p>}
+        <div className="grid items-start gap-4 lg:grid-cols-2">{cells.map(cell => <SectionCard key={cell.day} title={weekdayLong(cell.day)} icon="event" description={`${cell.capacity === 1 ? 'One-on-one' : 'Group Session'} · maximum ${cell.capacity}`}>
+          <StatusBadge tone={cell.remaining ? 'attention' : 'neutral'}>{cell.remaining} of {cell.capacity} places remaining</StatusBadge>
+          <ul className="mt-3 divide-y divide-slate-100">{cell.swimmers.map(s => <li key={s.childId} className="flex flex-wrap items-center justify-between gap-2 py-3">
+            <button type="button" onClick={() => onNavigate(instructorSwimmerPath(s.childId))} className="min-h-11 min-w-0 break-words text-left font-semibold text-teal-800">{s.firstName} {s.lastName}</button>
+            {removing?.childId === s.childId && removing.day === cell.day ? <div className="w-full rounded-xl bg-red-50 p-3" role="group" aria-label={`Confirm removing ${s.firstName}’s weekly assignment`}>
+              <p className="mb-2 text-sm text-red-900">Remove {s.firstName}’s recurring {weekdayLong(cell.day)} time? The student stays enrolled in the Course.</p>
+              <div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={busy} onClick={() => setRemoving(null)}>Keep assignment</Button><Button disabled={busy} className="bg-red-700 hover:bg-red-800" onClick={() => void place(s.childId, cell.day, null)}>{busy ? 'Removing…' : 'Remove assignment'}</Button></div>
+            </div> : <MoreActions label={`More actions for ${s.firstName} ${s.lastName}`} items={[{ label: 'Remove assignment', icon: 'person_remove', destructive: true, disabled: busy, onSelect: () => setRemoving({ childId: s.childId, day: cell.day }) }]}/>}
+          </li>)}</ul>
+          {!cell.swimmers.length && <p className="mt-3 text-sm text-slate-600">No students assigned. Choose an enrolled student below.</p>}
+          <form className="mt-3 flex flex-col gap-3" onSubmit={event => { event.preventDefault(); if (selected[cell.day]) void place(selected[cell.day], cell.day, slot.start) }}>
+            <label className="flex flex-col gap-2 text-sm font-semibold">Enrolled student<select className="h-12 w-full rounded-lg border border-slate-300 bg-white px-3" value={selected[cell.day] ?? ''} onChange={event => setSelected(value => ({ ...value, [cell.day]: event.target.value }))}><option value="">Choose student</option>{board.swimmers.filter(s => !cell.swimmers.some(person => person.childId === s.childId)).map(s => <option key={s.childId} value={s.childId}>{s.firstName} {s.lastName}</option>)}</select></label>
+            <Button type="submit" disabled={busy || !cell.remaining || !selected[cell.day]}>Assign weekly time</Button>
+          </form>
+        </SectionCard>)}</div>
+        <Disclosure title="Share this Session time" icon="qr_code">
+          <p className="text-sm text-slate-600">Parents see aggregate remaining capacity before enrollment; other family details stay private.</p>
+          <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center"><QRCodeSVG value={inviteLinkForSlot(courseRow.courseCode, slot.start)} size={128}/><p className="break-all text-sm text-slate-600">{inviteLinkForSlot(courseRow.courseCode, slot.start)}</p></div>
+        </Disclosure>
+      </>}
+    </div>
+  </InstructorShell>
 }

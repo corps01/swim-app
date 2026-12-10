@@ -11,7 +11,7 @@ export const ISO_WEEKDAYS: { value: number; label: string; short: string }[] = [
   { value: 7, label: 'Sunday', short: 'Sun' },
 ]
 
-export const SLOT_INTERVAL_OPTIONS = [5, 10, 15, 20, 30] as const
+export const SLOT_INTERVAL_OPTIONS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60] as const
 export type SlotIntervalMinutes = (typeof SLOT_INTERVAL_OPTIONS)[number]
 
 export interface CourseTimeSlot {
@@ -21,6 +21,8 @@ export interface CourseTimeSlot {
 
 export interface NewCourseScheduleInput {
   daysOfWeek: number[]
+  /** Maximum students in each full Session, owned by the weekly rule. */
+  capacityByDay?: Record<number, number>
   startTime: string
   endTime: string
   locationDetail?: string | null
@@ -114,8 +116,8 @@ export function validateCourseCapacity(
   }
 
   const slotCount = courseSlotCount(schedule)
-  if (slotCount != null && slotCount > 0 && maxCapacity > slotCount) {
-    return `Maximum students cannot exceed the ${slotCount} available one-on-one time slots.`
+  if (slotCount != null && slotCount > 0 && maxCapacity > slotCount * Math.min(...schedule.daysOfWeek.map(d => schedule.capacityByDay?.[d] ?? 1))) {
+    return `Maximum students cannot exceed the ${slotCount * Math.min(...schedule.daysOfWeek.map(d => schedule.capacityByDay?.[d] ?? 1))} available Session places per day.`
   }
   return null
 }
@@ -267,7 +269,9 @@ export function validateCourseSchedule(
   ) {
     return 'Season end must be on or after season start.'
   }
+  if (schedule.daysOfWeek.some(d => !Number.isInteger(d) || d<1 || d>7 || !Number.isInteger(schedule.capacityByDay?.[d] ?? 1) || (schedule.capacityByDay?.[d] ?? 1)<1 || (schedule.capacityByDay?.[d] ?? 1)>100)) return 'Session capacity must be a whole number from 1 to 100.'
   const interval = parseSlotInterval(schedule.slotIntervalMinutes)
+  if (schedule.slotIntervalMinutes != null && !interval) return 'Choose a 5–60 minute Session in five-minute increments.'
   if (interval) {
     const start = clockToMinutes(schedule.startTime)
     const end = clockToMinutes(schedule.endTime)

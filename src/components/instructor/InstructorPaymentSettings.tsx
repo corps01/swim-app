@@ -117,7 +117,7 @@ export function InstructorPaymentSettings() {
                 </div> : <button
                   type="button"
                   onClick={() => setRemoveIndex(index)}
-                  className="min-h-10 px-2 text-error text-sm font-medium focus-visible:ring-2"
+                  className="min-h-11 px-2 text-error text-sm font-medium focus-visible:ring-2"
                 >
                   Remove
                 </button>}

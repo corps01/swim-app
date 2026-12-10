@@ -18,7 +18,7 @@ The recommended direction is therefore:
 - Preserve BUDS, attendance, progress logs/photos, and future structured teaching records as SplashPass-specific capabilities rather than replacing them with the prototype's management-heavy model.
 - Treat passwordless SMS login, autopay/provider settlement, gift certificates/packages, mailing labels, duplicate merging, and the prototype's broad support/report suite as later or out-of-scope unless a product decision changes that.
 
-No local evidence establishes production deployment, live Supabase access isolation, email delivery, push delivery, payment persistence, or Android behavior. Those remain verification work, not completed features.
+Update 2026-12-07: migrations 24/25/26 and targeted live Auth/billing isolation, private Storage and concurrent group enrollment were verified with disposable data. Web deployment, broader forms/auth/email/push, provider integration and Android behavior remain open. The [security assessment](SECURITY_CHECKLIST_2026-12-07.md) records deployed credential exposure and upload validation as release blockers.
 
 ## Source and classification rules
 
@@ -54,12 +54,12 @@ Priority meanings:
 
 | Module | Current local evidence | Current state |
 |---|---|---|
-| Release foundation and environments | `TODO.md` R1/C10/Q6; `vite.config.ts`; `docs/sql/README.md`; `package.json` | Local build and fixtures are strong, but deployment configuration, target migration state, live RLS, email/push, concurrency, and device behavior remain open. |
-| Scheduling, Sessions, and locations | `InstructorAgendaPage`, `InstructorCreateCoursePage`, `InstructorEditCoursePage`, `CourseDetailSchedulePanel`, `src/lib/api/courseSchedule.ts`, `courseSlots.ts`, migrations 03/12/16/18 | Recurring weekly rules, seasons, pool time zones, slot assignments, open-day claims, daily agenda, and single-date exceptions are implemented locally. Location is free text; there is no location entity or school-wide calendar. |
+| Release foundation and environments | `TODO.md` R1/C10/Q6; `vite.config.ts`; `docs/sql/README.md`; `package.json` | Migrations through 26 and targeted billing/Storage/concurrency checks are complete live; web security rollout, broader live form/auth checks, email/push and device behavior remain open. |
+| Scheduling, Sessions, and locations | `InstructorAgendaPage`, `InstructorCreateCoursePage`, `InstructorEditCoursePage`, `CourseDetailSchedulePanel`, `src/lib/api/courseSchedule.ts`, `courseSlots.ts`, migrations 03/12/16/18 | Recurring weekly rules, seasons, pool time zones, slot assignments, open-day claims, Day/Week/Month instructor calendar, BUDS-first daily alerts, recurring available places, and single-date exceptions are implemented locally. Location is free text; there is no location entity or school-wide calendar. |
 | Students, enrollments, and family accounts | `children.ts`, `enrollment.ts`, parent swimmer/course pages, instructor swimmer pages, migrations 01/02/13/15/18 | Parent-linked students, instructor rosters, course-code enrollment, atomic capacity/slot claims, search, health notes, and account contact phone are present. A unified family/account workspace, sibling operations, waitlist, archive, duplicate cleanup, and account-level finance record are not. |
-| Payments, fees, invoices, and balances | Course price/payment notes, `InstructorPaymentSettings`, `InstructorPaymentsPage`, provider setup/checkout/report/settings pages, `src/lib/payments.ts`, migrations 13/19/22 | External checkout links and per-Course price/terms are real local product behavior. The provider setup, hosted-checkout handoff, reports, and settings are UI-only previews; payment records and provider state are not persisted, and no OAuth, hosted checkout, webhook, receipt attachment, or reconciliation integration exists. |
+| Payments, fees, invoices, and balances | `src/lib/api/billing.ts`, payment URL screens, migrations 24/25 | Student price overrides, Session payment plans, persisted records/reports, structured PDFs and private receipt metadata are implemented locally. Targeted live billing/receipt access and persistence checks passed. Web deployment, security remediation, provider OAuth/checkout APIs/signed events and device verification remain open. |
 | Forms, waivers, BUDS, and document history | `forms.ts`, form builder/submission pages, parent questionnaire, `ParentDocumentHistoryPage`, `SignedDocumentHistory`, BUDS PDF services, migrations 07/10/21 | Custom forms, course assignment, signatures, date-aware BUDS, instructor review, historical parent downloads, and BUDS exports are implemented locally. The broad administrator form-report workflow, bulk ZIP/analyzed summaries, and staff forms are not. |
-| Email, text messaging, and notifications | `notificationPreferences.ts`, local alarms, OneSignal integration, `send-form-reminders`, notification settings | Per-user reminder preferences, local Session alarms, and server BUDS reminder logic exist. Production delivery, notification history/logs, email/SMS composition, templates, inbound replies, and distinct event catalogs are absent or unverified. |
+| Email, text messaging, and notifications | `notificationPreferences.ts`, local alarms, OneSignal integration, `send-form-reminders`, notification settings | Per-user reminder preferences, local Session alarms, and server BUDS reminder logic exist. The local daily calendar includes owner-scoped BUDS attempt counts via migration 27. Production delivery, general history, email/SMS composition, templates, inbound replies, and distinct event catalogs are absent or unverified. |
 | Reports and audit history | BUDS daily/weekly/monthly reports, instructor submission/PDF views, payment-demo reports, attendance and progress timelines | Domain-specific health/document/progress views exist. A general operational report center, account/financial reports, exports, and immutable Activity Log are missing. |
 | Settings, branding, and business administration | `Settings`, instructor account, public-page settings, `InstructorBrandingPage`, `BrandingContext`, migration 23 | Notification settings, external payment links, public-page settings, business name/logo/student terms, and linked parent branding are implemented locally. Migration 23 and branded PDF/browser verification remain open; colors, locations, lesson types, email/text administration, cleanup, and support tools are not present. |
 | Parent/customer portal and public acquisition | Parent shell, Today, Swimmers, Courses, Course detail, enrollment, public instructor page, migration 17 | Mobile-first authenticated parent portal, code enrollment, course/session preview, forms, document history, progress feed, external checkout links, and opt-in public instructor/course page exist. There is no general self-scheduling, rescheduling, policy/disclosure funnel, gallery/lightbox, testimonials/FAQ, or full public marketing site. |
@@ -71,7 +71,7 @@ Priority meanings:
 
 The current source and log support these as implemented locally, subject to the verification boundary above:
 
-- Course creation/editing with price, payment notes, pool time zone, recurring schedule, seasons, capacity and one-on-one slot validation.
+- Course creation/editing with price, payment notes, pool time zone, recurring schedule, seasons, capacity and rule-owned one-on-one/group Session validation.
 - Course code enrollment with capacity enforcement, retry-safe enrollment, slot claims, and parent course/session previews.
 - Instructor agenda, course roster, live deck attendance, BUDS clearance, health notes, signed-form access, and next-student progress logging.
 - Parent Today, Swimmers, Courses, Course detail, enrollment, profile editing, BUDS/waiver signing, progress activity, cheers, and document history.
@@ -96,19 +96,19 @@ The evidence IDs below are defined in the prototype map. Rows are grouped by the
 
 | Module | Reference evidence | Current SplashPass state | Gap | Classification | Priority | Recommendation |
 |---|---|---|---|---|---|---|
-| Release foundation | Existing `TODO.md` R1/C10/Q6; migrations 17–23 | Local code/build/fixtures exist; target deployment and production state are not proven | Live migration, redirect, RLS, email, push, concurrency, and device release gate | Needs live/browser/device verification | P0 | Run the target-environment release pass before adding broad operational features. |
-| Scheduling | `HOME-DAILY-01`, `CAL-DATE-01`, `WEEKLY-DETAILS-01`, `SCHEDULE-ADD-01` | Daily instructor agenda, seven-day strip, recurring Course rules, seasons, slot board, and date exceptions exist | No full week/month/school-wide calendar, recurring-block wizard, or drag-to-reschedule workflow | Partially implemented | P1 | Add a teacher calendar overview and open-session detail only after deciding whether rescheduling is in scope. |
+| Release foundation | Existing `TODO.md` R1/C10/Q6; migrations through 26 | Local code/build/fixtures and targeted live billing/Storage/concurrency verification exist | Web security rollout, broader form/Auth redirects, email, push and device release gate | Needs live/browser/device verification | P0 | Run the target-environment release pass before adding broad operational features. |
+| Scheduling | `HOME-DAILY-01`, `CAL-DATE-01`, `WEEKLY-DETAILS-01`, `SCHEDULE-ADD-01` | Instructor Day/Week/Month calendar, Course/location filters, per-Session roster links, recurring available-place assignment and date exceptions exist locally | No school-wide multi-instructor calendar, recurring-block wizard, one-off bookings or drag-to-reschedule workflow | Partially implemented | P1 | Release migration 27 and the updated calendar/reminder function, then verify live behavior; broader rescheduling remains a separate decision. |
 | Scheduling | `WEEKLY-DETAILS-01`, `SCHEDULE-ADD-01` | Parent can see scheduled course/session details and available recurring slots before enrollment | No general parent self-booking, rescheduling, sibling sequencing, or preferred-time alerts | Missing but relevant | D | Decide whether SplashPass remains instructor-scheduled or becomes a self-booking platform. |
 | Locations | `SETTINGS-MENU-01`, `SCHEDULE-ADD-01`, `HOME-DAILY-01` | Course and schedule rows have free-text location/location detail | No reusable location records, maps, parking, access instructions, or multi-location administration | Missing but relevant | D | Start with structured location detail/parking only if families need it; defer a location entity until multi-location operations are real. |
 | Students | `STUDENTS-01` | Parent and instructor student lists, search, profiles, enrollment status, health notes, and course context exist | No archive, duplicate merge, mailing labels, unformatted export, waitlist, or account-check workflow | Partially implemented | P2 | Add only the family/account actions that reduce current support work; leave office-data cleanup tools later. |
 | Family accounts | `ACCOUNT-DETAILS-01`, `ACCOUNT-DETAILS-02` | Parent account and linked students exist, but finance is mostly course-scoped/demo | No unified family record containing contacts, all Sessions, balances, payments, notes, forms, and communications | Missing but relevant | P1 | Define a read-only family workspace first; add finance sections only after payment scope is decided. |
 | Enrollment | `HOME-DAILY-01`, `SCHEDULE-ADD-01` | Six-character course code, public course preview, slot preview/claim, capacity, retry-safe atomic enrollment | No policy/disclosure acknowledgement, waitlist, staff booking, or phone-first funnel | Partially implemented | P1 | Reduce enrollment friction and add explicit policies if required; do not copy passwordless auth without a decision. |
-| Payments | `SETTINGS-FEES-01`, `ACCOUNT-DETAILS-01`, payment-demo log 2026-12-03 | External checkout links, per-Course price/terms, provider setup preview, hosted-checkout handoff, provider reports/settings, and course payment summaries | No persistent provider-neutral record, invoice/balance history, receipt attachment, refund/credit record, OAuth, hosted checkout, or signed webhook integration | Missing but relevant | P1 | Approve the UI contract, then define scoped records and a private receipt model before connecting provider APIs. |
+| Payments | `SETTINGS-FEES-01`, `ACCOUNT-DETAILS-01`, four-ticket implementation 2026-12-07 | Persisted student/Course billing, Session stages, invoice snapshots, structured PDFs, private receipts and separate provider status | Web deployment/security remediation, provider integration, reminders, credits and native downloads | Implemented; targeted live billing/Storage checks passed | P1 | Follow PAY-04 and the billing implementation notes before release. |
 | Payments | `SETTINGS-FEES-01` | PayPal/Square provider setup and external handoff are documented in the UI; no provider API calls exist | No real authorization, hosted checkout, signed webhooks, automatic verification, or reconciliation | UI preview / integration planned | P1 | Implement hosted provider checkout and signed events only after persistence, ownership, and provider configuration are approved; keep card data and provider passwords out of SplashPass. |
 | Payments | `SETTINGS-FEES-01` | Billing settings now identify deposits, accrual, sibling discounts, packages, and gift certificates as later finance decisions | No records or workflows for these features | Discovery / deferred | D/P2 | Keep these as later product decisions until the core provider flow and balance semantics are settled. |
 | Forms | `FORMS-REPORT-01`, `FORM-REVIEW-01` | Form builder, course assignment, parent signing, instructor review, saved history, PDFs, and BUDS reports exist | No broad admin form report with year/review filters, bulk ZIP, analyzed summaries, staff forms, or reviewer audit history | Partially implemented | P2 | Improve teacher document discovery and review status before building batch administration. |
 | Documents | `FORMS-REPORT-01`, existing parent document history | Parent document history is dated/month-grouped with per-record PDFs; instructor signed forms are reachable from student/course/deck views | Teacher downloads are not a unified report/archive; native save/share remains unverified | Partially implemented | P1/V | Keep the existing history model, add clear teacher download affordances, and verify browser/device output. |
-| Communication | `HOME-COMMS-01`, `SETTINGS-EMAILS-01`, `TEXT-REPORT-01` | Local BUDS push reminder, local Session alarms, phone call action, and notification preferences exist | No email/SMS composer, templates, invoice messages, message history, conversation view, or delivery log | Missing but relevant | P1 | First define event/channel ownership and add notification logs; add outbound messaging only after provider/consent decisions. |
+| Communication | `HOME-COMMS-01`, `SETTINGS-EMAILS-01`, `TEXT-REPORT-01` | Local BUDS push reminder, local Session alarms, phone call action, and notification preferences exist | No email/SMS composer, templates, invoice messages, conversation view or general delivery log; local BUDS outcome counts are available | Missing but relevant | P1 | First define event/channel ownership and add notification logs; add outbound messaging only after provider/consent decisions. |
 | Communication | `SETTINGS-EMAILS-01` | Reminder timing and BUDS reminder function are modeled locally | No separate teacher/parent event catalog or tested T-7/T-24 payment/session messaging | Partially implemented | D/P1 | Decide which events are launch-critical; avoid promising email/SMS until delivery is configured and observed. |
 | Reports | `REPORTS-MENU-01`, `LESSON-STUDENT-REPORTS-01`, `PRINT-WEEK-01` | BUDS reports, signed-form PDFs, progress timeline, attendance, and demo payment reports exist | No general schedule/attendance/financial/utilization report center or printable weekly operational schedule | Missing but relevant | P2 | Add the smallest teacher calendar/roster export that supports operations; defer the full report catalog. |
 | Audit | `ACTIVITY-LOG-01` | Supabase and app state changes exist, but no user-facing general Activity Log | No chronological before/after audit trail for schedule, enrollment, payment-status, form review, or message events | Missing but relevant | P1 | Define immutable event fields and audit only high-risk operations first. |
@@ -118,7 +118,7 @@ The evidence IDs below are defined in the prototype map. Rows are grouped by the
 | Instructor operations | `HOME-DAILY-01`, `WEEKLY-DETAILS-01` | Instructor daily agenda, live deck, course roster, form review, and student detail are implemented | No school-wide command center, book-on-behalf flow, drag scheduling, cancellation/no-show policy engine, or family workspace | Partially implemented | P1 | Prioritize daily Session operations and safe rescheduling over administrative breadth. |
 | Teaching/progress | Prototype map scope boundary; current progress APIs/UI | Progress notes/photos, cheers, attendance, BUDS, health notes, and student history are implemented | No structured skills, assessments, lesson plans, milestones, instructional guidance, or progress analytics | Intentional product difference | D/P1 | Define a SplashPass teaching model independently; do not classify it as a prototype omission. |
 | Authentication | Candidate findings in `Ticket drafts.md`; `SETTINGS-ACCOUNT-01` | Email/password auth, recovery, one role/account, invite preservation, and profile setup exist | No passwordless SMS/4-digit login or multi-role account switching | Missing and probably unnecessary | P2/D | Keep email/password until phone-first conversion is a confirmed requirement. |
-| Permissions | Existing RLS and migrations 15/18/21/22/23 | Role and ownership checks are implemented locally and fixture-verified | Live cross-account isolation and production migration state remain unverified | Needs live/browser/device verification | P0 | Verify with two instructor accounts and two parent accounts before release. |
+| Permissions | Existing RLS and migrations 15/18/21/22/23 | Role and ownership checks are implemented locally and fixture-verified | Migrations through 26 and billing/receipt cross-account checks passed; broader forms/Auth scope and deployed credential remediation remain open | Needs live/browser/device verification | P0 | Verify with two instructor accounts and two parent accounts before release. |
 | Mobile | Android release ticket and `FEATURE_CHECKLIST.md` | Capacitor Android shell, file/photo input, external links, PDF generation, OneSignal/local notification paths | No device proof for camera, PDF save/share, external checkout, push/exact alarms, signing, or offline media | Needs live/browser/device verification | P0 | Run an Android device pass; keep iOS as a decision until an iOS release is funded and configured. |
 | Offline | Existing `TODO.md` deferred enhancement | Failed photo uploads clean up and allow retry | No durable offline queue or restart-safe pending media | Missing but relevant | P2 | Keep separate from the reference comparison; design a native queue only if poolside connectivity justifies it. |
 | Support/admin breadth | `SUPPORT-MENU-01`, `SETTINGS-MENU-01` | No equivalent support menu, diagnose issues page, user guide, cleanup/reset tools, or testimonials workflow | Prototype has a broader administrative help surface | Missing and probably unnecessary | P2 | Use project documentation and support process first; add in-app support only when usage shows the need. |
@@ -129,11 +129,11 @@ The evidence IDs below are defined in the prototype map. Rows are grouped by the
 
 **Objective:** establish trustworthy evidence for the local product before declaring a release or using reference gaps to expand scope.
 
-**Current state:** local builds, fixtures, migrations, browser passes, and targeted checks exist. The branch is dirty and contains work not established on `origin/main`. Migration 23 is local; production migration, web origin/Auth redirects, email/push delivery, RLS isolation, concurrency, and Android behavior are open.
+**Current state:** local builds, fixtures, migrations, browser passes, and targeted checks exist. The branch is dirty and contains work not established on `origin/main`. Migrations through 26 are live; targeted billing/Storage isolation and a real two-parent final-place race passed. Web rollout and credential retirement, upload validation, broader Auth/form access, email/push and Android remain open.
 
 **Relevant reference patterns:** none are a reason to delay release; the prototype's operational breadth increases the value of a stable base but does not replace it.
 
-**Gaps:** target Supabase upgrade, deployment configuration, live two-account access checks, concurrent final-place enrollment, real email confirmation/recovery, push/cron behavior, and Android verification.
+**Gaps:** deployed credential retirement and clean web rollout, trusted upload validation, deployment configuration, broader form/Auth access, real email confirmation/recovery, push/cron behavior and Android verification. Targeted billing/Storage and final-group-place contention are now verified live.
 
 **Recommended scope:** complete the existing release checklist, record target environment/version evidence, and reconcile the release date/scope decision. Do not add a new product area until the P0 evidence is available.
 
@@ -141,7 +141,7 @@ The evidence IDs below are defined in the prototype map. Rows are grouped by the
 
 **Dependencies:** target Supabase project, Auth provider settings, Vercel/web origin, OneSignal/cron configuration, Android device/build access.
 
-**Acceptance criteria:** the target environment has documented migration state through 23; two-account isolation and concurrent enrollment are observed; recovery/confirmation and reminders are observed; build/release artifact/version is recorded; unresolved defects have owners.
+**Acceptance criteria:** the target environment has documented migration state through 26; two-account isolation and concurrent enrollment are observed; recovery/confirmation and reminders are observed; build/release artifact/version is recorded; unresolved defects have owners.
 
 **Verification method:** `docs/FEATURE_CHECKLIST.md`, target Supabase SQL checks, browser pass with real accounts, Android device pass, and `npm run build` before any implementation change.
 
@@ -155,9 +155,9 @@ The evidence IDs below are defined in the prototype map. Rows are grouped by the
 
 **Relevant reference patterns:** the prototype's Daily Details, Calendar, Weekly Details, and recurring Add Lessons wizard (`HOME-DAILY-01`, `CAL-DATE-01`, `WEEKLY-DETAILS-01`, `SCHEDULE-ADD-01`) show day/week navigation, availability rows, assignment, location, and week-level actions.
 
-**Gaps:** no reusable location model, full instructor week/month calendar, drag/reschedule, recurring block wizard, parent reschedule/self-booking, or sibling sequencing. Session duration validation currently follows the local allowed slot set, not the entire 5–60-by-5 requirement from the draft.
+**Gaps:** no reusable location model, drag/reschedule, recurring block wizard, parent reschedule/self-booking, or sibling sequencing. The local instructor calendar now covers Day/Week/Month; duration validation supports 5–60 minutes in five-minute increments.
 
-**Recommended scope:** first deliver a read-oriented instructor calendar overview and explicit Session detail/roster access. Separately decide whether parents may book/reschedule. If yes, define conflict, capacity, cancellation, timezone, and payment consequences before implementation. Consider structured location detail before a full location table.
+**Recommended scope:** release and verify the implemented read-oriented instructor calendar and explicit Session roster/recurring assignment access. Separately decide whether parents may book/reschedule. If yes, define conflict, capacity, cancellation, timezone, and payment consequences before implementation. Consider structured location detail before a full location table.
 
 **Proposed TODO items:** `SCH-01` instructor calendar overview; `SCH-02` parent slot-preview refinement; `SCH-03` scheduling policy decision; `SCH-04` location model decision.
 
@@ -195,23 +195,23 @@ The evidence IDs below are defined in the prototype map. Rows are grouped by the
 
 **Objective:** make payment follow-up understandable without moving money or falsely claiming provider confirmation.
 
-**Current state:** Course price/payment terms and external checkout links are local product behavior. The payment center/reports/settings and parent walkthrough are demo UI backed by fixture data and a localStorage provider-neutral store. Actual provider authorization, capture, webhooks, persistence, receipts, and manual ledger records are absent.
+**Current state (2026-12-07):** Migrations 24/25 implement student/Course price overrides, per-Session payment stages, persisted instructor records and separate provider events, structured invoice/record PDFs, private receipt metadata and role-scoped payment/report screens. Provider setup and the development parent walkthrough remain previews; OAuth, provider API checkout and signed webhooks are not connected. See [implementation assumptions and verification](BILLING_AND_GROUP_SESSIONS.md).
 
 **Relevant reference patterns:** `SETTINGS-FEES-01` and `ACCOUNT-DETAILS-01` show fees, deposits, weekly accrual, upcoming fees, sibling discounts, payments/credits/charges, invoices, packages, gift certificates, and account balances.
 
-**Gaps:** no persisted dues/status ledger, invoice/reminder record, receipt attachment, refund/credit record, or family balance history. Provider integration is intentionally out of scope under the 2026-11-10 decision.
+**Gaps:** target deployment and private Storage verification; provider authorization/hosted-checkout API/signed webhooks; payment reminders; partial allocations and manual credits. Provider integration is approved direction under the 2026-12-03 decision but is not connected locally.
 
-**Recommended scope:** make a decision between (a) external checkout links only, or (b) a small manual ledger that records expected amount, due/status, note, provider receipt attachment, and instructor-authored reminders. Keep provider-neutral records and replace the demo store without changing the eventual screen contract.
+**Recommended scope:** verify and deploy the implemented provider-neutral ledger, Session plans and private receipts; then connect approved provider authorization and signed event delivery. Keep automatic settlement and reconciliation separate.
 
-**Proposed TODO items:** `PAY-01` manual ledger scope decision; `PAY-02` provider-neutral record model; `PAY-03` receipts/reminders; `PAY-04` demo-to-persistence migration.
+**Proposed TODO items:** `PAY-01` provider-flow contract; `PAY-02` persistence/live verification; `PAY-03` provider integration; `PAY-04` student billing/document deployment checks.
 
 **Dependencies:** user decision, RLS/storage design, family workspace, notification events, migration numbering and provider-link semantics.
 
-**Acceptance criteria:** if approved, an instructor can record/update a due status and attach a provider-generated receipt; a parent sees only their family's status/receipt; every UI copy distinguishes “recorded in SplashPass” from “paid/verified by provider”; no app action captures money.
+**Acceptance criteria:** an instructor can record a due status and attach a provider-generated receipt; a parent sees only their family's status/receipt; every UI copy distinguishes “recorded in SplashPass” from “paid/verified by provider”; no app action captures money.
 
-**Verification method:** local fixture, live two-account RLS/storage pass, browser reload/persistence, receipt download, and Android external-link/PDF pass. Provider authorization is not an acceptance criterion unless the decision changes.
+**Verification method:** local fixture, live two-account RLS/storage pass, browser reload/persistence, receipt download, and Android external-link/PDF pass. Provider authorization and signed-event delivery remain a separately verified integration phase.
 
-**Explicit non-goals:** automatic settlement, provider webhooks, transaction verification, autopay, payment-password collection, and in-app refunds.
+**Explicit non-goals for this implementation:** automatic settlement, autopay, payment-password collection, in-app refunds and automatic reconciliation. Provider webhooks remain future approved integration work.
 
 ### 4.5 Forms, waivers, BUDS, and document history
 
@@ -239,7 +239,7 @@ The evidence IDs below are defined in the prototype map. Rows are grouped by the
 
 **Objective:** make safety reminders dependable and diagnosable, then add only the communication channels and events the product can support.
 
-**Current state:** per-user reminder preferences, local Session alarms, OneSignal registration, and `send-form-reminders` exist. The function is designed for missing BUDS pushes in the next 60 minutes and logs reminder sends. There is no general notification log or email/SMS composer/history.
+**Current state:** per-user reminder preferences, local Session alarms, OneSignal registration, and `send-form-reminders` exist. Local source makes missing BUDS pushes eligible from two hours before the effective assigned Session start until it begins, with cron/deduplication. The daily calendar shows aggregate recorded outcomes through local migration 27, without claiming delivery or scheduled/suppressed states. There is no general notification log or email/SMS composer/history.
 
 **Relevant reference patterns:** `HOME-COMMS-01`, `SETTINGS-EMAILS-01`, and `TEXT-REPORT-01` show email/invoice/text actions, configurable event timing, canned messages, attachments, and chronological/conversation history.
 
@@ -261,7 +261,7 @@ The evidence IDs below are defined in the prototype map. Rows are grouped by the
 
 **Objective:** provide the smallest operational visibility needed to run Courses and defend high-risk changes.
 
-**Current state:** BUDS daily/weekly/monthly reports, form PDFs, payment-demo reports, attendance, and progress timelines exist. There is no general report navigation or user-facing audit log.
+**Current state:** BUDS reports, form PDFs, persisted payment reports, attendance and progress timelines exist. Billing now has scoped mutation history; a general report navigator/Activity Log remains absent.
 
 **Relevant reference patterns:** `REPORTS-MENU-01`, `LESSON-STUDENT-REPORTS-01`, `PRINT-WEEK-01`, and `ACTIVITY-LOG-01` show date-ranged operational/financial reports, printable schedules, exports, and before/after audit entries.
 
@@ -287,7 +287,7 @@ The evidence IDs below are defined in the prototype map. Rows are grouped by the
 
 **Relevant reference patterns:** `SETTINGS-MENU-01`, `SETTINGS-FEES-01`, `SETTINGS-EMAILS-01`, and `SETTINGS-ACCOUNT-01` show centralized business configuration, identity, payments, notification timing, email presentation, and account security.
 
-**Gaps:** migration 23/live branding/PDF verification; custom colors; structured location and lesson-type settings; email/text settings; cleanup/support tools.
+**Gaps:** complete branding UI/PDF verification (schema and linked-parent/outsider private-logo access are checked live); custom colors; structured location and lesson-type settings; email/text settings; cleanup/support tools.
 
 **Recommended scope:** verify and stabilize business name/logo/terms first. Add color tokens only with a contrast/accessibility plan. Keep settings grouped by SplashPass use cases: General, Notifications, Payment links/ledger, Branding, Public page, Account.
 
@@ -403,7 +403,7 @@ The repository currently has one cross-cutting `TODO.md` and several planning dr
 
 ### Phase 1 — Foundational fixes and release blockers
 
-1. Apply and verify migrations through 23 in the target Supabase project.
+1. Migrations through 26 are verified in the connected project. Deploy the corrected web client, retire exposed credentials and resolve upload-content validation before release.
 2. Configure web origin, Auth redirects, public URL, OneSignal/cron, and release environment values.
 3. Run two-account RLS/access tests, concurrent enrollment, duplicate-signature, interrupted-network, email-confirmation, and recovery checks.
 4. Verify branding settings, parent-linked branding, and branded PDFs.
@@ -413,9 +413,9 @@ Exit gate: release evidence exists for auth, access isolation, enrollment concur
 
 ### Phase 2 — Operational management improvements
 
-1. Decide whether to add a manual payment ledger; if yes, define provider-neutral records, receipt attachments, status, and reminder semantics.
+1. Deploy and verify the implemented student billing/Session-plan ledger and private receipts (24/25); define approved reminder semantics and complete provider integration separately.
 2. Add a notification event/delivery log and confirm parent/instructor event ownership.
-3. Add a focused instructor calendar overview and Session/roster access.
+3. Release and verify the local instructor calendar and owner-scoped reminder outcome counts (migration 27).
 4. Add a minimal immutable Activity Log for schedule/enrollment/payment/form-review changes.
 5. Improve teacher document/PDF discovery.
 
@@ -449,9 +449,9 @@ Consider only after usage evidence: multi-location entities, recurring self-book
 
 ## 7. Decisions and questions requiring user input
 
-1. Should SplashPass add a manual payment ledger (due/status/reminder/receipt attachment) for the near-term release, or remain external-checkout-link-only?
+1. Which release includes the now-implemented student billing/Session-plan ledger and private receipts, and which payment reminders are approved?
 2. Should parents ever self-book or reschedule Sessions, or should instructors remain the sole scheduler?
-3. Does “teacher calendar across seasons” mean a read-only calendar overview, or editable schedule management?
+3. Which broader scheduling changes beyond the approved calendar and recurring assignment belong in a later release?
 4. Is a unified family workspace a near-term priority, and what must it include beyond students, Courses, forms, progress, and contact?
 5. Is multi-location support required now, or is structured location/parking text sufficient?
 6. Should public pages become a marketing surface with custom colors, gallery, testimonials, FAQ, and custom slug/domain, or stay a lightweight course preview?
@@ -477,9 +477,9 @@ Consider only after usage evidence: multi-location entities, recurring self-book
 
 ### Payment verification
 
-- Current payment-center provider cards, reports, billing settings, balances, receipts, and reminders are demo/local state.
+- Production payment centers/reports now use migration-25 billing records; provider setup and the development walkthrough remain preview state. Live receipt storage/access was verified with synthetic data; web rollout, upload-content validation, provider synchronization and payment reminders remain open.
 - External checkout links need target-account save/reload and parent routing verification.
-- No real provider authorization, capture, webhook synchronization, automatic verification, or reconciliation is implemented or approved by the current payment decision.
+- Provider authorization and signed-webhook integration are approved direction but unimplemented. Capture stays external; autopay and automatic reconciliation were not added.
 
 ### Email/push verification
 
@@ -499,3 +499,7 @@ Consider only after usage evidence: multi-location entities, recurring self-book
 - [`Ticket drafts.md`](../Ticket%20drafts.md)
 - [`docs/reference/prototype-app-map.md`](reference/prototype-app-map.md)
 - [`docs/FEATURE_CHECKLIST.md`](FEATURE_CHECKLIST.md)
+
+## Implementation update — 2026-12-07
+
+The four requested pricing/documents/payment-plan/group-capacity tickets are implemented locally. Rule-owned capacity and 5–60 minute full Sessions extend existing enrollment rather than replacing the Course maximum. Source-of-truth assumptions, limitations, routes and verification are in [BILLING_AND_GROUP_SESSIONS.md](BILLING_AND_GROUP_SESSIONS.md); migrations 24/25/26 and targeted live billing/Storage/group contention checks are complete. Web/security/provider/device follow-up is tracked as PAY-04 and SCH-05 in the module register, with the [security assessment](SECURITY_CHECKLIST_2026-12-07.md) as the security evidence source. Earlier reference-app gaps such as planned breaks, mixed-duration windows, parent rescheduling, credits and multi-instructor scheduling remain separate.

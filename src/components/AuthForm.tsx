@@ -120,7 +120,7 @@ export function AuthForm() {
     <div className="relative z-10 flex flex-col pb-8">
       <div className="mt-2 mb-6 flex flex-col items-center text-center">
         <BrandMark className="mb-3.5" />
-        <h1 className="text-headline-lg-mobile tracking-tight text-on-surface">Welcome to SplashPass</h1>
+        <h1 className="text-headline-lg-mobile tracking-tight text-on-surface">Welcome to Deep Goal</h1>
         <p className="mt-1 max-w-xs text-body-md text-on-surface-variant">
           <StableRoleCopy
             isParent={isParent}
@@ -243,7 +243,7 @@ export function AuthForm() {
             disabled={loading}
             trailingIcon={<MaterialIcon name="arrow_forward" size={18} />}
           >
-            {loading ? 'Please wait…' : signingUp ? 'Create account' : 'Sign in to SplashPass'}
+            {loading ? 'Please wait…' : signingUp ? 'Create account' : 'Sign in to Deep Goal'}
           </Button>
         </form>
         {!signingUp && <Button type="button" variant="ghost" onClick={() => navigate(PASSWORD_RECOVERY_PATH)}>Forgot password?</Button>}

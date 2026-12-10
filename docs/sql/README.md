@@ -44,14 +44,20 @@ If those tables are missing, create them in the Table Editor or from your origin
 | **21** | [`21-form-submission-access.sql`](./21-form-submission-access.sql) | Limits signature writes to the selected swimmer’s active or pending enrollment and fixes daily submission identity. Apply after 07 and 10. |
 | **22** | [`22-payment-method-access.sql`](./22-payment-method-access.sql) | Restricts direct payment-column reads. The read RPC returns all methods to their owner and only visible methods to other signed-in users. |
 | **23** | [`23-instructor-branding.sql`](./23-instructor-branding.sql) | Adds per-instructor business identity, student terminology and private logo storage. |
+| **24** | [`24-group-session-capacity.sql`](./24-group-session-capacity.sql) | Rule-owned Session capacity (legacy default 1), 5–60 minute durations, atomic group claims and student conflict checks; aggregate public/parent availability. |
+| **25** | [`25-student-billing.sql`](./25-student-billing.sql) | Enrollment-specific price overrides, Session payment-plan revisions, immutable payment/provider records, structured document settings, private receipts, RLS and retained enrollment history. |
+| **27** | [`27-instructor-reminder-status.sql`](./27-instructor-reminder-status.sql) | Owner-scoped reminder outcome counts for the instructor calendar. |
+| **28** | [`28-receipt-branding.sql`](./28-receipt-branding.sql) | Receipt business details, locale/page/number settings validation and private image upload limits. |
+| **26** | [`26-receipt-upload-cleanup.sql`](./26-receipt-upload-cleanup.sql) | Gives the owner SELECT visibility needed to delete unattached receipt uploads; parents still require attached receipt metadata. |
+| **27** | [`27-instructor-reminder-status.sql`](./27-instructor-reminder-status.sql) | Instructor-owned aggregate BUDS reminder outcomes, with provider/recipient details omitted; parent raw-log policies unchanged. Local only: apply after 26 before releasing the new calendar. |
 
 For a fresh project, follow the table from top to bottom. For an existing installation:
 
 1. Apply missing prerequisites in the table. Confirm 12a (pricing), 12b (slots) and 16 are in place before 17.
-2. Apply 17 and 18, reapply 13b (payment methods), then apply 19–23.
+2. Apply 17 and 18, reapply 13b (payment methods), then apply 19–26.
 3. Deploy the updated client, then apply 22. Earlier builds request the payment column during profile loads. Refresh any already-open clients after rollout.
 
-If 12b or 16 is reapplied, reapply 17 and 18 afterward. Never rerun 03 or 04 after slots. If 07 or 10 is rerun, reapply 21 to restore the current signature policies. If 01 is rerun, reapply 22 to restore the restricted profile SELECT grants.
+If 12b or 16 is reapplied, reapply 17, 18, 24, 25 and 26 afterward. **Never replay 12b over populated group assignments:** its old unique-cell index is incompatible with multiple students; replay 24/25/26 directly instead. Never rerun 03 or 04 after slots. If 07 or 10 is rerun, reapply 21 to restore the current signature policies. If 01 is rerun, reapply 22 to restore the restricted profile SELECT grants. If 23 is rerun, reapply 25 and 26 to restore historical-invoice branding access and upload cleanup. If 25 is rerun, reapply 26 afterward. Deploy 24/25/26 before this client; older clients do not preserve weekly group capacities when saving a Course.
 
 Scripts are **idempotent** (`CREATE OR REPLACE`, `DROP POLICY IF EXISTS`, `IF NOT EXISTS`). Safe to re-run after a partial failure.
 
@@ -137,3 +143,23 @@ Apply 17, then use **Account → Public instructor page** to enter a profile, ch
 Set `PUBLIC_APP_URL` to the HTTPS web deployment for share links from Android. Configure the Supabase Auth Site URL and allow the deployed `/enroll` and `/account/password` redirect URLs for invite confirmation and password reset. Leave `PUBLIC_ANDROID_APP_URL` and `PUBLIC_IOS_APP_URL` blank until the app is published. The preview then offers web registration and says the mobile app is coming soon.
 
 Availability describes recurring weekly lesson slots. Single-date cancellations and overrides are handled in the enrolled lesson schedule. Registration rechecks available slots using migration 16; migration 17 aligns its valid-weekday helper with current/future schedules. Reapply 17 if 16 is rerun afterward.
+
+## Student billing and group Sessions (24/25)
+
+Numbers 24 and 25 were free when allocated on 2026-12-07. Run them after 23, in order. Both are rerunnable, including with populated group/billing records. They preserve existing Course prices and defaults; no provider account or money movement is connected. Billing tables have RLS and authenticated users receive read-only table grants; owner writes use validated RPCs. Receipt files use a private bucket and metadata-scoped read policies. See [implementation assumptions, routes and verification](../BILLING_AND_GROUP_SESSIONS.md).
+
+Migration 28 is rerunnable and extends payment document settings using backward-compatible JSON defaults. Applied to the connected project on 2026-12-10 after migration 27. It limits the existing private instructor-branding bucket to 2 MB while preserving its existing MIME behavior. Generated payment-record PDFs remain browser-rendered from current settings; immutable issue-time profile snapshots and a receipt issuance endpoint do not exist yet.
+
+## Connected project migration record — 2026-12-10
+
+The connected **swim form app** project (`nczochnuyrrpvbihfhqx`) was inspected with schema prerequisites through 23 present. Those earlier scripts had no entries in Supabase migration history; they were not blindly replayed or backfilled. The applied entries are:
+
+| Script | Supabase version | Migration name |
+| --- | --- | --- |
+| 24 | `20261208020241` | `splashpass_24_group_session_capacity` |
+| 25 | `20261208020439` | `splashpass_25_student_billing` |
+| 26 | `20261208051151` | `splashpass_26_receipt_upload_cleanup` |
+| 27 | `20261210133339` | `splashpass_27_instructor_reminder_status` |
+| 28 | `20261210133347` | `splashpass_28_receipt_branding` |
+
+Number 26 was free when allocated. It is rerunnable and was applied after explicit user approval of owner-only unattached-upload visibility. Local fresh/populated replay and real owner/parent/other-instructor Storage requests verified the policy. Existing customer price, assignment and form fingerprints matched before/after 24/25; synthetic live verification data/files/accounts were fully removed. Database rollout does not establish that the new web client is deployed; see the [security release blockers](../SECURITY_CHECKLIST_2026-12-07.md).

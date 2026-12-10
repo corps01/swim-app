@@ -158,7 +158,7 @@ export function SignatureCanvas({
         <button
           type="button"
           onClick={clear}
-          className="inline-flex shrink-0 items-center gap-1 text-label-sm font-semibold text-primary hover:text-primary-container"
+          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 text-label-sm font-semibold text-primary hover:text-primary-container"
         >
           <ClearIcon />
           Clear
@@ -191,7 +191,7 @@ export function SignatureCanvas({
       </div>
 
       <div className="flex items-start justify-between gap-3 pt-0.5">
-        <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-bold leading-4 tracking-wide text-secondary">
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-bold leading-4 tracking-wide text-teal-800">
           <VerifiedBadge />
           <span>{signer ? `Verified Signer: ${signer}` : 'Verified Signer'}</span>
         </span>

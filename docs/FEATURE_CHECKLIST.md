@@ -298,7 +298,7 @@ The legacy `/instructor/courses/:id/slots` route redirects here.
 - [ ] Phone alarms: a reminder before each of your swimmers' sessions for the next 14 days (up to 60), using the "remind me" setting; title "Swim Session Today — [swimmer]".
 - [ ] Alarms update when you reopen the app, change settings, or sign out (all cleared).
 - [ ] A reminder arriving while the app is open shows an in-app banner for 8 seconds.
-- [ ] Server push (OneSignal): parents with a missing daily check-in get a push in the hour before course. Needs the `send-form-reminders` function deployed and scheduled every 15 minutes.
+- [ ] Server push (OneSignal): assigned active students with a missing daily check-in become eligible for a parent push two hours before their effective Session start (local source); Needs the `send-form-reminders` function deployed and scheduled every 15 minutes.
 - [ ] ⚠ Server push always uses a 60-minute window and ignores the "remind me" setting.
 - [ ] ⚠ The function config requires a signed token, so a cron job using only the cron secret may be rejected.
 - [ ] ⚠ Android 14+ blocks exact alarms by default; check reminders fire on time.
@@ -342,3 +342,50 @@ Verified locally with isolated browser fixtures (no real accounts, enrollments o
 - [ ] With live migrations through 22, create a course and enroll/sign using separate instructor and parent accounts; verify unauthorized users cannot read or write those records.
 - [ ] Exercise concurrent enrollment, duplicate signing and interrupted-network retries against the target database.
 - [ ] Verify touch signatures, keyboard/date/time inputs, back navigation and completion on Android.
+
+### Targeted live billing/group/security pass — 2026-12-07
+
+This section records only the checks actually exercised in the connected project; earlier unchecked forms/email/native items remain open. Full evidence, limitations and the 14 requested security results are in [SECURITY_CHECKLIST_2026-12-07.md](SECURITY_CHECKLIST_2026-12-07.md).
+
+- [x] Inspect prerequisites through 23; apply 24/25 and explicitly approved receipt-cleanup migration 26.
+- [x] Real password Auth sign-in for six isolated verification accounts; instructor/parent/outsider billing permissions and separate provider confirmation.
+- [x] Two parent HTTP requests for the final group place: one success, one full rejection, zero remaining.
+- [x] Live weekly capacity differences/full 45-minute Sessions; student override flowing to a 50/50 plan with a seven-day offset; recorded invoice preserved after price change.
+- [x] Actual private receipt upload, attached parent signed download, outsider/public denial and linked-parent/outsider logo checks.
+- [x] Owner-only unattached-receipt selection/deletion after migration 26; linked parent and another instructor denied.
+- [x] Browser admin-path fallbacks and literal rendering of database-stored XSS markers on current/deployed public views; clean-build login loaded.
+- [x] Remove six synthetic Auth accounts, three students, one Course/public page, billing rows, five files and temporary credentials; original record counts restored.
+- [ ] Deploy browser-env exposure fix and retire the privileged credentials found in deployed JS; verify old credentials no longer work.
+- [ ] Add trusted upload-content validation; raw API disguised-image probes currently succeed.
+- [ ] Verify real Auth OTP expiry/cooldown and public signup/email confirmation. Course-code lookup is distinct and showed no cooldown in a bounded probe.
+- [ ] Complete provider webhook verification, PDF logo rendering, signed-URL expiration and Android/iOS device checks.
+
+
+## Instructor calendar — December 9 local implementation
+
+- [x] Day/Week/Month use date/view/Course/location query state; date selection, browser back and refresh return work.
+- [x] Day prioritizes missing/flagged BUDS and mandatory forms, links to the signed record/Session roster, and distinguishes provider-accepted from delivered notifications.
+- [x] Saved recurring slots respect rule capacity, full 5–60 minute Sessions, inactive enrollments, shortened/shifted/cancelled dates and timezone/DST boundaries (isolated verification).
+- [x] Recurring assignment opens the selected weekday/base time, saves through the existing RPC and refreshes remaining places; shifted dates open the correct effective-time roster.
+- [x] Migration 27 replays with populated data; owner reads only aggregate outcomes, unrelated instructor sees none, parent/anonymous RPC access is denied and parent raw-log access is unchanged (PGlite).
+- [x] Actual Edge planning code verified with synthetic responses: two-hour boundary, shifted/short/cancelled Sessions, assigned targeting, signed-check suppression, registered-device retry and prior accepted-attempt suppression.
+- [x] Calendar fetch failure/retry and available-only filtering match between desktop grid and phone list.
+- [x] Narrow phone layout keeps all summary values visible; readiness/reminder failures show unknown values, retry recovers and date changes do not reuse stale readiness.
+- [ ] Apply migration 27, release client/function, verify real cron/OneSignal outcomes and actual parent-device delivery. Local fixtures do not establish these.
+
+- [x] December 9 calendar refinement: restored greeting/wave banner and morning/afternoon/evening brackets. Day pills show open-place totals; actual Session rows/cells combine names, BUDS/form status, recorded reminder outcomes and assignment. Detached readiness/reminder/availability sections removed. Browser checked daily and weekly cell assignment, count refresh, BUDS review return, month/date/filter context and inline unknown/error states at desktop and narrow phone width.
+
+## UX hierarchy pass — December 9–10 local verification
+
+The role/task inventory, action ranking and per-screen changes live in [UX_AUDIT_2026-12-09.md](UX_AUDIT_2026-12-09.md). Checks below use synthetic loopback fixtures, not live accounts.
+
+- [x] Calendar toolbar BUDS review opens the flagged submission and returns; filters disclose inline and active URL filters remain visible after refresh.
+- [x] Course card and detail More → Edit reach the existing edit URL; roster Add a student tools expand, and Keep cancels removal without a write.
+- [x] Recurring assignment saves through the existing callback; More → Remove assignment explains the weekly effect, Keep cancels, and confirmed removal updates the synthetic assignment. QR sharing expands inline.
+- [x] Payment tools and student pricing remain reachable; malformed billing data produces an error with Retry rather than a crash.
+- [x] Course/student failures do not show false empty onboarding; genuine empty lists have one Create/Add entry.
+- [x] Parent profile More → Edit, enrollment confirmation → Review forms, and More → Enroll another child remain reachable. Waiver Clear is 44px and signer caption uses teal-800; no waiver was signed.
+- [x] More supports Escape and focus return; representative button/summary targets meet the 44px floor. Parent Today and profile layouts were inspected at narrow widths without horizontal overflow.
+- [ ] Approve and implement a keyboard-accessible signing alternative; drawing remains required today.
+- [ ] Decide whether progress posting should retain automatic next-student navigation; review the populated form-builder workflow before hiding its custom-question controls.
+- [ ] Complete screen-reader, smallest-phone and native device checks. A final browser reconnect after inactivity timed out, so temporary viewport reset could not be confirmed; prior successful browser evidence remains recorded in the audit.

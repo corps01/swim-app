@@ -16,12 +16,12 @@ const variants: Record<ButtonVariant, string> = {
   primary:
     'bg-gradient-to-r from-primary to-primary-container text-on-primary shadow-md hover:shadow-lg',
   secondary: 'bg-surface-container-low text-on-surface hover:bg-surface-container',
-  ghost: 'h-auto rounded-none bg-transparent px-0 text-label-md text-primary shadow-none hover:text-primary-container hover:underline',
-  icon: 'size-8 rounded-full bg-transparent p-0 text-outline shadow-none hover:text-on-surface',
+  ghost: 'min-h-11 min-w-11 h-auto rounded-none bg-transparent px-0 text-label-md text-primary shadow-none hover:text-primary-container hover:underline',
+  icon: 'size-11 rounded-full bg-transparent p-0 text-outline shadow-none hover:text-on-surface',
 }
 
 const sizes: Record<ButtonSize, string> = {
-  sm: 'h-10 px-4 text-label-md',
+  sm: 'h-11 px-4 text-label-md',
   md: 'h-12 px-4 text-label-md',
   lg: 'h-[52px] px-4 text-label-lg',
 }
@@ -45,7 +45,7 @@ export function Button({
       type={type}
       disabled={disabled}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-full transition-all disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none',
+        'inline-flex items-center justify-center gap-2 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none',
         bare ? 'active:scale-100' : 'active:scale-[0.98] disabled:active:scale-100',
         bare ? null : sizes[size],
         variants[variant],

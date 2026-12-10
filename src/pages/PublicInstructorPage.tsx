@@ -33,7 +33,7 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
   useEffect(() => {
     if (!page) return
     const original = document.title
-    document.title = `${page.name} · Courses · SplashPass`
+    document.title = `${page.name} · Courses · Deep Goal`
     return () => { document.title = original }
   }, [page])
 
@@ -51,7 +51,7 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
       </section> : <>
         <section id="profile" className="scroll-mt-20 overflow-hidden rounded-2xl border border-teal-100 bg-white shadow-sm">
           <div className="bg-gradient-to-br from-teal-700 to-cyan-800 px-6 py-5 text-white">
-            <p className="text-xs font-semibold uppercase tracking-wide">Courses · SplashPass</p>
+            <p className="text-xs font-semibold uppercase tracking-wide">Courses · Deep Goal</p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight">{page.name}</h1>
             {page.headline && <p className="mt-2 text-lg">{page.headline}</p>}
           </div>

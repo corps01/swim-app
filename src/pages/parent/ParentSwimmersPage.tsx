@@ -9,6 +9,7 @@ import {
   parentSwimmerPath,
   PARENT_SWIMMERS_PATH,
 } from '../../lib/appNavigation'
+import { ActionButton as Button } from '../../components/ui/ActionButton'
 import { AlertMessage, EmptyState, MaterialIcon } from '../../components/ui'
 
 interface ParentSwimmersPageProps {
@@ -18,7 +19,7 @@ interface ParentSwimmersPageProps {
 export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
   const { user } = useAuth()
   const parentId = user?.id
-  const { swimmers, loading, error } = useParentSwimmers(parentId)
+  const { swimmers, loading, error, refresh } = useParentSwimmers(parentId)
   const [toast, setToast] = useState<string | null>(null)
 
   useEffect(() => {
@@ -51,31 +52,22 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
           <button
             type="button"
             onClick={() => onNavigate(parentCreateSwimmerPath(PARENT_SWIMMERS_PATH))}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 self-start rounded-full bg-teal-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 sm:self-auto"
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 self-start rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 sm:self-auto"
           >
             <MaterialIcon name="add" size={18} />
             Add student
           </button>
         </section>
 
-        {error ? <AlertMessage>{error}</AlertMessage> : null}
+        {error ? <div className="space-y-2"><AlertMessage>{error}</AlertMessage><Button variant="secondary" onClick={() => void refresh()}>Retry students</Button></div> : null}
 
         {loading ? (
           <p className="py-10 text-center text-sm text-slate-500">Loading students…</p>
-        ) : swimmers.length === 0 ? (
+        ) : error ? null : swimmers.length === 0 ? (
           <EmptyState
             title="No students yet"
             description="Create a student profile now. You can join a course later with your instructor’s code."
-            action={
-              <button
-                type="button"
-                onClick={() => onNavigate(parentCreateSwimmerPath(PARENT_SWIMMERS_PATH))}
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white hover:bg-teal-800"
-              >
-                <MaterialIcon name="person_add" size={18} />
-                Add student profile
-              </button>
-            }
+
           />
         ) : (
           <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">

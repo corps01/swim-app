@@ -21,7 +21,7 @@ function signedLogoUrl(path: string | null): Promise<string | null> {
   if (!path) return Promise.resolve(null)
   return getSupabaseClient().storage.from(INSTRUCTOR_BRANDING_BUCKET).createSignedUrl(path, 60 * 60)
     .then(({ data, error }) => {
-      if (error) throw new Error(formatAppError(error))
+      if (error) return null // A missing/unavailable logo falls back to the business name.
       return data?.signedUrl ?? null
     })
 }
@@ -37,7 +37,7 @@ function mapBranding(row: BrandingRow | null, fallbackId: string, fallbackName: 
   return signedLogoUrl(branding.logoPath).then((logoUrl) => ({ ...branding, logoUrl }))
 }
 
-export async function fetchInstructorBranding(instructorId: string, fallbackName = 'SplashPass'): Promise<InstructorBranding> {
+export async function fetchInstructorBranding(instructorId: string, fallbackName = 'Deep Goal'): Promise<InstructorBranding> {
   const client = getSupabaseClient()
   const [brandingResult, profileResult] = await Promise.all([
     client
@@ -64,7 +64,7 @@ export async function fetchParentBranding(parentId: string): Promise<InstructorB
     .eq('parent_id', parentId)
   throwIfSupabaseError(parentError)
   const childIds = (parentLinks ?? []).map((row) => row.child_id)
-  if (!childIds.length) return defaultBranding('', 'SplashPass')
+  if (!childIds.length) return defaultBranding('', 'Deep Goal')
 
   const { data: instructorLinks, error: instructorError } = await client
     .from('child_instructor_relationships')
@@ -75,7 +75,7 @@ export async function fetchParentBranding(parentId: string): Promise<InstructorB
     .limit(1)
   throwIfSupabaseError(instructorError)
   const instructorId = instructorLinks?.[0]?.instructor_id
-  if (!instructorId) return defaultBranding('', 'SplashPass')
+  if (!instructorId) return defaultBranding('', 'Deep Goal')
   return fetchInstructorBranding(instructorId)
 }
 
@@ -124,6 +124,10 @@ export async function uploadInstructorLogo(instructorId: string, file: File): Pr
     throw new Error('Choose a PNG, JPG or WebP image for the logo.')
   }
   if (file.size > 2 * 1024 * 1024) throw new Error('Choose a logo smaller than 2 MB.')
+  if (!file.size) throw new Error('Choose a nonempty logo file.')
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer())
+  const valid = file.type === 'image/png' ? bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71 : file.type === 'image/jpeg' ? bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255 : new TextDecoder().decode(bytes.slice(0,4)) === 'RIFF' && new TextDecoder().decode(bytes.slice(8,12)) === 'WEBP'
+  if (!valid) throw new Error('The logo contents do not match its file type.')
   const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1] || 'png'
   const path = `${instructorId}/logo.${extension}`
   const { error: uploadError } = await getSupabaseClient().storage

@@ -10,7 +10,7 @@ export interface InstructorBranding {
 export const DEFAULT_STUDENT_TERM_SINGULAR = 'student'
 export const DEFAULT_STUDENT_TERM_PLURAL = 'students'
 
-export function defaultBranding(instructorId = '', businessName = 'SplashPass'): InstructorBranding {
+export function defaultBranding(instructorId = '', businessName = 'Deep Goal'): InstructorBranding {
   return {
     instructorId,
     businessName,

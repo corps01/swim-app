@@ -5,7 +5,7 @@ import { InstructorInviteCodeBanner } from '../../components/home/InstructorInvi
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { useAuth } from '../../hooks/useAuth'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
-import { PARENT_COURSES_PATH, parentEnrollPath, parentSwimmerCoursePath } from '../../lib/appNavigation'
+import { PARENT_COURSES_PATH, PARENT_BOOKINGS_PATH, PARENT_WAITLIST_PATH, parentEnrollPath, parentSwimmerCoursePath } from '../../lib/appNavigation'
 import { accentForCourse } from '../../lib/courseAccent'
 import { formatSeasonRangeLabel, parentEnrollmentTimeLabel } from '../../lib/courseSchedule'
 import { normalizeCourseCodeInput } from '../../lib/courseCode'
@@ -63,6 +63,7 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
           <p className="text-body-sm text-on-surface-variant">
             Every course your students are in. Join another with your instructor’s code.
           </p>
+          <div className="mt-3 flex flex-wrap gap-2"><button type="button" className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-teal-800" onClick={()=>onNavigate(PARENT_BOOKINGS_PATH)}>My bookings</button><button type="button" className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-teal-800" onClick={()=>onNavigate(PARENT_WAITLIST_PATH)}>My waitlists</button></div>
         </section>
 
         <InstructorInviteCodeBanner

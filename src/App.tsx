@@ -1,4 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
+const StudentBillingPage = lazy(() => import('./pages/payments/StudentBillingPage').then(m => ({ default: m.StudentBillingPage })))
+const PaymentPlanPage = lazy(() => import('./pages/payments/PaymentPlanPage').then(m => ({ default: m.PaymentPlanPage })))
+const PaymentDocumentsPage = lazy(() => import('./pages/payments/PaymentDocumentsPage').then(m => ({ default: m.PaymentDocumentsPage })))
+const PaymentDocumentSettingsPage = lazy(() => import('./pages/payments/PaymentDocumentSettingsPage').then(m => ({ default: m.PaymentDocumentSettingsPage })))
+const ParentPaymentDemoPage = lazy(() => import('./pages/parent/ParentPaymentsPage').then(m => ({ default: m.ParentPaymentDemoPage })))
+import { INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH, matchBillingEnrollmentPath } from './lib/appNavigation'
 const ParentDocumentHistoryPage = lazy(() => import('./pages/parent/ParentDocumentHistoryPage').then((module) => ({ default: module.ParentDocumentHistoryPage })))
 const PasswordPage = lazy(() => import('./pages/PasswordPage').then((module) => ({ default: module.PasswordPage })))
 const PublicInstructorPage = lazy(() => import('./pages/PublicInstructorPage').then((module) => ({ default: module.PublicInstructorPage })))
@@ -19,6 +25,8 @@ const ParentPaymentsPage = lazy(() => import('./pages/parent/ParentPaymentsPage'
 const ParentPaymentCheckoutPage = lazy(() => import('./pages/parent/ParentPaymentCheckoutPage').then((module) => ({ default: module.ParentPaymentCheckoutPage })))
 const ParentSwimmersPage = lazy(() => import('./pages/parent/ParentSwimmersPage').then((module) => ({ default: module.ParentSwimmersPage })))
 const ParentCoursesPage = lazy(() => import('./pages/parent/ParentCoursesPage').then((module) => ({ default: module.ParentCoursesPage })))
+const ParentWaitlistsPage = lazy(() => import('./pages/parent/ParentWaitlistsPage').then((module) => ({ default: module.ParentWaitlistsPage })))
+const ParentBookingsPage = lazy(() => import('./pages/parent/ParentBookingsPage').then((module) => ({ default: module.ParentBookingsPage })))
 const ParentCourseDetail = lazy(() => import('./pages/parent/CourseDetail').then((module) => ({ default: module.CourseDetail })))
 const InstructorAccountPage = lazy(() => import('./pages/instructor/InstructorAccountPage').then((module) => ({ default: module.InstructorAccountPage })))
 const InstructorCreateCoursePage = lazy(() => import('./pages/InstructorCreateCoursePage').then((module) => ({ default: module.InstructorCreateCoursePage })))
@@ -33,6 +41,7 @@ const InstructorProgressLogPage = lazy(() => import('./pages/instructor/Instruct
 const InstructorFormBuilderPage = lazy(() => import('./pages/instructor/InstructorFormBuilderPage').then((module) => ({ default: module.InstructorFormBuilderPage })))
 const InstructorSubmissionPage = lazy(() => import('./pages/instructor/InstructorSubmissionPage').then((module) => ({ default: module.InstructorSubmissionPage })))
 const CourseDetail = lazy(() => import('./pages/instructor/CourseDetail').then((module) => ({ default: module.CourseDetail })))
+const CourseWaitlistPage = lazy(() => import('./pages/instructor/CourseWaitlistPage').then((module) => ({ default: module.CourseWaitlistPage })))
 const TodayHome = lazy(() => import('./pages/parent/TodayHome').then((module) => ({ default: module.TodayHome })))
 const Settings = lazy(() => import('./pages/Settings').then((module) => ({ default: module.Settings })))
 import { PASSWORD_PATH, PASSWORD_RECOVERY_PATH } from './lib/appNavigation'
@@ -49,6 +58,8 @@ import {
   DEMO_PARENT_PAYMENT_CHECKOUT_PATH,
   INSTRUCTOR_CREATE_COURSE_PATH,
   INSTRUCTOR_COURSES_PATH,
+  PARENT_WAITLIST_PATH,
+  PARENT_BOOKINGS_PATH,
   INSTRUCTOR_FORM_NEW_PATH,
   INSTRUCTOR_FORMS_PATH,
   INSTRUCTOR_HOME_PATH,
@@ -183,7 +194,7 @@ function AppRoutes() {
   if (pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH) return <PasswordPage key={pathname} recovery={pathname === PASSWORD_RECOVERY_PATH} />
 
   if (import.meta.env.DEV && pathname === DEMO_PARENT_PAYMENTS_PATH) {
-    return <ParentPaymentsPage />
+    return <ParentPaymentDemoPage />
   }
 
   if (import.meta.env.DEV && pathname === DEMO_PARENT_PAYMENT_CHECKOUT_PATH) {
@@ -203,6 +214,11 @@ function AppRoutes() {
   }
 
   if (isInstructor) {
+    const waitlistMatch = pathname.match(/^\/instructor\/courses\/([^/]+)\/waitlist\/?$/)
+    if (waitlistMatch?.[1]) return <CourseWaitlistPage courseId={waitlistMatch[1]} onNavigate={navigate} />
+    if (pathname === INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH) return <PaymentDocumentSettingsPage />
+    const billing = matchBillingEnrollmentPath(pathname, true)
+    if (billing) return billing.view === 'plan' ? <PaymentPlanPage key={billing.id} id={billing.id} /> : billing.view === 'documents' ? <PaymentDocumentsPage key={billing.id} id={billing.id} /> : <StudentBillingPage key={billing.id} id={billing.id} />
     if (pathname === INSTRUCTOR_BRANDING_PATH) return <InstructorBrandingPage />
     if (pathname === INSTRUCTOR_PAYMENTS_PATH) return <InstructorPaymentsPage />
     if (pathname === INSTRUCTOR_PAYMENT_REPORTS_PATH) return <InstructorPaymentReportsPage />
@@ -356,6 +372,11 @@ function AppRoutes() {
 
   const parentRoute = parseParentRoute(pathname)
 
+  if (pathname===PARENT_WAITLIST_PATH) return <ParentWaitlistsPage onNavigate={navigate} />
+  if (pathname===PARENT_BOOKINGS_PATH) return <ParentBookingsPage onNavigate={navigate} />
+
+  const parentBilling = matchBillingEnrollmentPath(pathname, false)
+  if (parentBilling) return parentBilling.view === 'documents' ? <PaymentDocumentsPage key={parentBilling.id} id={parentBilling.id} /> : <StudentBillingPage key={parentBilling.id} id={parentBilling.id} />
   if (pathname === PARENT_PAYMENTS_PATH) {
     return <ParentPaymentsPage />
   }

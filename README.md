@@ -1,4 +1,4 @@
-# SplashPass
+# Deep Goal
 
 Parent enrollment for swim courses: Supabase auth, child profiles, and instructor linking.
 

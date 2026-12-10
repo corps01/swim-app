@@ -1,7 +1,7 @@
 # SplashPass module TODO register
 
-**Date:** 2026-12-03
-**Purpose:** actionable follow-up from [`SPLASHPASS_GAP_ANALYSIS.md`](SPLASHPASS_GAP_ANALYSIS.md).
+**Date:** 2026-12-09
+**Purpose:** actionable follow-up from [`SPLASHPASS_GAP_ANALYSIS.md`](SPLASHPASS_GAP_ANALYSIS.md) and the requested December 8 meeting checklist.
 **Convention:** `TODO.md` owns the cross-cutting release backlog; this file owns module-level planning items. Stable IDs are used in the gap report and roadmap. Items are not implementation commitments until the stated decisions are made.
 
 ## Release foundation and environments
@@ -9,11 +9,11 @@
 ### REL-01 — Complete target deployment and migration verification
 
 - **Why it matters:** Local source and fixtures are not evidence that the deployed app has the intended schema, redirects, policies, or branding.
-- **Current behavior:** Migrations through 23 exist locally; target deployment/configuration is not established.
+- **Current behavior:** Migrations through 26 are applied in the connected project; the updated web client/security fix is not deployed.
 - **Desired behavior:** A documented target environment has the intended migrations, public URLs, Auth redirects, Edge Function/cron configuration, and rollback notes.
 - **User/role affected:** All users; deployment owner/instructor during setup.
 - **Dependencies:** Target Supabase/Vercel/OneSignal access; migration order in `docs/sql/README.md`.
-- **Acceptance criteria:** Migration state through 23 is recorded; `PUBLIC_APP_URL` and Auth redirects are verified; production build/revision is identifiable; no credentials are committed.
+- **Acceptance criteria:** Migration state through 26 is recorded; `PUBLIC_APP_URL` and Auth redirects are verified; production build/revision is identifiable; no credentials are committed.
 - **Verification status:** Open — configuration/live verification, not a local feature gap.
 - **Priority:** P0.
 - **Source reference:** `TODO.md` R1/C10/Q6; `docs/sql/README.md`.
@@ -21,12 +21,12 @@
 ### REL-02 — Run live access, concurrency, and recovery pass
 
 - **Why it matters:** Enrollment, signatures, branding, payment-method visibility, and progress records are safety/privacy-sensitive.
-- **Current behavior:** PGlite/fixtures and isolated browser checks cover many paths; live two-account and concurrent checks remain open.
+- **Current behavior:** PGlite/fixtures and browser checks cover many paths; live billing/receipt/logo isolation and a real two-parent final-group-place race passed. Broader form/Auth/email/device checks remain open.
 - **Desired behavior:** Real parent/instructor accounts prove correct RLS, duplicate handling, concurrent final-place enrollment, email recovery, and interrupted retry behavior.
 - **User/role affected:** Parents, instructors, and support/deployment owner.
 - **Dependencies:** REL-01; two parent and two instructor test accounts.
 - **Acceptance criteria:** Unrelated users cannot read/write each other's records; concurrent last-place claims have one valid winner; duplicate waiver/enrollment retries are safe; recovery links return to the intended flow.
-- **Verification status:** Open — live Supabase/Auth/browser verification.
+- **Verification status:** Targeted live billing/Storage/contention completed; broader form/Auth/recovery scope and security remediation remain open.
 - **Priority:** P0.
 - **Source reference:** `docs/FEATURE_CHECKLIST.md` flow audit and `TODO.md` R4/R5/C6/Q6.
 
@@ -35,14 +35,15 @@
 ### SCH-01 — Add an instructor calendar overview
 
 - **Why it matters:** A daily agenda is useful poolside, but instructors need a quick view across days and seasons to plan and open a Session roster.
-- **Current behavior:** Instructor Today has a date query and seven-day strip; Course detail has schedule/slot views.
+- **Current behavior:** Local instructor calendar has Day/Week/Month URL views, Course/location filters and one shared calendar workspace. Day restores morning/afternoon/evening brackets and the wave/greeting banner; day pills show open counts, while scheduled Session rows/cells carry student BUDS/reminder status and recurring assignment actions.
 - **Desired behavior:** A real URL-based calendar/overview lets an instructor change date range, see Courses/Sessions, and open the correct roster/detail view.
 - **User/role affected:** Instructors.
-- **Dependencies:** `appNavigation.ts`, agenda/schedule APIs, pool timezone rules, decision on read-only versus editable calendar.
+- **Dependencies:** `appNavigation.ts`, agenda/schedule APIs, pool timezone rules, migration 27 and updated client/Edge Function release.
 - **Acceptance criteria:** Date selection is deep-linkable and timezone-correct; each event opens Course, Session, and enrolled-student context; no drag mutation is implied by a read-only view.
-- **Verification status:** Not implemented; scope needs confirmation before coding.
+- **Verification status:** Implemented locally on December 9; isolated calendar/reminder planning and migration access/replay checks completed. Browser verified date/view/filter context, BUDS review, shifted Session roster and recurring assignment. Live migration 27, client/Edge rollout and provider/device delivery remain open.
 - **Priority:** P1.
 - **Source reference:** Prototype `CAL-DATE-01`, `WEEKLY-DETAILS-01`; `Ticket drafts.md` teacher calendar ticket.
+- **December 8 checklist evidence:** Caleb, 2026-12-08 10:11 AM: "calendario". Reaffirmed as a backlog request on December 9; this extends the existing calendar item rather than creating a duplicate. The [meeting transcript](</Users/caleb/Movies/2026-12-08 09-48-46/2026-12-08 09-48-46-transcript.txt>) also records P01/SPK_2 at 00:23:28: "¿Qué te parece si te mando como varias opciones del calendario?" User subsequently approved Day/Week/Month with daily BUDS/notifications focus and saved recurring-place assignment in this chat. No drag or one-off booking behavior is included.
 
 ### SCH-02 — Refine parent slot preview and enrollment explanation
 
@@ -52,7 +53,7 @@
 - **User/role affected:** Parents.
 - **Dependencies:** Slot RPCs, course schedule/season data, enrollment retry UI, timezone helpers.
 - **Acceptance criteria:** Preview matches the server's open-day result; stale/full slots explain failure without losing the invite; the confirmation summarizes the actual weekdays claimed.
-- **Verification status:** Partially implemented; browser and live concurrency verification remain.
+- **Verification status:** Local phone/desktop capacity previews and live final-group-place contention verified; broader enrollment/email/device release checks remain.
 - **Priority:** P1.
 - **Source reference:** Prototype `SCHEDULE-ADD-01`; existing third ticket in `Ticket drafts.md`; `TODO.md` R4/R5.
 
@@ -86,7 +87,7 @@
 
 - **Why it matters:** Archive, waitlist, duplicate cleanup, policies, and staff booking can become risky mutations if introduced without ownership/audit rules.
 - **Current behavior:** Code-based enrollment, active/pending/inactive relationships, instructor roster actions, and parent profile editing exist; parent self-service Leave course was intentionally removed.
-- **Desired behavior:** A decision defines whether to support waitlist, archive, merge, staff-created enrollment, disclosure acknowledgement, cancellation, and historical record retention.
+- **Desired behavior:** A decision defines archive, merge, staff-created enrollment, disclosure acknowledgement, cancellation, and historical record retention. Waitlist is now a requested backlog item tracked separately under FAM-03; its detailed policy remains to define.
 - **User/role affected:** Parents, instructors, and support.
 - **Dependencies:** Security/audit requirements; scheduling/payment decisions.
 - **Acceptance criteria:** Each approved action has role, confirmation, audit, data-retention, and notification rules; rejected actions are documented non-goals.
@@ -99,7 +100,7 @@
 ### PAY-01 — Define the UI-first provider payment flow
 
 - **Why it matters:** The prototype's central value is financial administration, while SplashPass still needs to keep card data and money movement with the provider.
-- **Current behavior:** Course price/terms and external links are local; the Payment center, provider setup, hosted-checkout handoff, reports, and settings are UI-only previews with fixture rows.
+- **Current behavior:** Course price/terms and external links remain; migrations 24/25 add student overrides, persisted Session plans/records, reports, document settings and private receipts. Provider setup and hosted-checkout API authorization remain previews.
 - **Desired behavior:** A parent can understand the provider handoff; an instructor can understand authorization, hosted checkout, and signed webhook states; provider references/status are distinct from SplashPass record state.
 - **User/role affected:** Instructors and parents.
 - **Dependencies:** User decision; release timing; support expectations.
@@ -111,12 +112,12 @@
 ### PAY-02 — Replace demo payment state with provider-neutral persistence
 
 - **Why it matters:** LocalStorage demo state cannot support multiple instructors, parent visibility, audit, or reload across devices.
-- **Current behavior:** `src/lib/payments.ts` stores provider toggles/billing settings locally; payment report rows and activity are fixture constants.
+- **Current behavior:** Production payment centers and reports use `src/lib/api/billing.ts` and migration 25. The old local provider store remains only for provider/checkout previews. See [billing implementation](BILLING_AND_GROUP_SESSIONS.md) for ownership and snapshot rules.
 - **Desired behavior:** Screens read/write scoped Supabase records for Course/family/student context, expected amount/currency, due date, provider reference/status, notes/reminders, provider receipt metadata/attachment, and audit history; live provider connection state remains separate from payment records.
 - **User/role affected:** Instructors and parents.
 - **Dependencies:** PAY-01, family workspace, RLS/storage design, private receipt bucket, migration number, notification log, provider event contract.
 - **Acceptance criteria:** Owner-only writes; parent reads only linked records; reload/device change preserves data; receipt URLs are private; records distinguish SplashPass-recorded state from provider-confirmed state; refunds, credits, and waived balances have explicit audit semantics.
-- **Verification status:** Not implemented; UI-only preview exists.
+- **Verification status:** Implemented locally for student overrides, Session plans, manual records, report views, structured PDFs and private receipt metadata; PGlite replay/RLS and isolated browser verification completed. Targeted live billing/private Storage RLS and saved plan reads passed. Web deployment/security remediation and cross-device UI persistence remain open.
 - **Priority:** P1.
 - **Source reference:** Current `src/lib/payments.ts`, payment pages, migrations 19/22; `TODO.md` Q1/C8.
 
@@ -162,12 +163,12 @@
 ### COM-02 — Add notification delivery history and investigation state
 
 - **Why it matters:** Instructors/support need to distinguish not scheduled, sent, delivered, failed, retried, and suppressed.
-- **Current behavior:** BUDS reminder function writes `form_reminders_log`; general delivery history is absent from the UI.
+- **Current behavior:** BUDS reminder function writes `form_reminders_log`; the local daily calendar shows owner-scoped aggregate pending/sent-to-provider/failed counts through migration 27. General delivery history and provider callbacks remain absent.
 - **Desired behavior:** Supported automated events create scoped log records with recipient role, event, scheduled/sent time, provider result, failure reason, and retry/deduplication key.
 - **User/role affected:** Instructors, parents indirectly, and support.
 - **Dependencies:** COM-01, Edge Function/provider callbacks, retention/privacy policy.
 - **Acceptance criteria:** A teacher can inspect why a supported reminder did or did not send; logs do not expose unrelated family data; repeated cron runs do not duplicate the same event.
-- **Verification status:** Partially implemented for BUDS backend; general UI/logging not implemented.
+- **Verification status:** Partially implemented for BUDS backend and daily outcome-count UI; migration 27 is local only. Detailed failure reasons, suppression/scheduling events, provider delivery callbacks and general history remain open.
 - **Priority:** P1.
 - **Source reference:** `supabase/functions/send-form-reminders`, migration 09, prototype `TEXT-REPORT-01`.
 
@@ -176,7 +177,7 @@
 ### RPT-01 — Add a minimal immutable Activity Log for high-risk changes
 
 - **Why it matters:** Schedule, enrollment, payment status, form review, and branding changes can affect safety, money, or trust.
-- **Current behavior:** No general user-facing Activity Log; domain records and server timestamps exist.
+- **Current behavior:** Billing mutations now have append-only actor/timestamp and before/after history, surfaced on the student payment view. Schedule/form/general activity still has no consolidated Activity Log.
 - **Desired behavior:** High-risk mutations append actor, timestamp, entity, action, before/after or result, and affected family/Course context to an access-controlled audit record.
 - **User/role affected:** Instructors and support; parents only where a change affects their records.
 - **Dependencies:** Data model/migration, all mutation entry points, privacy/retention policy.
@@ -190,12 +191,12 @@
 ### SET-01 — Verify and complete migration-23 white-labeling behavior
 
 - **Why it matters:** Branding affects trust, public pages, authenticated shells, parent context, and generated legal documents.
-- **Current behavior:** Local branding UI/API/context and private logo bucket exist; colors are deferred; browser/PDF/live migration verification remains open.
+- **Current behavior:** Branding schema/private bucket are present live; owner/linked-parent/outsider private-logo reads were checked. Full branding UI/PDF output and native behavior remain open; colors are deferred.
 - **Desired behavior:** Instructor identity, private logo, student terminology, parent-linked reads, shell/splash labels, and BUDS/signed-form PDFs are consistent and isolated per instructor.
 - **User/role affected:** Instructors, parents, and document recipients.
-- **Dependencies:** Apply migration 23; storage/RLS; PDF/browser/device verification.
+- **Dependencies:** Migration 23 is present; remaining PDF/browser/device verification and security release remediation.
 - **Acceptance criteria:** Owner save/reload works; linked parent sees only the relevant instructor brand; unrelated accounts cannot read logo/branding; PDFs use the selected snapshot/identity; empty branding has safe defaults.
-- **Verification status:** Local implementation; live/browser/PDF verification open.
+- **Verification status:** Live private-logo ownership checked; full branding UI/PDF/native verification remains open.
 - **Priority:** P0/V.
 - **Source reference:** `docs/sql/23-instructor-branding.sql`, `AGENTS.md` branding status, first two white-labeling requirements in `Ticket drafts.md`.
 
@@ -324,3 +325,93 @@ These are recorded so they are not accidentally created as TODOs from the protot
 - The prototype's full administrator report catalog, mailing labels, duplicate merge, cleanup/reset, support menu, and staff forms are not launch requirements without a demonstrated SplashPass need.
 - A full multi-location entity, drag-to-reschedule school-wide calendar, and parent self-booking/rescheduling are not implied by the existing slot preview; they require decisions first.
 - Prototype administrative reports do not replace SplashPass teaching/progress goals. Structured evaluation and instructional guidance, if approved, must be designed from instructor/family needs.
+
+## Four-ticket implementation follow-up — 2026-12-07
+
+### PAY-04 — Deploy and verify student billing and documents
+
+- **Why it matters:** Local fixture checks do not prove live private storage, provider delivery or native downloads.
+- **Current behavior:** Student-specific prices, per-Session plans, record/provider separation, document settings/PDFs and private receipt metadata are implemented in migration 25 and role-protected URL screens.
+- **Desired behavior:** Deploy the verified local client/security fix; retire exposed keys, add trusted upload validation, verify signed-URL expiry, real branded PDF output and Android/iOS download/share. Migrations 24/25/26 and targeted live owner/parent/outsider reads/writes, saved plans and private receipt/logo access are complete.
+- **User/role affected:** Instructors and parents.
+- **Dependencies:** REL-01/02, migration 23 branding, private storage, future trusted provider events.
+- **Acceptance criteria:** Historical invoices remain unchanged; future untouched invoices reprice; unrelated families cannot read receipts; provider confirmation cannot be forged by a browser.
+- **Verification status:** Local PGlite/browser/PDF inspection and live Auth/billing RLS/private receipt/logo checks completed; all synthetic fixtures removed. Deployed credential exposure, raw-upload validation, web rollout, provider/device verification remain open. See [security assessment](SECURITY_CHECKLIST_2026-12-07.md).
+- **Priority:** P1.
+- **Source reference:** [Implementation and assumptions](BILLING_AND_GROUP_SESSIONS.md).
+
+### SCH-05 — Verify rule-owned group Session capacity live
+
+- **Why it matters:** A shared final place must have one winner across real concurrent clients.
+- **Current behavior:** Migration 24 supports weekly-rule capacity, one-on-one defaults, 5–60 minute full Sessions, remainder display, aggregate parent/public availability and shared assignment checks.
+- **Desired behavior:** Run two real parent connections against the last group place; verify exception conflicts, legacy Courses and instructor capacity reductions.
+- **User/role affected:** Instructors and parents.
+- **Dependencies:** REL-01/02; migration 24.
+- **Acceptance criteria:** No overbooking, partial Session, silent eviction or conflicting student assignment; old one-on-one Courses remain usable.
+- **Verification status:** Local final-place/rollback/replay and browser views checked. Two real authenticated parent HTTP requests raced for one remaining group place: exactly one succeeded and one failed full. Weekly live capacities/full Sessions were checked; broader live exception conflicts and native behavior remain open.
+- **Priority:** P1.
+- **Source reference:** [Implementation and limits](BILLING_AND_GROUP_SESSIONS.md).
+
+## December 8 meeting checklist — requested additions recorded 2026-12-09
+
+The source excerpts below are from Caleb's December 8 chat checklist, supplied in this chat and explicitly requested for addition on December 9. They are source evidence for backlog work, not instructions to execute integrations or proof of implemented behavior. The seven-item index is in [TODO.md](../TODO.md#december-8-meeting-checklist--added-2026-12-09); the calendar request extends SCH-01 above. Unspecified owners and deadlines remain unset. Acceptance criteria below describe proposed completion checks; unresolved product choices are named explicitly.
+
+### PAY-05 — Support the requested 50/50 payment schedule
+
+- **Why it matters:** Families and instructors need an explicit enrollment payment and a remaining balance due before instruction begins.
+- **Current behavior:** Percentage/fixed stages and enrollment/first-Session date anchors exist for an explicitly selected Session's price. This does not establish a deposit plan for the whole Course; see [billing assumptions](BILLING_AND_GROUP_SESSIONS.md#pricing-and-plan-ownership).
+- **Desired behavior:** Offer the requested schedule as a configurable example: 50% at enrollment and 50% before classes begin.
+- **Acceptance criteria:** Instructor and parent see both amounts and due dates; percentages total 100%; actual payment collection stays with the external provider and manual records remain distinct from provider confirmation.
+- **Open questions:** Is the total the full Course/season price or one Session's price? How far before the first Session is the balance due? Is the anchor the Course start or the student's first scheduled Session? Do not invent a seven-day offset or automatic charge.
+- **Verification status:** Requested follow-up; existing stage support is implemented locally, but this complete enrollment workflow remains unverified.
+- **Source evidence:** Caleb, 2026-12-08 10:10 AM: "sheduled payments 50% en cuanto te inscribes, y el 50% antes de que empiezen las clases."
+
+### PAY-06 — Complete customizable payment plans
+
+- **Why it matters:** The 50/50 example must not force every instructor to use the same split.
+- **Current behavior:** Enrollment-scoped plans already support percentage or fixed stages, explicit Session dates and due-date anchors. Course-wide defaults and automatic recurrence are not established by this implementation.
+- **Desired behavior:** Instructors can configure the supported amounts/percentages and deadlines, and parents can read the agreed plan.
+- **Acceptance criteria:** Supported plans save/reload correctly; totals and due dates are validated; historical invoice amounts remain unchanged; the 50/50 example is supported without being the only option. Current ownership and snapshot rules in [billing assumptions](BILLING_AND_GROUP_SESSIONS.md) remain in force until explicitly revised.
+- **Open questions:** Confirm Course defaults versus individual enrollment plans, the amount being divided (PAY-05), and which additional configurations are actually required. Autopay and recurring charges are not implied.
+- **Verification status:** Partially implemented locally; compare the existing editor with the requested workflow before adding replacement functionality.
+- **Source evidence:** Caleb, 2026-12-08 10:11 AM: "customizable payments plans"
+
+### PAY-07 — Support invoice format or logo customization
+
+- **Why it matters:** Instructors need documents that use their own business identity or existing format.
+- **Current behavior:** Structured invoice/payment-record settings, a shared private logo and generated PDFs exist locally. Arbitrary uploaded invoice templates are not implemented. PAY-04 owns deployment, real branded-PDF and device verification.
+- **Desired behavior:** An instructor can use their own invoice format or upload a logo for generated documents, according to the format workflow selected after discovery.
+- **Acceptance criteria:** Demonstrate the selected customization path in a generated downloadable document; preserve recorded invoice amounts and distinguish generated payment records from attached provider receipts. Reuse PAY-04 for release verification rather than duplicating it.
+- **Open questions:** Does "formato" mean an editable template, a background/layout, or a finished document attachment? Which file formats and editable fields are required? Do not treat structured settings as support for arbitrary template uploads.
+- **Verification status:** Existing structured/logo path is partial coverage; the requested format-upload path needs definition.
+- **Source evidence:** Caleb, 2026-12-08 10:11 AM: "invoice que suban su formato o que puedan subir sus logos"
+
+### INT-01 — Connect with ChatGPT
+
+- **Why it matters:** Instructors want an assistant entry point into the app's operational workflows.
+- **Current behavior:** No ChatGPT integration was found in the local source review.
+- **Desired behavior:** Define and build the approved ChatGPT connection after documenting feasibility and the allowed operations.
+- **Acceptance criteria:** First document account/plan requirements, authentication, role-scoped permissions and supported operations; then verify the selected workflow against app records. These are implementation planning checks, not claims about current ChatGPT capabilities.
+- **Open questions:** Which operations should launch first, and which require confirmation? The meeting discussed schedule queries, attendance and rescheduling, but no complete integration contract was settled. Do not assume general assistant access to family records or unrestricted schedule changes.
+- **Verification status:** Requested feature; discovery and implementation remain open.
+- **Source evidence:** Caleb, 2026-12-08 10:11 AM: "conectar con chatgpt". Supporting [meeting transcript](</Users/caleb/Movies/2026-12-08 09-48-46/2026-12-08 09-48-46-transcript.txt>), P01/SPK_2 at 00:15:43: "ChatGPT habla con la aplicación".
+
+### FAM-03 — Add a waitlist
+
+- **Why it matters:** Interested families need a path when an offering has no suitable place available.
+- **Current behavior:** Enrollment capacity and available slots exist; no dedicated waitlist workflow was found in the local source review. Broader student-lifecycle policies remain in FAM-02.
+- **Desired behavior:** Define and add a waitlist connected to the relevant instructor/offering.
+- **Acceptance criteria:** After policy approval, families can register interest and the owning instructor can review it; waitlisting does not silently enroll a student or consume a confirmed place. These are proposed implementation checks; the original checklist supplies only the feature name.
+- **Open questions:** Course-level or time-slot-level list? Who can add/remove entries? What ordering, notification and promotion process applies? Automatic promotion is not assumed.
+- **Verification status:** Requested feature; policy and implementation remain open.
+- **Source evidence:** Caleb, 2026-12-08 10:12 AM: "waitlist"
+
+### SCH-06 — Define and complete the booking workflow
+
+- **Why it matters:** "Booking" is a separate checklist request whose intended scope must be distinguished from the existing enrollment flow.
+- **Current behavior:** Course-code/public-page enrollment, recurring slot selection and atomic capacity/conflict checks exist. General parent self-booking/rescheduling is not implemented.
+- **Desired behavior:** Define the intended booking journey, then reuse or extend enrollment and availability for the approved scope.
+- **Acceptance criteria:** First record who books, what is booked (Course enrollment, recurring slot or individual Session), where the journey starts and what confirmation means. The approved flow then preserves student/Course/time context, respects capacity/conflicts and explains stale availability without duplicate bookings.
+- **Open questions:** Is this easier initial enrollment, individual Session booking, instructor booking on behalf of a family, or parent rescheduling? Cancellation, payment and notification behavior must be agreed if the scope adds schedule mutations; see SCH-03.
+- **Verification status:** Requested feature; detailed booking scope remains open. Existing enrollment support is not evidence that this request is complete.
+- **Source evidence:** Caleb, 2026-12-08 10:13 AM: "booking"

@@ -38,4 +38,10 @@ export interface ResolvedCourseInvite {
   price: number | null
   currency: string
   paymentTermsNotes: string | null
+  maxCapacity: number | null
+  spotsLeft: number | null
+  status: 'draft'|'open'|'full'|'cancelled'|'completed'
+  ageMin: number | null
+  ageMax: number | null
+  waitlistEnabled: boolean
 }

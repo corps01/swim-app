@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../../../hooks/useAuth'
 import { fetchInstructorCourse } from '../../../lib/api/courses'
-import { fetchCourseSlotBoard, swimmerForCell, type CourseSlotBoard } from '../../../lib/api/courseSlots'
+import { fetchCourseSlotBoard, type CourseSlotBoard, type CourseSlotSwimmer } from '../../../lib/api/courseSlots'
 import { formatAppError } from '../../../lib/errors'
 import type { CourseTimeSlot } from '../../../lib/courseSchedule'
 import type { SwimCourse } from '../../../types/course'
@@ -45,11 +45,17 @@ export function useCourseSlotData(courseId: string) {
 }
 
 export interface SlotDayCell {
-  day: number
-  swimmer: ReturnType<typeof swimmerForCell>
+ day: number
+ swimmer: CourseSlotSwimmer | null
+ swimmers: CourseSlotSwimmer[]
+ capacity: number
+ remaining: number
 }
-
-/** Who holds this time on each of the course's weekdays. */
+/** Occupancy is per weekly rule, not per Course. */
 export function slotDayCells(board: CourseSlotBoard, slot: CourseTimeSlot): SlotDayCell[] {
-  return board.daysOfWeek.map((day) => ({ day, swimmer: swimmerForCell(board.swimmers, day, slot.start) }))
+ return board.daysOfWeek.filter(day => board.slotsByDay[day]?.some(s => s.start === slot.start)).map(day => {
+ const swimmers = board.swimmers.filter(s => s.assignments.some(a => a.dayOfWeek === day && a.slotStartTime === slot.start))
+ const capacity = board.capacityByDay[day] ?? 1
+ return {day,swimmer:swimmers[0] ?? null,swimmers,capacity,remaining:Math.max(0,capacity-swimmers.length)}
+ })
 }

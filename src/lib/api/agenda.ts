@@ -4,6 +4,8 @@ import { ISR_BUDS_CATEGORY } from '../formQuestions'
 import { getSupabaseClient } from '../supabase'
 import type { AnswerSnapshot } from '../../types/questionnaire'
 import { zonedWallTimeToUtc } from '../timeZone/zonedTime'
+import { formatCalendarDateKey, isCalendarDateKey } from '../timeZone/calendar'
+import { readCalendarRows } from './instructorCalendar'
 
 export interface AgendaSwimmerSummary {
   childId: string
@@ -13,6 +15,10 @@ export interface AgendaSwimmerSummary {
   hasFormAlert: boolean
   /** Signed today's BUDS and the fitness check reported a problem. */
   hasHealthAlert: boolean
+  budsRequired: boolean
+  budsMissing: boolean
+  waiverMissing: boolean
+  budsSubmissionId: string | null
   enrollmentStatus: 'active' | 'pending' | 'inactive'
   slotStartTime: string | null
 }
@@ -59,6 +65,7 @@ function parseAgendaSwimmer(raw: unknown): AgendaSwimmerSummary | null {
     hasMedicalFlag: row.has_medical_flag === true,
     hasFormAlert: row.has_form_alert === true,
     hasHealthAlert: false,
+    budsRequired: false, budsMissing: false, waiverMissing: false, budsSubmissionId: null,
     enrollmentStatus,
     slotStartTime: typeof row.slot_start_time === 'string' ? row.slot_start_time : null,
   }
@@ -156,18 +163,19 @@ async function applySignedFormAlerts(agenda: InstructorAgenda): Promise<Instruct
   const [linksResult, bankResult, submissionsResult] = await Promise.all([
     supabase
       .from('class_forms')
-      .select('class_id, template_id, form_templates(is_active, form_template_questions(question_id))')
+      .select('class_id, template_id, is_mandatory_for_enrollment, form_templates(is_active, form_template_questions(question_id))')
       .in('class_id', courseIds),
     supabase.from('question_bank').select('id').eq('category', ISR_BUDS_CATEGORY),
-    supabase
+    readCalendarRows((from, to) => supabase
       .from('form_submissions')
-      .select('child_id, class_id, template_id, session_date, answers_json')
+      .select('id, child_id, class_id, template_id, session_date, signed_at, answers_json')
       .in('class_id', courseIds)
-      .in('child_id', childIds),
+      .in('child_id', childIds)
+      .or(`session_date.is.null,session_date.eq.${agenda.date}`)
+      .order('id').range(from, to)),
   ])
   throwIfSupabaseError(linksResult.error)
   throwIfSupabaseError(bankResult.error)
-  throwIfSupabaseError(submissionsResult.error)
 
   const budsQuestionIds = new Set<string>()
   for (const row of bankResult.data ?? []) {
@@ -189,6 +197,7 @@ async function applySignedFormAlerts(agenda: InstructorAgenda): Promise<Instruct
         const questionId = (link as { question_id?: unknown }).question_id
         return typeof questionId === 'string' && budsQuestionIds.has(questionId)
       })
+    if (!daily && record.is_mandatory_for_enrollment !== true) continue
     const list = requiredByCourse.get(record.class_id) ?? []
     list.push({ templateId: record.template_id, daily })
     requiredByCourse.set(record.class_id, list)
@@ -196,7 +205,8 @@ async function applySignedFormAlerts(agenda: InstructorAgenda): Promise<Instruct
 
   const signed = new Set<string>()
   const answersByDay = new Map<string, AnswerSnapshot[]>()
-  for (const row of submissionsResult.data ?? []) {
+  const submissionsByKey = new Map<string, string>()
+  for (const row of submissionsResult) {
     const record = row as Record<string, unknown>
     if (
       typeof record.child_id !== 'string' ||
@@ -205,9 +215,13 @@ async function applySignedFormAlerts(agenda: InstructorAgenda): Promise<Instruct
     ) {
       continue
     }
-    const day = dateOnly(record.session_date) ?? ''
+    const daily = requiredByCourse.get(record.class_id)?.some(form => form.templateId === record.template_id && form.daily)
+    const courseZone = agenda.sessions.find(session => session.courseId === record.class_id)?.timezone
+    const signedAt = typeof record.signed_at === 'string' ? new Date(record.signed_at) : null
+    const day = dateOnly(record.session_date) ?? (daily && courseZone && signedAt && !Number.isNaN(signedAt.getTime()) ? formatCalendarDateKey(signedAt, courseZone) : '')
     const key = `${record.child_id}:${record.class_id}:${record.template_id}:${day}`
     signed.add(key)
+    if (typeof record.id === 'string') submissionsByKey.set(key, record.id)
     if (day) answersByDay.set(key, parseAnswerSnapshots(record.answers_json))
   }
 
@@ -222,6 +236,7 @@ async function applySignedFormAlerts(agenda: InstructorAgenda): Promise<Instruct
           const day = form.daily ? agenda.date : ''
           return !signed.has(`${swimmer.childId}:${session.courseId}:${form.templateId}:${day}`)
         })
+        let budsSubmissionId: string | null = null
         const healthAlert = required.some((form) => {
           if (!form.daily) return false
           const answers = answersByDay.get(
@@ -231,15 +246,18 @@ async function applySignedFormAlerts(agenda: InstructorAgenda): Promise<Instruct
           const start = swimmer.slotStartTime ?? session.startTime
           const sessionStart = zonedWallTimeToUtc(agenda.date, start, session.timezone)
           const status = evaluateBudsFitness(answers, sessionStart, session.timezone).status
+          if (status !== 'CLEARED') budsSubmissionId = submissionsByKey.get(`${swimmer.childId}:${session.courseId}:${form.templateId}:${agenda.date}`) ?? null
           return status !== 'CLEARED'
         })
-        return { ...swimmer, hasFormAlert: missing, hasHealthAlert: healthAlert }
+        const unsigned = (daily: boolean) => required.some(form => form.daily === daily && !signed.has(`${swimmer.childId}:${session.courseId}:${form.templateId}:${daily ? agenda.date : ''}`))
+        return { ...swimmer, hasFormAlert: missing, hasHealthAlert: healthAlert, budsRequired: required.some(form => form.daily), budsMissing: unsigned(true), waiverMissing: unsigned(false), budsSubmissionId }
       }),
     })),
   }
 }
 
 export async function fetchInstructorAgenda(agendaDate: string): Promise<InstructorAgenda> {
+  if (!isCalendarDateKey(agendaDate)) throw new Error('Choose a valid agenda date.')
   const supabase = getSupabaseClient()
   const { data, error } = await supabase.rpc('get_instructor_agenda', {
     p_date: agendaDate,

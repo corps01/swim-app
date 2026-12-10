@@ -1,3 +1,4 @@
+import { SessionCapacityPreview } from '../../components/enrollment/SessionCapacityPreview'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
 import { CourseContextBanner, CourseDetailRows } from '../../components/home/CourseContextBanner'
@@ -31,9 +32,11 @@ import { fetchSlotOpenDays } from '../../lib/api/courseSlots'
 import { clockFromSlotParam, formatTime12h, weekdayListLabel } from '../../lib/courseSchedule'
 import type { ChildEnrollmentDraft, EnrollChildResult } from '../../types/enrollment'
 import type { ResolvedCourseInvite } from '../../types/course'
-import { Button, Card, MaterialIcon, ProfileAvatar } from '../../components/ui'
+import { Button, Card, MaterialIcon, MoreActions, ProfileAvatar } from '../../components/ui'
 import { formatAppError } from '../../lib/errors'
 import { cn } from '../../lib/cn'
+import { joinCourseWaitlist } from '../../lib/api/courseWaitlist'
+import { PARENT_WAITLIST_PATH } from '../../lib/appNavigation'
 
 const emptyChild: ChildEnrollmentDraft = {
   firstName: '',
@@ -85,9 +88,13 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
   const [slotRetry, setSlotRetry] = useState(0)
   const enrollmentRequest = useRef<{ payload: string; id: string } | null>(null)
   const [slotChecking, setSlotChecking] = useState(false)
+  const [waitlistBusy,setWaitlistBusy] = useState(false)
+  const [waitlistMessage,setWaitlistMessage] = useState('')
+  const [waitlistError,setWaitlistError] = useState('')
   const [claimedDays, setClaimedDays] = useState<number[] | null>(null)
   const courseCodeInputRef = useRef<CourseCodeInputHandle>(null)
   const submitLockRef = useRef(false)
+  const waitlistRequestRef = useRef<string|null>(null)
 
   useEffect(() => {
     const rawInvite = new URLSearchParams(window.location.search).get('invite')
@@ -380,6 +387,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
 
   const displayError = codeError
   const slotBlocked = Boolean(slotStart) && (slotChecking || slotOpenDays === null || slotOpenDays.length === 0)
+  const courseFull = resolvedCourse?.status==='full' || resolvedCourse?.spotsLeft===0
 
   const selectedSwimmer = swimmers.find((swimmer) => swimmer.id === selectedChildId)
 
@@ -485,7 +493,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
                 <div className="flex items-center gap-3">
                   <ProfileAvatar firstName={selectedSwimmer.firstName} lastName={selectedSwimmer.lastName} size="md" />
                   <p className="min-w-0 flex-1 break-words text-lg font-bold text-slate-900">{childDisplayName}</p>
-                  <button type="button" disabled={submitting} onClick={() => setChoosingSwimmer(true)} className="min-h-10 rounded-lg px-2 text-sm font-semibold text-teal-800 hover:bg-teal-50">Change</button>
+                  <button type="button" disabled={submitting} onClick={() => setChoosingSwimmer(true)} className="min-h-11 rounded-lg px-2 text-sm font-semibold text-teal-800 hover:bg-teal-50">Change</button>
                 </div>
               ) : null}
               {showStudentSection && hasSwimmers && (choosingSwimmer || mode === 'new' || !selectedSwimmer) ? (
@@ -588,6 +596,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
                 currency={resolvedCourse.currency}
                 paymentTermsNotes={resolvedCourse.paymentTermsNotes}
               />
+              {resolvedCourse.spotsLeft !== null && <p role="status" className="mt-3 text-sm font-semibold text-slate-700">{resolvedCourse.spotsLeft===0?'Course is full':`${resolvedCourse.spotsLeft} Course places available`}</p>}
             </CourseContextBanner>
           ) : (
             <div className="flex flex-col gap-2">
@@ -652,6 +661,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
             </div>
           )}
 
+          {resolvedCourse && !showCodeEntry && !resolvingCourse ? <SessionCapacityPreview code={resolvedCourse.courseCode} refreshKey={slotRetry} onRefresh={() => setSlotRetry(n => n + 1)} selected={slotStart} onSelect={setSlotStart} /> : null}
           {resolvedCourse && !showCodeEntry && !resolvingCourse && slotStart ? (
             slotError ? (
               <div role="alert"><p>{slotError}</p><Button type="button" onClick={() => setSlotRetry(n => n + 1)}>Retry session time</Button></div>
@@ -704,7 +714,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
             <p className="text-body-sm text-error" role="alert">{error}</p>
           ) : null}
 
-          {showStudentSection ? (
+          {showStudentSection && !courseFull ? (
             <Button
               type="submit"
               fullWidth
@@ -714,6 +724,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
               {submitButtonLabel}
             </Button>
           ) : null}
+          {showStudentSection && courseFull && resolvedCourse && resolvedCourse.status!=='cancelled' && resolvedCourse.status!=='completed' ? <div className="flex flex-col gap-2"><p className="text-sm text-slate-700">This Course has reached its enrollment limit.{resolvedCourse.waitlistEnabled?` You can join the waitlist for ${selectedSwimmer?.firstName ?? 'your student'}.`:' Contact the instructor to ask about availability.'}</p>{resolvedCourse.waitlistEnabled&&<><Button type="button" fullWidth disabled={waitlistBusy||mode!=='existing'||!selectedChildId||Boolean(swimmersError)} onClick={()=>{if(!user||!selectedChildId){setWaitlistError('Select a student already linked to your account before joining the waitlist.');return}setWaitlistBusy(true);setWaitlistError('');void joinCourseWaitlist(resolvedCourse.courseId,selectedChildId,waitlistRequestRef.current??(waitlistRequestRef.current=crypto.randomUUID())).then(result=>setWaitlistMessage(`Added to the waitlist at position ${result.position}.`)).catch(e=>setWaitlistError(formatAppError(e))).finally(()=>setWaitlistBusy(false))}}>{waitlistBusy?'Joining waitlist…':'Join waitlist'}</Button>{mode==='new'&&<p className="text-xs text-slate-600">Create a student profile first, then add them to the waitlist.</p>}{waitlistMessage&&<p role="status" className="text-sm font-semibold text-teal-800">{waitlistMessage} <button type="button" className="underline" onClick={()=>navigate(PARENT_WAITLIST_PATH)}>View my waitlists</button></p>}{waitlistError&&<p role="alert" className="text-sm text-red-800">{waitlistError}</p>}</>}</div> : null}
         </form>
       ) : null}
 
@@ -778,9 +789,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
           <p className="text-sm text-slate-600">Next, review course forms and waivers. Daily BUDS check-in appears on Today on session days.</p>
           <Button fullWidth onClick={() => navigate(parentSwimmerPath(successResult.childId, { tab: 'waivers' }))}>Review forms & waivers</Button>
           <Button variant="secondary" fullWidth onClick={onFinished}>Done</Button>
-          <Button variant="secondary" fullWidth onClick={resetFlow}>
-            Enroll another child
-          </Button>
+          <MoreActions label="More enrollment actions" items={[{ label: 'Enroll another child', icon: 'person_add', onSelect: resetFlow }]}/>
         </div>
       ) : null}
     </RoleFlowLayout>

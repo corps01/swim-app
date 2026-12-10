@@ -28,7 +28,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
         : await fetchParentBranding(user.id)
       setBranding(next)
     } catch {
-      setBranding(defaultBranding('', user.role === 'instructor' ? user.fullName : 'SplashPass'))
+      setBranding(defaultBranding('', user.role === 'instructor' ? user.fullName : 'Deep Goal'))
     } finally {
       setLoading(false)
     }

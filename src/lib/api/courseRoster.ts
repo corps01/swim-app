@@ -58,23 +58,8 @@ export async function assignChildToCourse(input: { courseId: string; childId: st
   throw new Error(formatAppError(error))
 }
 
-/** Removes a student from a course: their session slots in it, then the enrollment row. */
+/** Retires enrollment and releases slots atomically while retaining invoices and receipts. */
 export async function removeChildFromCourse(input: { courseId: string; childId: string }): Promise<void> {
-  const supabase = getSupabaseClient()
-  await currentUserId()
-
-  const { error: slotError } = await supabase
-    .from('class_slot_assignments')
-    .delete()
-    .eq('class_id', input.courseId)
-    .eq('child_id', input.childId)
-  // Ignore "table does not exist" so removal still works before docs/sql/12 is applied.
-  if (slotError && slotError.code !== '42P01' && slotError.code !== 'PGRST205') throwIfSupabaseError(slotError)
-
-  const { error } = await supabase
-    .from('child_instructor_relationships')
-    .delete()
-    .eq('class_id', input.courseId)
-    .eq('child_id', input.childId)
-  throwIfSupabaseError(error)
+ const { error } = await getSupabaseClient().rpc('retire_course_enrollment', { cid: input.courseId, child: input.childId })
+ if (error) throw new Error(formatAppError(error))
 }

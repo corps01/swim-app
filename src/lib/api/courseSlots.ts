@@ -26,7 +26,9 @@ export interface CourseSlotBoard {
   blockStart: string
   blockEnd: string
   daysOfWeek: number[]
+  capacityByDay: Record<number, number>
   slotIntervalMinutes: SlotIntervalMinutes | null
+  slotsByDay: Record<number, CourseTimeSlot[]>
   slots: CourseTimeSlot[]
   swimmers: CourseSlotSwimmer[]
 }
@@ -107,7 +109,7 @@ export async function fetchCourseSlotBoard(courseId: string): Promise<CourseSlot
 
   const { data: rules, error: rulesError } = await supabase
     .from('class_schedule_rules')
-    .select('day_of_week, start_time, end_time')
+    .select('day_of_week, start_time, end_time, max_students')
     .eq('class_id', courseId)
     .order('day_of_week')
   throwIfSupabaseError(rulesError)
@@ -122,7 +124,9 @@ export async function fetchCourseSlotBoard(courseId: string): Promise<CourseSlot
       blockStart: '16:00',
       blockEnd: '16:45',
       daysOfWeek,
+      capacityByDay: {},
       slotIntervalMinutes: parseSlotInterval(courseRow.slot_interval_minutes),
+      slotsByDay: {},
       slots: [],
       swimmers: [],
     }
@@ -170,6 +174,8 @@ export async function fetchCourseSlotBoard(courseId: string): Promise<CourseSlot
 
   swimmers.sort((a, b) => `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`))
 
+  const slotsByDay: Record<number, CourseTimeSlot[]> = Object.fromEntries((rules ?? []).map(rule => [rule.day_of_week, buildCourseSlots(rule.start_time, rule.end_time, slotIntervalMinutes)]))
+  const slots = [...new Map(Object.values(slotsByDay).flat().map(slot => [slot.start, slot])).values()].sort((a, b) => a.start.localeCompare(b.start))
   return {
     courseId: courseRow.id,
     courseName: courseRow.name,
@@ -178,8 +184,10 @@ export async function fetchCourseSlotBoard(courseId: string): Promise<CourseSlot
     blockStart,
     blockEnd,
     daysOfWeek,
+    capacityByDay: Object.fromEntries((rules ?? []).map(r => [r.day_of_week,r.max_students ?? 1])),
     slotIntervalMinutes,
-    slots: buildCourseSlots(blockStart, blockEnd, slotIntervalMinutes),
+    slotsByDay,
+    slots,
     swimmers,
   }
 }
@@ -239,4 +247,11 @@ export function swimmerForCell(
 
 export function unassignedSwimmers(swimmers: CourseSlotSwimmer[]): CourseSlotSwimmer[] {
   return swimmers.filter((row) => row.assignments.length === 0)
+}
+
+export type SlotAvailability = { day: number; start: string; duration: number; capacity: number; remaining: number }
+export async function fetchSlotAvailability(courseCode: string): Promise<SlotAvailability[]> {
+ const { data,error } = await getSupabaseClient().rpc('class_slot_availability',{p_class_code:courseCode})
+ if(error) throw new Error(formatAppError(error))
+ return (data ?? []).map((s: SlotAvailability) => ({...s,start:s.start.slice(0,5)}))
 }
