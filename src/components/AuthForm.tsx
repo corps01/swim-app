@@ -120,7 +120,7 @@ export function AuthForm() {
     <div className="auth-restore relative z-10 flex min-w-0 flex-col pb-3">
       <div className="mt-1 mb-3 flex flex-col items-center text-center">
         <BrandMark size="sm" className="mb-1" />
-        <Badge tone="primary" size="md" pulse className="mb-2 uppercase">Deep Goal</Badge>
+        <Badge tone="primary" size="md" className="mb-2 uppercase">Deep Goal</Badge>
         <h1 className="text-headline-lg-mobile tracking-tight text-on-surface">Deep Goal</h1>
         <p className="mt-0.5 max-w-xs text-body-md text-on-surface-variant">
           <StableRoleCopy
