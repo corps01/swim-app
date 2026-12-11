@@ -1,3 +1,4 @@
+import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DeckRoster, type DeckRosterFilter } from './DeckRoster'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
@@ -218,7 +219,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
     >
       <div className="flex flex-col gap-4 px-margin-screen">
         {loading ? (
-          <p className="py-10 text-center text-sm text-slate-500">Loading roster…</p>
+          <SkeletonCards label="Loading Session roster" count={4} className="py-4" />
         ) : (
           <section aria-label="Session" className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
             <CompactCourseHeader
@@ -245,15 +246,15 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
             <div className="p-5">
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
               <span className="inline-flex items-center gap-1">
-                <MaterialIcon name="calendar_today" size={16} className="text-cyan-700" />
+                <MaterialIcon name="calendar_today" size={16} className="text-sky-700" />
                 {dateHeading}
               </span>
               <span className="inline-flex items-center gap-1">
-                <MaterialIcon name="schedule" size={16} className="text-cyan-700" />
+                <MaterialIcon name="schedule" size={16} className="text-sky-700" />
                 {timeLabel}
               </span>
               <span className="inline-flex items-center gap-1">
-                <MaterialIcon name="event" size={16} className="text-cyan-700" />
+                <MaterialIcon name="event" size={16} className="text-sky-700" />
                 {locationLabel}
               </span>
             </p>
@@ -274,7 +275,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
                   aria-label="Students present"
                   className="mt-2 h-2 overflow-hidden rounded bg-slate-100"
                 >
-                  <div className="h-full bg-cyan-700" style={{ width: `${presentPercent}%` }} />
+                  <div className="h-full bg-sky-700" style={{ width: `${presentPercent}%` }} />
                 </div>
               </div>
             ) : null}
@@ -333,7 +334,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
             <MaterialIcon
               name={attendanceWarning ? 'cloud_off' : 'cloud_done'}
               size={16}
-              className={attendanceWarning ? 'text-amber-600' : 'text-cyan-700'}
+              className={attendanceWarning ? 'text-amber-600' : 'text-sky-700'}
             />
             {attendanceWarning ?? `Attendance for ${footerDateLabel} is saved for this session.`}
           </footer>

@@ -1,3 +1,4 @@
+import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { useMemo, useState } from 'react'
 import { wavePhaseFor } from '../../components/graphics/DriftWaves'
 import { CourseOverviewCard } from '../../components/home/CourseOverviewCard'
@@ -63,7 +64,7 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
           <p className="text-body-sm text-on-surface-variant">
             Every course your students are in. Join another with your instructor’s code.
           </p>
-          <div className="mt-3 flex flex-wrap gap-2"><button type="button" className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-teal-800" onClick={()=>onNavigate(PARENT_BOOKINGS_PATH)}>My bookings</button><button type="button" className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-teal-800" onClick={()=>onNavigate(PARENT_WAITLIST_PATH)}>My waitlists</button></div>
+          <div className="mt-3 flex flex-wrap gap-2"><button type="button" className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-sky-800" onClick={()=>onNavigate(PARENT_BOOKINGS_PATH)}>My bookings</button><button type="button" className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-sky-800" onClick={()=>onNavigate(PARENT_WAITLIST_PATH)}>My waitlists</button></div>
         </section>
 
         <InstructorInviteCodeBanner
@@ -79,8 +80,8 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
         ) : null}
 
         {loading ? (
-          <p className="text-body-md text-on-surface-variant">Loading courses…</p>
-        ) : courses.length === 0 ? (
+          <SkeletonCards label="Loading courses" layout="course" gridClassName="grid grid-cols-1 gap-stack-base lg:grid-cols-2" />
+        ) : error ? null : courses.length === 0 ? (
           <Card variant="outline" className="items-center gap-2 rounded-3xl border-dashed py-8 text-center">
             <MaterialIcon name="menu_book" size={28} className="text-primary" />
             <p className="text-body-sm text-on-surface-variant">No courses yet. Use a course code above to enroll.</p>
@@ -104,6 +105,7 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
                 <CourseOverviewCard
                   accent={accentForCourse(courseId, index)}
                   title={enrollment.courseName ?? 'Course'}
+                  courseType={enrollment.courseTypeName}
                   status={enrollment.status === 'pending' ? 'pending' : 'active'}
                   activeLabel="Enrolled"
                   instructor={enrollment.instructorName?.trim() || 'Instructor not set'}

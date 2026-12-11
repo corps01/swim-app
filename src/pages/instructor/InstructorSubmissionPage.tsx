@@ -1,7 +1,8 @@
 import { sessionQuestionLabel } from '../../lib/sessionTerminology'
 import { useEffect, useState } from 'react'
 import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
-import { AlertMessage, Button, MaterialIcon, ProfileAvatar, Spinner } from '../../components/ui'
+import { AlertMessage, Button, MaterialIcon, ProfileAvatar } from '../../components/ui'
+import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { fetchFormSubmissionReview } from '../../lib/api/forms'
 import { formatAppError } from '../../lib/errors'
 import { formatAnswer } from '../../lib/formQuestions'
@@ -33,7 +34,7 @@ function AnswerCard({ answer, index }: { answer: AnswerSnapshot; index: number }
   const compact = Boolean(label) && (answer.input_type === 'yes_no' || answer.input_type === 'select' || label.length <= 40)
 
   return (
-    <li className="flex flex-col gap-2.5 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_2px_10px_rgba(0,100,124,0.05)]">
+    <li className="flex flex-col gap-2.5 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_2px_10px_rgba(11,37,69,0.05)]">
       <div className="flex items-start gap-2.5">
         <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-container text-label-sm text-primary">
           {index + 1}
@@ -125,7 +126,7 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
     >
       {exportError && <AlertMessage className="mb-4">{exportError}</AlertMessage>}
       {loading ? (
-        <Spinner className="pb-8" label="Loading signed form…" />
+        <SkeletonRows label="Loading signed form" count={4} />
       ) : error || !review ? (
         <div className="flex flex-col items-start gap-3">
           <AlertMessage>{error ?? 'This signed form could not be found.'}</AlertMessage>
@@ -152,7 +153,7 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
             </div>
           </div>
 
-          <section className="relative mb-stack-loose overflow-hidden rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]">
+          <section className="relative mb-stack-loose overflow-hidden rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]">
             <div className="pointer-events-none absolute -bottom-6 -right-6 size-24 rounded-full bg-secondary-container/20" />
             <div className="absolute right-0 top-0 flex h-7 items-center gap-1 rounded-bl-xl bg-surface-container px-3 text-label-sm text-on-surface-variant">
               <MaterialIcon name="lock" size={14} />
@@ -228,7 +229,7 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
                 Read-only
               </div>
             </div>
-            <div className="flex flex-col gap-3 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
+            <div className="flex flex-col gap-3 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08)]">
               {review.legalTextSnapshot ? (
                 <div className="rounded-xl bg-surface-container-low p-3">
                   <p className="whitespace-pre-wrap break-words text-body-sm italic leading-relaxed text-on-surface-variant">

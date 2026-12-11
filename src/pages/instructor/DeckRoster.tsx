@@ -59,7 +59,7 @@ export function DeckRoster({
   const visible = swimmers.filter((_, index) => matches(filter, states[index].status))
   const filters: { id: DeckRosterFilter; label: string; count: number; dot?: string }[] = [
     { id: 'all', label: 'All', count: counts.all },
-    { id: 'cleared', label: 'Cleared', count: counts.cleared, dot: 'bg-cyan-700' },
+    { id: 'cleared', label: 'Cleared', count: counts.cleared, dot: 'bg-emerald-600' },
     { id: 'alert', label: 'Alerts', count: counts.alert, dot: 'bg-red-500' },
     { id: 'missing', label: 'Missing forms', count: counts.missing, dot: 'bg-amber-400' },
   ]
@@ -73,7 +73,7 @@ export function DeckRoster({
           <button
             type="button"
             onClick={onShare}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-cyan-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-cyan-800"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-sky-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-sky-700"
           >
             <MaterialIcon name="ios_share" size={18} />
             Share invite
@@ -96,7 +96,7 @@ export function DeckRoster({
               onClick={() => onFilter(item.id)}
               className={cn(
                 'inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-semibold',
-                active ? 'bg-white text-cyan-800 shadow-sm' : 'text-slate-600 hover:text-slate-900',
+                active ? 'bg-white text-sky-700 shadow-sm' : 'text-slate-600 hover:text-slate-900',
               )}
             >
               {item.dot ? <span aria-hidden className={cn('size-2 rounded-full', item.dot)} /> : null}
@@ -114,7 +114,7 @@ export function DeckRoster({
             <button
               type="button"
               onClick={() => onFilter('all')}
-              className="inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-cyan-800 hover:bg-slate-50"
+              className="inline-flex h-10 items-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-sky-700 hover:bg-slate-50"
             >
               Show everyone
             </button>

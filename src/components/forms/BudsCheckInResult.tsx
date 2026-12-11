@@ -222,7 +222,7 @@ export function BudsCheckInResult({
       <button
         type="submit"
         disabled={submitting || !acknowledged}
-        className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-label-lg text-on-primary shadow-[0_4px_16px_rgba(0,100,124,0.25)] active:scale-[0.98] disabled:opacity-60"
+        className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-label-lg text-on-primary shadow-[0_4px_16px_rgba(11,37,69,0.25)] active:scale-[0.98] disabled:opacity-60"
       >
         <MaterialIcon name="check_circle" size={20} />
         {submitting ? 'Sending…' : stayHome ? 'Confirm and send to instructor' : 'Send check-in to instructor'}

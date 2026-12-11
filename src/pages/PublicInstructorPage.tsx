@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import { ParentShell } from '../components/navigation/ParentShell'
 import { InstructorShell } from '../components/navigation/InstructorShell'
 import { AlertMessage, Button, MaterialIcon, ProfileAvatar } from '../components/ui'
@@ -12,8 +12,9 @@ import { env } from '../lib/env'
 import { formatAppError } from '../lib/errors'
 import { accentForCourse } from '../lib/courseAccent'
 import { CompactCourseHeader } from '../components/home/CompactCourseHeader'
+import { SkeletonCards } from '../components/ui/LoadingSkeleton'
 
-const primaryLink = 'flex min-h-11 items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-teal-800'
+const primaryLink = 'flex min-h-11 items-center justify-center gap-2 rounded-lg bg-sky-800 px-4 py-3 text-center text-sm font-semibold text-white hover:bg-sky-800'
 
 export function PublicInstructorPage({ instructorId }: { instructorId: string }) {
   const { user } = useAuth()
@@ -37,20 +38,27 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
     return () => { document.title = original }
   }, [page])
 
+  function followAppLink(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    const { pathname, search, hash } = new URL(event.currentTarget.href)
+    event.preventDefault()
+    navigate(`${pathname}${search}${hash}`)
+  }
+
   const downloads = [
     { label: 'Download for Android', url: env.androidAppUrl },
     { label: 'Download for iPhone', url: env.iosAppUrl },
   ].filter(item => /^https:\/\//.test(item.url))
   const content = <div className="flex flex-col gap-5 pb-16 pt-5 text-slate-900">
-    {user?.id === instructorId && <a href={INSTRUCTOR_PUBLIC_PAGE_PATH} className="flex min-h-11 items-center text-sm font-semibold text-teal-800">← Edit your public page</a>}
-    {loading ? <p role="status" className="py-10 text-center text-sm text-slate-600">Loading instructor and sessions…</p>
+    {user?.id === instructorId && <a onClick={followAppLink} href={INSTRUCTOR_PUBLIC_PAGE_PATH} className="flex min-h-11 items-center text-sm font-semibold text-sky-800">← Edit your public page</a>}
+    {loading ? <SkeletonCards label="Loading instructor and sessions" count={3} layout="course" />
       : error ? <><AlertMessage>We couldn’t load this instructor’s page. Please try again.</AlertMessage><Button onClick={() => { setLoading(true); setError(null); setAttempt(attempt + 1) }}>Try again</Button></>
       : !page ? <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
         <h1 className="text-2xl font-bold">This page isn’t available</h1>
         <p className="mt-3 text-sm text-slate-600">Ask your instructor for their current public page link or course code.</p>
       </section> : <>
-        <section id="profile" className="scroll-mt-20 overflow-hidden rounded-2xl border border-teal-100 bg-white shadow-sm">
-          <div className="bg-gradient-to-br from-teal-700 to-cyan-800 px-6 py-5 text-white">
+        <section id="profile" className="scroll-mt-20 overflow-hidden rounded-2xl border border-sky-50 bg-white shadow-sm">
+          <div className="bg-gradient-to-br from-sky-800 to-sky-700 px-6 py-5 text-white">
             <p className="text-xs font-semibold uppercase tracking-wide">Courses · Deep Goal</p>
             <h1 className="mt-2 text-3xl font-bold tracking-tight">{page.name}</h1>
             {page.headline && <p className="mt-2 text-lg">{page.headline}</p>}
@@ -73,14 +81,14 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
                 accent={accentForCourse(course.id, index)}
                 title={course.name}
                 aside={(
-                  <span className="shrink-0 rounded-md bg-white/20 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-white">
+                  <span className="shrink-0 rounded-md bg-black/25 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-white">
                     {available ? 'Open' : course.full ? 'Full' : 'No times'}
                   </span>
                 )}
               />
               <div className="flex flex-col gap-4 p-5">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-xl bg-teal-50 p-4"><p className="text-xs font-semibold uppercase text-teal-800">Session price</p>
+                <div className="rounded-xl bg-sky-50 p-4"><p className="text-xs font-semibold uppercase text-sky-800">Session price</p>
                   <p className="mt-1 text-lg font-bold">{course.price == null ? 'Ask instructor for pricing' : `${course.price.toFixed(2)} ${course.currency} per session`}</p>
                   {course.slot_minutes && <p className="mt-1 text-sm text-slate-600">{course.slot_minutes}-minute sessions</p>}
                 </div>
@@ -104,25 +112,25 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
                 <h4 className="font-semibold">Choose an open session time</h4>
                 <p className="mt-1 text-sm text-slate-600">Each time includes the open weekdays shown. Availability is checked again when you register. Individual dates may change.</p>
                 <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {course.slots.map(slot => <a key={slot.start} href={parentEnrollPath({ inviteCode: course.courseCode, slot: slot.start, createAccount: !user })}
-                    className="interactive-card flex min-h-14 items-center justify-between gap-3 rounded-lg border border-teal-200 bg-teal-50 p-3 text-teal-800 hover:bg-teal-100">
+                  {course.slots.map(slot => <a key={slot.start} onClick={followAppLink} href={parentEnrollPath({ inviteCode: course.courseCode, slot: slot.start, createAccount: !user })}
+                    className="interactive-card flex min-h-14 items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sky-800 hover:bg-sky-50">
                     <span><span className="block font-semibold">{formatTime12h(slot.start)}</span><span className="text-xs">{weekdayListLabel(slot.days)}</span></span>
                     <span className="text-sm font-semibold">Register →</span>
                   </a>)}
                 </div>
               </div>}
-              {available && course.slot_minutes == null && <a className={primaryLink} href={parentEnrollPath({ inviteCode: course.courseCode, createAccount: !user })}>Register for this course</a>}
+              {available && course.slot_minutes == null && <a className={primaryLink} onClick={followAppLink} href={parentEnrollPath({ inviteCode: course.courseCode, createAccount: !user })}>Register for this course</a>}
               {available && <p className="text-xs text-slate-500">Course code {course.courseCode}. Keep this code if you register on another device.</p>}
               </div>
             </article>
           })}
         </section>
-        <section id="registration" className="flex scroll-mt-20 flex-col gap-3 rounded-2xl border border-teal-100 bg-teal-50 p-5">
+        <section id="registration" className="flex scroll-mt-20 flex-col gap-3 rounded-2xl border border-sky-50 bg-sky-50 p-5">
           <h2 className="text-xl font-bold">Ready to join a course?</h2>
           <p className="text-sm text-slate-600">Choose a course above, create your parent account, and add your student to finish registration. Your spot is confirmed during enrollment.</p>
           {downloads.map(item => <a key={item.label} href={item.url} target="_blank" rel="noopener noreferrer" className={primaryLink}>{item.label}<MaterialIcon name="open_in_new" size={18} /></a>)}
-          {!downloads.length && <p className="text-sm font-semibold text-teal-800">Mobile app coming soon. You can register and manage sessions on the web today.</p>}
-          <a href={parentEnrollPath({ createAccount: !user })} className={primaryLink}>{user ? 'Continue to registration' : 'Create a parent account'}</a>
+          {!downloads.length && <p className="text-sm font-semibold text-sky-800">Mobile app coming soon. You can register and manage sessions on the web today.</p>}
+          <a onClick={followAppLink} href={parentEnrollPath({ createAccount: !user })} className={primaryLink}>{user ? 'Continue to registration' : 'Create a parent account'}</a>
           {downloads.length > 0 && <p className="text-xs text-slate-600">After downloading, create an account and enter the course code shown above. Select your time again if you switch devices.</p>}
         </section>
       </>}

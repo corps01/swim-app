@@ -1,3 +1,4 @@
+import { SkeletonCards } from '../../../components/ui/LoadingSkeleton'
 import { useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { ActionButton as Button } from '../../../components/ui/ActionButton'
@@ -17,12 +18,13 @@ export function InstructorTimeSlotPage({ courseId, slotStart, onNavigate }: {
 }) {
   const { user } = useAuth()
   const { goBack, search } = useAppPath()
-  const { board, courseRow, loading, error, setError, reload } = useCourseSlotData(courseId)
+  const { board, courseRow, loading, error, setError, reload, retry } = useCourseSlotData(courseId)
   const [busy, setBusy] = useState(false)
   const [selected, setSelected] = useState<Record<number, string>>({})
   const [notice, setNotice] = useState('')
   const [removing, setRemoving] = useState<{ childId: string; day: number } | null>(null)
   const selectedDay = Number(new URLSearchParams(search).get('day'))
+  const suggestedChildId = new URLSearchParams(search).get('child') ?? ''
   const slot = board?.slots.find(s => s.start === slotStart)
   const cells = board && slot ? slotDayCells(board, slot).filter(cell => selectedDay >= 1 && selectedDay <= 7 ? cell.day === selectedDay : true) : []
 
@@ -43,25 +45,25 @@ export function InstructorTimeSlotPage({ courseId, slotStart, onNavigate }: {
 
   return <InstructorShell activeTab="courses" onNavigate={onNavigate} instructorName={user?.fullName ?? ''} wideContent screenTitle="Session capacity & students" onBack={() => goBack(instructorBackTarget(search, instructorCourseDetailPath(courseId, { tab: 'schedule' })))}>
     <div className="flex flex-col gap-4 bg-surface px-margin-screen pb-10 pt-5">
-      {loading ? <p role="status">Loading Session…</p> : error && !board ? <><AlertMessage>{error}</AlertMessage><Button onClick={() => window.location.reload()}>Retry</Button></> : !board || !courseRow || !slot ? <EmptyState title="Session unavailable" description="It may belong to another instructor or its schedule has changed."/> : <>
+      {loading ? <SkeletonCards label="Loading Session" /> : error && !board ? <><AlertMessage>{error}</AlertMessage><Button onClick={retry}>Retry</Button></> : !board || !courseRow || !slot ? <EmptyState title="Session unavailable" description="It may belong to another instructor or its schedule has changed."/> : <>
         <SectionCard title={formatTimeRange12h(slot.start, slot.end)} icon="groups" description={`${board.courseName} · ${board.slotIntervalMinutes} minutes per full Session`}>
           <p className="text-sm text-slate-600">This changes the recurring weekly assignment for the weekday shown, including future dates. It is not a one-time booking. Moving a student keeps other students in place.</p>
         </SectionCard>
         {error && <AlertMessage>{error}</AlertMessage>}
-        {notice && <p role="status" className="text-sm text-teal-800">{notice}</p>}
+        {notice && <p role="status" className="text-sm text-sky-800">{notice}</p>}
         <div className="grid items-start gap-4 lg:grid-cols-2">{cells.map(cell => <SectionCard key={cell.day} title={weekdayLong(cell.day)} icon="event" description={`${cell.capacity === 1 ? 'One-on-one' : 'Group Session'} · maximum ${cell.capacity}`}>
           <StatusBadge tone={cell.remaining ? 'attention' : 'neutral'}>{cell.remaining} of {cell.capacity} places remaining</StatusBadge>
           <ul className="mt-3 divide-y divide-slate-100">{cell.swimmers.map(s => <li key={s.childId} className="flex flex-wrap items-center justify-between gap-2 py-3">
-            <button type="button" onClick={() => onNavigate(instructorSwimmerPath(s.childId))} className="min-h-11 min-w-0 break-words text-left font-semibold text-teal-800">{s.firstName} {s.lastName}</button>
+            <button type="button" onClick={() => onNavigate(instructorSwimmerPath(s.childId))} className="min-h-11 min-w-0 break-words text-left font-semibold text-sky-800">{s.firstName} {s.lastName}</button>
             {removing?.childId === s.childId && removing.day === cell.day ? <div className="w-full rounded-xl bg-red-50 p-3" role="group" aria-label={`Confirm removing ${s.firstName}’s weekly assignment`}>
               <p className="mb-2 text-sm text-red-900">Remove {s.firstName}’s recurring {weekdayLong(cell.day)} time? The student stays enrolled in the Course.</p>
               <div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={busy} onClick={() => setRemoving(null)}>Keep assignment</Button><Button disabled={busy} className="bg-red-700 hover:bg-red-800" onClick={() => void place(s.childId, cell.day, null)}>{busy ? 'Removing…' : 'Remove assignment'}</Button></div>
             </div> : <MoreActions label={`More actions for ${s.firstName} ${s.lastName}`} items={[{ label: 'Remove assignment', icon: 'person_remove', destructive: true, disabled: busy, onSelect: () => setRemoving({ childId: s.childId, day: cell.day }) }]}/>}
           </li>)}</ul>
           {!cell.swimmers.length && <p className="mt-3 text-sm text-slate-600">No students assigned. Choose an enrolled student below.</p>}
-          <form className="mt-3 flex flex-col gap-3" onSubmit={event => { event.preventDefault(); if (selected[cell.day]) void place(selected[cell.day], cell.day, slot.start) }}>
-            <label className="flex flex-col gap-2 text-sm font-semibold">Enrolled student<select className="h-12 w-full rounded-lg border border-slate-300 bg-white px-3" value={selected[cell.day] ?? ''} onChange={event => setSelected(value => ({ ...value, [cell.day]: event.target.value }))}><option value="">Choose student</option>{board.swimmers.filter(s => !cell.swimmers.some(person => person.childId === s.childId)).map(s => <option key={s.childId} value={s.childId}>{s.firstName} {s.lastName}</option>)}</select></label>
-            <Button type="submit" disabled={busy || !cell.remaining || !selected[cell.day]}>Assign weekly time</Button>
+          <form className="mt-3 flex flex-col gap-3" onSubmit={event => { event.preventDefault(); const childId = selected[cell.day] ?? (selectedDay === cell.day ? suggestedChildId : ''); if (childId) void place(childId, cell.day, slot.start) }}>
+            <label className="flex flex-col gap-2 text-sm font-semibold">Enrolled student<select className="h-12 w-full rounded-lg border border-slate-300 bg-white px-3" value={selected[cell.day] ?? (selectedDay === cell.day ? suggestedChildId : '')} onChange={event => setSelected(value => ({ ...value, [cell.day]: event.target.value }))}><option value="">Choose student</option>{board.swimmers.filter(s => !cell.swimmers.some(person => person.childId === s.childId)).map(s => <option key={s.childId} value={s.childId}>{s.firstName} {s.lastName}</option>)}</select></label>
+            <Button type="submit" disabled={busy || !cell.remaining || !(selected[cell.day] ?? (selectedDay === cell.day ? suggestedChildId : ''))}>Assign weekly time</Button>
           </form>
         </SectionCard>)}</div>
         <Disclosure title="Share this Session time" icon="qr_code">

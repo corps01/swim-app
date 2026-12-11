@@ -12,6 +12,7 @@ import {
   instructorSwimmersPath,
   parseInstructorSwimmersCourseId,
 } from '../../lib/appNavigation'
+import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { Button, MaterialIcon } from '../../components/ui'
 
 interface InstructorSwimmersPageProps {
@@ -26,7 +27,7 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
   const instructorId = user?.id
   const instructorName = user?.fullName ?? 'Instructor'
   const { courses } = useInstructorCourses(instructorId)
-  const { swimmers, loading, error } = useInstructorSwimmers(courseIdFromUrl ?? undefined)
+  const { swimmers, loading, error, refresh } = useInstructorSwimmers(courseIdFromUrl ?? undefined)
 
   const filteredCourse = useMemo(
     () => (courseIdFromUrl ? courses.find((row) => row.id === courseIdFromUrl) : null),
@@ -48,8 +49,8 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
   }, [swimmers, search])
 
   const heading = filteredCourse ? filteredCourse.name : 'All students'
-  const subheading = loading
-    ? 'Loading students…'
+  const subheading = loading || error
+    ? 'Search students, parents and courses'
     : filteredCourse
       ? `${swimmers.length} student${swimmers.length === 1 ? '' : 's'} in this course`
       : `${swimmers.length} active across your courses`
@@ -104,13 +105,16 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
       </div>
 
       {error ? (
-        <p className="px-margin-screen pt-3 text-body-md text-error">{error}</p>
+        <div className="space-y-2 px-margin-screen pt-3">
+          <p role="alert" className="text-body-md text-error">{error}</p>
+          <Button variant="secondary" onClick={() => void refresh()}>Retry students</Button>
+        </div>
       ) : null}
 
       <section className="flex flex-col gap-3 px-margin-screen pt-stack-tight">
         {loading ? (
-          <p className="text-body-md text-on-surface-variant">Loading students…</p>
-        ) : swimmers.length === 0 ? (
+          <SkeletonCards label="Loading students" layout="student" gridClassName="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4" />
+        ) : error ? null : swimmers.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-outline-variant/50 bg-surface-container-lowest p-8 text-center">
             <MaterialIcon name="groups" size={32} className="mx-auto mb-3 text-primary" />
             <p className="text-body-md text-on-surface-variant">

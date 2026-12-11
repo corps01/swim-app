@@ -18,6 +18,8 @@ export interface FormTemplate {
   description: string | null
   isActive: boolean
   createdAt: string
+  logoPath?: string | null
+  logoUrl?: string | null
 }
 
 export interface FormTemplateSummary extends FormTemplate {
@@ -31,11 +33,14 @@ export interface FormTemplateQuestion {
   sortOrder: number
   isRequired: boolean
   questionText: string
+  displayLabel?: string
+  placeholder?: string
+  textareaRows?: number
   inputType: FormInputType
   options: string[]
 }
 
-export type FormTemplateQuestionLink = Pick<FormTemplateQuestion, 'questionId' | 'sortOrder' | 'isRequired'>
+export type FormTemplateQuestionLink = Pick<FormTemplateQuestion, 'questionId' | 'sortOrder' | 'isRequired' | 'displayLabel' | 'placeholder' | 'textareaRows'>
 
 export interface CourseForm {
   courseId: string
@@ -65,13 +70,16 @@ export interface SaveFormTemplateInput {
   title: string
   description: string
   isActive: boolean
-  questions: Array<Pick<FormTemplateQuestion, 'questionId' | 'isRequired'>>
+  questions: Array<Pick<FormTemplateQuestion, 'questionId' | 'isRequired' | 'displayLabel' | 'placeholder' | 'textareaRows'>>
   courseLinks: FormCourseLink[]
+  logoPath?: string | null
 }
 
 export interface ParentQuestionnaire extends Pick<FormTemplate, 'title' | 'description'> {
   templateId: string
   courseId: string
+  logoPath: string | null
+  logoUrl: string | null
   questions: FormTemplateQuestion[]
   sessionStartsAt?: string | null
   alreadySigned: boolean

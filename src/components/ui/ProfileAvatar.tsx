@@ -1,14 +1,15 @@
+import { useEffect, useState } from 'react'
 import { cn } from '../../lib/cn'
 
 /** Deep Goal profile avatar colorways. `to-tr` runs bottom-left to upper-right. */
 const PROFILE_COLORS = [
-  'bg-gradient-to-tr from-cyan-600 to-emerald-400',
-  'bg-gradient-to-tr from-sky-600 to-blue-400',
-  'bg-gradient-to-tr from-cyan-800 via-teal-600 to-cyan-400',
-  'bg-gradient-to-tr from-amber-500 to-yellow-300',
-  'bg-gradient-to-tr from-rose-500 to-pink-400',
-  'bg-gradient-to-tr from-indigo-600 to-purple-400',
-  'bg-gradient-to-tr from-purple-600 to-fuchsia-400',
+  'bg-gradient-to-tr from-sky-900 to-emerald-800',
+  'bg-gradient-to-tr from-sky-900 to-blue-700',
+  'bg-gradient-to-tr from-sky-900 via-sky-800 to-sky-900',
+  'bg-gradient-to-tr from-amber-900 to-amber-700',
+  'bg-gradient-to-tr from-rose-900 to-rose-700',
+  'bg-gradient-to-tr from-indigo-900 to-purple-700',
+  'bg-gradient-to-tr from-purple-900 to-fuchsia-700',
   'bg-gradient-to-tr from-slate-700 to-slate-500',
 ] as const
 
@@ -27,6 +28,7 @@ interface ProfileAvatarProps {
   name?: string
   firstName?: string
   lastName?: string
+  avatarUrl?: string | null
   size?: ProfileAvatarSize
   className?: string
 }
@@ -48,8 +50,10 @@ function colorForProfile(seed: string): string {
   return PROFILE_COLORS[hash] ?? PROFILE_COLORS[0]
 }
 
-export function ProfileAvatar({ name, firstName, lastName, size = 'md', className }: ProfileAvatarProps) {
+export function ProfileAvatar({ name, firstName, lastName, avatarUrl, size = 'md', className }: ProfileAvatarProps) {
   const seed = `${firstName ?? ''} ${lastName ?? ''} ${name ?? ''}`.trim() || 'profile'
+  const [imageFailed, setImageFailed] = useState(false)
+  useEffect(() => setImageFailed(false), [avatarUrl])
   return (
     <span
       className={cn(
@@ -60,7 +64,7 @@ export function ProfileAvatar({ name, firstName, lastName, size = 'md', classNam
       )}
       aria-hidden
     >
-      {profileInitials(name, firstName, lastName)}
+      {avatarUrl && !imageFailed ? <img src={avatarUrl} alt="" className="size-full rounded-full object-cover" onError={() => setImageFailed(true)} /> : profileInitials(name, firstName, lastName)}
     </span>
   )
 }

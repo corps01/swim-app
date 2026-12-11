@@ -14,6 +14,8 @@ export interface CourseSlotSwimmer {
   childId: string
   firstName: string
   lastName: string
+  /** Optional prepared profile URL; current slot responses do not include photos. */
+  avatarUrl?: string | null
   enrollmentStatus: 'active' | 'pending' | 'inactive'
   assignments: SessionSlotAssignment[]
 }

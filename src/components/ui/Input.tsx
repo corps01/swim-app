@@ -32,10 +32,23 @@ export function Input({
   const generatedId = useId()
   const fieldId = id ?? generatedId
   const [visible, setVisible] = useState(false)
+  const [validationError, setValidationError] = useState<string>()
   const inputType = revealable ? (visible ? 'text' : 'password') : type
   const showClear = clearable && String(value ?? '').length > 0 && !disabled
+  const displayedError = error ?? validationError
+
+  function validate(input: HTMLInputElement) {
+    if (input.validity.valid) return undefined
+    if (input.validity.valueMissing) return `${label ?? 'This field'} is required.`
+    if (input.validity.rangeUnderflow) return `Enter a value of at least ${input.min}.`
+    if (input.validity.rangeOverflow) return `Enter a value no greater than ${input.max}.`
+    if (input.validity.stepMismatch) return 'Enter a valid number.'
+    if (input.validity.typeMismatch) return `Enter a valid ${type}.`
+    return 'Check this field.'
+  }
 
   function clearValue() {
+    setValidationError(undefined)
     onChange?.({
       target: { value: '' },
       currentTarget: { value: '' },
@@ -43,7 +56,7 @@ export function Input({
   }
 
   return (
-    <Field id={fieldId} label={label} hint={hint} error={error} className={className}>
+    <Field id={fieldId} label={label} hint={hint} error={displayedError} className={className}>
       <div className="relative flex items-center">
         {leadingIcon ? (
           <span className="pointer-events-none absolute left-3.5 text-primary [&_svg]:size-5">
@@ -57,14 +70,21 @@ export function Input({
           value={value}
           disabled={disabled}
           onChange={onChange}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? `${fieldId}-error` : undefined}
+          onBlur={(event) => {
+            setValidationError(validate(event.currentTarget))
+            props.onBlur?.(event)
+          }}
+          inputMode={props.inputMode ?? (type === 'number' ? 'decimal' : undefined)}
+          step={type === 'number' && props.step == null ? '0.01' : props.step}
+          aria-invalid={Boolean(displayedError)}
+          aria-describedby={displayedError ? `${fieldId}-error` : undefined}
           className={cn(
             controlClass,
             leadingIcon && 'pl-11',
             (showClear || revealable) && 'pr-11',
             showClear && revealable && 'pr-20',
             inputType === 'password' && 'tracking-widest placeholder:tracking-normal',
+            displayedError && 'border-error focus:border-error focus:ring-error/20',
           )}
         />
         {showClear ? (

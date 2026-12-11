@@ -2,9 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { AccountPageFrame, AccountSectionHeading } from '../../components/account/AccountPageFrame'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { useAuth } from '../../hooks/useAuth'
-import { PARENT_ACCOUNT_PATH, PARENT_PAYMENTS_PATH, SETTINGS_PATH, PASSWORD_PATH } from '../../lib/appNavigation'
+import { PARENT_ACCOUNT_PATH, SETTINGS_PATH, PASSWORD_PATH } from '../../lib/appNavigation'
 import { MaterialIcon } from '../../components/ui'
-import { fetchProfile, updateOwnPhone } from '../../lib/api/profile'
+import { fetchProfile, getProfilePhotoUrl, updateOwnPhone, updateOwnProfilePhoto } from '../../lib/api/profile'
 import { formatAppError } from '../../lib/errors'
 
 interface ParentAccountPageProps {
@@ -19,14 +19,21 @@ export function ParentAccountPage({ onNavigate, onSignOut }: ParentAccountPagePr
   const [phoneEditor, setPhoneEditor] = useState(false)
   const [savingPhone, setSavingPhone] = useState(false)
   const [phoneError, setPhoneError] = useState<string | null>(null)
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
 
   useEffect(() => {
     if (!user?.id) return
-    void fetchProfile(user.id).then((profile) => {
+    void fetchProfile(user.id).then(async (profile) => {
       setPhone(profile?.phone ?? '')
+      setAvatarUrl(await getProfilePhotoUrl(profile?.avatar_path ?? null))
       if (!profile?.phone) setPhoneEditor(true)
     }).catch((error: unknown) => setPhoneError(formatAppError(error)))
   }, [user?.id])
+
+  async function changeAvatar(file: File | null) {
+    if (!user?.id) return
+    try { const path = await updateOwnProfilePhoto(user.id, file); setAvatarUrl(await getProfilePhotoUrl(path)) } catch (error) { setPhoneError(formatAppError(error)) }
+  }
 
   async function savePhone(event: FormEvent) {
     event.preventDefault()
@@ -48,16 +55,10 @@ export function ParentAccountPage({ onNavigate, onSignOut }: ParentAccountPagePr
       <AccountPageFrame
         name={name}
         roleLabel="Parent account"
+        avatarUrl={avatarUrl}
+        onAvatarChange={changeAvatar}
         actions={
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => onNavigate(PARENT_PAYMENTS_PATH)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3.5 py-2 text-sm font-semibold text-teal-800 shadow-xs hover:bg-teal-100"
-            >
-              <MaterialIcon name="payments" size={18} />
-              Payment center
-            </button>
             <button
               type="button"
               onClick={() => onNavigate(SETTINGS_PATH)}
@@ -72,18 +73,11 @@ export function ParentAccountPage({ onNavigate, onSignOut }: ParentAccountPagePr
         <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
           <div className="space-y-6">
             <section className="space-y-4 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-              <AccountSectionHeading icon="family_restroom">Family account</AccountSectionHeading>
-              <p className="text-sm leading-relaxed text-slate-600">
-                Manage student profiles, courses, and daily check-ins from their tabs.
-              </p>
-            </section>
-
-            <section className="space-y-4 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-              <AccountSectionHeading icon="badge">Contact Information</AccountSectionHeading>
+              <AccountSectionHeading icon="badge">Contact information</AccountSectionHeading>
               {phoneEditor ? (
                 <form className="flex flex-col gap-3" onSubmit={(event) => void savePhone(event)}>
                   <label className="flex flex-col gap-1">
-                    <span className="text-xs font-semibold text-slate-500">Phone Number</span>
+                    <span className="text-xs font-semibold text-slate-500">Phone number</span>
                     <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3">
                       <MaterialIcon name="call" size={18} className="text-slate-400" />
                       <input
@@ -100,7 +94,7 @@ export function ParentAccountPage({ onNavigate, onSignOut }: ParentAccountPagePr
                     <button
                       type="submit"
                       disabled={savingPhone}
-                      className="inline-flex h-9 items-center justify-center rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white shadow-xs hover:bg-teal-800 disabled:opacity-50"
+                      className="inline-flex h-9 items-center justify-center rounded-lg bg-sky-800 px-4 text-sm font-semibold text-white shadow-xs hover:bg-sky-800 disabled:opacity-50"
                     >
                       {savingPhone ? 'Saving…' : 'Save phone'}
                     </button>
@@ -118,14 +112,14 @@ export function ParentAccountPage({ onNavigate, onSignOut }: ParentAccountPagePr
               ) : (
                 <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <MaterialIcon name="call" size={18} className="shrink-0 text-teal-700" />
+                    <MaterialIcon name="call" size={18} className="shrink-0 text-sky-800" />
                     <span className="truncate text-sm font-semibold text-slate-900">
                       {phone || 'No phone number added'}
                     </span>
                   </div>
                   <button
                     type="button"
-                    className="text-xs font-bold text-teal-700 hover:text-teal-800"
+                    className="text-xs font-bold text-sky-800 hover:text-sky-800"
                     onClick={() => setPhoneEditor(true)}
                   >
                     Edit
@@ -133,46 +127,28 @@ export function ParentAccountPage({ onNavigate, onSignOut }: ParentAccountPagePr
                 </div>
               )}
             </section>
+          </div>
 
+          <div className="space-y-6">
             <section className="space-y-4 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-              <AccountSectionHeading icon="security">Security &amp; Authentication</AccountSectionHeading>
+              <AccountSectionHeading icon="security">Sign-in &amp; security</AccountSectionHeading>
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
                   <div>
-                    <p className="text-xs font-bold text-slate-900">Account Password</p>
-                    <p className="text-[11px] text-slate-500">Managed via auth provider</p>
+                    <p className="text-xs font-bold text-slate-900">Password</p>
+                    <p className="text-[11px] text-slate-500">Change your sign-in password</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => onNavigate(PASSWORD_PATH)}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-teal-800 hover:bg-slate-50"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-sky-800 hover:bg-slate-50"
                   >
                     <MaterialIcon name="lock_reset" size={16} />
                     Change
                   </button>
                 </div>
-                <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 p-3">
-                  <div>
-                    <p className="text-xs font-bold text-slate-900">Active Sessions</p>
-                    <p className="text-[11px] text-slate-500">Current device logged in</p>
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
-                    <span className="size-2 rounded-full bg-emerald-500" />
-                    Active
-                  </span>
-                </div>
               </div>
             </section>
-          </div>
-
-          <div className="space-y-6">
-            <section className="space-y-4 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
-              <AccountSectionHeading icon="info">About</AccountSectionHeading>
-              <p className="text-sm leading-relaxed text-slate-600">
-                Today is for the daily check-in. Student profiles hold schedules, enrollment, and photos.
-              </p>
-            </section>
-
             <button
               type="button"
               onClick={onSignOut}

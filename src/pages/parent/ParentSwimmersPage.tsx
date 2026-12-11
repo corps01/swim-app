@@ -1,3 +1,4 @@
+import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { useEffect, useState } from 'react'
 import { consumeQuestionnaireSigned } from '../../lib/questionnaireNotice'
 import { ParentShell } from '../../components/navigation/ParentShell'
@@ -52,7 +53,7 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
           <button
             type="button"
             onClick={() => onNavigate(parentCreateSwimmerPath(PARENT_SWIMMERS_PATH))}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 self-start rounded-lg bg-teal-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 sm:self-auto"
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 self-start rounded-lg bg-sky-800 px-4 text-sm font-semibold text-white shadow-sm hover:bg-sky-800 sm:self-auto"
           >
             <MaterialIcon name="add" size={18} />
             Add student
@@ -62,7 +63,7 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
         {error ? <div className="space-y-2"><AlertMessage>{error}</AlertMessage><Button variant="secondary" onClick={() => void refresh()}>Retry students</Button></div> : null}
 
         {loading ? (
-          <p className="py-10 text-center text-sm text-slate-500">Loading students…</p>
+          <SkeletonCards label="Loading students" layout="studentSummary" gridClassName="grid grid-cols-1 gap-4 lg:grid-cols-2" />
         ) : error ? null : swimmers.length === 0 ? (
           <EmptyState
             title="No students yet"

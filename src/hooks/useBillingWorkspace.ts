@@ -9,7 +9,7 @@ export function useBillingWorkspace(id?: string) {
  const reload = useCallback(() => setAttempt(n => n + 1), [])
  useEffect(() => {
  let active = true
- setLoading(true); setError(''); setRows([])
+ setLoading(true); setError('')
  void fetchBillingWorkspace(id).then(data => { if (!Array.isArray(data)) throw new Error('Payment records could not be loaded. Please retry.'); if (active) setRows(data) }).catch(err => { if (active) setError(formatAppError(err)) }).finally(() => { if (active) setLoading(false) })
  return () => { active = false }
  }, [id, attempt, user?.id])

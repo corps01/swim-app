@@ -2,6 +2,33 @@ import { normalizeDateOnlyString } from '../dateOnly'
 import { formatAppError } from '../errors'
 import { getSupabaseClient } from '../supabase'
 
+const PHOTO_BUCKET = 'profile-photos'
+const PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+const photoExtension = (file: File) => file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
+
+export async function getChildPhotoUrl(path: string | null): Promise<string | null> {
+  if (!path) return null
+  const { data, error } = await getSupabaseClient().storage.from(PHOTO_BUCKET).createSignedUrl(path, 3600)
+  if (error) throw new Error(formatAppError(error))
+  return data.signedUrl
+}
+
+export async function updateChildPhoto(childId: string, file: File | null): Promise<string | null> {
+  const supabase = getSupabaseClient()
+  const { data: current, error: readError } = await supabase.from('children').select('avatar_path').eq('id', childId).maybeSingle()
+  if (readError) throw new Error(formatAppError(readError))
+  if (file && (!PHOTO_TYPES.includes(file.type) || file.size > 2 * 1024 * 1024)) throw new Error('Use a PNG, JPG, or WebP image up to 2 MB.')
+  if (current?.avatar_path) await supabase.storage.from(PHOTO_BUCKET).remove([current.avatar_path])
+  const path = file ? `children/${childId}/avatar-${crypto.randomUUID()}.${photoExtension(file)}` : null
+  if (file && path) {
+    const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, file, { contentType: file.type, upsert: false })
+    if (error) throw new Error(formatAppError(error))
+  }
+  const { error } = await supabase.from('children').update({ avatar_path: path }).eq('id', childId)
+  if (error) throw new Error(formatAppError(error))
+  return path
+}
+
 export interface UpdateChildInput {
   firstName: string
   lastName: string

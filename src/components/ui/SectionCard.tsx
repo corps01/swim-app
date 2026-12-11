@@ -26,7 +26,7 @@ export function SectionCard({ title, icon, count, description, action, children,
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id={titleId} className="flex items-center gap-1.5 font-bold text-slate-900">
-            {icon ? <MaterialIcon name={icon} size={20} className="text-cyan-700" /> : null}
+            {icon ? <MaterialIcon name={icon} size={20} className="text-sky-700" /> : null}
             {title}
             {count != null ? <span className="ml-0.5 text-sm font-normal text-slate-500">{count}</span> : null}
           </h2>

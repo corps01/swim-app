@@ -20,7 +20,7 @@ function TimingPill({ badge }: { badge: SessionTimingBadge }) {
     : badge === 'morning' ? 'Morning'
     : badge === 'evening' ? 'Evening' : 'Later'
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white/20 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-white">
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-black/25 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-white">
       <MaterialIcon name={badge === 'in_session' ? 'play_circle' : 'schedule'} size={14} />
       {label}
     </span>
@@ -74,12 +74,12 @@ export function AgendaSessionCard({
     <article
       className={cn(
         'interactive-card overflow-hidden rounded-xl border bg-white text-left shadow-sm transition-colors hover:shadow-md',
-        emphasize ? 'border-teal-200 hover:border-teal-300' : 'border-slate-100 hover:border-teal-200',
+        emphasize ? 'border-sky-200 hover:border-sky-600' : 'border-slate-100 hover:border-sky-200',
       )}
     >
       <button
         type="button"
-        className="group block w-full text-left transition-colors hover:bg-slate-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-700"
+        className="group block w-full text-left transition-colors hover:bg-slate-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-800"
         aria-label={`Open session roster for ${session.courseName} to mark attendance and review BUDS check-ins`}
         onClick={onOpenDeck}
       >
@@ -131,12 +131,12 @@ export function AgendaSessionCard({
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-2.5 transition-colors group-hover:bg-teal-50/50">
+        <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-2.5 transition-colors group-hover:bg-sky-50/50">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-teal-800">Open roster</p>
+            <p className="text-sm font-semibold text-sky-800">Open roster</p>
             <p className="text-xs text-slate-500">Attendance · BUDS review</p>
           </div>
-          <MaterialIcon name="arrow_forward" size={18} className="text-teal-800" />
+          <MaterialIcon name="arrow_forward" size={18} className="text-sky-800" />
         </div>
       </button>
     </article>

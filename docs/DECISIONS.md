@@ -9,6 +9,26 @@ One entry per decision that someone will later ask "why on earth…" about. Not 
 - Status and open tasks do **not** live here; those are rewritten in place in `AGENTS.md`.
 - Only `user decided` lines are binding. Anything marked `[inferred]` was reconstructed by an agent from code/docs and has not been confirmed — correct or delete it.
 
+## 2026-12-10 — Add manual Course installment guidance
+
+**User decided:** instructors can set one or more percentage or fixed amount installments on a Course, due at enrollment or relative to the Course's first scheduled day. Families see the estimate and each installment before enrollment. The estimate uses the existing per-Session Course price multiplied by scheduled teaching days in the selected date range; if dates are not set, the form estimates one Session and labels that limitation.
+
+**Why:** families need the upfront amount and later dates before joining, while each instructor retains control of manual payment arrangements.
+
+**Rules out:** card collection, SplashPass-held funds, automatic charges, invoice creation, or treating the Course guide as a student/Session billing plan. Provider connection and payment verification remain separate.
+
+---
+
+## 2026-12-10 — Make Course detail actions visible
+
+**User decided:** Course list cards only open details. On Course details, show Attendance as the primary action and make Edit course and Waitlist directly accessible. Name the live roster action Attendance.
+
+**Why:** the card edit control and expanding menu looked awkward, while Edit course and Waitlist were too hard to find on the detail view.
+
+**Rules out:** a card-level edit action and hiding those Course detail actions under More. The existing routes and daily attendance behavior remain.
+
+---
+
 ## 2026-12-10 — Preserve features while tightening action hierarchy
 
 **User decided:** audit parent and instructor workflows, then make targeted changes using the existing design language. Occasional edit, sharing, setup and destructive commands belong under More or inline progressive disclosure; features and existing behavior remain available. Controls need 44px targets, accessible contrast and keyboard support.
@@ -16,6 +36,8 @@ One entry per decision that someone will later ask "why on earth…" about. Not 
 **Why:** daily BUDS, roster and enrollment work should be easy to find without competing with maintenance tools. The extra tap for editing is an intentional tradeoff.
 
 **Rules out:** removing features, replacing the framework, adding overlay-based workspaces or silently changing consent/signature semantics. Required safety review and attendance remain directly accessible. Earlier visible Edit Course placement is superseded by More → Edit course; the edit route remains unchanged.
+
+**Partially superseded 2026-12-10 by:** visible Course detail Edit course and Waitlist actions; Course list cards have no edit action. Other maintenance disclosures remain.
 
 ---
 

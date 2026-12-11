@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Card, Button, Input } from '../../components/ui'
+import { Button, Input } from '../../components/ui'
 import { useAuth } from '../../hooks/useAuth'
 import { getPaymentMethods, updateProfilePaymentMethods } from '../../lib/api/profile'
 import { formatAppError } from '../../lib/errors'
@@ -92,9 +92,9 @@ export function InstructorPaymentSettings() {
   }
 
   return (
-    <Card className="p-6">
-      <div className="mb-6">
-        <h2 className="text-headline-md text-on-surface">Payment methods</h2>
+    <div className="flex flex-col gap-4">
+      <div>
+        <h3 className="text-label-lg text-on-surface">Payment links</h3>
         <p className="text-body-sm text-on-surface-variant">Add a link from your own payment account. Parents open it from their course and pay you directly.</p>
       </div>
 
@@ -106,10 +106,10 @@ export function InstructorPaymentSettings() {
       {ready && dirty && <p role="status" className="mb-4 text-sm text-amber-800">Unsaved changes — save to update what parents see.</p>}
       <form onSubmit={handleSubmit} onChange={() => setSaved(false)}>
         <fieldset disabled={!ready || loading} className="flex min-w-0 flex-col gap-4">
-        <div className="flex flex-col gap-4">
+        <div className="divide-y divide-outline-variant/40">
           {paymentMethods.map((method, index) => (
-            <Card key={index} variant="outline" className="gap-3 p-4">
-              <div className="flex justify-between items-center">
+            <section key={index} className="space-y-3 py-4 first:pt-0">
+              <div className="flex items-center justify-between gap-3">
                 <h3 className="text-label-md text-on-surface">Payment Method {index + 1}</h3>
                 {removeIndex === index ? <div className="flex gap-2">
                   <Button type="button" variant="secondary" onClick={() => setRemoveIndex(null)}>Keep</Button>
@@ -164,7 +164,7 @@ export function InstructorPaymentSettings() {
                   placeholder="e.g., Include student name in memo"
                 />
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-3">
                   <span className="text-label-md text-on-surface">Show to parents</span>
                   <label className="relative inline-flex min-h-11 min-w-11 items-center justify-center cursor-pointer">
                     <input
@@ -182,7 +182,7 @@ export function InstructorPaymentSettings() {
                   </label>
                 </div>
               </div>
-            </Card>
+            </section>
           ))}
         </div>
 
@@ -204,6 +204,6 @@ export function InstructorPaymentSettings() {
         </Button>
         </fieldset>
       </form>
-    </Card>
+    </div>
   )
 }

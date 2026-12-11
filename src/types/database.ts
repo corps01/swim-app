@@ -15,6 +15,7 @@ export interface Profile {
   full_name: string
   phone: string | null
   created_at: string
+  avatar_path: string | null
 }
 
 export interface ProfileInsert {
@@ -30,6 +31,7 @@ export interface Child {
   last_name: string
   date_of_birth: string
   notes: string | null
+  avatar_path: string | null
   created_at: string
 }
 
@@ -59,6 +61,8 @@ export interface ChildInstructorRelationship {
   child_id: string
   instructor_id: string
   status: ChildInstructorStatus
+  class_id: string | null
+  slot_start_time: string | null
   created_at: string
 }
 

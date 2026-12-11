@@ -9,7 +9,7 @@ interface SignatureCanvasProps {
   signerName?: string | null
 }
 
-const INK = '#00647c'
+const INK = '#0B2545'
 
 function ClearIcon() {
   return (
@@ -149,7 +149,7 @@ export function SignatureCanvas({
   const signer = signerName?.trim()
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.06)]">
+    <div className="flex flex-col gap-3 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.06)]">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <MaterialIcon name="draw" size={20} className="shrink-0 text-primary" />
@@ -191,7 +191,7 @@ export function SignatureCanvas({
       </div>
 
       <div className="flex items-start justify-between gap-3 pt-0.5">
-        <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-bold leading-4 tracking-wide text-teal-800">
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-bold leading-4 tracking-wide text-sky-800">
           <VerifiedBadge />
           <span>{signer ? `Verified Signer: ${signer}` : 'Verified Signer'}</span>
         </span>

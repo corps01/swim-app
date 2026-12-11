@@ -6,6 +6,8 @@ import {
 import { formatSeasonRangeLabel } from '../../lib/courseSchedule'
 import { DriftWaves } from '../graphics/DriftWaves'
 import { MaterialIcon } from '../ui'
+import type { CoursePaymentSchedule } from '../../types/course'
+import { courseInstallmentAmounts, normalizePaymentTermsNote } from '../../lib/coursePaymentSchedule'
 
 interface CourseContextBannerProps {
   accent: CourseAccentKey
@@ -79,6 +81,7 @@ interface CourseDetailRowsProps {
   accent: CourseAccentKey
   schedule?: string
   location?: string
+  courseTypeName?: string | null
   /** Omit when the viewer is the instructor. */
   instructor?: string
   seasonStart?: string | null
@@ -86,21 +89,27 @@ interface CourseDetailRowsProps {
   price?: number | null
   currency?: string
   paymentTermsNotes?: string | null
+  paymentSchedule?: CoursePaymentSchedule | null
 }
 
 export function CourseDetailRows({
   accent,
   schedule,
   location,
+  courseTypeName,
   instructor,
   seasonStart,
   seasonEnd,
   price,
   currency,
   paymentTermsNotes,
+  paymentSchedule,
 }: CourseDetailRowsProps) {
   const iconClass = COURSE_ACCENT_STYLES[accent].detailIconClass
   const seasonLabel = formatSeasonRangeLabel(seasonStart, seasonEnd)
+  const installmentAmounts = paymentSchedule ? courseInstallmentAmounts(paymentSchedule, paymentSchedule.totalAmount) : []
+  const upfront = paymentSchedule?.stages.reduce((sum, stage, index) => stage.dueRule === 'enrollment' ? sum + (installmentAmounts[index] ?? 0) : sum, 0) ?? 0
+  const visiblePaymentTermsNotes = normalizePaymentTermsNote(paymentTermsNotes)
 
   return (
     <ul className="flex flex-col gap-2">
@@ -114,6 +123,12 @@ export function CourseDetailRows({
         <li className="flex items-start gap-2 text-body-sm text-on-surface-variant">
           <MaterialIcon name="location_on" size={18} className={`mt-0.5 shrink-0 ${iconClass}`} />
           <span>{location}</span>
+        </li>
+      ) : null}
+      {courseTypeName ? (
+        <li className="flex items-start gap-2 text-body-sm text-on-surface-variant">
+          <MaterialIcon name="category" size={18} className={`mt-0.5 shrink-0 ${iconClass}`} />
+          <span>Course type · {courseTypeName}</span>
         </li>
       ) : null}
       {seasonLabel ? (
@@ -131,9 +146,40 @@ export function CourseDetailRows({
       {price != null ? (
         <li className="flex items-start gap-2 text-body-sm text-on-surface-variant">
           <MaterialIcon name="attach_money" size={18} className={`mt-0.5 shrink-0 ${iconClass}`} />
-          <span>{`${price.toFixed(2)} ${currency}`}{paymentTermsNotes ? ` (${paymentTermsNotes})` : ''}</span>
+          <span>{`${price.toFixed(2)} ${currency} per Session`}</span>
         </li>
       ) : null}
+      {visiblePaymentTermsNotes ? <li className="flex items-start gap-2 text-body-sm text-on-surface-variant"><MaterialIcon name="notes" size={18} className={`mt-0.5 shrink-0 ${iconClass}`} /><span><strong className="font-medium text-on-surface">Payment notes:</strong> {visiblePaymentTermsNotes}</span></li> : null}
+      {paymentSchedule ? <li className="flex items-start gap-2 text-body-sm text-on-surface-variant"><MaterialIcon name="receipt_long" size={18} className={`mt-0.5 shrink-0 ${iconClass}`} /><div className="min-w-0 flex-1 rounded-xl bg-slate-50 p-3"><div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"><p className="font-semibold text-slate-900">Payment schedule</p><p className="font-bold tabular-nums text-slate-900">Estimated total {currency} {paymentSchedule.totalAmount.toFixed(2)}</p></div><div className="mt-2 grid grid-cols-2 gap-2"><div className="rounded-lg bg-white px-3 py-2"><p className="text-xs text-slate-500">Due now</p><p className="font-semibold tabular-nums text-slate-900">{currency} {upfront.toFixed(2)}</p></div><div className="rounded-lg bg-white px-3 py-2"><p className="text-xs text-slate-500">Later</p><p className="font-semibold tabular-nums text-slate-900">{currency} {(paymentSchedule.totalAmount-upfront).toFixed(2)}</p></div></div><ol className="mt-2 divide-y divide-slate-200">{paymentSchedule.stages.map((stage,index) => {
+        const amount = installmentAmounts[index] ?? 0
+        const timing = stage.dueRule === 'enrollment' ? 'Due now' : stage.daysBefore === 0 ? 'On the first day of the Course' : `${stage.daysBefore} day${stage.daysBefore === 1 ? '' : 's'} before the Course starts`
+        return <li key={`${stage.name}-${index}`} className="flex items-center justify-between gap-3 py-2"><span className="min-w-0"><strong className="block font-medium text-slate-900">Payment {index + 1}{paymentSchedule.kind === 'percent' ? ` · ${stage.value}%` : ''}</strong><span className="text-xs text-slate-600">{timing}</span></span><span className="shrink-0 font-semibold tabular-nums text-slate-900">{currency} {amount.toFixed(2)}</span></li>
+      })}</ol><p className="mt-1 text-xs text-slate-500">Estimate based on {paymentSchedule.estimatedSessionCount} scheduled Session{paymentSchedule.estimatedSessionCount === 1 ? '' : 's'} at the current per-Session price. Payment is arranged directly with the instructor.</p></div></li> : null}
     </ul>
   )
+}
+
+export function CoursePaymentScheduleSummary({ paymentSchedule, currency = 'USD', paymentTermsNotes }: { paymentSchedule?: CoursePaymentSchedule | null; currency?: string; paymentTermsNotes?: string | null }) {
+  const amounts = paymentSchedule ? courseInstallmentAmounts(paymentSchedule, paymentSchedule.totalAmount) : []
+  const upfront = paymentSchedule?.stages.reduce((sum, stage, index) => stage.dueRule === 'enrollment' ? sum + (amounts[index] ?? 0) : sum, 0) ?? 0
+  const visiblePaymentTermsNotes = normalizePaymentTermsNote(paymentTermsNotes)
+  if (!paymentSchedule && !visiblePaymentTermsNotes) return null
+  return <div className="border-t border-outline-variant/40 pt-3 text-sm text-on-surface-variant">
+    {visiblePaymentTermsNotes ? <p className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-lg border-l-4 border-sky-600 bg-sky-50 px-3 py-2"><strong className="text-sky-800">Payment notes</strong><span>{visiblePaymentTermsNotes}</span></p> : null}
+    {paymentSchedule ? <div>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <p className="font-semibold text-slate-900">Payment schedule</p>
+        <p className="font-bold tabular-nums text-slate-900">Estimated total {currency} {paymentSchedule.totalAmount.toFixed(2)}</p>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className="rounded-xl bg-slate-50 px-3 py-2"><p className="text-xs text-slate-500">Due now</p><p className="font-semibold tabular-nums text-slate-900">{currency} {upfront.toFixed(2)}</p></div>
+        <div className="rounded-xl bg-slate-50 px-3 py-2"><p className="text-xs text-slate-500">Later</p><p className="font-semibold tabular-nums text-slate-900">{currency} {(paymentSchedule.totalAmount-upfront).toFixed(2)}</p></div>
+      </div>
+      <ol className="mt-3 divide-y divide-slate-100">{paymentSchedule.stages.map((stage,index) => {
+        const timing = stage.dueRule === 'enrollment' ? 'Due now' : stage.daysBefore === 0 ? 'On the first day of the Course' : `${stage.daysBefore} day${stage.daysBefore === 1 ? '' : 's'} before the Course starts`
+        return <li key={`${stage.name}-${index}`} className="flex items-center justify-between gap-3 py-2.5"><span className="min-w-0"><strong className="block font-medium text-slate-900">Payment {index + 1}{paymentSchedule.kind === 'percent' ? ` · ${stage.value}%` : ''}</strong><span className="text-xs text-slate-600">{timing}</span></span><span className="shrink-0 font-semibold tabular-nums text-slate-900">{currency} {(amounts[index] ?? 0).toFixed(2)}</span></li>
+      })}</ol>
+      <p className="mt-2 text-xs text-slate-500">Estimate based on {paymentSchedule.estimatedSessionCount} scheduled Session{paymentSchedule.estimatedSessionCount === 1 ? '' : 's'} at the current per-Session price. Payment is arranged directly with the instructor.</p>
+    </div> : null}
+  </div>
 }

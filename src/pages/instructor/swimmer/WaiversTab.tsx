@@ -38,7 +38,7 @@ export function WaiversTab({ waivers, onOpenSubmission }: WaiversTabProps) {
             className="mt-3 h-2 overflow-hidden rounded bg-slate-100"
           >
             <div
-              className={cn('h-full', percent === 100 ? 'bg-cyan-700' : 'bg-cyan-700')}
+              className={cn('h-full', percent === 100 ? 'bg-sky-700' : 'bg-sky-700')}
               style={{ width: `${percent}%` }}
             />
           </div>
@@ -60,7 +60,7 @@ export function WaiversTab({ waivers, onOpenSubmission }: WaiversTabProps) {
                   <span
                     className={cn(
                       'flex size-9 shrink-0 items-center justify-center rounded-lg',
-                      waiver.signed ? 'bg-emerald-50 text-cyan-700' : 'bg-amber-50 text-amber-700',
+                      waiver.signed ? 'bg-emerald-50 text-sky-700' : 'bg-amber-50 text-amber-700',
                     )}
                   >
                     <MaterialIcon name={waiver.signed ? 'task' : 'pending_actions'} size={20} />
@@ -80,7 +80,7 @@ export function WaiversTab({ waivers, onOpenSubmission }: WaiversTabProps) {
                     <button
                       type="button"
                       onClick={() => onOpenSubmission(waiver.submissionId!)}
-                      className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-cyan-800 hover:bg-slate-50"
+                      className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-sky-700 hover:bg-slate-50"
                     >
                       View signed form
                       <MaterialIcon name="open_in_new" size={16} />

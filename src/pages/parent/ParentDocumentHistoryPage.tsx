@@ -9,6 +9,7 @@ import { fetchParentSwimmers } from '../../lib/api/swimmers'
 import { parentSwimmerPath, PARENT_SWIMMERS_PATH } from '../../lib/appNavigation'
 import { formatAppError } from '../../lib/errors'
 import type { SwimmerRosterEntry } from '../../lib/swimmers'
+import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 
 interface ParentDocumentHistoryPageProps {
   childId: string
@@ -77,7 +78,7 @@ export function ParentDocumentHistoryPage({ childId, onNavigate }: ParentDocumen
       onBack={() => goBack(parentSwimmerPath(childId, { tab: 'waivers' }))}
     >
       <div className="pb-8">
-        {loading ? <p role="status" className="py-8 text-sm text-slate-500">Loading document history…</p> : error ? (
+        {loading ? <SkeletonRows label="Loading document history" count={5} className="py-4" /> : error ? (
           <div className="flex flex-col gap-3">
             <AlertMessage>{error}</AlertMessage>
             <Button type="button" variant="secondary" onClick={() => setRetry((value) => value + 1)}>Retry</Button>

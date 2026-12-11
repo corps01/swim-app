@@ -47,7 +47,7 @@ export type DocumentSettings = {
 export const defaultDocumentSettings: DocumentSettings = {
  displayName: '', invoiceTitle: 'Invoice', receiptTitle: 'Payment record', amountLabel: 'Amount', dueLabel: 'Due date', studentLabel: 'Student', contact: '', footer: '',
  showLogo: true, showStudent: true, showCourse: true, showDue: true, showReference: true, showBasePrice: true,
- legalName: '', addressLine1: '', addressLine2: '', city: '', region: '', postalCode: '', country: '', phone: '', email: '', website: '', taxId: '', taxIdLabel: 'Tax ID', signerName: '', signerTitle: '', logoPath: '', signaturePath: '', accentColor: '#0f766e', currency: 'USD', locale: 'en-US', dateFormat: 'medium', pageSize: 'letter', showSignature: true, showTaxId: false, showFooter: true, receiptPrefix: 'R-', nextReceiptNumber: 1,
+ legalName: '', addressLine1: '', addressLine2: '', city: '', region: '', postalCode: '', country: '', phone: '', email: '', website: '', taxId: '', taxIdLabel: 'Tax ID', signerName: '', signerTitle: '', logoPath: '', signaturePath: '', accentColor: '#0284C7', currency: 'USD', locale: 'en-US', dateFormat: 'medium', pageSize: 'letter', showSignature: true, showTaxId: false, showFooter: true, receiptPrefix: 'R-', nextReceiptNumber: 1,
 }
 export function validateStages(stages: PaymentStage[], total: number | null): string | null {
  if (total == null) return 'Set an effective price first.'

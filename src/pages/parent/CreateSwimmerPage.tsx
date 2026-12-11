@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { AlertMessage, Button, Input, MaterialIcon, ProfileAvatar } from '../../components/ui'
+import { AlertMessage, Button, Input, MaterialIcon } from '../../components/ui'
 import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
 import { useAuth } from '../../hooks/useAuth'
-import { createChildForParent } from '../../lib/api/children'
+import { createChildForParent, updateChildPhoto } from '../../lib/api/children'
+import { ProfilePhotoEditor } from '../../components/account/ProfilePhotoEditor'
 import { formatAppError } from '../../lib/errors'
 import { normalizeDateOnlyString } from '../../lib/dateOnly'
 
@@ -22,6 +23,7 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
   const [notes, setNotes] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -38,6 +40,7 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
         dateOfBirth: normalizeDateOnlyString(dateOfBirth),
         notes: notes.slice(0, NOTES_MAX),
       })
+      if (photoFile) await updateChildPhoto(childId, photoFile)
       onCreated(childId)
     } catch (reason) {
       setError(formatAppError(reason))
@@ -59,7 +62,7 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
       <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4 pb-8">
         <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-center gap-3">
-            <ProfileAvatar name={displayName || 'Child'} size="lg" />
+            <ProfilePhotoEditor name={displayName || 'Child'} size="lg" onChange={setPhotoFile} />
             <div>
               <h2 className="text-lg font-bold text-slate-900">Child details</h2>
               <p className="text-sm text-slate-600">Name and date of birth are required.</p>
@@ -102,7 +105,7 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
               placeholder="Anything the instructor should know to support your child safely."
-              className="w-full resize-y rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-900 outline-none focus:border-teal-700 focus:ring-2 focus:ring-teal-700/20"
+              className="w-full resize-y rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-900 outline-none focus:border-sky-800 focus:ring-2 focus:ring-sky-800/20"
             />
             <span className="self-end text-xs text-slate-500">{notes.length}/{NOTES_MAX}</span>
           </label>

@@ -13,6 +13,7 @@ interface TabNavProps {
   activeHref: string
   onNavigate: (href: string) => void
   ariaLabel: string
+  settingsHref?: string
 }
 
 export function MobileTabNav({ items, activeHref, onNavigate, ariaLabel }: TabNavProps) {
@@ -52,11 +53,12 @@ export function DesktopTabNav({ items, activeHref, onNavigate, ariaLabel }: TabN
   )
 }
 
-export function DesktopSidebar({ items, activeHref, onNavigate, ariaLabel }: TabNavProps) {
+export function DesktopSidebar({ items, activeHref, onNavigate, ariaLabel, settingsHref, brandName = 'SplashPass', instructorName }: TabNavProps & { brandName?: string; instructorName?: string }) {
   return (
-    <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-outline-variant/40 bg-surface-container-lowest/95 pt-[calc(4rem+env(safe-area-inset-top))] backdrop-blur-xl lg:flex" aria-label={ariaLabel}>
-      <nav className="flex w-full flex-col gap-1 overflow-y-auto px-4 py-5 pb-safe">
-        <p className="px-3 pb-2 text-label-sm font-bold uppercase tracking-wider text-on-surface-variant">Navigate</p>
+    <aside className="fixed inset-y-0 left-0 z-40 hidden min-h-screen w-64 flex-col bg-[#0B2545] text-white md:flex" aria-label={ariaLabel}>
+      <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5"><div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-pool-cerulean"><MaterialIcon name="pool" size={22} /></div><div className="min-w-0"><p className="truncate text-sm font-bold">{brandName}</p><p className="text-[11px] font-semibold tracking-wide text-sky-200">Instructor workspace</p></div></div>
+      <nav className="flex w-full flex-1 flex-col gap-1 overflow-y-auto px-4 py-5 pb-safe">
+        <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-white/60">Navigate</p>
         {items.map((item) => (
           <button
             key={item.id}
@@ -65,8 +67,8 @@ export function DesktopSidebar({ items, activeHref, onNavigate, ariaLabel }: Tab
             className={cn(
               'flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-label-lg transition-colors',
               activeHref === item.href
-                ? 'bg-primary-fixed/50 font-bold text-primary'
-                : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface',
+                ? 'bg-sky-200 font-bold !text-[#0B2545]'
+                : 'text-white/85 hover:bg-[#13315C] hover:text-white',
             )}
             aria-current={activeHref === item.href ? 'page' : undefined}
           >
@@ -74,7 +76,24 @@ export function DesktopSidebar({ items, activeHref, onNavigate, ariaLabel }: Tab
             <span>{item.label}</span>
           </button>
         ))}
+        {settingsHref ? (
+          <button
+              type="button"
+              onClick={() => onNavigate(settingsHref)}
+              className={cn(
+                'flex min-h-11 items-center gap-3 rounded-xl px-3 text-left text-label-lg transition-colors',
+                activeHref === settingsHref
+                  ? 'bg-sky-200 font-bold !text-[#0B2545]'
+                  : 'text-white/85 hover:bg-[#13315C] hover:text-white',
+              )}
+              aria-current={activeHref === settingsHref ? 'page' : undefined}
+            >
+              <MaterialIcon name="settings" size={22} />
+              <span>Settings</span>
+          </button>
+        ) : null}
       </nav>
+      <div className="border-t border-white/10 p-4"><div className="flex items-center gap-3 rounded-xl bg-[#13315C] p-3"><div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sky-200 text-xs font-bold text-[#0B2545]">{(instructorName ?? 'IN').split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase()}</div><div className="min-w-0"><p className="truncate text-xs font-semibold">{instructorName ?? 'Instructor'}</p><p className="truncate text-[11px] text-white/65">Instructor workspace</p></div></div></div>
     </aside>
   )
 }

@@ -48,9 +48,9 @@ export function InstructorAgendaHeroCard({
   const metrics = metricsOverride ?? agendaMetrics(sessions)
 
   return (
-    <div className={`relative overflow-hidden rounded-2xl bg-surface-container-lowest ${compact ? 'p-3 sm:p-4' : 'p-card-padding'} shadow-[0_4px_16px_-2px_rgba(8,145,178,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]`}>
+    <div className={`relative overflow-hidden rounded-2xl bg-[#0B2545] text-white ${compact ? 'p-4 sm:p-5' : 'p-card-padding'} shadow-sm`}>
       <div
-        className="pointer-events-none absolute -right-12 -top-12 size-44 rounded-full bg-primary-fixed/20 blur-2xl"
+        className="pointer-events-none absolute -right-12 -top-12 size-44 rounded-full bg-[#0284C7]/20 blur-2xl"
         aria-hidden
       />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -62,12 +62,12 @@ export function InstructorAgendaHeroCard({
       </div>
 
       {compact ? <div className="relative z-10 min-w-0">
-          <h2 className="text-lg font-bold tracking-tight text-on-surface">{greeting}, Instructor {firstName}</h2>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-on-surface-variant" aria-label="Selected day totals">
-          <span>{dateLabel}</span>
-          <span><strong className="text-on-surface">{loading ? '—' : metrics.sessionCount}</strong> Sessions</span>
-          <span><strong className="text-on-surface">{loading ? '—' : metrics.swimmerCount}</strong> {branding.studentTermPlural}</span>
-          <span className={metrics.safetyFlags > 0 ? 'font-semibold text-red-800' : ''}><strong>{loading ? '—' : metrics.safetyFlags}</strong> {metrics.safetyFlags === 1 ? 'alert' : 'alerts'}</span>
+          <h2 className="text-lg font-bold tracking-tight text-white">{greeting}, Instructor {firstName}</h2>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-white/75" aria-label="Selected day totals">
+          <span className="font-semibold text-[#67E8F9]">{dateLabel}</span>
+          <span><strong className="text-white">{loading ? '—' : metrics.sessionCount}</strong> Sessions</span>
+          <span><strong className="text-white">{loading ? '—' : metrics.swimmerCount}</strong> {branding.studentTermPlural}</span>
+          <span className={!loading && metrics.safetyFlags > 0 ? 'font-semibold text-[#FDBA74]' : ''}><strong>{loading ? '—' : metrics.safetyFlags}</strong> {metrics.safetyFlags === 1 ? 'alert' : 'alerts'}</span>
           {facilityLabel !== 'Your schedule' && <span>{facilityLabel}</span>}
         </div>
       </div> : <div className="relative z-10 flex flex-col gap-1">

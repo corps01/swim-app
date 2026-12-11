@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   INSTRUCTOR_ACCOUNT_PATH,
   INSTRUCTOR_COURSES_PATH,
@@ -10,15 +10,17 @@ import {
   matchInstructorDeckPath,
   INSTRUCTOR_SWIMMERS_PATH,
   INSTRUCTOR_PAYMENTS_PATH,
+  SETTINGS_PATH,
   type InstructorTab,
   instructorPathForTab,
 } from '../../lib/appNavigation'
 import { AppNavigationHeader } from './AppNavigationHeader'
 import { DesktopSidebar, MobileTabNav, type TabNavItem } from './ResponsiveTabNav'
-import { AppPageHeading } from './AppPageHeading'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useBranding } from '../../contexts/BrandingContext'
 import { capitalizeLabel } from '../../types/branding'
+import { useAuth } from '../../hooks/useAuth'
+import { getProfilePhotoUrl } from '../../lib/api/profile'
 
 const INSTRUCTOR_TABS: TabNavItem[] = [
   { id: 'agenda', label: 'Today', icon: 'today', href: INSTRUCTOR_HOME_PATH },
@@ -52,21 +54,24 @@ export function InstructorShell({
   screenTitle,
   onBack,
 }: InstructorShellProps) {
-  const { pathname, search, goBack } = useAppPath()
+  const { pathname, search, goBack } = useAppPath({ includeCalendarSearch: false })
   const { branding } = useBranding()
+  const { user } = useAuth()
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
+  useEffect(() => { if (user?.id) void import('../../lib/api/profile').then(({ fetchProfile }) => fetchProfile(user.id).then(profile => getProfilePhotoUrl(profile?.avatar_path ?? null)).then(setAvatarUrl).catch(() => setAvatarUrl(null))) }, [user?.id])
   const activePath = activePathForTab(activeTab)
   const navProps = {
     items: INSTRUCTOR_TABS.map((item) => item.id === 'swimmers'
       ? { ...item, label: capitalizeLabel(branding.studentTermPlural) }
       : item),
-    activeHref: activePath,
+    activeHref: pathname === SETTINGS_PATH ? SETTINGS_PATH : activePath,
     onNavigate,
     ariaLabel: 'Instructor navigation',
   }
 
   const resolvedTitle = screenTitle ?? (
     pathname === INSTRUCTOR_HOME_PATH ? 'Today'
-      : pathname === INSTRUCTOR_COURSES_PATH ? 'Courses & invites'
+      : pathname === INSTRUCTOR_COURSES_PATH ? 'Courses'
         : pathname === INSTRUCTOR_SWIMMERS_PATH ? capitalizeLabel(branding.studentTermPlural)
           : pathname === INSTRUCTOR_ACCOUNT_PATH ? 'Account'
               : pathname === '/settings' ? 'Settings'
@@ -87,27 +92,23 @@ export function InstructorShell({
   )
 
   return (
-    <div className="flex min-h-svh flex-col bg-surface pt-[calc(4rem+env(safe-area-inset-top))] text-on-surface lg:pl-64">
+    <div className="flex min-h-svh w-full max-w-full flex-col overflow-x-hidden bg-surface pt-[calc(3.5rem+env(safe-area-inset-top))] text-on-surface md:pl-64">
       <AppNavigationHeader
         {...navProps}
         profileHref={INSTRUCTOR_ACCOUNT_PATH}
+        profileLabel="Account menu"
         profileName={instructorName}
+        profileAvatarUrl={avatarUrl}
+        profileMenuItems={[{ label: 'Account', href: INSTRUCTOR_ACCOUNT_PATH, icon: 'account_circle' }, { label: 'Settings', href: SETTINGS_PATH, icon: 'settings' }]}
+        screenTitle={resolvedTitle}
+        onBack={onBack ?? (() => goBack(INSTRUCTOR_HOME_PATH))}
         branding={branding}
       />
 
-      <DesktopSidebar {...navProps} />
-
-      <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-40 w-full glass-bar glass-title-bar">
-        <div className={`mx-auto w-full max-w-md px-2 ${wideContent ? 'md:max-w-6xl' : 'md:max-w-4xl'}`}>
-          <AppPageHeading
-            title={resolvedTitle}
-            onBack={onBack ?? (() => goBack(INSTRUCTOR_HOME_PATH))}
-          />
-        </div>
-      </div>
+      <DesktopSidebar {...navProps} settingsHref={SETTINGS_PATH} brandName={branding.businessName || 'SplashPass'} instructorName={instructorName} />
 
       <main
-        className={`mx-auto flex w-full max-w-md flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-8 ${wideContent ? 'md:max-w-6xl' : 'md:max-w-4xl'}`}
+        className={`mx-auto flex w-full max-w-md flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-8 ${wideContent ? 'md:max-w-[1600px]' : 'md:max-w-4xl'}`}
       >
         {children}
       </main>

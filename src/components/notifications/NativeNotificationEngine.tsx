@@ -74,7 +74,7 @@ export function NativeNotificationEngine() {
   return (
     <div
       role="status"
-      className="fixed inset-x-4 top-[max(1rem,env(safe-area-inset-top))] z-[80] mx-auto flex max-w-md items-start gap-3 rounded-2xl border border-outline-variant/40 bg-surface-container-lowest px-4 py-3 shadow-[0_8px_24px_rgba(0,100,124,0.16)]"
+      className="fixed inset-x-4 top-[max(1rem,env(safe-area-inset-top))] z-[80] mx-auto flex max-w-md items-start gap-3 rounded-2xl border border-outline-variant/40 bg-surface-container-lowest px-4 py-3 shadow-[0_8px_24px_rgba(11,37,69,0.16)]"
     >
       <div className="min-w-0 flex-1">
         <p className="text-label-lg text-on-surface">{banner.title}</p>

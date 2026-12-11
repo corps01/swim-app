@@ -31,7 +31,7 @@ export function ParentHomeSwimmerCard({ swimmer, onOpenSwimmer }: ParentHomeSwim
       className="interactive-card flex h-full w-full items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-5 text-left shadow-sm"
     >
       <span className="flex min-w-0 items-center gap-3">
-        <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} />
+        <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} avatarUrl={swimmer.avatarUrl} />
         <span className="min-w-0">
           <span className="block truncate text-lg font-bold text-slate-900">{fullName}</span>
           <span className="block truncate text-sm text-slate-600">
@@ -42,7 +42,7 @@ export function ParentHomeSwimmerCard({ swimmer, onOpenSwimmer }: ParentHomeSwim
       </span>
       <span className="flex shrink-0 flex-col items-end gap-2">
         <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-        <MaterialIcon name="chevron_right" size={20} className="text-teal-700" />
+        <MaterialIcon name="chevron_right" size={20} className="text-sky-800" />
       </span>
     </button>
   )

@@ -1,5 +1,5 @@
 import { wavePhaseFor } from '../graphics/DriftWaves'
-import { CourseOverviewCard } from '../home/CourseOverviewCard'
+import { CourseOverviewCard, type CourseOverviewSwimmer } from '../home/CourseOverviewCard'
 import { accentForCourse } from '../../lib/courseAccent'
 import { formatSeasonRangeLabel } from '../../lib/courseSchedule'
 import type { SwimCourse } from '../../types/course'
@@ -7,36 +7,41 @@ import type { SwimCourse } from '../../types/course'
 interface InstructorCourseCardProps {
   courseRow: SwimCourse
   swimmerCount: number
+  rosterStatus?: 'loading' | 'unavailable'
+  rosterPreview: CourseOverviewSwimmer[]
   hasScheduleRules?: boolean
   seasonStart?: string | null
   seasonEnd?: string | null
   listIndex?: number
   onOpenDetails: () => void
-  onEditCourse: () => void
 }
 
 export function InstructorCourseCard({
   courseRow,
   swimmerCount,
+  rosterStatus,
+  rosterPreview,
   hasScheduleRules = true,
   seasonStart = null,
   seasonEnd = null,
   listIndex = 0,
   onOpenDetails,
-  onEditCourse,
 }: InstructorCourseCardProps) {
   return (
     <CourseOverviewCard
       accent={accentForCourse(courseRow.id, listIndex)}
       title={courseRow.name}
+      courseType={courseRow.course_type_name}
+      scheduleLabel="Schedule"
       schedule={courseRow.schedule_details?.trim() || 'Schedule not set'}
       scheduleNote={hasScheduleRules ? undefined : 'Not on Today until weekly times are added.'}
       location={courseRow.location?.trim() || 'Location not set'}
       season={formatSeasonRangeLabel(seasonStart, seasonEnd)}
       wavePhase={wavePhaseFor(courseRow.id, listIndex)}
       swimmerCount={swimmerCount}
+      rosterStatus={rosterStatus}
+      rosterPreview={rosterPreview}
       onOpen={onOpenDetails}
-      onEdit={onEditCourse}
     />
   )
 }

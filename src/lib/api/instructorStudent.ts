@@ -9,6 +9,7 @@ import { throwIfSupabaseError } from '../errors'
 import { getSupabaseClient } from '../supabase'
 import { formatCalendarDateKey } from '../timeZone/calendar'
 import type { AnswerSnapshot, FormInputType } from '../../types/questionnaire'
+import { getChildPhotoUrl } from './children'
 
 export interface InstructorStudentCourse {
   courseId: string
@@ -27,6 +28,7 @@ export interface InstructorStudentProfile {
   parentName: string
   parentPhone: string | null
   courses: InstructorStudentCourse[]
+  avatarUrl: string | null
 }
 
 export interface InstructorHealthDay {
@@ -113,7 +115,7 @@ export async function fetchInstructorStudent(childId: string): Promise<Instructo
 
   const { data: child, error: childError } = await supabase
     .from('children')
-    .select('id, first_name, last_name, date_of_birth, notes')
+    .select('id, first_name, last_name, date_of_birth, notes, avatar_path')
     .eq('id', childId)
     .maybeSingle()
   throwIfSupabaseError(childError)
@@ -270,6 +272,7 @@ export async function fetchInstructorStudent(childId: string): Promise<Instructo
       parentName,
       parentPhone,
       courses,
+      avatarUrl: await getChildPhotoUrl(child.avatar_path),
     },
     logs,
     cheerCounts,

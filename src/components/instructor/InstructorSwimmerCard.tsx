@@ -18,7 +18,7 @@ export function InstructorSwimmerCard({ entry, onOpen }: InstructorSwimmerCardPr
     >
       <div className="flex items-start justify-between gap-3 border-b border-outline-variant/20 px-4 py-3.5">
         <div className="flex min-w-0 items-center gap-3">
-          <ProfileAvatar firstName={entry.firstName} lastName={entry.lastName} />
+          <ProfileAvatar firstName={entry.firstName} lastName={entry.lastName} avatarUrl={entry.avatarUrl} />
           <h3 className="truncate text-headline-sm text-on-surface group-hover:text-primary">{fullName}</h3>
         </div>
         <MaterialIcon name="chevron_right" size={20} className="shrink-0 text-outline" />

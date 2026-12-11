@@ -13,7 +13,7 @@ export function Disclosure({ title, icon, children, defaultOpen = false, classNa
 }) {
   const [open, setOpen] = useState(defaultOpen)
   return <details open={open} onToggle={event => setOpen(event.currentTarget.open)} className={cn('group rounded-xl border border-slate-200 bg-white', className)}>
-    <summary title={iconOnly ? title : undefined} className={cn('flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl py-2 text-sm font-semibold text-teal-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 [&::-webkit-details-marker]:hidden', iconOnly ? 'w-11 justify-center' : 'px-3')}>
+    <summary title={iconOnly ? title : undefined} className={cn('flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl py-2 text-sm font-semibold text-sky-800 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-800 [&::-webkit-details-marker]:hidden', iconOnly ? 'w-11 justify-center' : 'px-3')}>
       {icon && <MaterialIcon name={icon} size={18}/>}
       <span className={iconOnly ? 'sr-only' : 'min-w-0 flex-1 break-words'}>{title}</span>
       {!iconOnly && <MaterialIcon name={open ? 'expand_less' : 'expand_more'} size={20}/>}

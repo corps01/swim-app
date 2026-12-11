@@ -493,7 +493,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
                 <div className="flex items-center gap-3">
                   <ProfileAvatar firstName={selectedSwimmer.firstName} lastName={selectedSwimmer.lastName} size="md" />
                   <p className="min-w-0 flex-1 break-words text-lg font-bold text-slate-900">{childDisplayName}</p>
-                  <button type="button" disabled={submitting} onClick={() => setChoosingSwimmer(true)} className="min-h-11 rounded-lg px-2 text-sm font-semibold text-teal-800 hover:bg-teal-50">Change</button>
+                  <button type="button" disabled={submitting} onClick={() => setChoosingSwimmer(true)} className="min-h-11 rounded-lg px-2 text-sm font-semibold text-sky-800 hover:bg-sky-50">Change</button>
                 </div>
               ) : null}
               {showStudentSection && hasSwimmers && (choosingSwimmer || mode === 'new' || !selectedSwimmer) ? (
@@ -502,7 +502,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
                     type="button"
                     variant="secondary"
                     aria-pressed={mode === 'existing'}
-                    className={cn('h-10 rounded-lg text-sm shadow-none', mode === 'existing' ? 'bg-white text-teal-800 shadow-sm' : 'bg-transparent text-slate-600')}
+                    className={cn('h-10 rounded-lg text-sm shadow-none', mode === 'existing' ? 'bg-white text-sky-800 shadow-sm' : 'bg-transparent text-slate-600')}
                     onClick={() => setModeOverride('existing')}
                   >
                     Existing student
@@ -511,7 +511,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
                     type="button"
                     variant="secondary"
                     aria-pressed={mode === 'new'}
-                    className={cn('h-10 rounded-lg text-sm shadow-none', mode === 'new' ? 'bg-white text-teal-800 shadow-sm' : 'bg-transparent text-slate-600')}
+                    className={cn('h-10 rounded-lg text-sm shadow-none', mode === 'new' ? 'bg-white text-sky-800 shadow-sm' : 'bg-transparent text-slate-600')}
                     onClick={() => setModeOverride('new')}
                   >
                     New student
@@ -533,7 +533,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
                             className={cn(
                               'flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors',
                               selected
-                                ? 'border-teal-600 bg-teal-50'
+                                ? 'border-sky-600 bg-sky-50'
                                 : 'border-slate-200 bg-white hover:bg-slate-50',
                             )}
                           >
@@ -546,7 +546,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
                                 DOB {swimmer.dateOfBirth}
                               </span>
                             </span>
-                            {selected ? <MaterialIcon name="check_circle" size={20} className="ml-auto text-teal-700" /> : null}
+                            {selected ? <MaterialIcon name="check_circle" size={20} className="ml-auto text-sky-800" /> : null}
                           </button>
                         </li>
                       )
@@ -591,10 +591,12 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
                   resolvedCourse.scheduleDetails || 'Ask your instructor for session times'
                 }
                 location={resolvedCourse.location || 'Ask your instructor for the location'}
+                courseTypeName={resolvedCourse.courseTypeName}
                 instructor={resolvedCourse.instructorName}
                 price={resolvedCourse.price}
                 currency={resolvedCourse.currency}
                 paymentTermsNotes={resolvedCourse.paymentTermsNotes}
+                paymentSchedule={resolvedCourse.paymentSchedule}
               />
               {resolvedCourse.spotsLeft !== null && <p role="status" className="mt-3 text-sm font-semibold text-slate-700">{resolvedCourse.spotsLeft===0?'Course is full':`${resolvedCourse.spotsLeft} Course places available`}</p>}
             </CourseContextBanner>
@@ -622,10 +624,10 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
                           type="button"
                           disabled={submitting || Boolean(suggestionLoading)}
                           onClick={() => void chooseSuggestedCourse(course.courseId!)}
-                          className="flex w-full items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-left hover:bg-slate-100 focus-visible:outline-teal-700 disabled:opacity-50"
+                          className="flex w-full items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-left hover:bg-slate-100 focus-visible:outline-sky-800 disabled:opacity-50"
                         >
                           <span className="min-w-0">
-                            <span className="block break-words text-sm font-semibold text-teal-800">{course.courseName || 'Course'}</span>
+                            <span className="block break-words text-sm font-semibold text-sky-800">{course.courseName || 'Course'}</span>
                             <span className="mt-1 block text-sm text-slate-600">{enrolledNames.join(', ')} already enrolled</span>
                             {course.instructorName || course.scheduleDetails ? (
                               <span className="mt-1 block text-xs text-slate-500">{[course.instructorName ? `Instructor ${course.instructorName}` : null, course.scheduleDetails].filter(Boolean).join(' · ')}</span>
@@ -669,12 +671,12 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
               <p className="text-sm text-slate-500">Checking your session time…</p>
             ) : slotOpenDays && slotOpenDays.length > 0 ? (
               <div className="flex items-start gap-3 rounded-xl border border-emerald-400 bg-emerald-50 px-4 py-3">
-                <MaterialIcon name="schedule" size={20} className="mt-0.5 shrink-0 text-cyan-700" />
+                <MaterialIcon name="schedule" size={20} className="mt-0.5 shrink-0 text-emerald-700" />
                 <div>
-                  <p className="font-semibold text-cyan-800">
+                  <p className="font-semibold text-emerald-800">
                     Session time: {formatTime12h(slotStart)} on {weekdayListLabel(slotOpenDays)}
                   </p>
-                  <p className="text-sm text-cyan-800">Your student takes this time when you finish enrolling.</p>
+                  <p className="text-sm text-emerald-800">Your student takes this time when you finish enrolling.</p>
                 </div>
               </div>
             ) : slotOpenDays ? (
@@ -718,13 +720,13 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
             <Button
               type="submit"
               fullWidth
-              className="rounded-lg bg-teal-700 bg-none text-sm shadow-sm hover:bg-teal-800"
+              className="rounded-lg bg-sky-800 bg-none text-sm shadow-sm hover:bg-sky-800"
               disabled={submitting || swimmersLoading || Boolean(swimmersError) || resolvingCourse || !childIsValid() || !courseReady || slotBlocked}
             >
               {submitButtonLabel}
             </Button>
           ) : null}
-          {showStudentSection && courseFull && resolvedCourse && resolvedCourse.status!=='cancelled' && resolvedCourse.status!=='completed' ? <div className="flex flex-col gap-2"><p className="text-sm text-slate-700">This Course has reached its enrollment limit.{resolvedCourse.waitlistEnabled?` You can join the waitlist for ${selectedSwimmer?.firstName ?? 'your student'}.`:' Contact the instructor to ask about availability.'}</p>{resolvedCourse.waitlistEnabled&&<><Button type="button" fullWidth disabled={waitlistBusy||mode!=='existing'||!selectedChildId||Boolean(swimmersError)} onClick={()=>{if(!user||!selectedChildId){setWaitlistError('Select a student already linked to your account before joining the waitlist.');return}setWaitlistBusy(true);setWaitlistError('');void joinCourseWaitlist(resolvedCourse.courseId,selectedChildId,waitlistRequestRef.current??(waitlistRequestRef.current=crypto.randomUUID())).then(result=>setWaitlistMessage(`Added to the waitlist at position ${result.position}.`)).catch(e=>setWaitlistError(formatAppError(e))).finally(()=>setWaitlistBusy(false))}}>{waitlistBusy?'Joining waitlist…':'Join waitlist'}</Button>{mode==='new'&&<p className="text-xs text-slate-600">Create a student profile first, then add them to the waitlist.</p>}{waitlistMessage&&<p role="status" className="text-sm font-semibold text-teal-800">{waitlistMessage} <button type="button" className="underline" onClick={()=>navigate(PARENT_WAITLIST_PATH)}>View my waitlists</button></p>}{waitlistError&&<p role="alert" className="text-sm text-red-800">{waitlistError}</p>}</>}</div> : null}
+          {showStudentSection && courseFull && resolvedCourse && resolvedCourse.status!=='cancelled' && resolvedCourse.status!=='completed' ? <div className="flex flex-col gap-2"><p className="text-sm text-slate-700">This Course has reached its enrollment limit.{resolvedCourse.waitlistEnabled?` You can join the waitlist for ${selectedSwimmer?.firstName ?? 'your student'}.`:' Contact the instructor to ask about availability.'}</p>{resolvedCourse.waitlistEnabled&&<><Button type="button" fullWidth disabled={waitlistBusy||mode!=='existing'||!selectedChildId||Boolean(swimmersError)} onClick={()=>{if(!user||!selectedChildId){setWaitlistError('Select a student already linked to your account before joining the waitlist.');return}setWaitlistBusy(true);setWaitlistError('');void joinCourseWaitlist(resolvedCourse.courseId,selectedChildId,waitlistRequestRef.current??(waitlistRequestRef.current=crypto.randomUUID())).then(result=>setWaitlistMessage(`Added to the waitlist at position ${result.position}.`)).catch(e=>setWaitlistError(formatAppError(e))).finally(()=>setWaitlistBusy(false))}}>{waitlistBusy?'Joining waitlist…':'Join waitlist'}</Button>{mode==='new'&&<p className="text-xs text-slate-600">Create a student profile first, then add them to the waitlist.</p>}{waitlistMessage&&<p role="status" className="text-sm font-semibold text-sky-800">{waitlistMessage} <button type="button" className="underline" onClick={()=>navigate(PARENT_WAITLIST_PATH)}>View my waitlists</button></p>}{waitlistError&&<p role="alert" className="text-sm text-red-800">{waitlistError}</p>}</>}</div> : null}
         </form>
       ) : null}
 

@@ -6,6 +6,7 @@ export type ParentEnrollmentBadge = 'enrolled' | 'not_enrolled'
 export interface SwimmerCourseEnrollment {
   courseId: string | null
   courseName: string | null
+  courseTypeName: string | null
   scheduleDetails: string | null
   location: string | null
   instructorName: string | null
@@ -28,6 +29,7 @@ export interface SwimmerRosterEntry {
   notes: string
   enrollments: SwimmerCourseEnrollment[]
   enrollmentBadge: ParentEnrollmentBadge
+  avatarUrl: string | null
 }
 
 export function formatDateOfBirth(isoDate: string): string {

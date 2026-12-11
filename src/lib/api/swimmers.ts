@@ -6,10 +6,13 @@ import { fetchCourseSeasonRanges } from './courseSchedule'
 import { fetchSlotAssignments } from './courseSlots'
 import { throwIfSupabaseError } from '../errors'
 import { getSupabaseClient } from '../supabase'
+import { normalizePaymentTermsNote } from '../coursePaymentSchedule'
+import { getChildPhotoUrl } from './children'
 
 type CourseRow = {
   id: string
   name: string
+  course_type_name: string | null
   schedule_details: string | null
   location: string | null
   slot_interval_minutes: number | null
@@ -46,6 +49,7 @@ function mapLinkToEnrollment(
   return {
     courseId: link.class_id,
     courseName: swimCourse?.name ?? null,
+    courseTypeName: swimCourse?.course_type_name ?? null,
     scheduleDetails: swimCourse?.schedule_details ?? null,
     location: swimCourse?.location ?? null,
     instructorName: instructorNameById.get(link.instructor_id) ?? null,
@@ -58,7 +62,7 @@ function mapLinkToEnrollment(
     status: link.status,
     price: swimCourse?.price ?? null,
     currency: swimCourse?.currency ?? 'USD',
-    paymentTermsNotes: swimCourse?.payment_terms_notes ?? null,
+    paymentTermsNotes: normalizePaymentTermsNote(swimCourse?.payment_terms_notes),
   }
 }
 
@@ -77,7 +81,7 @@ export async function fetchParentSwimmers(parentId: string): Promise<SwimmerRost
 
   const { data: children, error: childrenError } = await supabase
     .from('children')
-    .select('id, first_name, last_name, date_of_birth, notes')
+    .select('id, first_name, last_name, date_of_birth, notes, avatar_path')
     .in('id', childIds)
 
   throwIfSupabaseError(childrenError)
@@ -138,7 +142,7 @@ export async function fetchParentSwimmers(parentId: string): Promise<SwimmerRost
     fetchSlotAssignments(courseIds, childIds),
   ])
 
-  return (children ?? []).map((child) => {
+  return await Promise.all((children ?? []).map(async (child) => {
     const childLinks = linksByChild.get(child.id) ?? []
     const enrollments = childLinks.map((link) =>
       mapLinkToEnrollment(link, instructorNameById, seasonByCourseId, assignmentsByKey),
@@ -153,6 +157,7 @@ export async function fetchParentSwimmers(parentId: string): Promise<SwimmerRost
       notes: child.notes ?? '',
       enrollments,
       enrollmentBadge: hasActiveCourse ? 'enrolled' : 'not_enrolled',
+      avatarUrl: await getChildPhotoUrl(child.avatar_path),
     }
-  })
+  }))
 }

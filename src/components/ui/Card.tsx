@@ -4,9 +4,9 @@ import { cn } from '../../lib/cn'
 type CardVariant = 'elevated' | 'muted' | 'outline'
 
 const variants: Record<CardVariant, string> = {
-  elevated: 'bg-surface-container-lowest p-card-padding shadow-md',
+  elevated: 'border border-slate-100 bg-white p-card-padding shadow-sm',
   muted: 'bg-surface-container-low p-4 shadow-sm',
-  outline: 'border border-outline-variant/40 bg-surface-container-lowest p-card-padding',
+  outline: 'border border-slate-200 bg-white p-card-padding',
 }
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {

@@ -1,10 +1,81 @@
 # LOG — what happened
 
+## 2026-12-11 — Form Builder workspace
+
+- Replaced the question-list editor with a three-pane builder: API-backed field palette, live document preview, drag/drop reorder/insertion with click and move-button fallbacks, field/form settings, course assignment, active status and private form-logo controls. Added per-form label, placeholder and textarea-height persistence plus parent/BUDS rendering, retaining canonical BUDS answer snapshots. Added migration 36; it is local and must be applied before the new fields or logo path can be saved. `npm run build` and `npm run lint` complete; browser navigation reached the instructor login screen, but the builder could not be visually inspected without instructor authentication.
+
 ## 2026-12-10 — Rename product to Deep Goal
 
 - Updated app title, boot splash, sign-in copy, default branding and user-facing payment/PDF references to Deep Goal. Kept legacy compatibility keys, technical identifiers and historical records unchanged. The required build check is currently blocked by three unrelated `EmptyState` icon-prop type errors in booking/waitlist pages.
 
 Dated record of work done. Newest first. **Grep this file; never read it whole** — it is allowed to grow forever.
+
+## 2026-12-10 — Unified settings hub
+
+- Refactored `/settings` into an always-visible grouped settings hub with live search, clear-search control, icons on every group/row, inline Notifications and Account & Security controls, instructor Business & Operations rows, and Payments & Documents rows. Existing deep-link routes remain available; no tests, lint, build, or browser checks were run per request.
+
+## 2026-12-10 — Shared switch control
+
+- Extracted the Push reminders switch into the reusable `src/components/ui/Switch.tsx` primitive with proper switch semantics, keyboard focus treatment, disabled state, and consistent thumb movement. `SettingsToggle` now composes the shared control.
+
+## 2026-12-10 — Settings navigation refactor
+
+- Added Settings as a desktop sidebar item from the `md` breakpoint upward, kept it out of mobile bottom navigation, and added Account/Settings actions to the shared profile avatar menu for both roles. Settings now receives the active sidebar state while preserving existing routes and forms. Browser and automated checks were intentionally not run per request.
+
+## 2026-12-10 — Configurable instructor locations
+
+- Added instructor-owned reusable Locations settings with name, address, notes, CRUD API, settings navigation and migration 29. Course assignment and location photos remain the next step after this location foundation is deployed.
+
+## 2026-12-10 — Course schedule teaching-day summary
+
+- Added a course-form summary that calculates inclusive teaching days from selected weekdays and season dates, and total scheduled Sessions when per-day session times are configured. Kept per-Session capacity and Course enrollment limits separate. Build verification is pending.
+
+## 2026-12-10 — Shared field validation and decimal inputs
+
+- Updated `src/components/ui/Input.tsx` so required, range, step and type validation appears after blur as an inline red message with invalid-field styling and accessible error linkage.
+- Number inputs now default to decimal keyboard/input behavior and `step="0.01"` unless a field explicitly supplies an integer step. Build completed successfully; browser verification was intentionally skipped at the user's request.
+
+## 2026-12-10 — Courses card actions
+
+- Renamed the instructor Courses page heading from “Courses & invites” to “Courses”. Kept invite codes and parent invitations within course management.
+- Preserved the card tap target for opening roster/details and moved the secondary ellipsis control to the trailing edge of a compact footer; “Edit course” stays inside its menu. Production build succeeded. Visual browser verification could not run because the environment rejected starting Vite with `listen EPERM`.
+
+## 2026-12-10 — Compact instructor course controls
+
+- Applied the Apple design skill's guidance on grouping and restraint to the instructor course cards. The enrollment count and 44px More actions control now share a line; opening the disclosure still reveals Edit course in normal document flow. The shared parent card layout is unaffected.
+- Loaded the live local Courses view at desktop and 375px widths and checked the collapsed and expanded controls. The viewport override was reset afterward.
+
+## 2026-12-10 — Direct course edit action
+
+- Replaced the instructor card's expanding More actions disclosure with a quiet 44px Edit course button beside the enrollment count. This keeps the edit route available without adding a row when pressed; parent cards are unaffected.
+- Browser verification was skipped at the user's request. Review the Courses list at desktop and phone widths, and confirm Edit course navigates to the right course while the rest of the card opens details.
+
+## 2026-12-10 — Remove card edit action
+
+- Removed the instructor Courses list card's direct Edit course button and its action row. The full card opens Course details, where More → Edit course remains available.
+- Removed the unused card edit props and list-page route builder. Browser verification was skipped at the user's request; inspect the Courses list and Course details edit path manually.
+
+## 2026-12-10 — Small-roster avatars on course cards
+
+- Reused the shared parent-home initials avatar for instructor Courses cards with one to four enrolled students, showing their names in the same compact row. Empty rosters and rosters of five or more retain the count.
+- Used the instructor roster data already loaded by the page; no new request or route was added. Browser verification was skipped at the user's request; inspect one-, four-, and five-student cards at phone and desktop widths.
+
+## 2026-12-10 — Compact course card previews
+
+- Applied the Apple design skill's grouping and hierarchy guidance to instructor Courses cards: reduced body padding and the gap above facts, shortened “Course schedule” to “Schedule”, and labeled season dates.
+- Kept all four initials avatars for small rosters, shortened visible names to first name plus last initial, and limited the text preview to two names with a remaining count. Full names remain on each avatar's hover title. Zero and five-or-more rosters use concise text.
+- Browser verification was skipped at the user's request. Inspect one-, two-, four-, and five-student cards with long names at phone and desktop widths.
+
+## 2026-12-10 — Course details action and workspace pass
+
+- Applied the Apple design skill's action hierarchy and grouping guidance to Course details. The top row now shows Attendance as the primary action, with visible Edit course and Waitlist secondary actions; all use existing routes and 44px targets. The course roster tab is labeled Students, and the four URL-backed tabs share a quieter segmented track.
+- Moved the enrolled-student list before the Add a student disclosure. Removed duplicate course facts from Schedule so session times appear sooner; date-change tools are collapsed, with load/save errors and retry visible outside the disclosure.
+- Browser verification was skipped at the user's request. Manually inspect the three top actions, Students/Schedule tabs, loaded/empty/error states, keyboard focus and phone-width wrapping.
+
+## 2026-12-10 — Instructor account Settings shortcut
+
+- Routed the instructor navigation avatar directly to existing Settings and gave it the accessible name “Open settings”; the parent avatar still opens Account.
+- Removed the instructor Account page's placeholder About card, including version, runtime, compliance and environment rows. Contact and Security now occupy the two desktop columns, with Sign out below Security. Browser verification was skipped at the user's request.
 
 ## 2026-12-10 — Apply pending Supabase migrations
 
@@ -361,3 +432,53 @@ At the user's explicit request, added seven open checklist entries to `TODO.md`:
 
 
 - 2026-12-10 — Added a visible instructor Payment center shortcut to invoice/receipt design settings and two synthetic payment examples (recorded and awaiting provider) that generate or print payment-record PDFs from the current, possibly unsaved document settings. Sample records use an explicit Demo student and sample labels, are local constants, never enter Supabase, do not represent provider-confirmed payment, and do not advance receipt numbering. Loaded the settings URL in the local app; the app correctly required instructor sign-in, so authenticated content could not be viewed without account credentials. `npm run build` remains blocked by existing unrelated `icon` props passed to `EmptyState` in CourseWaitlistPage, ParentBookingsPage and ParentWaitlistsPage.
+
+- 2026-12-10 — Adapted the Stitch Course Schedule mockup into reusable `CourseWeeklySchedule`: responsive weekly timetable and stacked list, filters for all/open/assigned slots, and weekday/time cell navigation into the existing recurring assignment screen. Kept capacity data, the unassigned-student section and date-change controls connected. `npm run build` succeeded; visual browser review remains for Caleb.
+- 2026-12-10 — Made the shared sticky page title bar more compact on desktop by reducing vertical padding and aligning its title to the right edge of the content column. Preserved the 44px back target and existing mobile alignment.
+- 2026-12-10 — Corrected the title-bar alignment after clarification: keep both the back control and title at the far left of the instructor content area, and remove the centered max-width wrapper that had inset them on wide desktops. Preserved compact desktop padding and the 44px back target.
+- 2026-12-10 — Compacted the instructor Course details header: reduced overview spacing and fact icon/row sizing, displayed payment notes as one teal-accented inline row, and applied a restrained teal surface to the facts strip and section tabs. Kept Attendance, Edit course, Waitlist, join code, term state, summary facts and payment content intact.
+- 2026-12-10 — Reworked the Course details overview to match the supplied reference: status/date/join code and existing actions sit above the course title, followed by a divider and three concise facts. Added the existing stable course-accent waves behind the content, and included payment terms with price while retaining installment schedule details. Production build succeeded; visual review remains for Caleb.
+- 2026-12-10 — Capped the Course Schedule timetable height with an internal responsive scroll area, leaving the Session times heading and filters visible. Changed available slots from amber to dashed teal and added explicit Assign/Add affordances without changing their navigation handlers. Replaced the secondary unassigned-student card with a collapsed disclosure below the timetable. Production build and `git diff --check` succeeded; viewport/browser review remains for Caleb.
+- 2026-12-10 — Removed the no-unassigned-students summary row from Course Schedule. The unassigned-student disclosure now appears only when there are students to show. Production build succeeded.
+- 2026-12-10 — Updated weekly slot cells so open availability is neutral gray and assigned students are green. Added reusable photo-ready URL support to `ProfileAvatar` (with initials fallback), an optional avatar URL field for future slot data, and shared `formatFirstNameLastInitial` formatting used by timetable cells. Build and whitespace checks succeeded; visual review remains for Caleb.
+- 2026-12-10 — Compacted the Course Share panel for desktop with a smaller QR code beside the join code and invite-link actions in a centered max-width card. Removed the duplicate join-code control from the main Course header; code copying remains available in Share. Production build and whitespace check succeeded; desktop/mobile visual review remains for Caleb.
+- 2026-12-10 — Tightened spacing on the instructor Edit course form and corrected enrollment capacity validation to compare the student limit with the total student time slots across selected weekdays (weekday slot count × that day's Session capacity). Updated the field hint and guidance to use the same total; New course retains its existing spacing.
+- 2026-12-10 — Removed the currency selector and Room or area field from the shared Course create/edit form. Course prices, installment values and payment estimates now show USD, and both create and edit save USD. Existing room/area schedule values remain preserved when editing a Course.
+
+## 2026-12-10 — Preserve walkthrough transcripts as reference context
+
+- Preserved the user-supplied 09:31 and 09:50 walkthrough transcripts verbatim under `docs/reference/prototype-app/` and added stable evidence IDs plus a timestamped, task-by-task index to `docs/reference/prototype-app-map.md`.
+- Marked automatic-transcription uncertainty, separated requests from implementation commitments, linked overlapping billing/forms work to canonical docs, and retained the instruction to scope one task at a time.
+
+## 2026-12-10 — Add Course payment installment guidance
+
+- Added a Course-level payment schedule with percentage or fixed splits, 1–6 stages, due-now or first-Course-day timing, cent rounding, and estimated amount previews based on the per-Session price and scheduled teaching-day count. Kept existing payment notes and per-Session price entry intact; price entry now preserves decimal typing and Enter no longer submits the form.
+- Saved the guidance through owner-checked create/edit RPCs and exposed it to instructors and parents through Course detail and course-code enrollment. Clarified that totals are estimates and payment remains manual; no invoices, card data, charges, or provider events are created.
+- Added migration 32, applied it to the connected Supabase project (`20261210210744`), and verified the column plus anonymous/authenticated RPC permissions. `npm run build` and `npm run lint` completed; lint has existing warnings. The isolated preview reached sign-in, so no authenticated account data was inspected; browser visual verification and client release remain open.
+
+## 2026-12-10 — Refine Course payment schedule presentation
+
+- Applied the Apple Design Skill's layout, accessibility, data-entry, and writing review to the existing web form. Grouped payment count and split controls, made the total estimate a compact summary row, and aligned each installment amount above its share and due fields. Replaced the one-line notes field with a short optional text area and removed the misleading 50% example.
+- Reworked instructor and family summaries to show estimated Course total, due-now and later amounts, and concise installment rows with timing. A standalone legacy `50%` note is treated as the old preset on reads and clears when an edited Course is saved; other custom notes remain unchanged.
+- `npm run build` succeeded and `npm run lint` completed with existing warnings and no errors. The isolated local page loaded but redirected to sign-in, so authenticated course form and family summary visuals remain unverified; no account data was accessed.
+
+## 2026-12-10 — Widen the desktop Course editor
+
+- Expanded Edit course from the default flow width to the shared wide form width and gave its instructor shell the wide content column. The wider 4xl form now fits within the 6xl desktop shell; phone layout stays single-column.
+- `npm run build` succeeded; `npm run lint` completed with existing warnings and no errors. Opened the linked local edit route and visually confirmed the wider desktop form. No Course fields were edited or saved.
+
+## 2026-12-10 — Add local design system color reference
+
+- Copied the supplied design system specification to `docs/design_system.md` and added an `AGENTS.md` UI rule requiring agents to consult its color roles and palette before every UI edit, prefer semantic tokens, and avoid ad-hoc hex values when a token exists.
+
+## 2026-12-10 — Add slow aqua waves to Course overview
+
+- Added three slow-drifting aqua layers to the instructor Course overview, matching the existing greeting-banner motion. Removed the previous blurred accent layer from this overview. The animation is scoped to Course overview and stops under reduced-motion preferences.
+- Production build and browser visual verification completed; no course data or routes changed.
+
+## 2026-12-10 — Space roster count and search
+
+- Added an 8px desktop-only left margin to the enrolled-count toolbar search field, increasing separation from the pill while preserving the compact mobile stack and search-to-Add spacing.
+- `npm run build` and browser visual verification completed.
+- 2026-12-10 — Removed the Waitlist action from the Course details banner as requested; Attendance and Edit course remain visible. No route or waitlist behavior changed.
+- 2026-12-10 — Changed weekly timetable cell counts from remaining/total to used/total capacity (e.g. an empty one-place slot shows `0/1`). Accessible labels still announce both assigned and remaining places. Build verification follows.

@@ -20,7 +20,7 @@ interface DeckSwimmerCardProps {
 
 const STATUS_STYLES: Record<DeckClearanceStatus, { tone: StatusTone; rail: string; text: string }> = {
   UNKNOWN: { tone: 'neutral', rail: 'border-l-slate-300', text: 'text-slate-600' },
-  CLEARED: { tone: 'positive', rail: 'border-l-cyan-700', text: 'text-cyan-800' },
+  CLEARED: { tone: 'positive', rail: 'border-l-emerald-600', text: 'text-emerald-700' },
   BARRED: { tone: 'danger', rail: 'border-l-red-500', text: 'text-red-700' },
   FORM_PENDING: { tone: 'attention', rail: 'border-l-amber-400', text: 'text-amber-800' },
   CAUTION: { tone: 'attention', rail: 'border-l-amber-400', text: 'text-amber-800' },
@@ -63,7 +63,7 @@ export function DeckSwimmerCard({
               <button
                 type="button"
                 onClick={onOpenSwimmer}
-                className="block max-w-full truncate text-left text-lg font-bold text-slate-900 hover:text-cyan-800"
+                className="block max-w-full truncate text-left text-lg font-bold text-slate-900 hover:text-sky-700"
               >
                 {fullName}
               </button>
@@ -95,7 +95,7 @@ export function DeckSwimmerCard({
         <button
           type="button"
           onClick={onLogProgress}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 sm:w-auto"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-sky-800 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-sky-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-800 focus-visible:ring-offset-2 sm:w-auto"
         >
           <MaterialIcon name="photo_camera" size={20} />
           Log progress
@@ -104,7 +104,7 @@ export function DeckSwimmerCard({
           <button
             type="button"
             onClick={onOpenSignedForm}
-            className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-emerald-400 bg-emerald-50 px-3 text-sm font-semibold text-cyan-800 hover:bg-emerald-100"
+            className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-sm font-semibold text-emerald-700 hover:bg-emerald-100"
           >
             <MaterialIcon name="picture_as_pdf" size={16} />
             Signed form
@@ -113,7 +113,7 @@ export function DeckSwimmerCard({
         {phone ? (
           <a
             href={`tel:${phone}`}
-            className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-cyan-800 hover:bg-slate-50"
+            className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-sky-700 hover:bg-slate-50"
           >
             <MaterialIcon name="call" size={16} />
             Call parent
@@ -124,7 +124,7 @@ export function DeckSwimmerCard({
       <div role="group" aria-label={`Attendance for ${fullName}`} className="grid grid-cols-2 gap-2">
         {(
           [
-            { value: 'present', label: 'Present', icon: 'check', color: 'bg-cyan-700 hover:bg-cyan-700', ring: 'ring-cyan-700' },
+            { value: 'present', label: 'Present', icon: 'check', color: 'bg-sky-700 hover:bg-sky-700', ring: 'ring-sky-700' },
             { value: 'absent', label: 'Absent', icon: 'close', color: 'bg-red-600 hover:bg-red-700', ring: 'ring-red-300' },
           ] as const
         ).map((option) => {

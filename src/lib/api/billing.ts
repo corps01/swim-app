@@ -31,6 +31,11 @@ export async function receiptAssetUrl(path: string) {
  if (error) return null
  return data.signedUrl
 }
+export async function receiptAssetBlob(path: string): Promise<Blob | null> {
+ const { data, error } = await getSupabaseClient().storage.from('instructor-branding').download(path)
+ if (error) return null
+ return data
+}
 export async function uploadReceiptAsset(accountId: string, kind: 'logo' | 'signature', file: File): Promise<string> {
  if (!file.size || file.size > 2 * 1024 * 1024) throw new Error('Choose a nonempty image up to 2 MB.')
  const allowed = kind === 'logo' ? ['image/png','image/jpeg','image/svg+xml'] : ['image/png']

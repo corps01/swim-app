@@ -141,7 +141,7 @@ Role shells render the shared `AppPageHeading`: one compact row with a 44px circ
 
 ### Tools row (secondary actions)
 
-Keep task navigation (Schedule, Forms, Share) in its existing URL-backed tabs. **MUST** place occasional maintenance commands such as Edit and settings in the shared `MoreActions` ellipsis disclosure when tightening a screen. Put destructive commands last and retain an inline Keep/Remove confirmation. *Why: maintenance stays discoverable without competing with the daily task or causing incidental writes.*
+Keep task navigation (Schedule, Forms, Share) in its existing URL-backed tabs. **MUST** place occasional maintenance commands such as Edit and settings in the shared `MoreActions` ellipsis disclosure when tightening a screen, except Course details, where Edit course and Waitlist are visible secondary actions beside Attendance at the user's request. Put destructive commands last and retain an inline Keep/Remove confirmation. *Why: maintenance stays discoverable without competing with the daily task or causing incidental writes; the Course detail actions were too hard to find in the disclosure.*
 
 **PREFER** the shared `Disclosure` for optional filters, assignment tools and QR sharing. Active deep-linked filters should open initially. Use normal document flow; a disclosure is a temporary control state, not a new workspace or overlay. *Why: staff reach the roster sooner while required choices and saved routes stay available.*
 

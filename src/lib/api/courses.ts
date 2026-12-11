@@ -1,11 +1,43 @@
-import type { ResolvedCourseInvite, SwimCourse, SwimCourseInsert } from '../../types/course'
+import type { CoursePaymentSchedule, ResolvedCourseInvite, SwimCourse, SwimCourseInsert } from '../../types/course'
 import { schedulePayloadForRpc } from './courseSchedule'
 import { POOL_TIMEZONE_API_FALLBACK } from '../timeZone/pool'
 import { formatAppError } from '../errors'
 import { throwIfSupabaseError } from '../errors'
 import { getSupabaseClient } from '../supabase'
+import { normalizePaymentTermsNote } from '../coursePaymentSchedule'
 
 const CODE_LENGTH = 6
+const COURSE_FIELDS = 'id, instructor_id, name, location, schedule_details, timezone, class_code, max_capacity, slot_interval_minutes, price, currency, payment_terms_notes, payment_schedule, course_type_id, course_type_name, created_at'
+
+function courseWritePayload(input: SwimCourseInsert) {
+  return {
+    p_name: input.name.trim(),
+    p_location: input.location?.trim() || null,
+    p_timezone: input.timezone,
+    p_price: input.price ?? null,
+    p_currency: input.currency ?? 'USD',
+    p_payment_terms_notes: input.payment_terms_notes?.trim() || null,
+    p_payment_schedule: input.payment_schedule ?? null,
+    p_course_type_id: input.course_type_id ?? null,
+    p_max_capacity: input.max_capacity ?? null,
+    p_schedule: schedulePayloadForRpc(input.schedule),
+  }
+}
+
+export function parseCoursePaymentSchedule(value: unknown): CoursePaymentSchedule | null {
+  if (!value || typeof value !== 'object') return null
+  const row = value as Record<string, unknown>
+  if ((row.kind !== 'percent' && row.kind !== 'fixed') || !Array.isArray(row.stages)) return null
+  const stages = row.stages.flatMap((raw) => {
+    if (!raw || typeof raw !== 'object') return []
+    const stage = raw as Record<string, unknown>
+    if (typeof stage.name !== 'string' || typeof stage.value !== 'number' ||
+      (stage.dueRule !== 'enrollment' && stage.dueRule !== 'course_start') || typeof stage.daysBefore !== 'number') return []
+    return [{ name: stage.name, value: stage.value, dueRule: stage.dueRule as 'enrollment' | 'course_start', daysBefore: stage.daysBefore }]
+  })
+  if (stages.length !== row.stages.length || !stages.length || typeof row.totalAmount !== 'number' || typeof row.estimatedSessionCount !== 'number') return null
+  return { kind: row.kind, totalAmount: row.totalAmount, estimatedSessionCount: row.estimatedSessionCount, stages }
+}
 
 function nullableNumber(value: unknown): number | null {
   if (typeof value === 'number') return Number.isFinite(value) ? value : null
@@ -38,6 +70,7 @@ function parseResolvedCourse(data: unknown): ResolvedCourseInvite | null {
     instructorId,
     instructorName,
     courseName,
+    courseTypeName: typeof row.course_type_name === 'string' ? row.course_type_name : null,
     courseCode,
     location: typeof location === 'string' ? location : location === null ? null : null,
     scheduleDetails:
@@ -48,7 +81,8 @@ function parseResolvedCourse(data: unknown): ResolvedCourseInvite | null {
           : null,
     price: nullableNumber(row.price),
     currency: typeof row.currency === 'string' ? row.currency : 'USD',
-    paymentTermsNotes: typeof row.payment_terms_notes === 'string' ? row.payment_terms_notes : null,
+    paymentTermsNotes: normalizePaymentTermsNote(typeof row.payment_terms_notes === 'string' ? row.payment_terms_notes : null),
+    paymentSchedule: parseCoursePaymentSchedule(row.payment_schedule),
     maxCapacity: nullableNumber(row.max_capacity),
     spotsLeft: nullableNumber(row.spots_left),
     status: row.status === 'full' || row.status === 'cancelled' || row.status === 'completed' || row.status === 'draft' ? row.status : 'open',
@@ -79,6 +113,8 @@ function parseSwimCourseRow(data: unknown): SwimCourse | null {
     id,
     instructor_id,
     name,
+    course_type_id: typeof row.course_type_id === 'string' ? row.course_type_id : null,
+    course_type_name: typeof row.course_type_name === 'string' ? row.course_type_name : null,
     location: typeof row.location === 'string' ? row.location : null,
     schedule_details: typeof row.schedule_details === 'string' ? row.schedule_details : null,
     timezone:
@@ -90,7 +126,8 @@ function parseSwimCourseRow(data: unknown): SwimCourse | null {
     slot_interval_minutes: nullableNumber(row.slot_interval_minutes),
     price: nullableNumber(row.price),
     currency: typeof row.currency === 'string' ? row.currency : 'USD',
-    payment_terms_notes: typeof row.payment_terms_notes === 'string' ? row.payment_terms_notes : null,
+    payment_terms_notes: normalizePaymentTermsNote(typeof row.payment_terms_notes === 'string' ? row.payment_terms_notes : null),
+    payment_schedule: parseCoursePaymentSchedule(row.payment_schedule),
     created_at,
   }
 }
@@ -110,9 +147,7 @@ export async function fetchInstructorCourse(courseId: string): Promise<SwimCours
   const supabase = getSupabaseClient()
   const { data, error } = await supabase
     .from('classes')
-    .select(
-      'id, instructor_id, name, location, schedule_details, timezone, class_code, max_capacity, slot_interval_minutes, price, currency, payment_terms_notes, created_at',
-    )
+    .select(COURSE_FIELDS)
     .eq('id', courseId)
     .maybeSingle()
 
@@ -125,9 +160,7 @@ export async function fetchInstructorCourses(instructorId: string): Promise<Swim
   const supabase = getSupabaseClient()
   const { data, error } = await supabase
     .from('classes')
-    .select(
-      'id, instructor_id, name, location, schedule_details, timezone, class_code, max_capacity, slot_interval_minutes, price, currency, payment_terms_notes, created_at',
-    )
+    .select(COURSE_FIELDS)
     .eq('instructor_id', instructorId)
     .order('created_at', { ascending: false })
 
@@ -141,16 +174,7 @@ export async function createInstructorCourse(
   input: SwimCourseInsert,
 ): Promise<SwimCourse> {
   const supabase = getSupabaseClient()
-  const { data, error } = await supabase.rpc('create_class_with_pricing', {
-    p_name: input.name.trim(),
-    p_location: input.location?.trim() || null,
-    p_timezone: input.timezone,
-    p_price: input.price ?? null,
-    p_currency: input.currency ?? 'USD',
-    p_payment_terms_notes: input.payment_terms_notes?.trim() || null,
-    p_max_capacity: input.max_capacity ?? null,
-    p_schedule: schedulePayloadForRpc(input.schedule),
-  })
+  const { data, error } = await supabase.rpc('create_class_with_course_type', courseWritePayload(input))
 
   if (error) throw new Error(formatAppError(error))
   const parsed = parseSwimCourseRow(data)
@@ -166,16 +190,9 @@ export async function updateInstructorCourseWithSchedule(
   input: SwimCourseInsert,
 ): Promise<SwimCourse> {
   const supabase = getSupabaseClient()
-  const { data, error } = await supabase.rpc('update_class_with_pricing', {
+  const { data, error } = await supabase.rpc('update_class_with_course_type', {
     p_class_id: courseId,
-    p_name: input.name.trim(),
-    p_location: input.location?.trim() || null,
-    p_timezone: input.timezone,
-    p_price: input.price ?? null,
-    p_currency: input.currency ?? 'USD',
-    p_payment_terms_notes: input.payment_terms_notes?.trim() || null,
-    p_max_capacity: input.max_capacity ?? null,
-    p_schedule: schedulePayloadForRpc(input.schedule),
+    ...courseWritePayload(input),
   })
 
   if (error) throw new Error(formatAppError(error))

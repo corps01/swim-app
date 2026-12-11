@@ -1,3 +1,4 @@
+import { INSTRUCTOR_HOME_PATH } from '../lib/appNavigation'
 import { useCallback, useSyncExternalStore } from 'react'
 
 function subscribe(callback: () => void) {
@@ -36,9 +37,17 @@ function commitHistory(path: string, mode: 'push' | 'replace') {
   window.dispatchEvent(new PopStateEvent('popstate'))
 }
 
-export function useAppPath() {
+function getRouteSearch() {
+  if (getPathname() !== INSTRUCTOR_HOME_PATH) return getSearch()
+  const query = new URLSearchParams(getSearch())
+  for (const key of ['date', 'view', 'course', 'location', 'available']) query.delete(key)
+  return query.size ? `?${query}` : ''
+}
+
+export function useAppPath({ includeCalendarSearch = true } = {}) {
   const pathname = useSyncExternalStore(subscribe, getPathname, getPathname)
-  const search = useSyncExternalStore(subscribe, getSearch, getSearch)
+  const searchSnapshot = includeCalendarSearch ? getSearch : getRouteSearch
+  const search = useSyncExternalStore(subscribe, searchSnapshot, searchSnapshot)
   const navigate = useCallback((path: string) => {
     commitHistory(path, 'push')
   }, [])

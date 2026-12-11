@@ -7,7 +7,7 @@ import { useAppPath } from '../../hooks/useAppPath'
 import { PARENT_ACCOUNT_PATH, PARENT_COURSES_PATH, PARENT_HOME_PATH, PARENT_SWIMMERS_PATH, PASSWORD_PATH, PASSWORD_RECOVERY_PATH, parseParentRoute, type InstructorTab } from '../../lib/appNavigation'
 
 /** Shared chrome for routed forms, including loading and error states. */
-export function RoleFlowLayout({ children, title, subtitle, onBack, wide, action }: AppLayoutProps & { action?: ReactNode }) {
+export function RoleFlowLayout({ children, title, subtitle, onBack, wide, wideContent = false, action }: AppLayoutProps & { action?: ReactNode; wideContent?: boolean }) {
   const { user, isInstructor } = useAuth()
   const { pathname: path, search, navigate } = useAppPath()
   const isPassword = path === PASSWORD_PATH || path === PASSWORD_RECOVERY_PATH
@@ -20,12 +20,12 @@ export function RoleFlowLayout({ children, title, subtitle, onBack, wide, action
     : parentRoute.kind === 'buds' ? PARENT_HOME_PATH
       : parentRoute.kind === 'enroll' || parentRoute.kind === 'waiver' ? PARENT_COURSES_PATH
         : PARENT_SWIMMERS_PATH
-  const content = <div className={`mx-auto w-full py-5 ${wide ? 'max-w-4xl' : 'max-w-xl'} ${isInstructor ? 'px-margin-screen' : ''}`}>
+  const content = <div className={`mx-auto w-full py-5 ${wideContent ? 'max-w-[1600px] px-6' : wide ? 'max-w-4xl' : 'max-w-xl'} ${isInstructor && !wideContent ? 'px-margin-screen' : ''}`}>
     {subtitle && <p className="mt-1 text-sm text-slate-600">{subtitle}</p>}
     {action ? <div className="mt-3 flex justify-end">{action}</div> : null}
     <div className="mt-5">{children}</div>
   </div>
   return isInstructor
-    ? <InstructorShell activeTab={activeTab} onNavigate={navigate} instructorName={user?.fullName ?? ''} screenTitle={title} onBack={onBack}>{content}</InstructorShell>
+    ? <InstructorShell activeTab={activeTab} onNavigate={navigate} instructorName={user?.fullName ?? ''} screenTitle={title} onBack={onBack} wideContent={wideContent}>{content}</InstructorShell>
     : <ParentShell activePath={parentPath} onNavigate={navigate} screenTitle={title} onBack={onBack}>{content}</ParentShell>
 }

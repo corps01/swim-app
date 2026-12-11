@@ -10,6 +10,8 @@ const PasswordPage = lazy(() => import('./pages/PasswordPage').then((module) => 
 const PublicInstructorPage = lazy(() => import('./pages/PublicInstructorPage').then((module) => ({ default: module.PublicInstructorPage })))
 const InstructorPublicPageSettings = lazy(() => import('./pages/instructor/InstructorPublicPageSettings').then((module) => ({ default: module.InstructorPublicPageSettings })))
 const InstructorBrandingPage = lazy(() => import('./pages/instructor/InstructorBrandingPage').then((module) => ({ default: module.InstructorBrandingPage })))
+const InstructorLocationsPage = lazy(() => import('./pages/instructor/InstructorLocationsPage').then((module) => ({ default: module.InstructorLocationsPage })))
+const InstructorCourseTypesPage = lazy(() => import('./pages/instructor/InstructorCourseTypesPage').then((module) => ({ default: module.InstructorCourseTypesPage })))
 const InstructorPaymentsPage = lazy(() => import('./pages/instructor/InstructorPaymentsPage').then((module) => ({ default: module.InstructorPaymentsPage })))
 const InstructorPaymentReportsPage = lazy(() => import('./pages/instructor/InstructorPaymentReportsPage').then((module) => ({ default: module.InstructorPaymentReportsPage })))
 const InstructorPaymentSettingsPage = lazy(() => import('./pages/instructor/InstructorPaymentSettingsPage').then((module) => ({ default: module.InstructorPaymentSettingsPage })))
@@ -45,8 +47,11 @@ const CourseWaitlistPage = lazy(() => import('./pages/instructor/CourseWaitlistP
 const TodayHome = lazy(() => import('./pages/parent/TodayHome').then((module) => ({ default: module.TodayHome })))
 const Settings = lazy(() => import('./pages/Settings').then((module) => ({ default: module.Settings })))
 import { PASSWORD_PATH, PASSWORD_RECOVERY_PATH } from './lib/appNavigation'
-import { INSTRUCTOR_BRANDING_PATH, INSTRUCTOR_PUBLIC_PAGE_PATH, matchPublicInstructorPath } from './lib/appNavigation'
+import { INSTRUCTOR_BRANDING_PATH, INSTRUCTOR_COURSE_TYPES_PATH, INSTRUCTOR_LOCATIONS_PATH, INSTRUCTOR_PUBLIC_PAGE_PATH, matchPublicInstructorPath } from './lib/appNavigation'
 import { useAuth } from './hooks/useAuth'
+import { InstructorShell } from './components/navigation/InstructorShell'
+import { ParentShell } from './components/navigation/ParentShell'
+import { SkeletonCards } from './components/ui/LoadingSkeleton'
 import { useAppPath } from './hooks/useAppPath'
 import {
   INSTRUCTOR_ACCOUNT_PATH,
@@ -98,25 +103,52 @@ import { markQuestionnaireSigned } from './lib/questionnaireNotice'
 import { useAuthNavigationGate, useRoleHomeRedirect } from './hooks/useRoleHomeRedirect'
 import { clearStoredPendingInviteCode } from './lib/pendingInvite'
 
-function RouteResolvingScreen() {
+function StartupFrame() {
   return (
-    <div className="flex min-h-svh items-center justify-center bg-surface px-margin-screen text-body-md text-on-surface-variant">
-      Loading…
+    <div className="grid min-h-svh place-items-center bg-sand-canvas px-margin-screen text-ocean-navy">
+      <div className="w-full max-w-xs text-center">
+        <p className="mb-4 text-headline-sm font-bold">SplashPass</p>
+        <SkeletonCards count={1} label="Starting SplashPass" />
+      </div>
     </div>
   )
 }
 
+function RouteLoadingShell({ pathname, onNavigate }: {
+  pathname: string
+  onNavigate: (path: string) => void
+}) {
+  const { user, isInstructor } = useAuth()
+  const content = <SkeletonCards className="px-margin-screen py-5" label="Loading page" />
+  if (isInstructor) {
+    const activeTab = pathname.startsWith(INSTRUCTOR_COURSES_PATH) ? 'courses'
+      : pathname.startsWith(INSTRUCTOR_SWIMMERS_PATH) || pathname === LEGACY_INSTRUCTOR_ROSTER_PATH ? 'swimmers'
+      : pathname.startsWith(INSTRUCTOR_PAYMENTS_PATH) ? 'payments'
+      : pathname.startsWith(INSTRUCTOR_ACCOUNT_PATH) || pathname === SETTINGS_PATH ? 'account' : 'agenda'
+    return <InstructorShell activeTab={activeTab} onNavigate={onNavigate} instructorName={user?.fullName ?? ''}>{content}</InstructorShell>
+  }
+  const activePath = [PARENT_COURSES_PATH, PARENT_SWIMMERS_PATH, PARENT_PAYMENTS_PATH, PARENT_ACCOUNT_PATH]
+    .find(path => pathname === path || pathname.startsWith(`${path}/`)) ?? PARENT_HOME_PATH
+  return <ParentShell activePath={activePath} onNavigate={onNavigate}>{content}</ParentShell>
+}
+
 export default function App() {
+  const { loading, signedIn } = useAuth()
+  const { pathname, search, navigate, replace, goBack } = useAppPath({ includeCalendarSearch: false })
+  const publicRoute = Boolean(matchPublicInstructorPath(pathname))
+  const fallback = loading ? <StartupFrame />
+    : signedIn && !publicRoute && pathname !== PASSWORD_PATH && pathname !== PASSWORD_RECOVERY_PATH
+      ? <RouteLoadingShell pathname={pathname} onNavigate={navigate} />
+      : <SkeletonCards className="mx-auto max-w-md px-margin-screen py-8" label="Loading page" />
   return (
-    <Suspense fallback={<RouteResolvingScreen />}>
-      <AppRoutes />
+    <Suspense fallback={fallback}>
+      <AppRoutes pathname={pathname} search={search} navigate={navigate} replace={replace} goBack={goBack} loading={loading} />
     </Suspense>
   )
 }
 
-function AppRoutes() {
-  const { loading, signedIn, isInstructor, user, signOut } = useAuth()
-  const { pathname, search, navigate, replace, goBack } = useAppPath()
+function AppRoutes({ pathname, search, navigate, replace, goBack, loading }: ReturnType<typeof useAppPath> & { loading: boolean }) {
+  const { signedIn, isInstructor, user, signOut } = useAuth()
   const [homeRefreshKey, setHomeRefreshKey] = useState(0)
 
   const authReady = !loading
@@ -187,9 +219,8 @@ function AppRoutes() {
   const publicInstructorId = matchPublicInstructorPath(pathname)
   if (publicInstructorId) return <PublicInstructorPage key={publicInstructorId} instructorId={publicInstructorId} />
 
-  if (!authReady || navigationGate) {
-    return <RouteResolvingScreen />
-  }
+  if (!authReady) return <StartupFrame />
+  if (navigationGate) return <RouteLoadingShell pathname={pathname} onNavigate={navigate} />
 
   if (pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH) return <PasswordPage key={pathname} recovery={pathname === PASSWORD_RECOVERY_PATH} />
 
@@ -220,6 +251,8 @@ function AppRoutes() {
     const billing = matchBillingEnrollmentPath(pathname, true)
     if (billing) return billing.view === 'plan' ? <PaymentPlanPage key={billing.id} id={billing.id} /> : billing.view === 'documents' ? <PaymentDocumentsPage key={billing.id} id={billing.id} /> : <StudentBillingPage key={billing.id} id={billing.id} />
     if (pathname === INSTRUCTOR_BRANDING_PATH) return <InstructorBrandingPage />
+    if (pathname === INSTRUCTOR_LOCATIONS_PATH) return <InstructorLocationsPage />
+    if (pathname === INSTRUCTOR_COURSE_TYPES_PATH) return <InstructorCourseTypesPage />
     if (pathname === INSTRUCTOR_PAYMENTS_PATH) return <InstructorPaymentsPage />
     if (pathname === INSTRUCTOR_PAYMENT_REPORTS_PATH) return <InstructorPaymentReportsPage />
     if (pathname === INSTRUCTOR_PAYMENT_SETTINGS_PATH) return <InstructorPaymentSettingsPage />
@@ -264,7 +297,7 @@ function AppRoutes() {
     }
 
     if (matchInstructorManageCoursePath(pathname) || /^\/instructor\/courses\/[^/]+\/(?:slots|share)\/?$/.test(pathname)) {
-      return <RouteResolvingScreen />
+      return <RouteLoadingShell pathname={pathname} onNavigate={navigate} />
     }
 
     const editCourseMatch = pathname.match(/^\/instructor\/courses\/([^/]+)\/edit\/?$/)
@@ -303,7 +336,7 @@ function AppRoutes() {
     }
 
     if (pathname === LEGACY_INSTRUCTOR_ROSTER_PATH || pathname === INSTRUCTOR_FORMS_PATH) {
-      return <RouteResolvingScreen />
+      return <RouteLoadingShell pathname={pathname} onNavigate={navigate} />
     }
 
     const instructorSwimmer = matchInstructorSwimmerPath(pathname)
@@ -364,6 +397,7 @@ function AppRoutes() {
 
     return (
       <InstructorAgendaPage
+        key={user?.id}
         onNavigate={navigate}
         onNewCourse={() => navigate(`${INSTRUCTOR_CREATE_COURSE_PATH}?from=${encodeURIComponent(INSTRUCTOR_HOME_PATH)}`)}
       />

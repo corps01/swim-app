@@ -6,7 +6,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
 import { BudsDailyCheckIn } from '../../components/forms/BudsDailyCheckIn'
 import { SignatureCanvas } from '../../components/forms/SignatureCanvas'
-import { AlertMessage, Button, Field, MaterialIcon, Spinner } from '../../components/ui'
+import { AlertMessage, Button, Field, MaterialIcon } from '../../components/ui'
+import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { controlClass } from '../../components/ui/styles'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
@@ -208,7 +209,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
     if (!validate(form)) return
 
     const snapshot: AnswerSnapshot[] = form.questions.map((question) => ({
-      question_text: question.questionText,
+      question_text: form.isDailyBuds ? question.questionText : question.displayLabel?.trim() || question.questionText,
       input_type: question.inputType,
       answer: (answers[question.questionId] ?? '').trim(),
     }))
@@ -252,7 +253,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
       backLabel={form?.isDailyBuds ? 'Back to Today' : 'Back'}
     >
       {loading ? (
-        <Spinner className="pb-8" label="Loading questionnaire…" />
+        <SkeletonRows label="Loading questionnaire" count={5} />
       ) : missingLink ? (
         <p className="pb-8 text-body-md text-error">This questionnaire link is incomplete.</p>
       ) : error && !form ? (
@@ -296,6 +297,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
         />
       ) : form ? (
         <form className="flex flex-col gap-5 pb-10" onSubmit={(event) => void handleSubmit(event)}>
+          {form.logoUrl ? <div className="rounded-2xl border border-slate-100 bg-white p-4"><img src={form.logoUrl} alt={`${form.title} logo`} className="max-h-24 max-w-56 object-contain object-left" /></div> : null}
           {form.description ? (
             <p className="text-body-md text-on-surface-variant">{form.description}</p>
           ) : null}
@@ -305,14 +307,15 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
               {question.inputType === 'textarea' ? (
                 <Field
                   id={`answer-${question.questionId}`}
-                  label={sessionQuestionLabel(question.questionText)}
+                  label={sessionQuestionLabel(question.displayLabel ?? question.questionText)}
                   hint={question.isRequired ? 'Required' : undefined}
                   error={fieldErrors[question.questionId]}
                 >
                   <textarea
                     id={`answer-${question.questionId}`}
                     value={answers[question.questionId] ?? ''}
-                    rows={4}
+                    rows={question.textareaRows ?? 4}
+                    placeholder={question.placeholder ?? undefined}
                     aria-invalid={Boolean(fieldErrors[question.questionId])}
                     onChange={(event) => setAnswer(question.questionId, event.target.value)}
                     className={cn(controlClass, 'h-auto min-h-28 py-3')}
@@ -323,7 +326,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
               {question.inputType === 'text' ? (
                 <Field
                   id={`answer-${question.questionId}`}
-                  label={sessionQuestionLabel(question.questionText)}
+                  label={sessionQuestionLabel(question.displayLabel ?? question.questionText)}
                   hint={question.isRequired ? 'Required' : undefined}
                   error={fieldErrors[question.questionId]}
                 >
@@ -340,6 +343,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
                     max={isSleepHoursQuestion(question.questionText) ? 24 : undefined}
                     step={isSleepHoursQuestion(question.questionText) ? 0.5 : undefined}
                     value={answers[question.questionId] ?? ''}
+                    placeholder={question.placeholder ?? undefined}
                     aria-invalid={Boolean(fieldErrors[question.questionId])}
                     onChange={(event) => setAnswer(question.questionId, event.target.value)}
                     className={controlClass}
@@ -351,10 +355,10 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
                 <div
                   role="group"
                   aria-labelledby={`question-label-${question.questionId}`}
-                  className="flex flex-col gap-3 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.06)]"
+                  className="flex flex-col gap-3 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.06)]"
                 >
                   <p id={`question-label-${question.questionId}`} className="text-headline-sm text-on-surface">
-                    {sessionQuestionLabel(question.questionText)}
+                    {sessionQuestionLabel(question.displayLabel ?? question.questionText)}
                     {question.isRequired ? (
                       <span className="ml-2 text-label-sm text-primary">Required</span>
                     ) : null}
@@ -396,7 +400,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
               {question.inputType === 'select' ? (
                 <Field
                   id={`answer-${question.questionId}`}
-                  label={sessionQuestionLabel(question.questionText)}
+                  label={sessionQuestionLabel(question.displayLabel ?? question.questionText)}
                   hint={question.isRequired ? 'Required' : undefined}
                   error={fieldErrors[question.questionId]}
                 >
@@ -407,7 +411,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
                     onChange={(event) => setAnswer(question.questionId, event.target.value)}
                     className={controlClass}
                   >
-                    <option value="">Choose one</option>
+                    <option value="">{question.placeholder || 'Choose one'}</option>
                     {question.options.map((option) => (
                       <option key={option} value={option}>
                         {option}
@@ -430,7 +434,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
 
           {error ? <p className="text-body-sm text-error">{error}</p> : null}
 
-          <Button type="submit" fullWidth className="h-14 rounded-full text-headline-sm shadow-[0_8px_20px_-4px_rgba(0,100,124,0.35)]" disabled={submitting}>
+          <Button type="submit" fullWidth className="h-14 rounded-full text-headline-sm shadow-[0_8px_20px_-4px_rgba(11,37,69,0.35)]" disabled={submitting}>
             {submitting ? 'Saving…' : 'I agree & sign'}
             <MaterialIcon name="arrow_forward" size={22} />
           </Button>

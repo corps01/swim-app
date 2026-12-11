@@ -58,6 +58,78 @@ async function processCourseBookingNotifications(supabase: SupabaseClient, appId
   return {sent,failed,skipped,expired:expiry.data}
 }
 
+async function processScheduleChangeNotifications(supabase: SupabaseClient, appId: string, restKey: string) {
+  const pending = await supabase.from('schedule_change_notifications')
+    .select('id,parent_id,child_id,class_id,session_date,day_of_week,event_type,is_cancelled,start_time,end_time,note,push_attempts')
+    .is('push_processed_at', null).lt('push_attempts', 6).order('created_at').limit(100)
+  if (pending.error) throw new Error(`Schedule change notifications: ${pending.error.message}`)
+  const rows = pending.data ?? []
+  if (!rows.length) return { sent: 0, failed: 0, skipped: 0 }
+
+  const parentIds = [...new Set(rows.map(row => row.parent_id))]
+  const childIds = [...new Set(rows.map(row => row.child_id))]
+  const courseIds = [...new Set(rows.map(row => row.class_id))]
+  const [profiles, preferences, children, courses] = await Promise.all([
+    supabase.from('profiles').select('id,onesignal_player_id,preferred_locale').in('id', parentIds),
+    supabase.from('notification_preferences').select('user_id,push_notifications_enabled').in('user_id', parentIds),
+    supabase.from('children').select('id,first_name').in('id', childIds),
+    supabase.from('classes').select('id,name,timezone').in('id', courseIds),
+  ])
+  for (const result of [profiles, preferences, children, courses]) if (result.error) throw new Error(result.error.message)
+  const profileById = new Map((profiles.data ?? []).map(row => [row.id, row]))
+  const preferencesById = new Map((preferences.data ?? []).map(row => [row.user_id, row]))
+  const childById = new Map((children.data ?? []).map(row => [row.id, row]))
+  const courseById = new Map((courses.data ?? []).map(row => [row.id, row]))
+  const counts = { sent: 0, failed: 0, skipped: 0 }
+
+  for (const row of rows) {
+    const profile = profileById.get(row.parent_id)
+    const preference = preferencesById.get(row.parent_id)
+    const child = childById.get(row.child_id)
+    const course = courseById.get(row.class_id)
+    const playerId = profile?.onesignal_player_id
+    const enabled = preference?.push_notifications_enabled !== false
+    if (!enabled || !playerId || !child || !course) {
+      const update = await supabase.from('schedule_change_notifications').update({ push_processed_at: new Date().toISOString(), push_last_error: enabled && !playerId ? 'No registered push device' : null }).eq('id', row.id)
+      if (update.error) throw new Error(update.error.message)
+      counts.skipped += 1
+      continue
+    }
+    const locale = profile.preferred_locale === 'es' ? 'es' : 'en'
+    const zone = course.timezone || 'UTC'
+    const dateParts = row.session_date ? String(row.session_date).slice(0, 10).split('-').map(Number) : null
+    const dayLabel = dateParts
+      ? new Intl.DateTimeFormat(locale === 'es' ? 'es' : 'en', { timeZone: zone, weekday: 'long', month: 'short', day: 'numeric' }).format(new Date(Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2], 12)))
+      : row.day_of_week ? `${locale === 'es' ? 'cada ' : 'every '}${new Intl.DateTimeFormat(locale === 'es' ? 'es' : 'en', { timeZone: 'UTC', weekday: 'long' }).format(new Date(Date.UTC(2024, 0, row.day_of_week)))}` : ''
+    const timeLabel = row.start_time ? new Intl.DateTimeFormat(locale === 'es' ? 'es' : 'en', { timeZone: 'UTC', hour: 'numeric', minute: '2-digit' }).format(new Date(`1970-01-01T${row.start_time}Z`)) : ''
+    const title = locale === 'es'
+      ? row.is_cancelled ? 'Sesión cancelada' : row.event_type === 'session_restored' ? 'Horario habitual restablecido' : row.event_type === 'student_time_unassigned' ? 'Falta asignar el horario semanal' : row.event_type === 'student_time_changed' ? 'Cambió el horario semanal' : 'Cambió el horario de la sesión'
+      : row.is_cancelled ? 'Session canceled' : row.event_type === 'session_restored' ? 'Usual Session schedule restored' : row.event_type === 'student_time_unassigned' ? 'Recurring Session time unassigned' : row.event_type === 'student_time_changed' ? 'Recurring Session time changed' : 'Session time changed'
+    const body = locale === 'es'
+      ? row.is_cancelled ? `${child.first_name} · ${course.name} · ${dayLabel}${row.note ? ` · ${row.note}` : ''}` : row.event_type === 'student_time_unassigned' ? `${child.first_name} · ${course.name} · ${dayLabel}; consulta con tu instructor para confirmar el horario.` : `${child.first_name} · ${course.name} · ${dayLabel}${timeLabel ? ` a las ${timeLabel}` : ''}${row.note ? ` · ${row.note}` : ''}`
+      : row.is_cancelled ? `${child.first_name} · ${course.name} · ${dayLabel}${row.note ? ` · ${row.note}` : ''}` : row.event_type === 'student_time_unassigned' ? `${child.first_name} · ${course.name} · ${dayLabel}; contact your instructor to confirm the time.` : `${child.first_name} · ${course.name} · ${dayLabel}${timeLabel ? ` at ${timeLabel}` : ''}${row.note ? ` · ${row.note}` : ''}`
+    const response = await fetch(ONESIGNAL_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Basic ${restKey}` },
+      body: JSON.stringify({ app_id: appId, include_player_ids: [playerId], headings: { en: title, es: title }, contents: { en: body, es: body }, data: { deep_link: '/today', schedule_change_id: row.id } }),
+    })
+    const result = await response.json().catch(() => ({})) as { id?: string; errors?: unknown }
+    const notificationId = typeof result.id === 'string' ? result.id : null
+    const ok = response.ok && Boolean(notificationId)
+    const attempts = Number(row.push_attempts ?? 0) + 1
+    const update = await supabase.from('schedule_change_notifications').update({
+      push_processed_at: ok || attempts >= 6 ? new Date().toISOString() : null,
+      push_attempts: attempts,
+      push_last_error: ok ? null : JSON.stringify(result.errors ?? result).slice(0, 500),
+      onesignal_notification_id: notificationId,
+    }).eq('id', row.id)
+    if (update.error) throw new Error(update.error.message)
+    if (ok) counts.sent += 1
+    else counts.failed += 1
+  }
+  return counts
+}
+
 function authorized(req: Request): boolean {
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').trim()
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
@@ -496,6 +568,7 @@ Deno.serve(async (req) => {
   })
 
   try {
+    const scheduleChangeNotifications = await processScheduleChangeNotifications(supabase, appId, restKey)
     const bookingNotifications = await processCourseBookingNotifications(supabase,appId,restKey)
     const reminders = await findDueReminders(supabase, new Date())
     const counts = { sent: 0, failed: 0, skipped: 0 }
@@ -503,7 +576,7 @@ Deno.serve(async (req) => {
       const result = await dispatchReminder(supabase, reminder, appId, restKey)
       counts[result] += 1
     }
-    return json({ ok: true, ...counts, bookingNotifications })
+    return json({ ok: true, ...counts, bookingNotifications, scheduleChangeNotifications })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Reminder run failed'
     return json({ error: message }, 500)

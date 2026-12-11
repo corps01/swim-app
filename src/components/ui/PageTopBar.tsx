@@ -16,7 +16,7 @@ export function PageTopBar({ backLabel, onBack, action }: PageTopBarProps) {
       <button
         type="button"
         onClick={onBack}
-        className="-ml-2 inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-cyan-800 hover:bg-slate-100"
+        className="-ml-2 inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-sky-700 hover:bg-slate-100"
       >
         <MaterialIcon name="arrow_back" size={20} />
         {backLabel}

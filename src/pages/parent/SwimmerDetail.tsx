@@ -24,6 +24,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { ProgressTimeline } from '../../components/progress/ProgressTimeline'
 import { HealthNotesCard } from '../../components/common/HealthNotesCard'
 import { CourseOverviewCard } from '../../components/home/CourseOverviewCard'
+import { ScheduleChangeNotices } from '../../components/parent/ScheduleChangeNotices'
 import { wavePhaseFor } from '../../components/graphics/DriftWaves'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { Badge, Button, MaterialIcon, MoreActions, ProfileAvatar, StatusBadge } from '../../components/ui'
@@ -138,10 +139,10 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
       onBack={() => goBack(backTarget)}
     >
       <div className="flex flex-col pb-8 pt-2">
-        <section className="relative overflow-hidden rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
+        <section className="relative overflow-hidden rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08)]">
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 flex-1 items-start gap-3.5">
-              <ProfileAvatar firstName={swimmer?.firstName} lastName={swimmer?.lastName} size="xl" />
+              <ProfileAvatar firstName={swimmer?.firstName} lastName={swimmer?.lastName} avatarUrl={swimmer?.avatarUrl} size="xl" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="break-words text-headline-md text-on-surface">{loading ? 'Loading student…' : fullName}</h2>
@@ -190,7 +191,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
               className={cn(
                 'min-h-11 rounded-lg px-2 py-2 text-xs font-semibold sm:text-sm',
                 tab === item.id
-                  ? 'bg-white text-teal-800 shadow-sm'
+                  ? 'bg-white text-sky-800 shadow-sm'
                   : 'text-slate-600 hover:text-slate-900',
               )}
               onClick={() => setTab(item.id)}
@@ -233,7 +234,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
                         'inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold disabled:opacity-60',
                         cheer.cheeredByMe
                           ? 'bg-rose-50 text-rose-700 hover:bg-rose-100'
-                          : 'border border-slate-200 bg-white text-cyan-800 hover:bg-slate-50',
+                          : 'border border-slate-200 bg-white text-sky-700 hover:bg-slate-50',
                       )}
                     >
                       <MaterialIcon
@@ -253,6 +254,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
 
         {!loading && tab === 'courses' ? (
           <section className="mt-3 flex flex-col gap-3 pb-8" aria-label="Courses and schedule">
+            <ScheduleChangeNotices childId={childId} onNavigate={onNavigate} />
             {courses.length === 0 ? (
               <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-outline-variant/50 px-4 py-8 text-center">
                 <p className="text-body-sm text-on-surface-variant">Not enrolled in a course yet.</p>
@@ -283,6 +285,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
                       <CourseOverviewCard
                         accent={accentForCourse(courseId, index)}
                         title={enrollment.courseName ?? 'Course'}
+                        courseType={enrollment.courseTypeName}
                         status={enrollment.status === 'pending' ? 'pending' : 'active'}
                         activeLabel="Enrolled"
                         instructor={enrollment.instructorName?.trim() || 'not set'}
@@ -320,7 +323,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
             <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm" aria-labelledby="pending-forms-title">
               <div className="flex items-center justify-between gap-2">
                 <h3 id="pending-forms-title" className="flex items-center gap-1.5 font-bold text-slate-900">
-                  <MaterialIcon name="draw" size={20} className="text-teal-700" /> Forms to sign
+                  <MaterialIcon name="draw" size={20} className="text-sky-800" /> Forms to sign
                 </h3>
                 {pendingCount > 0 ? <StatusBadge tone="attention">{pendingCount} pending</StatusBadge> : null}
               </div>
@@ -362,16 +365,16 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
               onClick={() => onNavigate(parentDocumentHistoryPath(childId))}
               className="interactive-card flex w-full items-center gap-3 rounded-2xl border border-slate-100 bg-white p-5 text-left shadow-sm hover:bg-slate-50"
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700"><MaterialIcon name="history" size={22} /></span>
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-800"><MaterialIcon name="history" size={22} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block font-bold text-slate-900">Document history</span>
                 <span className="mt-1 block text-sm text-slate-600">View and download previous signed forms and daily BUDS check-ins.</span>
               </span>
-              <MaterialIcon name="chevron_right" size={22} className="shrink-0 text-teal-700" />
+              <MaterialIcon name="chevron_right" size={22} className="shrink-0 text-sky-800" />
             </button>
             <div className="rounded-xl bg-slate-50 p-4">
               <p className="text-sm text-slate-600">Need to complete today’s BUDS check-in? Open Today before the session.</p>
-              <button type="button" onClick={() => onNavigate(PARENT_HOME_PATH)} className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-teal-800 hover:underline">
+              <button type="button" onClick={() => onNavigate(PARENT_HOME_PATH)} className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-sky-800 hover:underline">
                 Go to Today <MaterialIcon name="arrow_forward" size={18} />
               </button>
             </div>

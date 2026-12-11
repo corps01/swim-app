@@ -9,7 +9,7 @@ interface CourseDetailTabBarProps {
 
 export function CourseDetailTabBar({ active, onSelect }: CourseDetailTabBarProps) {
   return (
-    <nav aria-label="Course tools" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <nav role="tablist" aria-label="Course tools" className="grid grid-cols-2 gap-1 rounded-xl border border-sky-50 bg-sky-50/70 p-1 sm:grid-cols-4">
       {COURSE_DETAIL_TABS.map((tab) => {
         const selected = active === tab.id
         return (
@@ -20,13 +20,13 @@ export function CourseDetailTabBar({ active, onSelect }: CourseDetailTabBarProps
             aria-selected={selected}
             onClick={() => onSelect(tab.id)}
             className={cn(
-              'inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border text-sm font-semibold shadow-sm',
+              'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-800',
               selected
-                ? 'border-emerald-400 bg-emerald-50 text-cyan-800'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-cyan-800',
+                ? 'bg-white text-sky-800 shadow-sm'
+                : 'text-slate-600 hover:bg-white/80 hover:text-sky-800',
             )}
           >
-            <MaterialIcon name={tab.icon} size={18} className="text-cyan-700" />
+            <MaterialIcon name={tab.icon} size={18} className="text-sky-800" />
             {tab.label}
           </button>
         )

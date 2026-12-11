@@ -1,40 +1,15 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback } from 'react'
 import { fetchInstructorSwimmers, type InstructorSwimmerEntry } from '../lib/api/instructorSwimmers'
-import { formatAppError } from '../lib/errors'
 import { useAuth } from './useAuth'
+import { useWorkspaceQuery } from './useWorkspaceQuery'
 
-export function useInstructorSwimmers(courseId?: string) {
-  const { signedIn, isInstructor } = useAuth()
-  const [swimmers, setSwimmers] = useState<InstructorSwimmerEntry[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+const EMPTY_ROSTER: InstructorSwimmerEntry[] = []
 
-  const canLoad = signedIn && isInstructor
+export function useInstructorSwimmers(courseId?: string, enabled = true) {
+  const { signedIn, isInstructor, user } = useAuth()
+  const key = signedIn && isInstructor && user ? JSON.stringify([user.id, courseId]) : null
+  const fetchRoster = useCallback(() => fetchInstructorSwimmers(courseId), [courseId])
+  const { data, loading, error, refresh } = useWorkspaceQuery(key, fetchRoster, enabled)
 
-  const refresh = useCallback(async () => {
-    if (!canLoad) {
-      setSwimmers([])
-      setLoading(false)
-      return
-    }
-
-    setLoading(true)
-    try {
-      const rows = await fetchInstructorSwimmers(courseId)
-      setSwimmers(rows)
-      setError(null)
-    } catch (err) {
-      const message = formatAppError(err)
-      setError(message)
-      setSwimmers([])
-    } finally {
-      setLoading(false)
-    }
-  }, [canLoad, courseId])
-
-  useEffect(() => {
-    void refresh()
-  }, [refresh])
-
-  return { swimmers, loading, error, refresh }
+  return { swimmers: data ?? EMPTY_ROSTER, loading, error, refresh }
 }

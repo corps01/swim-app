@@ -39,7 +39,7 @@ export function HealthNotesCard({ notes, emptyText, onEdit, variant = 'card', cl
           <button
             type="button"
             onClick={onEdit}
-            className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-cyan-800 hover:bg-slate-50"
+            className="inline-flex h-9 items-center gap-1 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-sky-700 hover:bg-slate-50"
           >
             <MaterialIcon name="edit" size={16} />
             Edit

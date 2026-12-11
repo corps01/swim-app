@@ -43,12 +43,12 @@ export function InstructorPaymentProviderPage() {
       onBack={() => goBack(INSTRUCTOR_PAYMENTS_PATH)}
     >
       <div className="flex flex-col gap-5 px-margin-screen pb-10 pt-5">
-        <section className="rounded-2xl bg-gradient-to-br from-teal-800 to-cyan-700 p-6 text-white shadow-sm">
+        <section className="rounded-2xl bg-gradient-to-br from-sky-800 to-sky-700 p-6 text-white shadow-sm">
           <Badge tone="primary" className="bg-white/15 text-white">Sandbox preview</Badge>
           <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="max-w-2xl">
               <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Connect {provider.label} for hosted checkout.</h2>
-              <p className="mt-2 text-sm leading-relaxed text-teal-50">Families will leave Deep Goal to pay through {provider.label}. Deep Goal will receive the provider’s status through a webhook when the integration is live.</p>
+              <p className="mt-2 text-sm leading-relaxed text-sky-50">Families will leave Deep Goal to pay through {provider.label}. Deep Goal will receive the provider’s status through a webhook when the integration is live.</p>
             </div>
             <span className={`flex size-14 shrink-0 items-center justify-center rounded-2xl ${provider.accent}`}>
               <MaterialIcon name={provider.icon} size={28} />
@@ -59,7 +59,7 @@ export function InstructorPaymentProviderPage() {
         <Card variant="outline">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><MaterialIcon name="account_balance" size={20} className="text-teal-700" />Provider connection</h2>
+              <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><MaterialIcon name="account_balance" size={20} className="text-sky-800" />Provider connection</h2>
               <p className="mt-1 text-sm text-slate-600">{connectionCopy}</p>
             </div>
             <StatusBadge tone={connected ? 'positive' : 'neutral'}>{connected ? 'Preview connected' : 'Not connected'}</StatusBadge>
@@ -72,7 +72,7 @@ export function InstructorPaymentProviderPage() {
               ['3', 'Confirm by webhook', 'Waiting for live API', false],
             ].map(([number, title, detail, complete]) => (
               <div key={String(title)} className="rounded-xl bg-slate-50 p-4">
-                <div className="flex items-center justify-between gap-3"><span className="flex size-8 items-center justify-center rounded-full bg-white text-sm font-extrabold text-teal-800">{number}</span><MaterialIcon name={complete ? 'check_circle' : 'schedule'} size={20} className={complete ? 'text-emerald-700' : 'text-slate-400'} /></div>
+                <div className="flex items-center justify-between gap-3"><span className="flex size-8 items-center justify-center rounded-full bg-white text-sm font-extrabold text-sky-800">{number}</span><MaterialIcon name={complete ? 'check_circle' : 'schedule'} size={20} className={complete ? 'text-emerald-700' : 'text-slate-400'} /></div>
                 <p className="mt-3 text-sm font-bold text-slate-900">{title}</p>
                 <p className="mt-1 text-xs text-slate-500">{detail}</p>
               </div>
@@ -86,7 +86,7 @@ export function InstructorPaymentProviderPage() {
         </Card>
 
         <Card variant="muted">
-          <div className="flex items-start gap-3"><MaterialIcon name="verified_user" size={21} className="mt-0.5 text-teal-700" /><div><h2 className="font-bold text-slate-900">What stays outside Deep Goal</h2><p className="mt-1 text-sm leading-relaxed text-slate-600">Provider credentials, card details, payment capture, and provider-side refunds stay with {provider.label}. This screen is only a UI preview until OAuth, hosted checkout, webhook signing, and reconciliation are implemented.</p></div></div>
+          <div className="flex items-start gap-3"><MaterialIcon name="verified_user" size={21} className="mt-0.5 text-sky-800" /><div><h2 className="font-bold text-slate-900">What stays outside Deep Goal</h2><p className="mt-1 text-sm leading-relaxed text-slate-600">Provider credentials, card details, payment capture, and provider-side refunds stay with {provider.label}. This screen is only a UI preview until OAuth, hosted checkout, webhook signing, and reconciliation are implemented.</p></div></div>
         </Card>
 
         <div className="flex flex-wrap gap-2">

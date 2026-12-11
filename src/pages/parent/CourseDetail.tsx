@@ -183,7 +183,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
               title="Pay your instructor"
               description={`Pay ${match.enrollment.instructorName || 'your instructor'} directly using their payment details.`}
             />
-            <div className="flex flex-col gap-4 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
+            <div className="flex flex-col gap-4 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08)]">
               <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-low p-4">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-surface-container text-primary">
@@ -268,7 +268,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                 ) : null
               }
             />
-            <div className="flex flex-col gap-3 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
+            <div className="flex flex-col gap-3 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08)]">
               {forms.length === 0 ? (
                 <p className="text-body-sm text-on-surface-variant">No waivers are assigned to this course.</p>
               ) : (
@@ -313,7 +313,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
 
           <section className="flex flex-col gap-3">
             <SectionHeader eyebrow="About" title="Course details" description="Instructor, location, and season." />
-            <div className="flex flex-col gap-4 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
+            <div className="flex flex-col gap-4 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08)]">
               <div className="flex items-center gap-3">
                   <ProfileAvatar name={match.enrollment.instructorName ?? 'Instructor'} size="lg" />
                 <div>
@@ -333,7 +333,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
               </div>
             </div>
 
-            <div className="flex items-start gap-3 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
+            <div className="flex items-start gap-3 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08)]">
               <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-surface-container text-primary">
                 <MaterialIcon name="location_on" size={24} />
               </div>
@@ -343,7 +343,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
               </div>
             </div>
 
-            <div className="flex items-start gap-3 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
+            <div className="flex items-start gap-3 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08)]">
               <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-secondary-container/50 text-secondary">
                 <MaterialIcon name="date_range" size={24} />
               </div>
@@ -369,7 +369,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
             </div>
 
             {courseCode ? (
-              <div className="flex items-center justify-between gap-3 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]">
+              <div className="flex items-center justify-between gap-3 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08)]">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-surface-container text-primary">
                     <MaterialIcon name="tag" size={22} />

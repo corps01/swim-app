@@ -1,5 +1,5 @@
 import { sessionQuestionLabel } from '../../../lib/sessionTerminology'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { SessionDeckSwimmer } from '../../../lib/api/sessionDeck'
 import {
   AlertMessage,
@@ -14,7 +14,7 @@ import { instructorCourseFormPath, instructorSubmissionPath, instructorSwimmerPa
 import { cn } from '../../../lib/cn'
 import { formatAnswer } from '../../../lib/formQuestions'
 import { calendarDayHeading } from '../../../lib/timeZone/calendar'
-import { fetchFormTemplateSummaries } from '../../../lib/api/forms'
+import { SkeletonRows } from '../../../components/ui/LoadingSkeleton'
 import type { FormTemplateSummary } from '../../../types/questionnaire'
 import type { ChildBudsEntry, CourseBudsDay } from '../../../types/questionnaire'
 
@@ -55,7 +55,7 @@ function BudsRow({
         >
           <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} size="sm" />
           <span className="min-w-0">
-            <span className="block truncate font-semibold text-slate-900 hover:text-cyan-800">{fullName}</span>
+            <span className="block truncate font-semibold text-slate-900 hover:text-sky-700">{fullName}</span>
             <span className="block text-xs text-slate-500">
               {entry ? `Signed${signedTime ? ` ${signedTime}` : ''}` : 'No check-in for this date'}
             </span>
@@ -70,7 +70,7 @@ function BudsRow({
             type="button"
             aria-expanded={expanded}
             onClick={() => setExpanded((open) => !open)}
-            className="-ml-2 inline-flex h-8 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-cyan-800 hover:bg-slate-100"
+            className="-ml-2 inline-flex h-8 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-sky-700 hover:bg-slate-100"
           >
             {expanded ? 'Hide responses' : 'Show responses'}
             <MaterialIcon
@@ -86,7 +86,7 @@ function BudsRow({
               ) : (
                 entry.groups.map((group) => (
                   <section key={group.sectionId}>
-                    <h4 className="text-xs font-semibold uppercase tracking-wide text-cyan-800">{group.label}</h4>
+                    <h4 className="text-xs font-semibold uppercase tracking-wide text-sky-700">{group.label}</h4>
                     <dl className="mt-2 flex flex-col gap-2">
                       {group.answers.map((answer, index) => (
                         <div key={`${sessionQuestionLabel(answer.question_text)}-${index}`}>
@@ -111,7 +111,7 @@ function BudsRow({
                     }),
                   )
                 }
-                className="inline-flex h-9 items-center gap-1.5 self-start rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-cyan-800 hover:bg-slate-50"
+                className="inline-flex h-9 items-center gap-1.5 self-start rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-sky-700 hover:bg-slate-50"
               >
                 <MaterialIcon name="description" size={16} />
                 Open signed form
@@ -129,6 +129,10 @@ interface CourseDetailFormsPanelProps {
   swimmers: SessionDeckSwimmer[]
   timeZone: string
   dateKey: string | null
+  templates: FormTemplateSummary[]
+  templatesLoading: boolean
+  templatesError: string | null
+  onRetryTemplates: () => void
   buds: CourseBudsDay | null
   budsLoading: boolean
   budsError: string | null
@@ -142,6 +146,10 @@ export function CourseDetailFormsPanel({
   swimmers,
   timeZone,
   dateKey,
+  templates,
+  templatesLoading,
+  templatesError,
+  onRetryTemplates,
   buds,
   budsLoading,
   budsError,
@@ -149,28 +157,6 @@ export function CourseDetailFormsPanel({
   onNavigate,
   onDateChange,
 }: CourseDetailFormsPanelProps) {
-  const [templates, setTemplates] = useState<FormTemplateSummary[]>([])
-  const [templatesLoading, setTemplatesLoading] = useState(true)
-  const [templatesError, setTemplatesError] = useState<string | null>(null)
-  useEffect(() => {
-    let cancelled = false
-    setTemplatesLoading(true)
-    setTemplatesError(null)
-    void fetchFormTemplateSummaries()
-      .then((rows) => {
-        if (!cancelled) setTemplates(rows)
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) setTemplatesError(error instanceof Error ? error.message : 'Could not load course forms.')
-      })
-      .finally(() => {
-        if (!cancelled) setTemplatesLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [courseId])
-
   const courseTemplates = useMemo(
     () => templates.filter((template) => template.courseIds.includes(courseId)),
     [courseId, templates],
@@ -189,7 +175,7 @@ export function CourseDetailFormsPanel({
           <button
             type="button"
             onClick={() => onNavigate(instructorCourseFormPath(courseId))}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-cyan-700 px-3 text-sm font-semibold text-white hover:bg-cyan-800"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-sky-700 px-3 text-sm font-semibold text-white hover:bg-sky-700"
           >
             <MaterialIcon name="add" size={18} />
             Create form
@@ -197,9 +183,9 @@ export function CourseDetailFormsPanel({
         }
       >
         {templatesLoading ? (
-          <p className="py-4 text-center text-sm text-slate-500">Loading questionnaires…</p>
+          <SkeletonRows label="Loading questionnaires" count={2} />
         ) : templatesError ? (
-          <AlertMessage>{templatesError}</AlertMessage>
+          <div className="space-y-2"><AlertMessage>{templatesError}</AlertMessage><button type="button" className="min-h-11 rounded-lg px-3 text-sm font-semibold text-primary underline" onClick={onRetryTemplates}>Retry questionnaires</button></div>
         ) : courseTemplates.length === 0 ? (
           <EmptyState
             title="No questionnaires assigned"
@@ -208,7 +194,7 @@ export function CourseDetailFormsPanel({
               <button
                 type="button"
                 onClick={() => onNavigate(instructorCourseFormPath(courseId))}
-                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-cyan-800 hover:bg-slate-50"
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-sky-700 hover:bg-slate-50"
               >
                 <MaterialIcon name="add" size={18} />
                 Create form
@@ -233,7 +219,7 @@ export function CourseDetailFormsPanel({
                   <span className="line-clamp-2 text-sm text-slate-600">
                     {template.description || 'No description'}
                   </span>
-                  <span className="flex items-center justify-between gap-2 text-xs text-cyan-800">
+                  <span className="flex items-center justify-between gap-2 text-xs text-sky-700">
                     <span>
                       {template.questionCount} question{template.questionCount === 1 ? '' : 's'}
                       {' · '}
@@ -269,13 +255,13 @@ export function CourseDetailFormsPanel({
               onChange={(event) => {
                 if (event.target.value) onDateChange(event.target.value)
               }}
-              className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-700/20"
+              className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-sky-700 focus:ring-2 focus:ring-sky-700/20"
             />
           </label>
         }
       >
         {budsLoading ? (
-          <p className="py-4 text-center text-sm text-slate-500">Loading check-ins…</p>
+          <SkeletonRows label="Loading daily BUDS check-ins" />
         ) : budsError ? (
           <AlertMessage>{budsError}</AlertMessage>
         ) : !hasBudsForm ? (
@@ -295,7 +281,7 @@ export function CourseDetailFormsPanel({
               aria-label="Check-ins submitted"
               className="mb-4 h-2 overflow-hidden rounded bg-slate-100"
             >
-              <div className="h-full bg-cyan-700" style={{ width: `${submittedPercent}%` }} />
+              <div className="h-full bg-sky-700" style={{ width: `${submittedPercent}%` }} />
             </div>
             <ul className="divide-y divide-slate-100">
               {swimmers.map((swimmer) => (

@@ -1,3 +1,4 @@
+import { LoadingSkeleton, SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { useEffect, useMemo, useState } from 'react'
 import { fetchParentCourseOutlook, type ParentCourseOutlook } from '../../lib/api/budsClearance'
 import { consumeQuestionnaireSigned } from '../../lib/questionnaireNotice'
@@ -5,6 +6,7 @@ import { formatAppError } from '../../lib/errors'
 import { ProfileAvatar } from '../../components/ui'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { TodayChildCard, type TodayBudsState } from '../../components/parent/TodayChildCard'
+import { ScheduleChangeNotices } from '../../components/parent/ScheduleChangeNotices'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
@@ -167,22 +169,6 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
   const pageLoading = loading || (!error && outlookSwimmers !== swimmers)
   const pageError = error ?? outlookError
 
-  if (pageLoading || pageError) {
-    return (
-      <ParentShell activePath={PARENT_HOME_PATH} onNavigate={onNavigate}>
-        <div className="py-8" aria-busy={pageLoading}>
-          {pageLoading ? (
-            <p role="status" className="text-sm text-slate-500">Checking today’s sessions…</p>
-          ) : (
-            <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-              {pageError}
-            </p>
-          )}
-        </div>
-      </ParentShell>
-    )
-  }
-
   return (
     <ParentShell activePath={PARENT_HOME_PATH} onNavigate={onNavigate}>
       <div className="flex flex-col gap-stack-loose pb-8 pt-2">
@@ -198,7 +184,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                 <MaterialIcon name="event" size={16} className="shrink-0" />
                 <span className="truncate">Family home</span>
               </span>
-              {todaySessions.length > 0 ? (
+              {!pageLoading && !pageError && todaySessions.length > 0 ? (
                 <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-secondary-fixed/50 px-2.5 py-0.5 text-label-sm font-semibold text-on-secondary-fixed-variant">
                   <span className="size-1.5 animate-pulse rounded-full bg-secondary" aria-hidden />
                   Today&apos;s sessions
@@ -209,22 +195,30 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
               {salutation}, {greeting}
             </h2>
             <div className="mt-3 flex items-center gap-2 rounded-2xl bg-surface-container-low/70 p-2.5 pt-3">
-              <WelcomeMetric icon="class" label="Courses" value={courseCount} />
+              <WelcomeMetric icon="class" label="Courses" value={loading || error ? null : courseCount} />
               <div className="h-6 w-px bg-outline-variant/30" aria-hidden />
-              <WelcomeMetric icon="groups" label="Students" value={swimmers.length} variant="fixed" />
+              <WelcomeMetric icon="groups" label="Students" value={loading || error ? null : swimmers.length} variant="fixed" />
               <div className="h-6 w-px bg-outline-variant/30" aria-hidden />
-              <WelcomeMetric icon="assignment_late" label="Forms" value={pendingForms} variant="alert" />
+              <WelcomeMetric icon="assignment_late" label="Forms" value={pageLoading || pageError ? null : pendingForms} variant="alert" />
             </div>
           </div>
         </section>
 
-        {swimmers.length > 0 ? (
+        <ScheduleChangeNotices onNavigate={onNavigate} unreadOnly />
+
+        {(loading || swimmers.length > 0) ? (
           <div className="-mt-2 flex min-w-0 items-center gap-2.5">
             <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto py-1" role="group" aria-label="Filter by child">
+            {loading && swimmers.length === 0 && <LoadingSkeleton label="Loading children">
+              <div className="flex gap-2">
+                <div className="h-9 w-20 rounded-lg bg-aqua-mist" />
+                <div className="h-9 w-20 rounded-lg bg-aqua-mist" />
+              </div>
+            </LoadingSkeleton>}
             {swimmers.map((swimmer) => {
               const selected = focusedChildId === swimmer.id
               const session = todaySessions.find((row) => row.swimmer.id === swimmer.id)
-              const needsForm = session?.outlook.status === 'MISSING'
+              const needsForm = !pageLoading && !pageError && session?.outlook.status === 'MISSING'
               return (
                 <button
                   key={swimmer.id}
@@ -232,8 +226,8 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                   aria-pressed={selected}
                   className={`interactive-card flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 transition-all ${
                     selected
-                      ? 'bg-primary text-on-primary shadow-[0_4px_14px_rgba(0,100,124,0.25)]'
-                      : 'bg-surface-container-lowest text-on-surface-variant shadow-[0_2px_8px_rgba(0,100,124,0.06)]'
+                      ? 'bg-primary text-on-primary shadow-[0_4px_14px_rgba(11,37,69,0.25)]'
+                      : 'bg-surface-container-lowest text-on-surface-variant shadow-[0_2px_8px_rgba(11,37,69,0.06)]'
                   }`}
                   onClick={() => setFocusedChildId(selected ? null : swimmer.id)}
                 >
@@ -241,7 +235,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                   <span className="text-label-md font-bold">{swimmer.firstName.trim() || 'Student'}</span>
                   <span
                     className={`size-2 rounded-full ${
-                      needsForm ? 'animate-pulse bg-tertiary-container' : session ? 'bg-secondary' : 'bg-outline-variant'
+                      needsForm ? 'animate-pulse bg-tertiary-container' : !pageLoading && !pageError && session ? 'bg-secondary' : 'bg-outline-variant'
                     }`}
                   />
                 </button>
@@ -259,7 +253,9 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
           </div>
         ) : null}
 
-        {swimmers.length === 0 ? (
+        {pageLoading ? <SkeletonCards label="Checking today’s Sessions" count={Math.min(3, Math.max(1, swimmers.length || 2))} />
+          : pageError ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{pageError}</p>
+          : swimmers.length === 0 ? (
           <Card variant="outline" className="items-center gap-3 rounded-3xl border-dashed py-8 text-center">
             <div className="flex size-14 items-center justify-center rounded-full bg-primary-fixed/50 text-primary">
               <MaterialIcon name="person_add" size={28} />
@@ -349,7 +345,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                         <button
                           type="button"
                           onClick={() => onNavigate(parentSwimmerPath(swimmer.id, { from: PARENT_HOME_PATH }))}
-                          className="interactive-card flex w-full min-w-0 items-center gap-3 rounded-3xl bg-surface-container-lowest p-4 text-left shadow-[0_4px_16px_-2px_rgba(0,100,124,0.08)]"
+                          className="interactive-card flex w-full min-w-0 items-center gap-3 rounded-3xl bg-surface-container-lowest p-4 text-left shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08)]"
                         >
                           <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} />
                           <div className="min-w-0 flex-1">
@@ -402,16 +398,16 @@ function WelcomeMetric({
 }: {
   icon: string
   label: string
-  value: number
+  value: number | null
   variant?: 'default' | 'fixed' | 'alert'
 }) {
   const iconWrap =
-    variant === 'fixed'
+    value === null ? 'bg-aqua-mist text-ocean-navy' : variant === 'fixed'
       ? 'bg-primary-fixed text-on-primary-fixed-variant'
       : variant === 'alert'
         ? 'bg-tertiary-fixed text-tertiary'
         : 'bg-primary/10 text-primary'
-  const valueClass = variant === 'alert' && value > 0 ? 'text-tertiary' : 'text-on-surface'
+  const valueClass = variant === 'alert' && value !== null && value > 0 ? 'text-tertiary' : 'text-on-surface'
 
   return (
     <div className="flex flex-1 items-center gap-2 pl-1">
@@ -419,7 +415,7 @@ function WelcomeMetric({
         <MaterialIcon name={icon} size={18} />
       </div>
       <div className="flex flex-col leading-none">
-        <span className={`text-headline-sm ${valueClass}`}>{value}</span>
+        <span className={`text-headline-sm ${valueClass}`}>{value ?? '—'}</span>
         <span className="text-label-sm text-on-surface-variant">{label}</span>
       </div>
     </div>

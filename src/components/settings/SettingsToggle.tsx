@@ -1,5 +1,4 @@
-import { MaterialIcon } from '../ui'
-import { cn } from '../../lib/cn'
+import { MaterialIcon, Switch } from '../ui'
 
 interface SettingsToggleProps {
   title: string
@@ -27,26 +26,7 @@ export function SettingsToggle({
         <span className="block text-label-lg text-on-surface">{title}</span>
         <span className="block text-body-sm text-on-surface-variant">{description}</span>
       </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        aria-label={title}
-        disabled={disabled}
-        onClick={() => onChange?.(!checked)}
-        className={cn(
-          'relative h-8 w-14 shrink-0 rounded-full transition-colors',
-          checked ? 'bg-secondary-container' : 'bg-surface-container-high',
-          disabled && 'cursor-not-allowed opacity-50',
-        )}
-      >
-        <span
-          className={cn(
-            'absolute top-1 size-6 rounded-full bg-surface-container-lowest shadow transition-all',
-            checked ? 'left-7' : 'left-1',
-          )}
-        />
-      </button>
+      <Switch checked={checked} onChange={onChange} label={title} disabled={disabled} />
     </div>
   )
 }

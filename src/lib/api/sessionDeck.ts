@@ -5,6 +5,10 @@ import { throwIfSupabaseError } from '../errors'
 import { getSupabaseClient } from '../supabase'
 import { POOL_TIMEZONE_API_FALLBACK } from '../timeZone/pool'
 import { isoWeekdayFromDateKey } from '../timeZone/calendar'
+import { normalizePaymentTermsNote } from '../coursePaymentSchedule'
+import type { CoursePaymentSchedule } from '../../types/course'
+import { parseCoursePaymentSchedule } from './courses'
+import { getChildPhotoUrl } from './children'
 
 export interface SessionDeckSwimmer {
   childId: string
@@ -19,11 +23,13 @@ export interface SessionDeckSwimmer {
   slotStartTime: string | null
   slotIntervalMinutes: number | null
   slotAssignments: SessionSlotAssignment[]
+  avatarUrl: string | null
 }
 
 export interface SessionDeckCourseMeta {
   id: string
   name: string
+  courseTypeName: string | null
   location: string | null
   scheduleDetails: string | null
   courseCode: string
@@ -33,6 +39,7 @@ export interface SessionDeckCourseMeta {
   price: number | null
   currency: string
   paymentTermsNotes: string | null
+  paymentSchedule: CoursePaymentSchedule | null
 }
 
 export async function fetchSessionDeckSwimmers(
@@ -90,7 +97,7 @@ export async function fetchSessionDeckSwimmers(
 
   const { data: children, error: childrenError } = await supabase
     .from('children')
-    .select('id, first_name, last_name, date_of_birth, notes')
+    .select('id, first_name, last_name, date_of_birth, notes, avatar_path')
     .in('id', childIds)
 
   throwIfSupabaseError(childrenError)
@@ -126,8 +133,8 @@ export async function fetchSessionDeckSwimmers(
     if (profile) parentByChild.set(row.child_id, profile)
   }
 
-  return (children ?? [])
-    .map((child) => {
+  return (await Promise.all((children ?? [])
+    .map(async (child) => {
       const status = statusByChild.get(child.id) ?? 'active'
       const parent = parentByChild.get(child.id)
       const notes = (child.notes ?? '').trim()
@@ -144,8 +151,9 @@ export async function fetchSessionDeckSwimmers(
         slotStartTime: slotByChild.get(child.id) ?? null,
         slotIntervalMinutes,
         slotAssignments: assignmentsByChild.get(`${child.id}:${courseId}`) ?? [],
+        avatarUrl: await getChildPhotoUrl(child.avatar_path),
       }
-    })
+    })))
     .sort((a, b) => {
       if (a.slotStartTime && b.slotStartTime) return a.slotStartTime.localeCompare(b.slotStartTime)
       if (a.slotStartTime) return -1
@@ -158,7 +166,7 @@ export async function fetchSessionDeckCourse(courseId: string): Promise<SessionD
   const supabase = getSupabaseClient()
   const { data, error } = await supabase
     .from('classes')
-    .select('id, name, location, schedule_details, class_code, timezone, slot_interval_minutes, max_capacity, price, currency, payment_terms_notes')
+    .select('id, name, course_type_name, location, schedule_details, class_code, timezone, slot_interval_minutes, max_capacity, price, currency, payment_terms_notes, payment_schedule')
     .eq('id', courseId)
     .maybeSingle()
 
@@ -167,6 +175,7 @@ export async function fetchSessionDeckCourse(courseId: string): Promise<SessionD
   return {
     id: data.id,
     name: data.name,
+    courseTypeName: typeof data.course_type_name === 'string' ? data.course_type_name : null,
     location: data.location,
     scheduleDetails: data.schedule_details,
     courseCode: data.class_code,
@@ -175,7 +184,8 @@ export async function fetchSessionDeckCourse(courseId: string): Promise<SessionD
     maxCapacity: typeof data.max_capacity === 'number' ? data.max_capacity : null,
     price: typeof data.price === 'number' ? data.price : null,
     currency: typeof data.currency === 'string' && data.currency ? data.currency : 'USD',
-    paymentTermsNotes: typeof data.payment_terms_notes === 'string' ? data.payment_terms_notes : null,
+    paymentTermsNotes: normalizePaymentTermsNote(typeof data.payment_terms_notes === 'string' ? data.payment_terms_notes : null),
+    paymentSchedule: parseCoursePaymentSchedule(data.payment_schedule),
   }
 }
 

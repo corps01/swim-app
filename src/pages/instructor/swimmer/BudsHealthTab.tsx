@@ -15,7 +15,7 @@ interface BudsHealthTabProps {
 }
 
 const BANNER_STYLES: Record<DeckClearanceStatus | 'NONE', string> = {
-  CLEARED: 'bg-cyan-700 text-white',
+  CLEARED: 'bg-emerald-700 text-white',
   BARRED: 'bg-red-600 text-white',
   FORM_PENDING: 'bg-amber-400 text-amber-950',
   CAUTION: 'bg-amber-400 text-amber-950',
@@ -127,7 +127,7 @@ export function BudsHealthTab({ childId, todayFitness, healthDays, onOpenSubmiss
                           </span>
                         ))}
                       </span>
-                      <span className="hidden items-center justify-end gap-0.5 text-sm font-semibold text-cyan-800 sm:inline-flex sm:w-12">
+                      <span className="hidden items-center justify-end gap-0.5 text-sm font-semibold text-sky-700 sm:inline-flex sm:w-12">
                         View
                         <MaterialIcon name="chevron_right" size={18} />
                       </span>

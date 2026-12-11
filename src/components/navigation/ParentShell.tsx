@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   PARENT_ACCOUNT_PATH,
   PARENT_COURSES_PATH,
@@ -6,14 +6,15 @@ import {
   PARENT_HOME_PATH,
   PARENT_PAYMENTS_PATH,
   PARENT_SWIMMERS_PATH,
+  SETTINGS_PATH,
 } from '../../lib/appNavigation'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
 import { DesktopSidebar, MobileTabNav, type TabNavItem } from './ResponsiveTabNav'
 import { AppNavigationHeader } from './AppNavigationHeader'
-import { AppPageHeading } from './AppPageHeading'
 import { useBranding } from '../../contexts/BrandingContext'
 import { capitalizeLabel } from '../../types/branding'
+import { fetchProfile, getProfilePhotoUrl } from '../../lib/api/profile'
 
 const PARENT_TABS: TabNavItem[] = [
   { id: 'today', label: 'Today', icon: 'today', href: PARENT_HOME_PATH },
@@ -43,6 +44,8 @@ export function ParentShell({
   const { user } = useAuth()
   const { pathname, goBack } = useAppPath()
   const { branding } = useBranding()
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
+  useEffect(() => { if (user?.id) void fetchProfile(user.id).then(profile => getProfilePhotoUrl(profile?.avatar_path ?? null)).then(setAvatarUrl).catch(() => setAvatarUrl(null)) }, [user?.id])
   const resolvedTitle = screenTitle ?? (
     pathname === PARENT_HOME_PATH ? 'Today'
       : pathname === PARENT_COURSES_PATH ? 'Your courses'
@@ -63,32 +66,28 @@ export function ParentShell({
     items: PARENT_TABS.map((item) => item.id === 'swimmers'
       ? { ...item, label: capitalizeLabel(branding.studentTermPlural) }
       : item),
-    activeHref: activePath,
+    activeHref: pathname === SETTINGS_PATH ? SETTINGS_PATH : activePath,
     onNavigate,
     ariaLabel: 'Parent navigation',
   }
 
   return (
-    <div className={`flex min-h-svh flex-col bg-surface pt-[calc(4rem+env(safe-area-inset-top))] text-on-surface ${publicPreview ? '' : 'lg:pl-64'}`}>
+    <div className={`flex min-h-svh w-full max-w-full flex-col overflow-x-hidden bg-surface pt-[calc(3.5rem+env(safe-area-inset-top))] text-on-surface ${publicPreview ? '' : 'md:pl-64'}`}>
       <AppNavigationHeader
         {...navProps}
         profileHref={PARENT_ACCOUNT_PATH}
         profileName={user?.fullName}
+        profileAvatarUrl={avatarUrl}
+        profileMenuItems={[{ label: 'Account', href: PARENT_ACCOUNT_PATH, icon: 'account_circle' }, { label: 'Settings', href: SETTINGS_PATH, icon: 'settings' }]}
+        screenTitle={resolvedTitle}
+        onBack={onBack ?? (() => goBack(PARENT_HOME_PATH))}
         showProfile={!publicPreview}
+        fullWidth={publicPreview}
         showNavigation={!publicPreview}
         branding={branding}
       />
 
-      {!publicPreview ? <DesktopSidebar {...navProps} /> : null}
-
-      <div className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-40 w-full glass-bar glass-title-bar">
-        <div className="mx-auto w-full max-w-md px-2 md:max-w-4xl">
-          <AppPageHeading
-            title={resolvedTitle}
-            onBack={onBack ?? (() => goBack(PARENT_HOME_PATH))}
-          />
-        </div>
-      </div>
+      {!publicPreview ? <DesktopSidebar {...navProps} settingsHref={SETTINGS_PATH} /> : null}
 
       <main className="mx-auto w-full max-w-md flex-1 px-margin-screen pb-[calc(4rem+env(safe-area-inset-bottom))] md:max-w-4xl md:pb-8">
         {children}
@@ -96,9 +95,9 @@ export function ParentShell({
 
       {publicPreview ? (
         <nav aria-label="Instructor preview sections" className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-slate-200 bg-white px-3 pb-safe">
-          <a href="#profile" className="flex min-h-14 items-center px-3 text-sm font-semibold text-teal-800">Profile</a>
-          <a href="#courses" className="flex min-h-14 items-center px-3 text-sm font-semibold text-teal-800">Courses</a>
-          <a href="#registration" className="flex min-h-14 items-center px-3 text-sm font-semibold text-teal-800">Get started</a>
+          <a href="#profile" className="flex min-h-14 items-center px-3 text-sm font-semibold text-sky-800">Profile</a>
+          <a href="#courses" className="flex min-h-14 items-center px-3 text-sm font-semibold text-sky-800">Courses</a>
+          <a href="#registration" className="flex min-h-14 items-center px-3 text-sm font-semibold text-sky-800">Get started</a>
         </nav>
       ) : <MobileTabNav {...navProps} />}
     </div>

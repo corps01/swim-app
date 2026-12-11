@@ -14,9 +14,9 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variants: Record<ButtonVariant, string> = {
   primary:
-    'bg-gradient-to-r from-primary to-primary-container text-on-primary shadow-md hover:shadow-lg',
-  secondary: 'bg-surface-container-low text-on-surface hover:bg-surface-container',
-  ghost: 'min-h-11 min-w-11 h-auto rounded-none bg-transparent px-0 text-label-md text-primary shadow-none hover:text-primary-container hover:underline',
+    'bg-ocean-navy text-white shadow-sm hover:bg-ocean-navy-hover hover:shadow-md',
+  secondary: 'border border-slate-300 bg-white text-slate-900 hover:bg-slate-50',
+  ghost: 'min-h-11 min-w-11 h-auto rounded-lg bg-transparent px-3 text-label-md text-pool-cerulean shadow-none hover:bg-aqua-mist hover:text-ocean-navy',
   icon: 'size-11 rounded-full bg-transparent p-0 text-outline shadow-none hover:text-on-surface',
 }
 
@@ -45,7 +45,7 @@ export function Button({
       type={type}
       disabled={disabled}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-full transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none',
+        'inline-flex items-center justify-center gap-2 rounded-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pool-cerulean focus-visible:ring-offset-2 motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none',
         bare ? 'active:scale-100' : 'active:scale-[0.98] disabled:active:scale-100',
         bare ? null : sizes[size],
         variants[variant],

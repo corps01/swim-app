@@ -106,6 +106,25 @@ export function courseSlotCount(schedule: NewCourseScheduleInput): number | null
   return buildCourseSlots(schedule.startTime, schedule.endTime, schedule.slotIntervalMinutes).length
 }
 
+/** Number of scheduled teaching days in an inclusive season range. */
+export function courseMeetingDayCount(
+  daysOfWeek: number[],
+  seasonStart?: string | null,
+  seasonEnd?: string | null,
+): number | null {
+  if (!daysOfWeek.length || !seasonStart || !seasonEnd) return null
+  const start = new Date(`${seasonStart}T00:00:00Z`)
+  const end = new Date(`${seasonEnd}T00:00:00Z`)
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) return null
+  const selected = new Set(daysOfWeek)
+  let count = 0
+  for (const cursor = new Date(start); cursor <= end; cursor.setUTCDate(cursor.getUTCDate() + 1)) {
+    const weekday = cursor.getUTCDay() || 7
+    if (selected.has(weekday)) count += 1
+  }
+  return count
+}
+
 export function validateCourseCapacity(
   schedule: NewCourseScheduleInput,
   maxCapacity: number | null | undefined,
@@ -116,8 +135,11 @@ export function validateCourseCapacity(
   }
 
   const slotCount = courseSlotCount(schedule)
-  if (slotCount != null && slotCount > 0 && maxCapacity > slotCount * Math.min(...schedule.daysOfWeek.map(d => schedule.capacityByDay?.[d] ?? 1))) {
-    return `Maximum students cannot exceed the ${slotCount * Math.min(...schedule.daysOfWeek.map(d => schedule.capacityByDay?.[d] ?? 1))} available Session places per day.`
+  const weeklyPlaces = slotCount != null && slotCount > 0 && schedule.daysOfWeek.length > 0
+    ? slotCount * schedule.daysOfWeek.reduce((total, day) => total + (schedule.capacityByDay?.[day] ?? 1), 0)
+    : null
+  if (weeklyPlaces != null && maxCapacity > weeklyPlaces) {
+    return `Maximum students cannot exceed the ${weeklyPlaces} available student time slots across the selected days.`
   }
   return null
 }

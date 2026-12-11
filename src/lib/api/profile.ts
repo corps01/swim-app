@@ -6,7 +6,7 @@ export async function fetchProfile(userId: string): Promise<Profile | null> {
   const supabase = getSupabaseClient()
   const { data, error } = await supabase
     .from('profiles')
-    .select('id, role, full_name, phone, created_at')
+    .select('id, role, full_name, phone, created_at, avatar_path')
     .eq('id', userId)
     .maybeSingle()
 
@@ -18,7 +18,34 @@ export async function fetchProfile(userId: string): Promise<Profile | null> {
     full_name: data.full_name,
     phone: data.phone,
     created_at: data.created_at,
+    avatar_path: data.avatar_path,
   }
+}
+
+const PHOTO_BUCKET = 'profile-photos'
+const PHOTO_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+function photoExtension(file: File) { return file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg' }
+
+export async function getProfilePhotoUrl(path: string | null): Promise<string | null> {
+  if (!path) return null
+  const { data, error } = await getSupabaseClient().storage.from(PHOTO_BUCKET).createSignedUrl(path, 3600)
+  if (error) throw new Error(formatAppError(error))
+  return data.signedUrl
+}
+
+export async function updateOwnProfilePhoto(userId: string, file: File | null): Promise<string | null> {
+  const supabase = getSupabaseClient()
+  if (file && (!PHOTO_TYPES.includes(file.type) || file.size > 2 * 1024 * 1024)) throw new Error('Use a PNG, JPG, or WebP image up to 2 MB.')
+  const current = await fetchProfile(userId)
+  if (current?.avatar_path) await supabase.storage.from(PHOTO_BUCKET).remove([current.avatar_path])
+  const path = file ? `${userId}/avatar-${crypto.randomUUID()}.${photoExtension(file)}` : null
+  if (file && path) {
+    const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, file, { contentType: file.type, upsert: false })
+    if (error) throw new Error(formatAppError(error))
+  }
+  const { error } = await supabase.from('profiles').update({ avatar_path: path }).eq('id', userId)
+  if (error) throw new Error(formatAppError(error))
+  return path
 }
 
 export async function updateOwnPhone(userId: string, phone: string): Promise<Profile> {
@@ -27,7 +54,7 @@ export async function updateOwnPhone(userId: string, phone: string): Promise<Pro
     .from('profiles')
     .update({ phone: phone.trim() || null })
     .eq('id', userId)
-    .select('id, role, full_name, phone, created_at')
+    .select('id, role, full_name, phone, created_at, avatar_path')
     .single()
 
   if (error) throw new Error(formatAppError(error))
@@ -37,6 +64,7 @@ export async function updateOwnPhone(userId: string, phone: string): Promise<Pro
     full_name: data.full_name,
     phone: data.phone,
     created_at: data.created_at,
+    avatar_path: data.avatar_path,
   }
 }
 
@@ -50,7 +78,7 @@ export async function upsertProfile(userId: string, fullName: string, role: User
 
   const { data: existing, error: readError } = await supabase
     .from('profiles')
-    .select('id, role, full_name, phone, created_at')
+    .select('id, role, full_name, phone, created_at, avatar_path')
     .eq('id', userId)
     .maybeSingle()
 
@@ -61,7 +89,7 @@ export async function upsertProfile(userId: string, fullName: string, role: User
       .from('profiles')
       .update(row)
       .eq('id', userId)
-      .select('id, role, full_name, phone, created_at')
+      .select('id, role, full_name, phone, created_at, avatar_path')
       .single()
 
     if (updateError) throw new Error(formatAppError(updateError))
@@ -71,13 +99,14 @@ export async function upsertProfile(userId: string, fullName: string, role: User
       full_name: updatedData.full_name,
       phone: updatedData.phone,
       created_at: updatedData.created_at,
+      avatar_path: updatedData.avatar_path,
     }
   }
 
   const { data: insertedData, error: insertError } = await supabase
     .from('profiles')
     .insert(row)
-    .select('id, role, full_name, phone, created_at')
+    .select('id, role, full_name, phone, created_at, avatar_path')
     .single()
 
   if (!insertError) {
@@ -87,13 +116,14 @@ export async function upsertProfile(userId: string, fullName: string, role: User
       full_name: insertedData.full_name,
       phone: insertedData.phone,
       created_at: insertedData.created_at,
+      avatar_path: insertedData.avatar_path,
     }
   }
 
   const { data: upsertedData, error: upsertError } = await supabase
     .from('profiles')
     .upsert(row, { onConflict: 'id' })
-    .select('id, role, full_name, phone, created_at')
+    .select('id, role, full_name, phone, created_at, avatar_path')
     .single()
 
   if (upsertError) throw new Error(formatAppError(upsertError))
@@ -103,6 +133,7 @@ export async function upsertProfile(userId: string, fullName: string, role: User
     full_name: upsertedData.full_name,
     phone: upsertedData.phone,
     created_at: upsertedData.created_at,
+    avatar_path: upsertedData.avatar_path,
   }
 }
 

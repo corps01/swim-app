@@ -359,22 +359,24 @@ The source excerpts below are from Caleb's December 8 chat checklist, supplied i
 ### PAY-05 — Support the requested 50/50 payment schedule
 
 - **Why it matters:** Families and instructors need an explicit enrollment payment and a remaining balance due before instruction begins.
-- **Current behavior:** Percentage/fixed stages and enrollment/first-Session date anchors exist for an explicitly selected Session's price. This does not establish a deposit plan for the whole Course; see [billing assumptions](BILLING_AND_GROUP_SESSIONS.md#pricing-and-plan-ownership).
+- **Current behavior:** Course create/edit now saves a configurable manual schedule; parent code enrollment and instructor Course details show the estimate, upfront/later totals, and installment timing. See [billing assumptions](BILLING_AND_GROUP_SESSIONS.md#pricing-and-plan-ownership).
 - **Desired behavior:** Offer the requested schedule as a configurable example: 50% at enrollment and 50% before classes begin.
 - **Acceptance criteria:** Instructor and parent see both amounts and due dates; percentages total 100%; actual payment collection stays with the external provider and manual records remain distinct from provider confirmation.
-- **Open questions:** Is the total the full Course/season price or one Session's price? How far before the first Session is the balance due? Is the anchor the Course start or the student's first scheduled Session? Do not invent a seven-day offset or automatic charge.
-- **Verification status:** Requested follow-up; existing stage support is implemented locally, but this complete enrollment workflow remains unverified.
+- **Open questions:** A one-week, one-day, or first-day deadline can be selected; instructor policy and actual payment arrangements remain manual. An omitted Course date range estimates one Session until dates are supplied.
+- **Verification status:** Implemented locally and migration 32 is applied to the connected project. Build/lint pass; authenticated visual enrollment verification and release remain open.
 - **Source evidence:** Caleb, 2026-12-08 10:10 AM: "sheduled payments 50% en cuanto te inscribes, y el 50% antes de que empiezen las clases."
+- **Additional evidence:** [09:50 walkthrough](reference/prototype-app/2026-12-10-walkthrough-transcript.txt), 00:13:43–00:15:18 and 00:28:27–00:29:19; 2026-12-10 Course payment reference image. Supports family-visible manual percentage/amount splits and due-now, one-week, one-day, or Course-start timing.
 
 ### PAY-06 — Complete customizable payment plans
 
 - **Why it matters:** The 50/50 example must not force every instructor to use the same split.
-- **Current behavior:** Enrollment-scoped plans already support percentage or fixed stages, explicit Session dates and due-date anchors. Course-wide defaults and automatic recurrence are not established by this implementation.
+- **Current behavior:** Enrollment-scoped plans still support percentage or fixed stages for an explicitly selected Session. A separate Course-level manual guide supports one to six percentage/fixed installments and enrollment or first-Course-day triggers.
 - **Desired behavior:** Instructors can configure the supported amounts/percentages and deadlines, and parents can read the agreed plan.
-- **Acceptance criteria:** Supported plans save/reload correctly; totals and due dates are validated; historical invoice amounts remain unchanged; the 50/50 example is supported without being the only option. Current ownership and snapshot rules in [billing assumptions](BILLING_AND_GROUP_SESSIONS.md) remain in force until explicitly revised.
-- **Open questions:** Confirm Course defaults versus individual enrollment plans, the amount being divided (PAY-05), and which additional configurations are actually required. Autopay and recurring charges are not implied.
-- **Verification status:** Partially implemented locally; compare the existing editor with the requested workflow before adding replacement functionality.
+- **Acceptance criteria:** Course splits validate to 100% or the estimated Course total; the example is supported without being the only option; existing selected-Session invoice snapshots remain unchanged. Payments remain manual.
+- **Open questions:** Estimate can be provisional when Course end dates are omitted. Autopay, generated obligations and recurring charges are not implied.
+- **Verification status:** Course-level UI and migration 32 implemented locally and applied to the connected project. Build/lint pass; authenticated browser path remains open.
 - **Source evidence:** Caleb, 2026-12-08 10:11 AM: "customizable payments plans"
+- **Additional evidence:** [09:50 walkthrough](reference/prototype-app/2026-12-10-walkthrough-transcript.txt), 00:13:43–00:15:18 and 00:28:27–00:29:19; 2026-12-10 Course payment reference image.
 
 ### PAY-07 — Support invoice format or logo customization
 

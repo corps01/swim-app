@@ -14,6 +14,9 @@ export function useCourseSlotData(courseId: string) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  const [attempt, setAttempt] = useState(0)
+  const retry = useCallback(() => setAttempt(value => value + 1), [])
+
   const reload = useCallback(async () => {
     setBoard(await fetchCourseSlotBoard(courseId))
   }, [courseId])
@@ -39,9 +42,9 @@ export function useCourseSlotData(courseId: string) {
     return () => {
       cancelled = true
     }
-  }, [courseId, user?.id])
+  }, [courseId, user?.id, attempt])
 
-  return { board, courseRow, loading, error, setError, reload }
+  return { board, courseRow, loading, error, setError, reload, retry }
 }
 
 export interface SlotDayCell {

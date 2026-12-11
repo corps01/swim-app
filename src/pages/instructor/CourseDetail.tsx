@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { wavePhaseFor } from '../../components/graphics/DriftWaves'
-import { CourseContextBanner, CourseDetailRows } from '../../components/home/CourseContextBanner'
+import { CoursePaymentScheduleSummary } from '../../components/home/CourseContextBanner'
 import {
   AlertMessage,
   EmptyState,
-  MaterialIcon, MoreActions,
+  MaterialIcon,
 } from '../../components/ui'
+import { ActionButton } from '../../components/ui/ActionButton'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
+import { useWorkspaceQuery } from '../../hooks/useWorkspaceQuery'
+import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
-import { fetchCourseBudsDay } from '../../lib/api/forms'
+import { fetchCourseBudsDay, fetchFormTemplateSummaries } from '../../lib/api/forms'
+import { fetchCourseSeasonRanges, type CourseSeasonRange } from '../../lib/api/courseSchedule'
 import {
   fetchSessionDeckCourse,
   fetchSessionDeckSwimmers,
@@ -19,22 +22,24 @@ import {
 import {
   courseDetailOrigin,
   instructorCourseDetailPath,
-  instructorCourseWaitlistPath,
   instructorEditCoursePath,
   instructorSessionPath,
   parseCourseDetailTab,
 } from '../../lib/appNavigation'
-import { accentForCourse } from '../../lib/courseAccent'
+import { money } from '../../lib/billing'
+import { formatSeasonRangeLabel } from '../../lib/courseSchedule'
 import { formatAppError } from '../../lib/errors'
-import { formatCourseCodeDisplay } from '../../lib/instructorInvite'
 import { formatCalendarDateKey, isCalendarDateKey } from '../../lib/timeZone/calendar'
-import type { CourseBudsDay } from '../../types/questionnaire'
+import type { CourseBudsDay, FormTemplateSummary } from '../../types/questionnaire'
 import { CourseDetailFormsPanel } from './courseDetail/CourseDetailFormsPanel'
 import { CourseDetailRosterPanel } from './courseDetail/CourseDetailRosterPanel'
 import { CourseDetailSchedulePanel } from './courseDetail/CourseDetailSchedulePanel'
 import { CourseDetailSharePanel } from './courseDetail/CourseDetailSharePanel'
 import { CourseDetailTabBar } from './courseDetail/CourseDetailTabBar'
 import type { CourseDetailTab } from './courseDetail/types'
+
+const EMPTY_ROSTER: SessionDeckSwimmer[] = []
+const EMPTY_TEMPLATES: FormTemplateSummary[] = []
 
 interface CourseDetailProps {
   courseId: string
@@ -46,15 +51,20 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
   const { user } = useAuth()
   const { search, replace } = useAppPath()
   const [meta, setMeta] = useState<SessionDeckCourseMeta | null>(null)
-  const [swimmers, setSwimmers] = useState<SessionDeckSwimmer[]>([])
+  const [season, setSeason] = useState<CourseSeasonRange | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [buds, setBuds] = useState<CourseBudsDay | null>(null)
-  const [budsLoading, setBudsLoading] = useState(false)
+  const [budsResultKey, setBudsResultKey] = useState<string | null>(null)
   const [budsError, setBudsError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
 
   const activeTab = parseCourseDetailTab(search)
+  const rosterKey = user ? JSON.stringify([user.id, courseId]) : null
+  const fetchRoster = useCallback(() => fetchSessionDeckSwimmers(courseId), [courseId])
+  const roster = useWorkspaceQuery(rosterKey, fetchRoster)
+  const swimmers = roster.data ?? EMPTY_ROSTER
+  const templates = useWorkspaceQuery(user?.id ?? null, fetchFormTemplateSummaries, activeTab === 'forms')
   const dateParam = new URLSearchParams(search).get('date')?.trim() ?? ''
   const origin = courseDetailOrigin(search)
   const timeZone = meta?.timezone ?? null
@@ -63,24 +73,23 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
     return timeZone ? formatCalendarDateKey(new Date(), timeZone) : null
   }, [dateParam, timeZone])
 
-  const reloadSwimmers = useCallback(async () => {
-    const roster = await fetchSessionDeckSwimmers(courseId)
-    setSwimmers(roster)
-  }, [courseId])
-
   useEffect(() => {
     let cancelled = false
     async function load() {
       setLoading(true)
       setError(null)
       try {
-        const [courseRow, roster] = await Promise.all([
-          fetchSessionDeckCourse(courseId),
-          fetchSessionDeckSwimmers(courseId),
-        ])
+        const courseRow = await fetchSessionDeckCourse(courseId)
         if (cancelled) return
         setMeta(courseRow)
-        setSwimmers(roster)
+        setSeason(null)
+        void fetchCourseSeasonRanges([courseId])
+          .then((ranges) => {
+            if (!cancelled) setSeason(ranges.get(courseId) ?? null)
+          })
+          .catch(() => {
+            if (!cancelled) setSeason(null)
+          })
       } catch (err) {
         if (!cancelled) setError(formatAppError(err))
       } finally {
@@ -94,16 +103,18 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
   }, [courseId])
 
   const childIdsKey = swimmers.map((swimmer) => swimmer.childId).join(',')
+  const budsKey = roster.data && timeZone && dateKey ? JSON.stringify([rosterKey, dateKey, childIdsKey, timeZone]) : null
 
   useEffect(() => {
-    if (!timeZone || !dateKey || activeTab !== 'forms') return
+    if (!budsKey || !timeZone || !dateKey || activeTab !== 'forms') return
     const childIds = childIdsKey ? childIdsKey.split(',') : []
     let cancelled = false
-    setBudsLoading(true)
-    setBudsError(null)
     void fetchCourseBudsDay({ courseId, childIds, dateKey, timeZone })
       .then((next) => {
-        if (!cancelled) setBuds(next)
+        if (!cancelled) {
+          setBuds(next)
+          setBudsError(null)
+        }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
@@ -112,12 +123,12 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
         }
       })
       .finally(() => {
-        if (!cancelled) setBudsLoading(false)
+        if (!cancelled) setBudsResultKey(budsKey)
       })
     return () => {
       cancelled = true
     }
-  }, [courseId, childIdsKey, dateKey, timeZone, activeTab])
+  }, [courseId, childIdsKey, dateKey, timeZone, activeTab, budsKey])
 
   useEffect(() => {
     if (!toast) return
@@ -125,7 +136,6 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
     return () => window.clearTimeout(timer)
   }, [toast])
 
-  const accent = accentForCourse(courseId)
   const selfPath = instructorCourseDetailPath(courseId, {
     date: dateKey ?? undefined,
     from: origin === 'today' ? undefined : origin,
@@ -154,6 +164,16 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
     onNavigate(instructorEditCoursePath(courseId, { date: dateKey ?? undefined, from }))
   }
 
+  const seasonDates = formatSeasonRangeLabel(season?.seasonStart, season?.seasonEnd)
+  const todayInCourseZone = timeZone ? formatCalendarDateKey(new Date(), timeZone) : null
+  const termStatus = season && todayInCourseZone
+    ? todayInCourseZone < season.seasonStart
+      ? 'Upcoming Term'
+      : season.seasonEnd && todayInCourseZone > season.seasonEnd
+        ? 'Past Term'
+        : 'Active Term'
+    : null
+
   return (
     <InstructorShell
       activeTab="courses"
@@ -164,44 +184,54 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
       onBack={onBack}
     >
       <div className="flex flex-col px-margin-screen">
-        <div className="flex flex-wrap justify-end gap-2 py-2">
-          <button
-            type="button"
-            disabled={!meta}
-            onClick={openDeck}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-cyan-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-cyan-800 disabled:opacity-50"
-          >
-            <MaterialIcon name="fact_check" size={18} />
-            Open roster
-          </button>
-          <MoreActions label="More Course actions" items={[{ label: 'Edit course', icon: 'edit', onSelect: openEditCourse, disabled: !meta },{label:'Course waitlist',icon:'hourglass_empty',onSelect:()=>onNavigate(instructorCourseWaitlistPath(courseId)),disabled:!meta}]}/>
-        </div>
         {loading ? (
-          <p className="py-10 text-center text-sm text-slate-500">Loading course…</p>
+          <SkeletonCards label="Loading course" count={1} className="py-4" />
         ) : error ? (
           <AlertMessage>{error}</AlertMessage>
         ) : !meta ? (
           <EmptyState title="Course not found" description="It may have been deleted, or it belongs to another instructor." />
         ) : (
-          <div className="flex flex-col gap-4 pb-10">
-            <CourseContextBanner
-              accent={accent}
-              title={meta.name}
-              subtitle={meta.scheduleDetails?.trim() || 'Schedule not set'}
-              wavePhase={wavePhaseFor(courseId)}
-              aside={
-                <div className="rounded-lg border border-white/25 bg-white/15 px-3 py-2 text-center backdrop-blur-sm">
-                  <span className="block text-[10px] font-semibold uppercase tracking-wider text-white/90">
-                    Course code
-                  </span>
-                  <span className="font-mono text-headline-sm font-extrabold tracking-[0.15em] text-white">
-                    {formatCourseCodeDisplay(meta.courseCode)}
-                  </span>
+          <div className="flex flex-col gap-2.5 pb-10">
+            <section aria-label="Course overview" className="relative isolate overflow-hidden rounded-2xl border border-outline-variant/50 bg-surface-container-lowest p-4 shadow-sm sm:p-5">
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+                <div className="course-overview-wave-box">
+                  <div className="course-overview-wave" />
+                  <div className="course-overview-wave course-overview-wave-two" />
+                  <div className="course-overview-wave course-overview-wave-three" />
                 </div>
-              }
-            >
-              <CourseDetailRows accent={accent} location={meta.location?.trim() || 'Location not set'} price={meta.price} currency={meta.currency} paymentTermsNotes={meta.paymentTermsNotes} />
-            </CourseContextBanner>
+              </div>
+              <div className="relative z-10 flex flex-col gap-3.5">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                    {termStatus ? <span className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold ${termStatus === 'Active Term' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}><span aria-hidden="true" className={`size-1.5 rounded-full ${termStatus === 'Active Term' ? 'bg-emerald-700' : 'bg-slate-500'}`} />{termStatus}</span> : null}
+                    {seasonDates ? <span className="text-sm text-slate-600">{seasonDates}</span> : null}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
+                    <ActionButton className="col-span-2 sm:col-span-1" disabled={!meta} onClick={openDeck}><MaterialIcon name="fact_check" size={18} />Attendance</ActionButton>
+                    <ActionButton variant="secondary" disabled={!meta} onClick={openEditCourse}><MaterialIcon name="edit" size={18} />Edit course</ActionButton>
+                  </div>
+                </div>
+                <h2 className="min-w-0 text-2xl font-bold leading-tight tracking-tight text-on-surface sm:text-3xl">{meta.name}</h2>
+                {meta.courseTypeName ? <p className="-mt-1 text-sm text-on-surface-variant">{meta.courseTypeName}</p> : null}
+                <div className="border-t border-slate-200/80 pt-3">
+                  <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-5">
+                    <li className="flex min-w-0 items-start gap-2.5">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-800"><MaterialIcon name="schedule" size={20} /></span>
+                      <span className="min-w-0"><span className="block text-xs font-semibold uppercase tracking-wide text-slate-600">Schedule</span><span className="mt-0.5 block break-words text-sm font-medium text-slate-900">{meta.scheduleDetails?.trim() || 'Schedule not set'}</span></span>
+                    </li>
+                    <li className="flex min-w-0 items-start gap-2.5">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-800"><MaterialIcon name="location_on" size={20} /></span>
+                      <span className="min-w-0"><span className="block text-xs font-semibold uppercase tracking-wide text-slate-600">Location</span><span className="mt-0.5 block break-words text-sm font-medium text-slate-900">{meta.location?.trim() || 'Location not set'}</span></span>
+                    </li>
+                    <li className="flex min-w-0 items-start gap-2.5">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-800"><MaterialIcon name="payments" size={20} /></span>
+                      <span className="min-w-0"><span className="block text-xs font-semibold uppercase tracking-wide text-slate-600">Price &amp; terms</span><span className="mt-0.5 block break-words text-sm font-medium text-slate-900">{meta.price == null ? 'Price not set' : `${money(meta.price, meta.currency)} / Session`}{meta.paymentTermsNotes?.trim() ? ` · ${meta.paymentTermsNotes.trim()}` : ''}</span></span>
+                    </li>
+                  </ul>
+                  {meta.paymentSchedule ? <CoursePaymentScheduleSummary paymentSchedule={meta.paymentSchedule} currency={meta.currency} /> : null}
+                </div>
+              </div>
+            </section>
 
             <CourseDetailTabBar active={activeTab} onSelect={selectTab} />
 
@@ -214,16 +244,16 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                   selfPath={selfPath}
                   onNavigate={onNavigate}
                   onToast={setToast}
-                  onRosterChanged={() => void reloadSwimmers()}
+                  roster={swimmers}
+                  rosterLoading={roster.loading}
+                  rosterError={roster.error}
+                  onRosterChanged={roster.refresh}
                 />
               ) : null}
               {activeTab === 'schedule' ? (
                 <CourseDetailSchedulePanel
                   courseId={courseId}
-                  scheduleDetails={meta.scheduleDetails}
-                  location={meta.location}
-                  slotIntervalMinutes={meta.slotIntervalMinutes}
-                  origin={origin}
+                  selectedChildId={new URLSearchParams(search).get('child') ?? undefined}
                   onNavigate={onNavigate}
                 />
               ) : null}
@@ -233,9 +263,13 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                   swimmers={swimmers}
                   timeZone={meta.timezone}
                   dateKey={dateKey}
-                  buds={buds}
-                  budsLoading={budsLoading}
-                  budsError={budsError}
+                  templates={templates.data ?? EMPTY_TEMPLATES}
+                  templatesLoading={templates.loading}
+                  templatesError={templates.error}
+                  onRetryTemplates={templates.refresh}
+                  buds={budsKey === budsResultKey ? buds : null}
+                  budsLoading={roster.loading || Boolean(budsKey && budsKey !== budsResultKey)}
+                  budsError={roster.error ?? (budsKey === budsResultKey ? budsError : null)}
                   selfPath={selfPath}
                   onNavigate={onNavigate}
                   onDateChange={(nextDate) => {

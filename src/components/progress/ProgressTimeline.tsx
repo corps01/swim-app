@@ -151,12 +151,12 @@ export function ProgressTimeline({
                     <li key={log.id} className="relative">
                       <span
                         aria-hidden
-                        className="absolute -left-[23px] top-5 size-3 rounded-full border-2 border-white bg-cyan-700 ring-2 ring-slate-200"
+                        className="absolute -left-[23px] top-5 size-3 rounded-full border-2 border-white bg-sky-700 ring-2 ring-slate-200"
                       />
                       <article className="flex flex-col gap-2.5 rounded-2xl border border-slate-100 bg-white p-3 shadow-sm sm:p-4">
                         <header className="flex items-start justify-between gap-3">
                           <div className="flex min-w-0 items-center gap-2">
-                            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-cyan-700">
+                            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-sky-700">
                               <MaterialIcon name={log.photoUrl ? 'photo_camera' : 'sticky_note_2'} size={18} />
                             </span>
                             <div className="min-w-0">
@@ -192,7 +192,7 @@ export function ProgressTimeline({
                                     setPreview({ logId: log.id, photoIndex: index, src: photo, title, photoCount: photos.length })
                                     setDownloadError(null)
                                   }}
-                                  className="w-full cursor-zoom-in rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2"
+                                  className="w-full cursor-zoom-in rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-800 focus-visible:ring-offset-2"
                                 >
                                   <WavyImageFrame src={photo} alt={`${title} ${index + 1}`} />
                                 </button>

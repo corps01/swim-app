@@ -1,4 +1,5 @@
 -- Course booking controls and a FIFO waitlist layered on existing Course enrollment.
+-- Apply after 32-course-payment-schedules.sql; 35-course-types.sql installs the final resolver.
 -- A confirmed booking remains child_instructor_relationships; waitlist offers reserve capacity.
 BEGIN;
 
@@ -178,7 +179,8 @@ GRANT EXECUTE ON FUNCTION public.course_waitlist_expire_offers() TO service_role
 CREATE OR REPLACE FUNCTION public.course_waitlist_after_enrollment_change() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=public SET row_security=off AS $$
 BEGIN
- IF TG_OP='UPDATE' AND OLD.status IN ('active','pending') AND NEW.status NOT IN ('active','pending') AND NEW.class_id IS NOT NULL THEN
+ IF TG_OP='UPDATE' AND OLD.status IN ('active','pending') AND NEW.status NOT IN ('active','pending') AND NEW.class_id IS NOT NULL
+    AND NOT EXISTS(SELECT 1 FROM public.classes c WHERE c.id=NEW.class_id AND c.status='cancelled') THEN
   INSERT INTO public.course_booking_outbox(recipient_id,class_id,event_type,locale,payload)
    SELECT p.parent_id,NEW.class_id,'booking_cancelled',coalesce(pf.preferred_locale,'en'),jsonb_build_object('child_id',NEW.child_id)
    FROM public.parent_child_relationships p JOIN public.profiles pf ON pf.id=p.parent_id WHERE p.child_id=NEW.child_id AND auth.uid() IS DISTINCT FROM p.parent_id;
@@ -199,12 +201,15 @@ BEGIN
    SELECT e.parent_id,NEW.id,e.id,'course_cancelled',coalesce(p.preferred_locale,'en'),jsonb_build_object('course_name',NEW.name)
    FROM public.course_waitlist_entries e JOIN public.profiles p ON p.id=e.parent_id WHERE e.class_id=NEW.id AND e.status IN ('waiting','offered');
   UPDATE public.course_waitlist_entries SET status='removed',updated_at=now() WHERE class_id=NEW.id AND status IN ('waiting','offered');
-  UPDATE public.child_instructor_relationships SET status='inactive' WHERE class_id=NEW.id AND status IN ('active','pending');
-  INSERT INTO public.course_booking_outbox(recipient_id,class_id,entry_id,event_type,locale,payload)
-   SELECT DISTINCT p.parent_id,NEW.id,e.id,'course_cancelled',coalesce(pf.preferred_locale,'en'),jsonb_build_object('course_name',NEW.name)
-   FROM public.child_instructor_relationships cir JOIN public.parent_child_relationships p ON p.child_id=cir.child_id
-   JOIN public.profiles pf ON pf.id=p.parent_id LEFT JOIN public.course_waitlist_entries e ON e.class_id=NEW.id AND e.child_id=cir.child_id
-   WHERE cir.class_id=NEW.id AND cir.status IN ('active','pending');
+  WITH retired AS (
+   UPDATE public.child_instructor_relationships SET status='inactive'
+   WHERE class_id=NEW.id AND status IN ('active','pending')
+   RETURNING child_id
+  )
+  INSERT INTO public.course_booking_outbox(recipient_id,class_id,event_type,locale,payload)
+   SELECT DISTINCT p.parent_id,NEW.id,'course_cancelled',coalesce(pf.preferred_locale,'en'),jsonb_build_object('course_name',NEW.name)
+   FROM retired r JOIN public.parent_child_relationships p ON p.child_id=r.child_id
+   JOIN public.profiles pf ON pf.id=p.parent_id;
  END IF;
  RETURN NEW;
 END $$;
@@ -274,7 +279,7 @@ REVOKE ALL ON FUNCTION public.join_course_waitlist(uuid,uuid,uuid) FROM PUBLIC,a
 GRANT EXECUTE ON FUNCTION public.join_course_waitlist(uuid,uuid,uuid) TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.get_my_course_waitlist() RETURNS TABLE(
- id uuid,class_id uuid,child_id uuid,child_name text,course_name text,instructor_name text,location text,status text,position bigint,offer_expires_at timestamptz,created_at timestamptz
+ id uuid,class_id uuid,child_id uuid,child_name text,course_name text,instructor_name text,location text,status text,"position" bigint,offer_expires_at timestamptz,created_at timestamptz
 ) LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public SET row_security=off AS $$
  SELECT e.id,e.class_id,e.child_id,ch.first_name||' '||ch.last_name,c.name,p.full_name,c.location,e.status,
   e.position,
@@ -286,7 +291,7 @@ REVOKE ALL ON FUNCTION public.get_my_course_waitlist() FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.get_my_course_waitlist() TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.get_course_waitlist(p_class_id uuid) RETURNS TABLE(
- id uuid,parent_id uuid,child_id uuid,child_name text,parent_name text,status text,position bigint,offered_at timestamptz,offer_expires_at timestamptz,created_at timestamptz
+ id uuid,parent_id uuid,child_id uuid,child_name text,parent_name text,status text,"position" bigint,offered_at timestamptz,offer_expires_at timestamptz,created_at timestamptz
 ) LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public SET row_security=off AS $$
  SELECT e.id,e.parent_id,e.child_id,ch.first_name||' '||ch.last_name,pp.full_name,e.status,
   e.position,
@@ -467,7 +472,7 @@ BEGIN
  IF normalized IS NULL OR char_length(normalized)<>6 THEN RETURN NULL; END IF;
  SELECT json_build_object('id',c.id,'instructor_id',c.instructor_id,'name',c.name,'class_code',c.class_code,
   'instructor_name',p.full_name,'location',c.location,'schedule_details',c.schedule_details,'price',c.price,'currency',c.currency,
-  'payment_terms_notes',c.payment_terms_notes,'max_capacity',c.max_capacity,'status',CASE WHEN c.status='open' AND c.max_capacity IS NOT NULL AND (SELECT count(*) FROM public.child_instructor_relationships e WHERE e.class_id=c.id AND e.status IN ('active','pending'))+(SELECT count(*) FROM public.course_waitlist_entries w WHERE w.class_id=c.id AND w.status='offered' AND w.offer_expires_at>now())>=c.max_capacity THEN 'full' ELSE c.status END,
+  'payment_terms_notes',c.payment_terms_notes,'payment_schedule',c.payment_schedule,'max_capacity',c.max_capacity,'status',CASE WHEN c.status='open' AND c.max_capacity IS NOT NULL AND (SELECT count(*) FROM public.child_instructor_relationships e WHERE e.class_id=c.id AND e.status IN ('active','pending'))+(SELECT count(*) FROM public.course_waitlist_entries w WHERE w.class_id=c.id AND w.status='offered' AND w.offer_expires_at>now())>=c.max_capacity THEN 'full' ELSE c.status END,
   'booked_count',(SELECT count(*) FROM public.child_instructor_relationships e WHERE e.class_id=c.id AND e.status IN ('active','pending')),
   'spots_left',CASE WHEN c.max_capacity IS NULL THEN NULL ELSE greatest(0,c.max_capacity-(SELECT count(*) FROM public.child_instructor_relationships e WHERE e.class_id=c.id AND e.status IN ('active','pending'))-(SELECT count(*) FROM public.course_waitlist_entries w WHERE w.class_id=c.id AND w.status='offered' AND w.offer_expires_at>now())) END,
   'booking_opens_at',c.booking_opens_at,'booking_closes_at',c.booking_closes_at,'age_min',c.age_min,'age_max',c.age_max,'waitlist_enabled',c.waitlist_enabled)

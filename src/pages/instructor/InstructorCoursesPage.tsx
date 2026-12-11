@@ -4,8 +4,10 @@ import { InstructorCourseCard } from '../../components/instructor/InstructorCour
 import { useAuth } from '../../hooks/useAuth'
 import { useInstructorCourses } from '../../hooks/useInstructorCourses'
 import { useInstructorSwimmers } from '../../hooks/useInstructorSwimmers'
+import type { InstructorSwimmerEntry } from '../../lib/api/instructorSwimmers'
 import { fetchCourseSeasonRanges, type CourseSeasonRange } from '../../lib/api/courseSchedule'
-import { instructorCourseDetailPath, instructorEditCoursePath } from '../../lib/appNavigation'
+import { instructorCourseDetailPath } from '../../lib/appNavigation'
+import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { AlertMessage, MaterialIcon } from '../../components/ui'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
 
@@ -21,8 +23,7 @@ export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCou
   const instructorName = user?.fullName ?? 'Instructor'
   const { courses, loading: coursesLoading, error: coursesError, refresh: refreshCourses } = useInstructorCourses(instructorId)
   const { swimmers: allSwimmers, loading: swimmersLoading, error: swimmersError, refresh: refreshSwimmers } = useInstructorSwimmers()
-  const error = coursesError || swimmersError
-  const retry = () => { void refreshCourses(); void refreshSwimmers() }
+  const gridClassName = 'grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4'
   const [seasonByCourseId, setSeasonByCourseId] = useState<Map<string, CourseSeasonRange>>(new Map())
 
   useEffect(() => {
@@ -43,14 +44,15 @@ export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCou
     }
   }, [courses])
 
-  const swimmerCountByCourse = useMemo(() => {
-    const map = new Map<string, number>()
+  const swimmersByCourse = useMemo(() => {
+    const map = new Map<string, InstructorSwimmerEntry[]>()
     for (const courseRow of courses) {
-      map.set(courseRow.id, 0)
+      map.set(courseRow.id, [])
     }
     for (const entry of allSwimmers) {
       if (entry.courseId) {
-        map.set(entry.courseId, (map.get(entry.courseId) ?? 0) + 1)
+        const roster = map.get(entry.courseId)
+        if (roster) roster.push(entry)
       }
     }
     return map
@@ -79,12 +81,13 @@ export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCou
         </Button>
       </section>
 
-      {error ? <div className="space-y-2 px-margin-screen pb-2"><AlertMessage>{error}</AlertMessage><Button variant="secondary" onClick={retry}>Retry Courses</Button></div> : null}
+      {coursesError ? <div className="space-y-2 px-margin-screen pb-2"><AlertMessage>{coursesError}</AlertMessage><Button variant="secondary" onClick={() => void refreshCourses()}>Retry Courses</Button></div> : null}
+      {!coursesLoading && !coursesError && courses.length > 0 && swimmersError ? <div className="space-y-2 px-margin-screen pb-2"><AlertMessage>{swimmersError}</AlertMessage><Button variant="secondary" onClick={() => void refreshSwimmers()}>Retry student counts</Button></div> : null}
 
-      <section className="grid grid-cols-1 gap-3 px-margin-screen md:grid-cols-2 md:gap-4">
-        {coursesLoading || swimmersLoading ? (
-          <p className="col-span-full text-body-md text-on-surface-variant">Loading courses…</p>
-        ) : error ? null : courses.length === 0 ? (
+      <section className={`${gridClassName} px-margin-screen`}>
+        {coursesLoading ? (
+          <SkeletonCards label="Loading courses" layout="course" className="col-span-full" gridClassName={gridClassName} />
+        ) : coursesError ? null : courses.length === 0 ? (
           <div className="col-span-full rounded-3xl border border-dashed border-outline-variant/50 bg-surface-container-lowest p-8 text-center">
             <div className="mx-auto mb-3 flex size-16 items-center justify-center rounded-full bg-surface-container text-primary">
               <MaterialIcon name="menu_book" size={32} />
@@ -95,19 +98,25 @@ export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCou
 
           </div>
         ) : (
-          courses.map((courseRow, index) => (
-            <InstructorCourseCard
+          courses.map((courseRow, index) => {
+            const roster = swimmersByCourse.get(courseRow.id) ?? []
+            return <InstructorCourseCard
               key={courseRow.id}
               courseRow={courseRow}
               listIndex={index}
-              swimmerCount={swimmerCountByCourse.get(courseRow.id) ?? 0}
+              swimmerCount={roster.length}
+              rosterStatus={swimmersLoading ? 'loading' : swimmersError ? 'unavailable' : undefined}
+              rosterPreview={roster.length < 5 ? roster.map((entry) => ({
+                id: entry.childId,
+                name: `${entry.firstName} ${entry.lastName}`.trim(),
+                shortName: entry.lastName ? `${entry.firstName} ${entry.lastName.charAt(0)}.` : entry.firstName,
+              })) : []}
               hasScheduleRules={seasonByCourseId.has(courseRow.id)}
               seasonStart={seasonByCourseId.get(courseRow.id)?.seasonStart ?? null}
               seasonEnd={seasonByCourseId.get(courseRow.id)?.seasonEnd ?? null}
               onOpenDetails={() => onNavigate(instructorCourseDetailPath(courseRow.id, { from: 'courses' }))}
-              onEditCourse={() => onNavigate(instructorEditCoursePath(courseRow.id, { from: 'courses' }))}
             />
-          ))
+          })
         )}
       </section>
     </InstructorShell>

@@ -1,6 +1,7 @@
 import type { ChildInstructorStatus } from '../../types/database'
 import { throwIfSupabaseError } from '../errors'
 import { getSupabaseClient } from '../supabase'
+import { getChildPhotoUrl } from './children'
 
 export interface InstructorSwimmerEntry {
   childId: string
@@ -10,6 +11,7 @@ export interface InstructorSwimmerEntry {
   courseLabel: string
   courseId: string | null
   status: ChildInstructorStatus
+  avatarUrl: string | null
 }
 
 export async function fetchInstructorSwimmers(courseId?: string): Promise<InstructorSwimmerEntry[]> {
@@ -63,7 +65,7 @@ export async function fetchInstructorSwimmers(courseId?: string): Promise<Instru
 
   const { data: children, error: childrenError } = await supabase
     .from('children')
-    .select('id, first_name, last_name')
+    .select('id, first_name, last_name, avatar_path')
     .in('id', childIds)
 
   throwIfSupabaseError(childrenError)
@@ -98,7 +100,7 @@ export async function fetchInstructorSwimmers(courseId?: string): Promise<Instru
     }
   }
 
-  return (children ?? []).map((child) => {
+  return await Promise.all((children ?? []).map(async (child) => {
     const cid = courseIdByChild.get(child.id) ?? null
     const courseLabel = cid ? (courseNameById.get(cid) ?? 'Course') : 'Course'
 
@@ -110,6 +112,7 @@ export async function fetchInstructorSwimmers(courseId?: string): Promise<Instru
       courseLabel,
       courseId: cid,
       status: statusByChild.get(child.id) ?? 'active',
+      avatarUrl: await getChildPhotoUrl(child.avatar_path),
     }
-  })
+  }))
 }

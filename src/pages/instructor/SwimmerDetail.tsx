@@ -102,7 +102,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
               className="flex flex-col gap-5 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm md:flex-row md:items-center md:justify-between"
             >
               <div className="flex min-w-0 items-center gap-4">
-                <ProfileAvatar firstName={profile.firstName} lastName={profile.lastName} size="xl" />
+                <ProfileAvatar firstName={profile.firstName} lastName={profile.lastName} avatarUrl={profile.avatarUrl} size="xl" />
                 <div className="min-w-0">
                   <h1 className="truncate text-2xl font-bold tracking-tight text-slate-900">{fullName}</h1>
                   <p className="mt-0.5 text-sm text-slate-600">
@@ -116,7 +116,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Parent contact</p>
                   <p className="mt-1 flex items-center gap-1.5 font-semibold text-slate-900">
-                    <MaterialIcon name="family_restroom" size={18} className="text-cyan-700" />
+                    <MaterialIcon name="family_restroom" size={18} className="text-sky-700" />
                     {profile.parentName}
                   </p>
                   <p className="mt-0.5 text-sm text-slate-600">{profile.parentPhone ?? 'No phone on file'}</p>
@@ -125,14 +125,14 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
                   <div className="grid grid-cols-2 gap-2">
                     <a
                       href={`tel:${phone}`}
-                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-cyan-700 text-sm font-semibold text-white hover:bg-cyan-800"
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-sky-700 text-sm font-semibold text-white hover:bg-sky-700"
                     >
                       <MaterialIcon name="call" size={18} />
                       Call
                     </a>
                     <a
                       href={`sms:${phone}`}
-                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-cyan-800 hover:bg-slate-100"
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-sky-700 hover:bg-slate-100"
                     >
                       <MaterialIcon name="chat" size={18} />
                       Text
@@ -191,7 +191,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
                     onClick={() => selectTab(item.id)}
                     className={cn(
                       'flex h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition-colors',
-                      active ? 'bg-white text-cyan-800 shadow-sm' : 'text-slate-600 hover:text-slate-900',
+                      active ? 'bg-white text-sky-700 shadow-sm' : 'text-slate-600 hover:text-slate-900',
                     )}
                   >
                     <MaterialIcon name={item.icon} size={18} className="hidden sm:inline-block" />
@@ -208,7 +208,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
                     type="button"
                     disabled={!profile}
                     onClick={() => onNavigate(instructorProgressLogPath({ childId, courseId: firstCourseId, from: 'student' }))}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-cyan-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-cyan-800 disabled:opacity-50"
+                    className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-sky-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-sky-700 disabled:opacity-50"
                   >
                     <MaterialIcon name="photo_camera" size={18} />
                     Log progress

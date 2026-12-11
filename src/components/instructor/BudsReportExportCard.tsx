@@ -52,7 +52,7 @@ export function BudsReportExportCard({ childId }: BudsReportExportCardProps) {
       className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm"
     >
       <div className="flex items-center gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-cyan-700">
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-sky-700">
           <MaterialIcon name="picture_as_pdf" size={20} />
         </span>
         <div className="min-w-0">
@@ -74,7 +74,7 @@ export function BudsReportExportCard({ childId }: BudsReportExportCardProps) {
               onClick={() => setPeriod(item.id)}
               className={cn(
                 'h-9 rounded-lg text-sm font-semibold',
-                period === item.id ? 'bg-white text-cyan-800 shadow-sm' : 'text-slate-600 hover:text-slate-900',
+                period === item.id ? 'bg-white text-sky-700 shadow-sm' : 'text-slate-600 hover:text-slate-900',
               )}
             >
               {item.label}
@@ -90,14 +90,14 @@ export function BudsReportExportCard({ childId }: BudsReportExportCardProps) {
               value={date}
               onChange={(event) => setDate(event.target.value)}
               aria-invalid={!validDate}
-              className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-700/20 aria-invalid:border-red-400"
+              className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-sky-700 focus:ring-2 focus:ring-sky-700/20 aria-invalid:border-red-400"
             />
           </label>
           <button
             type="button"
             disabled={!validDate || exporting}
             onClick={() => void exportPdf()}
-            className="mt-2 inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-cyan-700 px-5 text-sm font-semibold text-white hover:bg-cyan-800 disabled:opacity-50 sm:mt-0"
+            className="mt-2 inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-sky-700 px-5 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-50 sm:mt-0"
           >
             <MaterialIcon name="download" size={18} />
             {exporting ? 'Preparing PDF…' : 'Download PDF'}
@@ -114,7 +114,7 @@ export function BudsReportExportCard({ childId }: BudsReportExportCardProps) {
       {error ? (
         <AlertMessage>{error}</AlertMessage>
       ) : null}
-      {savedName ? <p className="text-sm text-cyan-700">Saved {savedName}</p> : null}
+      {savedName ? <p className="text-sm text-sky-700">Saved {savedName}</p> : null}
     </section>
   )
 }

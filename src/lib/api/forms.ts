@@ -21,6 +21,18 @@ import type {
 } from '../../types/questionnaire'
 
 const INPUT_TYPES = new Set<FormInputType>(['text', 'textarea', 'yes_no', 'select'])
+const FORM_LOGO_BUCKET = 'instructor-branding'
+
+function isMissingBuilderColumn(error: { code?: string; message?: string }): boolean {
+  return error.code === '42703' || error.code === 'PGRST204'
+    || /display_label|placeholder_text|textarea_rows|logo_path/i.test(error.message ?? '')
+}
+
+function signedFormLogoUrl(path: string | null): Promise<string | null> {
+  if (!path) return Promise.resolve(null)
+  return getSupabaseClient().storage.from(FORM_LOGO_BUCKET).createSignedUrl(path, 60 * 60)
+    .then(({ data, error }) => error ? null : data?.signedUrl ?? null)
+}
 
 function asInputType(value: unknown): FormInputType | null {
   return typeof value === 'string' && INPUT_TYPES.has(value as FormInputType)
@@ -146,18 +158,20 @@ export async function fetchFormTemplateSummaries(): Promise<FormTemplateSummary[
 
 export async function fetchFormTemplate(templateId: string): Promise<FormTemplateDetail | null> {
   const supabase = getSupabaseClient()
-  const { data, error } = await supabase
+  const readTemplate = (workspaceFields: boolean) => supabase
     .from('form_templates')
-    .select(
-      'id, title, description, is_active, created_at, form_template_questions(question_id, sort_order, is_required), class_forms(class_id, is_mandatory_for_enrollment)',
-    )
+    .select(workspaceFields
+      ? 'id, title, description, is_active, created_at, logo_path, form_template_questions(question_id, sort_order, is_required, display_label, placeholder_text, textarea_rows), class_forms(class_id, is_mandatory_for_enrollment)'
+      : 'id, title, description, is_active, created_at, form_template_questions(question_id, sort_order, is_required), class_forms(class_id, is_mandatory_for_enrollment)')
     .eq('id', templateId)
     .maybeSingle()
+  let { data, error } = await readTemplate(true)
+  if (error && isMissingBuilderColumn(error)) ({ data, error } = await readTemplate(false))
 
   throwIfSupabaseError(error)
   if (!data) return null
 
-  const record = data as Record<string, unknown>
+  const record = data as unknown as Record<string, unknown>
   if (typeof record.id !== 'string' || typeof record.title !== 'string') return null
 
   const questions = (Array.isArray(record.form_template_questions) ? record.form_template_questions : [])
@@ -169,6 +183,9 @@ export async function fetchFormTemplate(templateId: string): Promise<FormTemplat
           questionId: row.question_id,
           sortOrder: typeof row.sort_order === 'number' ? row.sort_order : 0,
           isRequired: row.is_required !== false,
+          displayLabel: typeof row.display_label === 'string' ? row.display_label : undefined,
+          placeholder: typeof row.placeholder_text === 'string' ? row.placeholder_text : '',
+          textareaRows: typeof row.textarea_rows === 'number' ? row.textarea_rows : 4,
         },
       ]
     })
@@ -185,12 +202,15 @@ export async function fetchFormTemplate(templateId: string): Promise<FormTemplat
     ]
   })
 
+  const logoPath = typeof record.logo_path === 'string' ? record.logo_path : null
   return {
     id: record.id,
     title: record.title,
     description: typeof record.description === 'string' ? record.description : null,
     isActive: record.is_active !== false,
     createdAt: typeof record.created_at === 'string' ? record.created_at : '',
+    logoPath,
+    logoUrl: await signedFormLogoUrl(logoPath),
     questions,
     courseLinks,
   }
@@ -201,6 +221,23 @@ export async function saveFormTemplate(input: SaveFormTemplateInput): Promise<st
   if (!title) throw new Error('Title is required.')
 
   const supabase = getSupabaseClient()
+  const [templateSchema, questionSchema] = await Promise.all([
+    supabase.from('form_templates').select('logo_path').limit(0),
+    supabase.from('form_template_questions').select('display_label, placeholder_text, textarea_rows').limit(0),
+  ])
+  const missingSchema = [templateSchema.error, questionSchema.error].find((schemaError) =>
+    schemaError && isMissingBuilderColumn(schemaError),
+  )
+  if (missingSchema) throw new Error('Apply docs/sql/36-form-builder-workspace.sql before saving these form settings.')
+  throwIfSupabaseError(templateSchema.error)
+  throwIfSupabaseError(questionSchema.error)
+  let oldLogoPath: string | null = null
+  if (input.templateId) {
+    const { data: previous, error: previousError } = await supabase.from('form_templates')
+      .select('logo_path').eq('id', input.templateId).maybeSingle()
+    throwIfSupabaseError(previousError)
+    oldLogoPath = typeof previous?.logo_path === 'string' ? previous.logo_path : null
+  }
   const { data, error } = await supabase.rpc('save_form_template', {
     p_template_id: input.templateId,
     p_title: title,
@@ -220,7 +257,54 @@ export async function saveFormTemplate(input: SaveFormTemplateInput): Promise<st
   if (typeof data !== 'string' || !data) {
     throw new Error('Could not save this questionnaire.')
   }
-  return data
+  const templateId = data
+  if (input.questions.length) {
+    const { error: questionError } = await supabase.from('form_template_questions').upsert(
+      input.questions.map((question) => ({
+        template_id: templateId,
+        question_id: question.questionId,
+        is_required: question.isRequired,
+        sort_order: input.questions.findIndex((row) => row.questionId === question.questionId),
+        display_label: question.displayLabel?.trim() || null,
+        placeholder_text: question.placeholder?.trim() ?? '',
+        textarea_rows: Math.min(10, Math.max(3, question.textareaRows ?? 4)),
+      })),
+      { onConflict: 'template_id,question_id' },
+    )
+    throwIfSupabaseError(questionError)
+  }
+  const { error: logoError } = await supabase.from('form_templates')
+    .update({ logo_path: input.logoPath ?? null })
+    .eq('id', templateId)
+  throwIfSupabaseError(logoError)
+  if (oldLogoPath && oldLogoPath !== (input.logoPath ?? null)) {
+    const { error: cleanupError } = await supabase.storage.from(FORM_LOGO_BUCKET).remove([oldLogoPath])
+    if (cleanupError) throw new Error(formatAppError(cleanupError))
+  }
+  return templateId
+}
+
+export async function uploadFormLogo(instructorId: string, file: File): Promise<{ path: string; url: string }> {
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) throw new Error('Choose a PNG, JPG or WebP logo.')
+  if (!file.size || file.size > 2 * 1024 * 1024) throw new Error('Choose a nonempty logo smaller than 2 MB.')
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer())
+  const valid = file.type === 'image/png'
+    ? bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71
+    : file.type === 'image/jpeg'
+      ? bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255
+      : new TextDecoder().decode(bytes.slice(0, 4)) === 'RIFF' && new TextDecoder().decode(bytes.slice(8, 12)) === 'WEBP'
+  if (!valid) throw new Error('The logo contents do not match its file type.')
+  const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1] || 'png'
+  const path = `${instructorId}/forms/${crypto.randomUUID()}.${extension}`
+  const { error } = await getSupabaseClient().storage.from(FORM_LOGO_BUCKET)
+    .upload(path, file, { upsert: false, contentType: file.type, cacheControl: '3600' })
+  if (error) throw new Error(formatAppError(error))
+  const url = await signedFormLogoUrl(path)
+  if (!url) {
+    await getSupabaseClient().storage.from(FORM_LOGO_BUCKET).remove([path])
+    throw new Error('The logo uploaded, but its preview could not be opened.')
+  }
+  return { path, url }
 }
 
 export const SIGNATURE_AGREEMENT = 'I agree & sign'
@@ -228,7 +312,7 @@ export const SIGNATURE_AGREEMENT = 'I agree & sign'
 function parseCourseForms(rows: unknown[]): Map<string, CourseForm[]> {
   const formsByCourse = new Map<string, CourseForm[]>()
   for (const row of rows) {
-    const record = row as Record<string, unknown>
+    const record = row as unknown as Record<string, unknown>
     if (typeof record.class_id !== 'string' || typeof record.template_id !== 'string') continue
     const template = Array.isArray(record.form_templates) ? record.form_templates[0] : record.form_templates
     if (!template || typeof template !== 'object') continue
@@ -382,12 +466,15 @@ export async function fetchParentQuestionnaire(input: {
   templateId: string
 }): Promise<ParentQuestionnaire | null> {
   const supabase = getSupabaseClient()
-  const { data: link, error: linkError } = await supabase
-    .from('class_forms')
-    .select('class_id, template_id, form_templates(id, title, description, is_active)')
+  const readLink = (workspaceFields: boolean) => supabase.from('class_forms')
+    .select(workspaceFields
+      ? 'class_id, template_id, form_templates(id, title, description, is_active, logo_path)'
+      : 'class_id, template_id, form_templates(id, title, description, is_active)')
     .eq('class_id', input.courseId)
     .eq('template_id', input.templateId)
     .maybeSingle()
+  let { data: link, error: linkError } = await readLink(true)
+  if (linkError && isMissingBuilderColumn(linkError)) ({ data: link, error: linkError } = await readLink(false))
 
   throwIfSupabaseError(linkError)
   if (!link) return null
@@ -401,16 +488,21 @@ export async function fetchParentQuestionnaire(input: {
   if (typeof template.id !== 'string' || typeof template.title !== 'string') return null
   if (template.is_active === false) return null
 
-  const { data: questionRows, error: questionError } = await supabase
-    .from('form_template_questions')
-    .select('question_id, sort_order, is_required, question_bank(question_text, input_type, options)')
+  const readQuestions = (workspaceFields: boolean) => supabase.from('form_template_questions')
+    .select(workspaceFields
+      ? 'question_id, sort_order, is_required, display_label, placeholder_text, textarea_rows, question_bank(question_text, input_type, options)'
+      : 'question_id, sort_order, is_required, question_bank(question_text, input_type, options)')
     .eq('template_id', input.templateId)
     .order('sort_order', { ascending: true })
+  let { data: questionRows, error: questionError } = await readQuestions(true)
+  if (questionError && isMissingBuilderColumn(questionError)) {
+    ({ data: questionRows, error: questionError } = await readQuestions(false))
+  }
 
   throwIfSupabaseError(questionError)
 
   const questions: FormTemplateQuestion[] = (questionRows ?? []).flatMap((row) => {
-    const record = row as Record<string, unknown>
+    const record = row as unknown as Record<string, unknown>
     if (typeof record.question_id !== 'string') return []
     const bankValue = Array.isArray(record.question_bank) ? record.question_bank[0] : record.question_bank
     if (!bankValue || typeof bankValue !== 'object') return []
@@ -421,6 +513,9 @@ export async function fetchParentQuestionnaire(input: {
       {
         questionId: record.question_id,
         questionText: bank.question_text,
+        displayLabel: typeof record.display_label === 'string' ? record.display_label : undefined,
+        placeholder: typeof record.placeholder_text === 'string' ? record.placeholder_text : '',
+        textareaRows: typeof record.textarea_rows === 'number' ? record.textarea_rows : 4,
         inputType,
         options: parseQuestionOptions(bank.options),
         isRequired: record.is_required !== false,
@@ -472,11 +567,14 @@ export async function fetchParentQuestionnaire(input: {
   }
   throwIfSupabaseError(existingError)
 
+  const logoPath = typeof template.logo_path === 'string' ? template.logo_path : null
   return {
     templateId: template.id,
     courseId: input.courseId,
     title: template.title,
     description: typeof template.description === 'string' ? template.description : null,
+    logoPath,
+    logoUrl: await signedFormLogoUrl(logoPath),
     questions: isDailyBuds ? withFitnessIntakeQuestions(questions) : questions,
     alreadySigned: Boolean(existing),
     isDailyBuds,

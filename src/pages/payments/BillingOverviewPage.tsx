@@ -7,6 +7,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
 import { billingEnrollmentPath, INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH, INSTRUCTOR_PAYMENT_SETTINGS_PATH, INSTRUCTOR_PAYMENT_REPORTS_PATH, instructorEditCoursePath } from '../../lib/appNavigation'
 import { effectiveCurrency, effectivePrice, money, providerStatus, recordedLabel, providerLabel } from '../../lib/billing'
+import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 
 export function BillingOverviewPage({ reports = false }: { reports?: boolean }) {
  const { rows, loading, error, reload } = useBillingWorkspace(), { isInstructor, user } = useAuth(), { navigate, search } = useAppPath()
@@ -24,13 +25,12 @@ export function BillingOverviewPage({ reports = false }: { reports?: boolean }) 
  {isInstructor && !reports && <Button className="mt-3" variant="secondary" onClick={() => navigate(INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH)}>Edit invoice & receipt design</Button>}
  {isInstructor && <MoreActions label="More payment tools" className="mt-2" items={[
    ...(!reports ? [{ label: 'Payment reports', icon: 'assessment', onSelect: () => navigate(INSTRUCTOR_PAYMENT_REPORTS_PATH) }] : []),
-   { label: 'Invoice & receipt settings', icon: 'description', onSelect: () => navigate(INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH) },
    { label: 'Billing settings & payment links', icon: 'settings', onSelect: () => navigate(INSTRUCTOR_PAYMENT_SETTINGS_PATH) },
  ]}/>}
 
  </SectionCard>
  {isInstructor && user && !reports && <CoursePaymentWorkspace instructorId={user.id} rows={loading||error?undefined:rows} navigate={navigate} />}
- {loading ? <p role="status">Loading payment records…</p> : error ? <div><AlertMessage>{error}</AlertMessage><Button variant="secondary" onClick={reload}>Retry</Button></div> : <>
+ {loading ? <SkeletonRows label="Loading payment records" count={4} /> : error ? <div><AlertMessage>{error}</AlertMessage><Button variant="secondary" onClick={reload}>Retry</Button></div> : <>
  {totals.size > 0 && <div className="grid gap-4 md:grid-cols-2">{[...totals].map(([currency, t]) => <SectionCard key={currency} title={`${currency} · issued Session plans`} icon="account_balance"><dl className="mt-3 space-y-2 text-sm"><div>Expected: <strong>{money(t.expected, currency)}</strong></div><div>Recorded in Deep Goal: <strong>{money(t.recorded, currency)}</strong></div><div>Provider-confirmed: <strong>{money(t.confirmed, currency)}</strong></div><div>Balance awaiting provider confirmation: <strong>{money(t.expected - t.confirmed, currency)}</strong></div></dl><p className="mt-3 text-xs text-slate-500">Recorded amounts are not proof of provider settlement. Refunds reopen the unconfirmed balance.</p></SectionCard>)}</div>}
  {!visible.length ? <EmptyState title="No payment relationships found" description={isInstructor ? 'Enroll a student in one of your Courses to configure their price and Session payment plan.' : 'Your enrolled Courses will appear here. Ask your instructor if a Course is missing.'} /> : visible.map(r => <SectionCard key={r.id} title={r.studentName} icon="person" description={`${r.courseName} · ${r.timezone}`}>
  <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2"><p>Course base / Session<br /><strong>{money(r.basePrice, r.baseCurrency)}</strong></p><p>Student effective / Session<br /><strong>{money(effectivePrice(r), effectiveCurrency(r))}</strong></p></div>

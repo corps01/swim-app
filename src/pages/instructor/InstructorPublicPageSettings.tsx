@@ -5,7 +5,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
 import { fetchInstructorCourses } from '../../lib/api/courses'
 import { fetchPublicPageSettings, savePublicPageSettings, type PublicPageSettings } from '../../lib/api/publicInstructor'
-import { INSTRUCTOR_ACCOUNT_PATH, publicInstructorPath } from '../../lib/appNavigation'
+import { BUSINESS_SETTINGS_PATH, publicInstructorPath } from '../../lib/appNavigation'
 import { publicAppOrigin } from '../../lib/env'
 import { formatAppError } from '../../lib/errors'
 import type { SwimCourse } from '../../types/course'
@@ -61,7 +61,7 @@ export function InstructorPublicPageSettings() {
       onNavigate={navigate}
       instructorName={user?.fullName ?? 'Instructor'}
       screenTitle="Public instructor page"
-      onBack={() => goBack(INSTRUCTOR_ACCOUNT_PATH)}
+      onBack={() => goBack(BUSINESS_SETTINGS_PATH)}
     >
       <div className="flex flex-col gap-4 px-margin-screen pb-10">
         <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
@@ -71,7 +71,7 @@ export function InstructorPublicPageSettings() {
         {error && <AlertMessage>{error}</AlertMessage>}
         {!settings && !error && <p role="status">Loading your page settings…</p>}
         {!settings && error && <Button onClick={() => { setError(null); setAttempt(attempt + 1) }}>Try again</Button>}
-        {notice && <p role="status" className="text-sm text-teal-800">{notice}</p>}
+        {notice && <p role="status" className="text-sm text-sky-800">{notice}</p>}
         {settings && <form onSubmit={save} onChange={() => setNotice('')}>
           <fieldset disabled={saving} className="flex min-w-0 flex-col gap-4">
             <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
@@ -107,11 +107,11 @@ export function InstructorPublicPageSettings() {
                 </div>
               })}
             </section>
-            <label className="flex min-h-11 items-center gap-3 rounded-xl bg-teal-50 p-4 text-sm font-semibold">
+            <label className="flex min-h-11 items-center gap-3 rounded-xl bg-sky-50 p-4 text-sm font-semibold">
               <input type="checkbox" className="size-5" checked={settings.published} onChange={event => setSettings({ ...settings, published: event.target.checked })} />
               Make my page publicly accessible
             </label>
-            <Button type="submit" className="rounded-lg bg-none bg-teal-700 text-white">{saving ? 'Saving…' : 'Save public page'}</Button>
+            <Button type="submit" className="rounded-lg bg-none bg-sky-800 text-white">{saving ? 'Saving…' : 'Save public page'}</Button>
           </fieldset>
         </form>}
         {published && <section className="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
@@ -120,7 +120,7 @@ export function InstructorPublicPageSettings() {
           <Input readOnly label="Public page link" value={link} onFocus={event => event.target.select()} />
           <div className="grid grid-cols-2 gap-3">
             <Button variant="secondary" className="rounded-lg" onClick={copyLink}>Copy link</Button>
-            <a href={path} className="flex min-h-11 items-center justify-center rounded-lg border border-slate-200 text-sm font-semibold text-teal-800">View page</a>
+            <a href={path} className="flex min-h-11 items-center justify-center rounded-lg border border-slate-200 text-sm font-semibold text-sky-800">View page</a>
           </div>
         </section>}
       </div>

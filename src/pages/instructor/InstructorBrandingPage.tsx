@@ -4,7 +4,7 @@ import { AlertMessage, Button, Input, MaterialIcon } from '../../components/ui'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
 import { fetchInstructorBranding, saveInstructorBranding, uploadInstructorLogo } from '../../lib/api/branding'
-import { INSTRUCTOR_ACCOUNT_PATH } from '../../lib/appNavigation'
+import { BUSINESS_SETTINGS_PATH } from '../../lib/appNavigation'
 import { formatAppError } from '../../lib/errors'
 import { useBranding } from '../../contexts/BrandingContext'
 import type { InstructorBranding } from '../../types/branding'
@@ -70,7 +70,7 @@ export function InstructorBrandingPage() {
       onNavigate={navigate}
       instructorName={user?.fullName ?? 'Instructor'}
       screenTitle="Branding"
-      onBack={() => goBack(INSTRUCTOR_ACCOUNT_PATH)}
+      onBack={() => goBack(BUSINESS_SETTINGS_PATH)}
     >
       <div className="flex flex-col gap-4 px-margin-screen pb-10">
         {error ? <AlertMessage>{error}</AlertMessage> : null}
@@ -90,7 +90,7 @@ export function InstructorBrandingPage() {
               <label className="flex flex-col gap-2 text-sm font-semibold text-slate-900">
                 Logo
                 <div className="flex items-center gap-3">
-                  <div className="flex size-14 items-center justify-center overflow-hidden rounded-xl bg-slate-100 text-teal-700">
+                  <div className="flex size-14 items-center justify-center overflow-hidden rounded-xl bg-slate-100 text-sky-800">
                     {branding.logoUrl ? <img src={branding.logoUrl} alt="Current business logo" className="size-full object-contain" /> : <MaterialIcon name="business" size={28} />}
                   </div>
                   <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => void chooseLogo(event.target.files?.[0])} />
@@ -106,8 +106,8 @@ export function InstructorBrandingPage() {
               <Input label="Singular" maxLength={40} value={branding.studentTermSingular} onChange={(event) => setBranding({ ...branding, studentTermSingular: event.target.value })} />
               <Input label="Plural" maxLength={40} value={branding.studentTermPlural} onChange={(event) => setBranding({ ...branding, studentTermPlural: event.target.value })} />
             </section>
-            {notice ? <p role="status" className="text-sm text-teal-800">{notice}</p> : null}
-            <Button type="submit" disabled={saving} className="rounded-lg bg-teal-700 text-white">{saving ? 'Saving…' : 'Save branding'}</Button>
+            {notice ? <p role="status" className="text-sm text-sky-800">{notice}</p> : null}
+            <Button type="submit" disabled={saving} className="rounded-lg bg-sky-800 text-white">{saving ? 'Saving…' : 'Save branding'}</Button>
           </form>
         )}
       </div>

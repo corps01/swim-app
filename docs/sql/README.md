@@ -46,20 +46,32 @@ If those tables are missing, create them in the Table Editor or from your origin
 | **23** | [`23-instructor-branding.sql`](./23-instructor-branding.sql) | Adds per-instructor business identity, student terminology and private logo storage. |
 | **24** | [`24-group-session-capacity.sql`](./24-group-session-capacity.sql) | Rule-owned Session capacity (legacy default 1), 5–60 minute durations, atomic group claims and student conflict checks; aggregate public/parent availability. |
 | **25** | [`25-student-billing.sql`](./25-student-billing.sql) | Enrollment-specific price overrides, Session payment-plan revisions, immutable payment/provider records, structured document settings, private receipts, RLS and retained enrollment history. |
+| **26** | [`26-receipt-upload-cleanup.sql`](./26-receipt-upload-cleanup.sql) | Gives the owner SELECT visibility needed to delete unattached receipt uploads; parents still require attached receipt metadata. |
 | **27** | [`27-instructor-reminder-status.sql`](./27-instructor-reminder-status.sql) | Owner-scoped reminder outcome counts for the instructor calendar. |
 | **28** | [`28-receipt-branding.sql`](./28-receipt-branding.sql) | Receipt business details, locale/page/number settings validation and private image upload limits. |
-| **26** | [`26-receipt-upload-cleanup.sql`](./26-receipt-upload-cleanup.sql) | Gives the owner SELECT visibility needed to delete unattached receipt uploads; parents still require attached receipt metadata. |
-| **27** | [`27-instructor-reminder-status.sql`](./27-instructor-reminder-status.sql) | Instructor-owned aggregate BUDS reminder outcomes, with provider/recipient details omitted; parent raw-log policies unchanged. Local only: apply after 26 before releasing the new calendar. |
+| **29** | [`29-instructor-locations.sql`](./29-instructor-locations.sql) | Instructor-owned reusable Course locations. |
+| **30** | [`30-instructor-location-coordinates.sql`](./30-instructor-location-coordinates.sql) | Adds validated latitude/longitude coordinates to reusable locations. |
+| **31** | [`31-instructor-location-photos.sql`](./31-instructor-location-photos.sql) | Adds private location photos under the existing instructor-branding bucket. |
+| **32** | [`32-course-payment-schedules.sql`](./32-course-payment-schedules.sql) | Validated Course installment guidance and parent course-code display; collection stays manual. |
+| **33** | [`33-course-waitlist.sql`](./33-course-waitlist.sql) | Course booking rules, age/cancellation limits, waitlist offers and booking RPCs. Apply after 32. |
+| **34** | [`34-schedule-change-notifications.sql`](./34-schedule-change-notifications.sql) | Parent-scoped in-app and optional push notices for dated Session changes and individual recurring time changes. |
+| **35** | [`35-course-types.sql`](./35-course-types.sql) | Instructor-owned reusable Course types, optional Session-length defaults, and type metadata on Courses. Apply after 33. |
+| **36** | [`36-form-builder-workspace.sql`](./36-form-builder-workspace.sql) | Per-form field labels, placeholders, multiline answer sizing and private form logo paths. Apply after 35. |
+| **37** | [`37-location-and-assignment-cleanup.sql`](./37-location-and-assignment-cleanup.sql) | Removes unused live-only `latitude`/`longitude` location columns if empty and a covered Course assignment index. Apply after 36. |
+| **38** | [`38-profile-photos.sql`](./38-profile-photos.sql) | Adds private profile/swimmer photo paths and the `profile-photos` bucket with owner/roster policies. Apply after 37. |
+| **39** | [`39-profile-auth-grants.sql`](./39-profile-auth-grants.sql) | Restores authenticated profile columns required by auth/session loading, including `avatar_path`, without exposing private payment methods. Apply after 38. |
 
 For a fresh project, follow the table from top to bottom. For an existing installation:
 
 1. Apply missing prerequisites in the table. Confirm 12a (pricing), 12b (slots) and 16 are in place before 17.
-2. Apply 17 and 18, reapply 13b (payment methods), then apply 19–26.
+2. Apply 17 and 18, reapply 13b (payment methods), then apply missing migrations in numerical order. Migrations 29–36 are recorded on the connected project; see the migration record below.
 3. Deploy the updated client, then apply 22. Earlier builds request the payment column during profile loads. Refresh any already-open clients after rollout.
 
 If 12b or 16 is reapplied, reapply 17, 18, 24, 25 and 26 afterward. **Never replay 12b over populated group assignments:** its old unique-cell index is incompatible with multiple students; replay 24/25/26 directly instead. Never rerun 03 or 04 after slots. If 07 or 10 is rerun, reapply 21 to restore the current signature policies. If 01 is rerun, reapply 22 to restore the restricted profile SELECT grants. If 23 is rerun, reapply 25 and 26 to restore historical-invoice branding access and upload cleanup. If 25 is rerun, reapply 26 afterward. Deploy 24/25/26 before this client; older clients do not preserve weekly group capacities when saving a Course.
 
 Scripts are **idempotent** (`CREATE OR REPLACE`, `DROP POLICY IF EXISTS`, `IF NOT EXISTS`). Safe to re-run after a partial failure.
+
+Apply migrations 29–36 in order after the existing schedule, enrollment, and payment prerequisites. Migration 33 replaces the class-code resolver after creating the waitlist objects; migration 35 then adds Course-type fields and installs the final resolver. Migration 34 stores parent notices in-app; the existing `send-form-reminders` Edge Function dispatches optional push notifications on its 15-minute schedule. Migration 36 adds form-editor fields and logo paths. Email delivery is not configured.
 
 **Do not** run script 01’s old copy that included class RPCs before the `classes` table exists — use only the files in this folder.
 
@@ -150,7 +162,7 @@ Numbers 24 and 25 were free when allocated on 2026-12-07. Run them after 23, in 
 
 Migration 28 is rerunnable and extends payment document settings using backward-compatible JSON defaults. Applied to the connected project on 2026-12-10 after migration 27. It limits the existing private instructor-branding bucket to 2 MB while preserving its existing MIME behavior. Generated payment-record PDFs remain browser-rendered from current settings; immutable issue-time profile snapshots and a receipt issuance endpoint do not exist yet.
 
-## Connected project migration record — 2026-12-10
+## Connected project migration record — 2026-12-11
 
 The connected **swim form app** project (`nczochnuyrrpvbihfhqx`) was inspected with schema prerequisites through 23 present. Those earlier scripts had no entries in Supabase migration history; they were not blindly replayed or backfilled. The applied entries are:
 
@@ -161,5 +173,18 @@ The connected **swim form app** project (`nczochnuyrrpvbihfhqx`) was inspected w
 | 26 | `20261208051151` | `splashpass_26_receipt_upload_cleanup` |
 | 27 | `20261210133339` | `splashpass_27_instructor_reminder_status` |
 | 28 | `20261210133347` | `splashpass_28_receipt_branding` |
+| 32 | `20261210210744` | `splashpass_32_course_payment_schedules` |
+| 29 | `20261211121141` | `splashpass_29_instructor_locations` |
+| 30 | `20261211121144` | `splashpass_30_instructor_location_coordinates` |
+| 31 | `20261211121150` | `splashpass_31_instructor_location_photos` |
+| 33 | `20261211125721` | `splashpass_33_course_waitlist` |
+| 34 | `20261211130032` | `splashpass_34_schedule_change_notifications` |
+| 35 | `20261211130038` | `splashpass_35_course_types` |
+| 36 | `20261211130041` | `splashpass_36_form_builder_workspace` |
+| 37 | `20261211132345` | `splashpass_37_location_and_assignment_cleanup` |
 
-Number 26 was free when allocated. It is rerunnable and was applied after explicit user approval of owner-only unattached-upload visibility. Local fresh/populated replay and real owner/parent/other-instructor Storage requests verified the policy. Existing customer price, assignment and form fingerprints matched before/after 24/25; synthetic live verification data/files/accounts were fully removed. Database rollout does not establish that the new web client is deployed; see the [security release blockers](../SECURITY_CHECKLIST_2026-12-07.md).
+Migrations 29–31 were idempotently applied on 2026-12-11 to the connected project. The location schema and private image policies already existed live, but these scripts were absent from migration history. The project has no history entries for the original schema scripts 01–23; do not blindly backfill them. Migration 32 is live. With user authorization, migrations 33–36 were applied on 2026-12-11. Migration 33 required quoting the `position` return column in two waitlist RPCs before it would apply. Migration 35 adds `public.classes.course_type_id`, resolving the missing-column error. The hosted two-account demo reset is in [`scripts/seed-hosted-demo.sql`](../../scripts/seed-hosted-demo.sql). Database rollout does not establish that the new web client or Edge Function is deployed; see the [security release blockers](../SECURITY_CHECKLIST_2026-12-07.md).
+
+Migration 37 was applied on 2026-12-11 after a live data/dependency check. It removes only empty, unmigrated `instructor_locations.latitude`/`longitude` columns and a `class_id` assignment index covered by retained indexes. It refuses to discard non-null legacy coordinates if rerun on another environment.
+
+Number 32 was free when allocated on 2026-12-10. It adds optional Course-level manual payment guidance without creating obligations or charging families. Migration 33 must precede 35 because the final class-code resolver uses waitlist tables; migration 36 follows 35 for one linear rollout.

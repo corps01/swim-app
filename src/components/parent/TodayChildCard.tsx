@@ -8,6 +8,7 @@ export interface TodayChild {
   firstName: string
   lastName: string
   age: number | null
+  avatarUrl?: string | null
 }
 
 export interface TodaySession {
@@ -50,12 +51,12 @@ const zones: Record<
   },
   CLEARED: {
     capsule: 'bg-emerald-50',
-    dot: 'bg-cyan-700',
-    text: 'text-cyan-800',
-    marker: 'bg-secondary-container text-on-secondary-container',
+    dot: 'bg-emerald-700',
+    text: 'text-emerald-800',
+    marker: 'bg-emerald-700 text-white',
     markerIcon: 'check',
     title: 'Ready for session',
-    shadow: 'shadow-[0_4px_18px_-2px_rgba(0,100,124,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]',
+    shadow: 'shadow-[0_4px_18px_-2px_rgba(11,37,69,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]',
   },
   NOT_FIT: {
     capsule: 'bg-rose-50',
@@ -73,7 +74,7 @@ const zones: Record<
     marker: 'bg-yellow-300 text-yellow-950',
     markerIcon: 'restaurant',
     title: 'Meal hold',
-    shadow: 'shadow-[0_4px_18px_-2px_rgba(0,100,124,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]',
+    shadow: 'shadow-[0_4px_18px_-2px_rgba(11,37,69,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]',
   },
   FLAGGED_CAUTION: {
     capsule: 'bg-orange-50',
@@ -82,11 +83,11 @@ const zones: Record<
     marker: 'bg-orange-300 text-orange-950',
     markerIcon: 'bedtime',
     title: 'Low sleep: use caution',
-    shadow: 'shadow-[0_4px_18px_-2px_rgba(0,100,124,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]',
+    shadow: 'shadow-[0_4px_18px_-2px_rgba(11,37,69,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]',
   },
 }
 
-const neutralShadow = 'shadow-[0_4px_18px_-2px_rgba(0,100,124,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]'
+const neutralShadow = 'shadow-[0_4px_18px_-2px_rgba(11,37,69,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]'
 
 function countdownLabel(startsAt: string, now: number): string | null {
   const delta = new Date(startsAt).getTime() - now
@@ -205,7 +206,7 @@ export function TodayChildCard({
     >
       <div className="flex items-start gap-3.5">
         <span className="relative shrink-0 rounded-full">
-          <ProfileAvatar firstName={child.firstName} lastName={child.lastName} size="xl" />
+          <ProfileAvatar firstName={child.firstName} lastName={child.lastName} avatarUrl={child.avatarUrl} size="xl" />
           {zone ? (
             <span
               className={cn(
