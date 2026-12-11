@@ -30,7 +30,7 @@ function StableRoleCopy({ isParent, parent, instructor }: {
 
 function roleTabClass(selected: boolean, tone: 'parent' | 'instructor') {
   return cn(
-    'flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-3 text-label-lg transition-all',
+    'flex flex-1 items-center justify-center gap-2 rounded px-3 py-3 text-label-lg transition-all',
     selected && tone === 'parent' && 'bg-surface-container-lowest text-primary shadow-sm',
     selected && tone === 'instructor' && 'bg-secondary-container text-on-secondary-container shadow-sm',
     !selected && 'text-on-surface-variant hover:text-on-surface',
@@ -94,18 +94,18 @@ export function AuthForm() {
 
   const blobs = isParent
     ? [
-        'bg-primary-fixed/45',
-        'bg-primary-container/30',
-        'bg-primary-fixed/35',
-        'bg-primary/15',
-        'bg-primary-fixed-dim/40',
+        'bg-[#b7eaff]/45',
+        'bg-[#007f9d]/30',
+        'bg-[#b7eaff]/35',
+        'bg-[#00647c]/15',
+        'bg-[#6cd3f7]/40',
       ]
     : [
-        'bg-secondary-container/80',
-        'bg-secondary-fixed/55',
-        'bg-secondary-container/50',
-        'bg-secondary-fixed-dim/45',
-        'bg-secondary-container/40',
+        'bg-[#6cf8bb]/80',
+        'bg-[#6ffbbe]/55',
+        'bg-[#6cf8bb]/50',
+        'bg-[#4edea3]/45',
+        'bg-[#6cf8bb]/40',
       ]
 
   return (
@@ -117,24 +117,25 @@ export function AuthForm() {
       <div className={cn('-bottom-16 left-8 h-56 w-56 rounded-full blur-3xl transition-colors', blobs[3], 'absolute')} />
       <div className={cn('-right-8 bottom-24 h-48 w-48 rounded-full blur-3xl transition-colors', blobs[4], 'absolute')} />
     </div>
-    <div className="relative z-10 flex flex-col pb-8">
-      <div className="mt-2 mb-6 flex flex-col items-center text-center">
-        <BrandMark className="mb-3.5" />
-        <h1 className="text-headline-lg-mobile tracking-tight text-on-surface">Welcome to Deep Goal</h1>
-        <p className="mt-1 max-w-xs text-body-md text-on-surface-variant">
+    <div className="auth-restore relative z-10 flex min-w-0 flex-col pb-3">
+      <div className="mt-1 mb-3 flex flex-col items-center text-center">
+        <BrandMark size="sm" className="mb-1" />
+        <Badge tone="primary" size="md" pulse className="mb-2 uppercase">Deep Goal</Badge>
+        <h1 className="text-headline-lg-mobile tracking-tight text-on-surface">Deep Goal</h1>
+        <p className="mt-0.5 max-w-xs text-body-md text-on-surface-variant">
           <StableRoleCopy
             isParent={isParent}
             parent={signingUp
-              ? 'Create your account, then add a student and instructor invite.'
-              : 'Sign in to manage students and pre-session forms.'}
+              ? 'Create your account, then add an instructor invite.'
+              : 'Sign in to manage pre-session forms.'}
             instructor={signingUp
-              ? 'Create your instructor account, then add a course and share its code with parents.'
-              : 'Sign in to see the families linked to your courses.'}
+              ? 'Create your instructor account, then add a class and share its code with parents.'
+              : 'Sign in to see the families linked to your classes.'}
           />
         </p>
       </div>
 
-      <div className="mb-5 flex items-center rounded-xl bg-surface-container-low p-1.5 shadow-sm" role="tablist">
+      <div className="mb-3 flex items-center rounded-lg bg-surface-container-low p-1 shadow-sm" role="tablist">
         <button
           type="button"
           role="tab"
@@ -152,7 +153,7 @@ export function AuthForm() {
           className={roleTabClass(!isParent, 'instructor')}
           onClick={() => setRole('instructor')}
         >
-          <MaterialIcon name="badge" size={19} />
+          <MaterialIcon name="sports" size={19} />
           Instructor
         </button>
       </div>
@@ -163,7 +164,7 @@ export function AuthForm() {
           !isParent && 'bg-secondary-container',
         )}
       >
-        <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+        <form className="flex min-w-0 flex-col gap-3" onSubmit={handleSubmit}>
           <div className="flex items-center justify-between pb-1">
             <div className="flex items-center gap-2">
               <span
@@ -220,7 +221,7 @@ export function AuthForm() {
           {confirmationSent ? (
             <p
               role="status"
-              className="rounded-xl bg-primary-container px-3 py-2 text-body-sm text-on-primary-container"
+              className="rounded bg-primary-container px-3 py-2 text-body-sm text-on-primary-container"
             >
               Check your email to confirm your account, then sign in as{' '}
               {isParent ? 'a parent' : 'an instructor'}.
@@ -230,7 +231,7 @@ export function AuthForm() {
           {error ? (
             <p
               role="alert"
-              className="rounded-xl bg-error-container px-3 py-2 text-body-sm text-on-error-container"
+              className="rounded bg-error-container px-3 py-2 text-body-sm text-on-error-container"
             >
               {error}
             </p>
@@ -249,9 +250,28 @@ export function AuthForm() {
         {!signingUp && <Button type="button" variant="ghost" onClick={() => navigate(PASSWORD_RECOVERY_PATH)}>Forgot password?</Button>}
       </Card>
 
-      <Card variant="muted" className="mt-5 flex-row items-start gap-3">
+      {!signingUp ? (
+        <div className="mt-2 flex flex-col items-center gap-2">
+          <div className="flex w-full items-center gap-3 px-4">
+            <div className="h-px flex-1 bg-outline-variant/40" />
+            <span className="text-label-sm uppercase tracking-wider text-outline">Fast poolside login</span>
+            <div className="h-px flex-1 bg-outline-variant/40" />
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            fullWidth
+            leadingIcon={<MaterialIcon name="fingerprint" filled size={22} className="text-primary" />}
+          >
+            Or tap Face ID / Touch ID
+          </Button>
+        </div>
+      ) : null}
+
+      <Card variant="muted" className="mt-3 flex-row items-start gap-2.5">
         <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
-          <MaterialIcon name="person" size={18} />
+          <MaterialIcon name="pool" size={18} />
         </div>
         <div className="flex flex-col gap-0.5">
           <span className="text-label-md text-on-surface">
