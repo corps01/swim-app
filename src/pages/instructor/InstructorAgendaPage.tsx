@@ -16,6 +16,7 @@ import { useCalendarQuery } from '../../hooks/useCalendarQuery'
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton'
 import { formatDeviceCalendarDateKey, isCalendarDateKey } from '../../lib/timeZone/calendar'
 import { useDeviceTimeZone } from '../../lib/timeZone/device'
+import { fetchInstructorBookingRequests, reviewBookingRequest, type InstructorBookingRequest } from '../../lib/api/bookingRequests'
 
 interface InstructorAgendaPageProps { onNavigate: (path: string) => void; onNewCourse: () => void }
 
@@ -30,6 +31,9 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
   const { start, end } = calendarRange(view, date)
   const rangeKey = `${start}:${end}`
   const [changingSession, setChangingSession] = useState<CalendarSession | null>(null)
+  const [reviewError,setReviewError]=useState('')
+  const [bookingRequests, setBookingRequests] = useState<InstructorBookingRequest[]>([])
+  const [bookingRequestBusy, setBookingRequestBusy] = useState<string | null>(null)
   const instructorId = user?.id ?? ''
   const loadCalendar = useCallback(() => fetchInstructorCalendar(instructorId, start, end), [instructorId, start, end])
   const loadAgenda = useCallback(() => fetchInstructorAgenda(date), [date])
@@ -74,6 +78,18 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
   const shift = (direction: number) => change({ date: view === 'month' ? shiftCalendarMonth(date, direction) : shiftCalendarDate(date, direction * (view === 'week' ? 7 : 1)) })
   const retryStatus = () => reminders.invalidate(key => key === date)
   const retryAgenda = () => agenda.invalidate(key => key === date)
+  useEffect(() => {
+    let cancelled=false
+    const reload=()=>void fetchInstructorBookingRequests().then(rows=>{if(!cancelled)setBookingRequests(rows)}).catch(()=>{if(!cancelled)setReviewError('Unable to load requests.')})
+    reload()
+    window.addEventListener('focus',reload)
+    return ()=>{cancelled=true;window.removeEventListener('focus',reload)}
+  },[])
+  async function reviewRequest(request: InstructorBookingRequest, action: 'approve' | 'decline') {
+    setReviewError('')
+    setBookingRequestBusy(request.id)
+    try { await reviewBookingRequest({ requestId: request.id, action }); setBookingRequests(rows => rows.map(row => row.id === request.id ? { ...row, status: action === 'approve' ? 'approved' : 'declined' } : row)) } catch(e){setReviewError(e instanceof Error?e.message:'Could not review request')} finally { setBookingRequestBusy(null) }
+  }
   const status: CalendarStatusProps = {
     agenda: knownAgenda, checking, agendaError: agendaError ?? null,
     reminders: scopedReminders, remindersLoading: reminders.loading,
@@ -129,6 +145,8 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
         </> : <div className="grid items-start lg:grid-cols-2"><MonthlyCalendar date={date} sessions={planned} onDate={next => change({ date: next })}/><DaySchedule date={date} sessions={visibleDaily} status={status} {...actions}/></div>}
         {!loading && !calendarError && courses.length > 0 && <p className="border-t border-sky-100 px-3 py-3 text-[10px] text-slate-500 sm:px-4">Open places change a recurring weekly placement. Push status records provider acceptance.</p>}
       </section>
+      {reviewError && <AlertMessage>{reviewError}</AlertMessage>}
+      {bookingRequests.length > 0 && <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5" aria-labelledby="booking-requests-title"><div className="flex items-center justify-between gap-3"><div><h2 id="booking-requests-title" className="text-lg font-bold text-[#0B2545]">Incoming bookings</h2><p className="text-sm text-slate-600">Review new requests without leaving your agenda.</p></div><span className="rounded-lg bg-sky-50 px-2 py-1 text-xs font-semibold text-sky-800">{bookingRequests.filter(row => row.status === 'pending_review').length} pending</span></div><div className="mt-4 grid gap-3">{bookingRequests.map(request => <article key={request.id} className="rounded-xl bg-[#F8FAFC] p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h3 className="font-semibold text-slate-900">{request.swimmer_name} · {request.course_name}</h3><p className="mt-1 text-sm text-slate-600">{request.facility_name ?? 'Facility to confirm'} · {request.slot_start_time} · {request.payment_status==='paid'?'Paid':request.payment_status==='refunded'?'Refunded':'Awaiting payment'}</p><p className="break-all text-sm">{request.parent_name} · {request.parent_email}</p>{request.parent_note && <p className="mt-2 text-sm text-slate-600">“{request.parent_note}”</p>}</div><span className="rounded-lg bg-white px-2 py-1 text-xs font-semibold capitalize text-slate-600">{request.status.replace('_', ' ')}</span></div>{request.status === 'pending_review' && <div className="mt-3 flex flex-wrap gap-2"><Button disabled={!request.swimmer_id || bookingRequestBusy === request.id} onClick={() => void reviewRequest(request, 'approve')}>Approve</Button><Button variant="secondary" disabled={bookingRequestBusy === request.id} onClick={() => void reviewRequest(request, 'decline')}>Decline</Button></div>}</article>)}</div></section>}
     </div>
     {changingSession && <SessionDateChangeDialog session={changingSession} onClose={() => setChangingSession(null)} onSaved={() => refreshSession(changingSession)}/>}
   </InstructorShell>

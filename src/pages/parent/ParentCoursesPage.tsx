@@ -1,18 +1,16 @@
+import { parentErrorMessage } from '../../lib/errors'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { wavePhaseFor } from '../../components/graphics/DriftWaves'
 import { CourseOverviewCard } from '../../components/home/CourseOverviewCard'
-import { InstructorInviteCodeBanner } from '../../components/home/InstructorInviteCodeBanner'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { useAuth } from '../../hooks/useAuth'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
 import { PARENT_COURSES_PATH, PARENT_BOOKINGS_PATH, PARENT_WAITLIST_PATH, parentEnrollPath, parentSwimmerCoursePath } from '../../lib/appNavigation'
 import { accentForCourse } from '../../lib/courseAccent'
 import { formatSeasonRangeLabel, parentEnrollmentTimeLabel } from '../../lib/courseSchedule'
-import { normalizeCourseCodeInput } from '../../lib/courseCode'
-import { setStoredPendingInviteCode } from '../../lib/pendingInvite'
 import type { SwimmerCourseEnrollment, SwimmerRosterEntry } from '../../lib/swimmers'
-import { Card, MaterialIcon } from '../../components/ui'
+import { Button, Card, MaterialIcon } from '../../components/ui'
 
 interface ParentCoursesPageProps {
   onNavigate: (path: string) => void
@@ -24,20 +22,9 @@ interface CourseGroup {
   swimmers: SwimmerRosterEntry[]
 }
 
-function startEnrollWithInvite(code: string, onNavigate: (path: string) => void) {
-  const normalized = normalizeCourseCodeInput(code)
-  if (!normalized) {
-    onNavigate(parentEnrollPath({ from: PARENT_COURSES_PATH }))
-    return
-  }
-  setStoredPendingInviteCode(normalized)
-  onNavigate(parentEnrollPath({ inviteCode: normalized, from: PARENT_COURSES_PATH }))
-}
-
 export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
   const { user } = useAuth()
   const { swimmers, loading, error } = useParentSwimmers(user?.id)
-  const [inviteCode, setInviteCode] = useState('')
 
   const courses = useMemo(() => {
     const groups = new Map<string, CourseGroup>()
@@ -62,20 +49,16 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
       <div className="flex flex-col gap-stack-loose pb-8 pt-2">
         <section>
           <p className="text-body-sm text-on-surface-variant">
-            Every course your students are in. Join another with your instructor’s code.
+            Every course your students are in.
           </p>
           <div className="mt-3 flex flex-wrap gap-2"><button type="button" className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-sky-800" onClick={()=>onNavigate(PARENT_BOOKINGS_PATH)}>My bookings</button><button type="button" className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-sky-800" onClick={()=>onNavigate(PARENT_WAITLIST_PATH)}>My waitlists</button></div>
         </section>
 
-        <InstructorInviteCodeBanner
-          value={inviteCode}
-          onChange={setInviteCode}
-          onJoin={() => startEnrollWithInvite(inviteCode, onNavigate)}
-        />
+        <div><Button className="bg-primary! text-on-primary! hover:bg-primary-hover!" onClick={() => onNavigate(parentEnrollPath({ from: PARENT_COURSES_PATH }))}>Find a course</Button></div>
 
         {error ? (
           <p role="alert" className="rounded-2xl bg-error-container px-3 py-2 text-body-sm text-on-error-container">
-            {error}
+            {parentErrorMessage(error)}
           </p>
         ) : null}
 
@@ -84,7 +67,7 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
         ) : error ? null : courses.length === 0 ? (
           <Card variant="outline" className="items-center gap-2 rounded-3xl border-dashed py-8 text-center">
             <MaterialIcon name="menu_book" size={28} className="text-primary" />
-            <p className="text-body-sm text-on-surface-variant">No courses yet. Use a course code above to enroll.</p>
+            <p className="text-body-sm text-on-surface-variant">No courses yet. Use Find a course to browse or enter a code.</p>
           </Card>
         ) : (
           <ul className="grid grid-cols-1 gap-stack-base lg:grid-cols-2">

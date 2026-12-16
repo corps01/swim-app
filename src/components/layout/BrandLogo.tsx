@@ -1,6 +1,6 @@
-import { MaterialIcon } from '../ui/MaterialIcon'
 import { cn } from '../../lib/cn'
 import type { InstructorBranding } from '../../types/branding'
+import brandLogo from '../../assets/brand-logo.png'
 
 interface BrandLogoProps {
   branding: InstructorBranding
@@ -19,7 +19,7 @@ export function BrandLogo({ branding, size = 'sm', className }: BrandLogoProps) 
         {branding.logoUrl ? (
           <img src={branding.logoUrl} alt="" className="size-full object-contain" />
         ) : (
-          <MaterialIcon name="business" filled size={compact ? 20 : 36} />
+          <img src={brandLogo} alt="" className="size-full object-contain" />
         )}
       </div>
       <span className={cn(

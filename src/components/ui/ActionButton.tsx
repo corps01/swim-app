@@ -9,5 +9,6 @@ export function ActionButton({ variant = 'primary', className, ...props }: Butto
  : variant === 'secondary' ? 'border border-slate-300 bg-white text-slate-900 hover:bg-slate-50'
  : 'text-pool-cerulean',
  className,
+ variant === 'primary' && '!text-white disabled:opacity-50',
  )} />
 }

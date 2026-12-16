@@ -29,6 +29,7 @@ interface ParentShellProps {
   activePath: string
   onNavigate: (path: string) => void
   publicPreview?: boolean
+  wideContent?: boolean
   screenTitle?: string
   onBack?: () => void
 }
@@ -38,6 +39,7 @@ export function ParentShell({
   activePath,
   onNavigate,
   publicPreview = false,
+  wideContent = false,
   screenTitle,
   onBack,
 }: ParentShellProps) {
@@ -72,7 +74,7 @@ export function ParentShell({
   }
 
   return (
-    <div className={`flex min-h-svh w-full max-w-full flex-col overflow-x-hidden bg-surface pt-[calc(3.5rem+env(safe-area-inset-top))] text-on-surface ${publicPreview ? '' : 'md:pl-64'}`}>
+    <div className={`flex min-h-svh w-full max-w-full flex-col overflow-x-hidden pt-[calc(3.5rem+env(safe-area-inset-top))] text-on-surface ${activePath === PARENT_HOME_PATH ? 'bg-surface-container' : 'bg-surface'} ${publicPreview ? '' : 'md:pl-64'}`}>
       <AppNavigationHeader
         {...navProps}
         profileHref={PARENT_ACCOUNT_PATH}
@@ -87,9 +89,9 @@ export function ParentShell({
         branding={branding}
       />
 
-      {!publicPreview ? <DesktopSidebar {...navProps} settingsHref={SETTINGS_PATH} /> : null}
+      {!publicPreview ? <DesktopSidebar {...navProps} accountRole="parent" accountName={user?.fullName} settingsHref={SETTINGS_PATH} branding={branding} /> : null}
 
-      <main className="mx-auto w-full max-w-md flex-1 px-margin-screen pb-[calc(4rem+env(safe-area-inset-bottom))] md:max-w-4xl md:pb-8">
+      <main className={`mx-auto w-full flex-1 px-margin-screen pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-8 ${wideContent ? 'md:px-gutter-desktop' : 'max-w-md md:max-w-4xl'}`}>
         {children}
       </main>
 

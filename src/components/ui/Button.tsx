@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { Button as CladdButton } from '@cladd-ui/react'
 import { cn } from '../../lib/cn'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'icon'
@@ -12,18 +13,17 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   trailingIcon?: ReactNode
 }
 
-const variants: Record<ButtonVariant, string> = {
-  primary:
-    'bg-ocean-navy text-white shadow-sm hover:bg-ocean-navy-hover hover:shadow-md',
-  secondary: 'border border-slate-300 bg-white text-slate-900 hover:bg-slate-50',
-  ghost: 'min-h-11 min-w-11 h-auto rounded-lg bg-transparent px-3 text-label-md text-pool-cerulean shadow-none hover:bg-aqua-mist hover:text-ocean-navy',
-  icon: 'size-11 rounded-full bg-transparent p-0 text-outline shadow-none hover:text-on-surface',
+const variants: Record<ButtonVariant, 'solid-fill' | 'solid' | 'transparent'> = {
+  primary: 'solid-fill',
+  secondary: 'solid',
+  ghost: 'transparent',
+  icon: 'transparent',
 }
 
-const sizes: Record<ButtonSize, string> = {
-  sm: 'h-11 px-4 text-label-md',
-  md: 'h-12 px-4 text-label-md',
-  lg: 'h-[52px] px-4 text-label-lg',
+const sizes: Record<ButtonSize, 'xl' | '2xl'> = {
+  sm: 'xl',
+  md: '2xl',
+  lg: '2xl',
 }
 
 export function Button({
@@ -38,25 +38,30 @@ export function Button({
   children,
   ...props
 }: ButtonProps) {
-  const bare = variant === 'ghost' || variant === 'icon'
-
   return (
-    <button
+    <CladdButton
       type={type}
       disabled={disabled}
+      variant={variants[variant]}
+      size={sizes[size]}
+      outline={variant === 'secondary'}
+      rounded={variant === 'icon'}
+      square={variant === 'icon'}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pool-cerulean focus-visible:ring-offset-2 motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none',
-        bare ? 'active:scale-100' : 'active:scale-[0.98] disabled:active:scale-100',
-        bare ? null : sizes[size],
-        variants[variant],
+        'min-h-11 min-w-11 rounded-lg',
+        size === 'md' && 'min-h-12',
+        size === 'lg' && 'min-h-[52px]',
+        variant === 'ghost' && 'h-auto px-3 text-label-md',
+        variant === 'icon' && 'size-11 rounded-full p-0',
         fullWidth && 'w-full',
         className,
+        variant === 'primary' && '!text-white disabled:opacity-50',
       )}
       {...props}
     >
       {leadingIcon}
       {children}
       {trailingIcon}
-    </button>
+    </CladdButton>
   )
 }

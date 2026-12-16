@@ -2,3 +2,16 @@ project_id = "swim-app"
 
 [functions.send-form-reminders]
 verify_jwt = true
+
+[functions.paypal-sandbox-webhook]
+verify_jwt = false
+
+# Checkout functions validate the bearer token via Supabase Auth (including asymmetric JWTs).
+[functions.paypal-create-order]
+verify_jwt = false
+
+[functions.paypal-capture-order]
+verify_jwt = false
+
+[functions.paypal-webhook]
+verify_jwt = false

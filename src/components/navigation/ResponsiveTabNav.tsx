@@ -1,5 +1,8 @@
 import { cn } from '../../lib/cn'
 import { MaterialIcon } from '../ui'
+import { profileInitials } from '../ui/ProfileAvatar'
+import { BrandLogo } from '../layout/BrandLogo'
+import type { InstructorBranding } from '../../types/branding'
 
 export interface TabNavItem {
   id: string
@@ -53,10 +56,18 @@ export function DesktopTabNav({ items, activeHref, onNavigate, ariaLabel }: TabN
   )
 }
 
-export function DesktopSidebar({ items, activeHref, onNavigate, ariaLabel, settingsHref, brandName = 'SplashPass', instructorName }: TabNavProps & { brandName?: string; instructorName?: string }) {
+export function DesktopSidebar({ items, activeHref, onNavigate, ariaLabel, settingsHref, brandName = 'SplashPass', accountRole, accountName, branding }: TabNavProps & {
+  brandName?: string
+  accountRole: 'parent' | 'instructor'
+  accountName?: string
+  branding?: InstructorBranding
+}) {
+  const isParent = accountRole === 'parent'
+  const displayName = accountName?.trim() || (isParent ? 'Parent' : 'Instructor')
+  const workspace = isParent ? 'Family workspace' : 'Instructor workspace'
   return (
     <aside className="fixed inset-y-0 left-0 z-40 hidden min-h-screen w-64 flex-col bg-[#0B2545] text-white md:flex" aria-label={ariaLabel}>
-      <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5"><div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-pool-cerulean"><MaterialIcon name="pool" size={22} /></div><div className="min-w-0"><p className="truncate text-sm font-bold">{brandName}</p><p className="text-[11px] font-semibold tracking-wide text-sky-200">Instructor workspace</p></div></div>
+      <div className="border-b border-white/10 px-5 py-5">{branding ? <BrandLogo branding={branding} size="sm" className="[&_*]:!text-white" /> : <div className="flex items-center gap-3"><div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-pool-cerulean"><MaterialIcon name="pool" size={22} /></div><p className="truncate text-sm font-bold">{brandName}</p></div>}<p className="mt-2 text-[11px] font-semibold tracking-wide text-sky-200">Workspace</p></div>
       <nav className="flex w-full flex-1 flex-col gap-1 overflow-y-auto px-4 py-5 pb-safe">
         <p className="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-white/60">Navigate</p>
         {items.map((item) => (
@@ -93,7 +104,17 @@ export function DesktopSidebar({ items, activeHref, onNavigate, ariaLabel, setti
           </button>
         ) : null}
       </nav>
-      <div className="border-t border-white/10 p-4"><div className="flex items-center gap-3 rounded-xl bg-[#13315C] p-3"><div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sky-200 text-xs font-bold text-[#0B2545]">{(instructorName ?? 'IN').split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase()}</div><div className="min-w-0"><p className="truncate text-xs font-semibold">{instructorName ?? 'Instructor'}</p><p className="truncate text-[11px] text-white/65">Instructor workspace</p></div></div></div>
+      <div className="border-t border-white/10 p-4">
+        <div className="flex items-center gap-3 rounded-xl bg-[#13315C] p-3">
+          <div aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sky-200 text-xs font-bold text-[#0B2545]">
+            {profileInitials(displayName)}
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold">{displayName}</p>
+            <p className="truncate text-[11px] text-white/65">{workspace}</p>
+          </div>
+        </div>
+      </div>
     </aside>
   )
 }

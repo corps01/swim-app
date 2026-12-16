@@ -3,6 +3,7 @@ export const PASSWORD_RECOVERY_PATH = '/recover-password'
 import { clockFromSlotParam, slotParamFromClock } from './courseSchedule'
 
 export const PARENT_HOME_PATH = '/'
+export const PARENT_DISCOVER_PATH = '/discover'
 export const PARENT_SWIMMERS_PATH = '/swimmers'
 export const PARENT_CREATE_SWIMMER_PATH = '/swimmers/new'
 export const PARENT_COURSES_PATH = '/courses'
@@ -372,6 +373,7 @@ export function isKnownInstructorPath(pathname: string): boolean {
 export function isKnownParentPath(pathname: string): boolean {
   if (
     pathname === PARENT_HOME_PATH ||
+    pathname === PARENT_DISCOVER_PATH ||
     pathname === PARENT_SWIMMERS_PATH ||
     pathname === PARENT_CREATE_SWIMMER_PATH ||
     pathname === PARENT_COURSES_PATH ||
@@ -470,13 +472,18 @@ export function parentHomeSignedPath(): string {
   return `/?${PARENT_FORM_SIGNED_PARAM}=1`
 }
 
-export function parentEnrollPath(options?: { childId?: string; inviteCode?: string; from?: string; slot?: string; createAccount?: boolean }): string {
+export function parentEnrollPath(options?: { childId?: string; inviteCode?: string; from?: string; slot?: string; createAccount?: boolean; directorySearch?: string; directoryView?: 'map'; instructorId?: string; offering?: string; session?: string }): string {
   const params = new URLSearchParams()
   if (options?.childId?.trim()) params.set('childId', options.childId.trim())
   if (options?.inviteCode?.trim()) params.set('invite', options.inviteCode.trim().toUpperCase())
   if (options?.slot) params.set('slot', options.slot.replace(':', '').slice(0, 4))
   if (options?.createAccount) params.set('auth', 'sign-up')
   if (options?.from?.trim()) params.set('from', options.from.trim())
+  if (options?.directorySearch?.trim()) params.set('search', options.directorySearch.trim())
+  if (options?.directoryView) params.set('view', options.directoryView)
+  if (options?.instructorId?.trim()) params.set('instructor', options.instructorId.trim())
+  if (options?.session) params.set('session', options.session)
+  if (options?.offering?.trim()) params.set('offering', options.offering.trim())
   const query = params.toString()
   return query ? `${PARENT_ENROLL_PATH}?${query}` : PARENT_ENROLL_PATH
 }
@@ -625,4 +632,8 @@ export function matchBillingEnrollmentPath(path: string, instructor: boolean): {
  const match = (instructor ? /^\/instructor\/payments\/enrollments\/([^/]+)\/(pricing|plan|documents)\/?$/ : /^\/payments\/enrollments\/([^/]+)\/(pricing|documents)\/?$/).exec(path)
  if (!match) return null
  try { return { id: decodeURIComponent(match[1]), view: match[2] as 'pricing' | 'plan' | 'documents' } } catch { return null }
+}
+
+export function bookingPaymentPath(bookingId:string) {
+  return PARENT_PAYMENTS_PATH+'?booking='+encodeURIComponent(bookingId)
 }

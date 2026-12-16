@@ -105,7 +105,7 @@ export function InstructorShell({
         branding={branding}
       />
 
-      <DesktopSidebar {...navProps} settingsHref={SETTINGS_PATH} brandName={branding.businessName || 'SplashPass'} instructorName={instructorName} />
+      <DesktopSidebar {...navProps} settingsHref={SETTINGS_PATH} brandName={branding.businessName || 'SplashPass'} accountRole="instructor" accountName={instructorName} branding={branding} />
 
       <main
         className={`mx-auto flex w-full max-w-md flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-8 ${wideContent ? 'md:max-w-[1600px]' : 'md:max-w-4xl'}`}

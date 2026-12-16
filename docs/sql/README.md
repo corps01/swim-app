@@ -60,6 +60,7 @@ If those tables are missing, create them in the Table Editor or from your origin
 | **37** | [`37-location-and-assignment-cleanup.sql`](./37-location-and-assignment-cleanup.sql) | Removes unused live-only `latitude`/`longitude` location columns if empty and a covered Course assignment index. Apply after 36. |
 | **38** | [`38-profile-photos.sql`](./38-profile-photos.sql) | Adds private profile/swimmer photo paths and the `profile-photos` bucket with owner/roster policies. Apply after 37. |
 | **39** | [`39-profile-auth-grants.sql`](./39-profile-auth-grants.sql) | Restores authenticated profile columns required by auth/session loading, including `avatar_path`, without exposing private payment methods. Apply after 38. |
+| **40** | [`40-public-booking-requests.sql`](./40-public-booking-requests.sql) | Public instructor facilities, course offerings and capacity-aware open slots, plus parent booking requests and instructor review RPCs. Apply after 39. |
 
 For a fresh project, follow the table from top to bottom. For an existing installation:
 
@@ -185,6 +186,12 @@ The connected **swim form app** project (`nczochnuyrrpvbihfhqx`) was inspected w
 
 Migrations 29–31 were idempotently applied on 2026-12-11 to the connected project. The location schema and private image policies already existed live, but these scripts were absent from migration history. The project has no history entries for the original schema scripts 01–23; do not blindly backfill them. Migration 32 is live. With user authorization, migrations 33–36 were applied on 2026-12-11. Migration 33 required quoting the `position` return column in two waitlist RPCs before it would apply. Migration 35 adds `public.classes.course_type_id`, resolving the missing-column error. The hosted two-account demo reset is in [`scripts/seed-hosted-demo.sql`](../../scripts/seed-hosted-demo.sql). Database rollout does not establish that the new web client or Edge Function is deployed; see the [security release blockers](../SECURITY_CHECKLIST_2026-12-07.md).
 
+Migration 40 adds public bookings. Apply the corrected 40 before [41](../../supabase/migrations/20261216000100_41_booking_paypal.sql). Migration 41 supersedes its approval logic and connects public bookings to recurring assignments, notifications and single-merchant PayPal checkout. Reapply 41 after any replay of 40. Course-code enrollment and manual billing remain separate.
+
 Migration 37 was applied on 2026-12-11 after a live data/dependency check. It removes only empty, unmigrated `instructor_locations.latitude`/`longitude` columns and a `class_id` assignment index covered by retained indexes. It refuses to discard non-null legacy coordinates if rerun on another environment.
 
 Number 32 was free when allocated on 2026-12-10. It adds optional Course-level manual payment guidance without creating obligations or charging families. Migration 33 must precede 35 because the final class-code resolver uses waitlist tables; migration 36 follows 35 for one linear rollout.
+
+**41 · Step 1, December 16.** Apply the full 41 SQL after corrected 40. If an earlier draft of 41 is already installed, rerun 41 alone. The script keeps prior receipt numbers and uses the last recorded update for missing historical approval timestamps. New receipts use a six-character base-36 sequence. The payment default is `created`. The existing checkout RPC explicitly opens `pending` attempts for compatibility with the order writer. Guest submissions require review and cannot reserve seats without a linked student. Duplicate active requests block index creation without deleting records.
+
+**42 · Booking policy.** Applied after 41 on December 16. Requires a linked parent and explicit policy acknowledgement. Existing unpaid bookings can acknowledge through Payments. The sandbox functions use Supabase Auth and return the public PayPal client ID to authenticated clients. Set PAYPAL_ENV=sandbox and PAYPAL_SANDBOX_CLIENT_ID, PAYPAL_SANDBOX_CLIENT_SECRET and PAYPAL_SANDBOX_WEBHOOK_ID in Supabase secrets. No booking mail or SMS provider is used.

@@ -1,16 +1,16 @@
 import { SessionCapacityPreview } from '../../components/enrollment/SessionCapacityPreview'
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
+import { ParentShell } from '../../components/navigation/ParentShell'
 import { CourseContextBanner, CourseDetailRows } from '../../components/home/CourseContextBanner'
 import { ChildDetailsStep } from '../../components/enrollment/ChildDetailsStep'
-import { CourseCodeInput, type CourseCodeInputHandle } from '../../components/enrollment/CourseCodeInput'
+import { type CourseCodeInputHandle } from '../../components/enrollment/CourseCodeInput'
 import { useAppPath } from '../../hooks/useAppPath'
-import { parentSwimmerPath } from '../../lib/appNavigation'
+import { parentSwimmerCoursePath, parentSwimmerPath, PARENT_COURSES_PATH, PARENT_WAITLIST_PATH } from '../../lib/appNavigation'
 import { useAuth } from '../../hooks/useAuth'
 import { useEnrollment } from '../../hooks/useEnrollment'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
 import { fetchParentCourseInviteCode } from '../../lib/api/forms'
-import type { SwimmerCourseEnrollment } from '../../lib/swimmers'
+import type { SwimmerCourseEnrollment, SwimmerRosterEntry } from '../../lib/swimmers'
 import { resolveCourseByCode } from '../../lib/api/courses'
 import { accentForCourse } from '../../lib/courseAccent'
 import {
@@ -32,11 +32,13 @@ import { fetchSlotOpenDays } from '../../lib/api/courseSlots'
 import { clockFromSlotParam, formatTime12h, weekdayListLabel } from '../../lib/courseSchedule'
 import type { ChildEnrollmentDraft, EnrollChildResult } from '../../types/enrollment'
 import type { ResolvedCourseInvite } from '../../types/course'
-import { Button, Card, MaterialIcon, MoreActions, ProfileAvatar } from '../../components/ui'
-import { formatAppError } from '../../lib/errors'
+import { Button, Card, MaterialIcon, MoreActions, ProfileAvatar, StatusBadge } from '../../components/ui'
+import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import { cn } from '../../lib/cn'
 import { joinCourseWaitlist } from '../../lib/api/courseWaitlist'
-import { PARENT_WAITLIST_PATH } from '../../lib/appNavigation'
+import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
+
+const CourseDirectory = lazy(() => import('./discover/CourseDirectory').then(module => ({ default: module.CourseDirectory })))
 
 const emptyChild: ChildEnrollmentDraft = {
   firstName: '',
@@ -50,14 +52,13 @@ function enrollmentRequestKey(parentId: string, courseCode: string): string {
 }
 
 interface EnrollChildProps {
-  onSignOut: () => void
   onBack: () => void
   onFinished: () => void
 }
 
-export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps) {
+export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
   const { user } = useAuth()
-  const { navigate } = useAppPath()
+  const { navigate, search } = useAppPath()
   const { swimmers, loading: swimmersLoading, error: swimmersError, refresh: refreshSwimmers } = useParentSwimmers(user?.id)
   const { submitEnrollment, submitting, error, clearError } = useEnrollment()
 
@@ -65,10 +66,12 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
   const deepLinkInviteRef = useRef(initialCode)
   const [step, setStep] = useState<'form' | 'success'>('form')
   const [modeOverride, setModeOverride] = useState<'existing' | 'new' | null>(null)
-  const [choosingSwimmer, setChoosingSwimmer] = useState(() => !new URLSearchParams(window.location.search).get('childId'))
+  const [choosingSwimmerOverride, setChoosingSwimmer] = useState<boolean | null>(null)
+  const requestedChildId = new URLSearchParams(window.location.search).get('childId')?.trim()
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null)
   const [newChild, setNewChild] = useState<ChildEnrollmentDraft>(emptyChild)
   const [courseCode, setCourseCode] = useState(initialCode)
+  const [codeDraft, setCodeDraft] = useState(initialCode)
   const [suggestionLoading, setSuggestionLoading] = useState<string | null>(null)
   const [suggestionError, setSuggestionError] = useState<string | null>(null)
   const [codeError, setCodeError] = useState<string | null>(null)
@@ -78,6 +81,10 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
   const [codeRetry, setCodeRetry] = useState(0)
   const [resolvingCourse, setResolvingCourse] = useState(false)
   const [showCodeEntry, setShowCodeEntry] = useState(() => initialCode.length !== COURSE_CODE_LENGTH)
+  const [codeExpanded, setCodeExpanded] = useState(false)
+  const studentPickerId = useId()
+  const changeStudentRef = useRef<HTMLButtonElement>(null)
+  const focusCodeOnOpen = useRef(false)
   const [inviteLinkHint, setInviteLinkHint] = useState<string | null>(null)
   /** Session time from a session time invite link (`&slot=HHMM`), kept through sign-in. */
   const [slotStart, setSlotStart] = useState<string | null>(() =>
@@ -106,21 +113,33 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
       clearStoredPendingInviteCode()
       deepLinkInviteRef.current = ''
       setCourseCode('')
+      setCodeDraft('')
       setSlotStart(null)
       setShowCodeEntry(true)
+      setCodeExpanded(true)
       setInviteLinkHint('That invite link was not valid. Enter the course code from your instructor.')
       return
     }
 
     deepLinkInviteRef.current = normalized
     setCourseCode(normalized)
+    setCodeDraft(normalized)
     setStoredPendingInviteCode(normalized)
     setStoredPendingSlot(new URLSearchParams(window.location.search).get('slot'))
     setShowCodeEntry(false)
     setInviteLinkHint(null)
   }, [])
 
+  useEffect(() => {
+    if (codeExpanded && focusCodeOnOpen.current) {
+      courseCodeInputRef.current?.focus()
+      focusCodeOnOpen.current = false
+    }
+  }, [codeExpanded])
+
   const hasSwimmers = swimmers.length > 0
+  const hasRequestedChild = swimmers.some(swimmer => swimmer.id === requestedChildId)
+  const choosingSwimmer = choosingSwimmerOverride ?? (!showCodeEntry && !hasRequestedChild && swimmers.length > 1)
   const mode: 'existing' | 'new' = hasSwimmers ? (modeOverride ?? 'existing') : 'new'
 
   useEffect(() => {
@@ -129,14 +148,12 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
       setSelectedChildId(null)
       return
     }
-    const childIdFromUrl = new URLSearchParams(window.location.search).get('childId')?.trim()
-    const urlMatch =
-      childIdFromUrl && swimmers.some((row) => row.id === childIdFromUrl) ? childIdFromUrl : null
+    const urlMatch = hasRequestedChild ? requestedChildId : null
     setSelectedChildId((current) => {
       if (current && swimmers.some((row) => row.id === current)) return current
       return urlMatch ?? swimmers[0]?.id ?? null
     })
-  }, [swimmers, swimmersLoading, hasSwimmers])
+  }, [swimmers, swimmersLoading, hasSwimmers, hasRequestedChild, requestedChildId])
   const isFirstChildFlow = !swimmersLoading && !swimmersError && !hasSwimmers
   const normalizedCourseCode = normalizeCourseCodeInput(courseCode)
   const courseReady = normalizedCourseCode.length === COURSE_CODE_LENGTH && Boolean(resolvedCourse)
@@ -159,6 +176,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
         setResolvedCourse(result)
         if (result) {
           setCodeError(null)
+          setCodeExpanded(true)
           setInviteLinkHint(null)
           setShowCodeEntry(false)
         } else if (
@@ -169,20 +187,24 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
           clearPendingInviteIfMatches(normalizedCourseCode)
           deepLinkInviteRef.current = ''
           setCourseCode('')
+          setCodeDraft('')
           setResolvedCourse(null)
           setShowCodeEntry(true)
           setCodeError(null)
+          setCodeExpanded(true)
           setInviteLinkHint(
             'That invite link is no longer valid. Enter the course code from your instructor.',
           )
         } else {
           clearPendingInviteIfMatches(normalizedCourseCode)
+          setCodeExpanded(true)
           setCodeError(COURSE_CODE_NOT_FOUND_MESSAGE)
         }
       } catch (err) {
         if (cancelled) return
         setResolvedCourse(null)
         setShowCodeEntry(true)
+        setCodeExpanded(true)
         setCodeError(formatAppError(err))
       } finally {
         if (!cancelled) setResolvingCourse(false)
@@ -237,8 +259,10 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
     const invite = readInviteCodeFromLocation()
     deepLinkInviteRef.current = invite
     setCourseCode(invite)
+    setCodeDraft(invite)
     setResolvedCourse(null)
     setShowCodeEntry(invite.length !== COURSE_CODE_LENGTH)
+    setCodeExpanded(false)
     setInviteLinkHint(null)
     setCodeError(null)
     setFormError(null)
@@ -260,8 +284,10 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
     setSlotStart(null)
     deepLinkInviteRef.current = ''
     setShowCodeEntry(true)
+    setCodeExpanded(false)
     setResolvedCourse(null)
     setCourseCode('')
+    setCodeDraft('')
     setInviteLinkHint(null)
     setCodeError(null)
     setFormError(null)
@@ -277,8 +303,35 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
     )
   }
 
+  function lookUpCourse(code: string) {
+    const next = normalizeCourseCodeInput(code)
+    setCodeDraft(next)
+    setInviteLinkHint(null)
+    if (next.length !== COURSE_CODE_LENGTH) {
+      setCodeError('Enter the six-character course code.')
+      return
+    }
+
+    setCodeError(null)
+    setFormError(null)
+    clearError()
+    if (next !== deepLinkInviteRef.current) {
+      clearInviteQueryParam()
+      clearStoredPendingInviteCode()
+      deepLinkInviteRef.current = ''
+      setSlotStart(null)
+    }
+    if (next === courseCode) setCodeRetry(value => value + 1)
+    setCourseCode(next)
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    if (showCodeEntry && !resolvingCourse && !suggestionLoading) {
+      if (!codeExpanded) return
+      lookUpCourse(courseCodeInputRef.current?.flushNormalization() ?? codeDraft)
+      return
+    }
     if (submitLockRef.current || swimmersLoading || swimmersError || resolvingCourse || !courseReady || slotBlocked) return
     submitLockRef.current = true
     setCodeError(null)
@@ -295,13 +348,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
       return
     }
 
-    const normalizedCode = courseCodeInputRef.current?.flushNormalization() ?? normalizeCourseCodeInput(courseCode)
-    setCourseCode(normalizedCode)
-    if (normalizedCode.length !== COURSE_CODE_LENGTH) {
-      setCodeError(COURSE_CODE_NOT_FOUND_MESSAGE)
-      submitLockRef.current = false
-      return
-    }
+    const normalizedCode = normalizedCourseCode
 
     const input =
       mode === 'existing' && selectedChildId
@@ -391,28 +438,19 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
 
   const selectedSwimmer = swimmers.find((swimmer) => swimmer.id === selectedChildId)
 
-  const suggestedCourses = useMemo(() => {
-    const enrolledIds = new Set(
-      mode === 'existing'
-        ? selectedSwimmer?.enrollments.filter((entry) => entry.status !== 'inactive').map((entry) => entry.courseId)
-        : [],
-    )
-    const suggestions = new Map<string, { course: SwimmerCourseEnrollment; swimmers: string[] }>()
+  const familyCourses = useMemo(() => {
+    const courses = new Map<string, { course: SwimmerCourseEnrollment; students: SwimmerRosterEntry[] }>()
     for (const swimmer of swimmers) {
-      if (mode === 'existing' && swimmer.id === selectedChildId) continue
       for (const course of swimmer.enrollments) {
-        if (!course.courseId || course.status !== 'active' || enrolledIds.has(course.courseId)) continue
-        const existing = suggestions.get(course.courseId)
-        const name = `${swimmer.firstName} ${swimmer.lastName}`.trim()
-        if (existing) {
-          if (!existing.swimmers.includes(name)) existing.swimmers.push(name)
-        } else {
-          suggestions.set(course.courseId, { course, swimmers: [name] })
-        }
+        if (!course.courseId || course.status === 'inactive') continue
+        const key = `${course.courseId}:${course.status}`
+        const existing = courses.get(key)
+        if (!existing) courses.set(key, { course, students: [swimmer] })
+        else if (!existing.students.some(student => student.id === swimmer.id)) existing.students.push(swimmer)
       }
     }
-    return [...suggestions.values()]
-  }, [swimmers, selectedSwimmer, selectedChildId, mode])
+    return [...courses.values()]
+  }, [swimmers])
 
   async function chooseSuggestedCourse(courseId: string) {
     setSuggestionLoading(courseId)
@@ -420,8 +458,7 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
     try {
       const code = await fetchParentCourseInviteCode(courseId)
       if (!code) throw new Error('This course is no longer available. Ask your instructor for a current code.')
-      handleChangeCourse()
-      setCourseCode(normalizeCourseCodeInput(code))
+      lookUpCourse(code)
     } catch (error) {
       setSuggestionError(formatAppError(error))
     } finally {
@@ -454,131 +491,181 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
     return 'Confirm enrollment'
   }, [submitting, isFirstChildFlow, courseReady, childDisplayName, resolvedCourse?.courseName])
 
-  const formTitle =
-    step === 'success'
-      ? 'Joined course'
-      : isFirstChildFlow && !courseReady
-        ? 'Enter course code'
-        : isFirstChildFlow && courseReady
-          ? 'Add your student'
-          : 'Add a course'
+  const findingCourse = step === 'form' && showCodeEntry
+  const formTitle = step === 'success' ? 'Joined course'
+    : findingCourse ? selectedSwimmer && mode === 'existing' ? `Find a course for ${selectedSwimmer.firstName}` : 'Find a course'
+    : isFirstChildFlow && courseReady ? 'Add your student'
+    : courseReady ? 'Review enrollment' : 'Find a course'
 
-  const formSubtitle =
-    step === 'success'
-      ? undefined
-      : isFirstChildFlow && !courseReady
-        ? 'Start with the code or link your instructor shared.'
-        : isFirstChildFlow && courseReady
-          ? 'Confirm your child’s details to finish enrolling.'
-          : resolvedCourse
-            ? 'Review the course details, then confirm enrollment.'
-            : 'Enter the code your instructor shared to enroll your student.'
+  const formSubtitle = step === 'form' && courseReady
+    ? isFirstChildFlow ? 'Confirm your child’s details to finish enrolling.' : 'Review the course details, then confirm enrollment.'
+    : undefined
 
-  return (
-    <RoleFlowLayout
-      title={formTitle}
-      subtitle={formSubtitle}
-      onBack={step === 'success' ? undefined : handleExit}
-      onSignOut={step === 'success' ? undefined : onSignOut}
-      variant="flow"
-    >
+  const showStudentPicker = showStudentSection && hasSwimmers && (choosingSwimmer || mode === 'new' || !selectedSwimmer)
+  const showNewStudentFields = showStudentSection && mode === 'new' && (courseReady || !isFirstChildFlow)
+
+  const familyPanel = familyCourses.length > 0 ? (
+    <section aria-labelledby="family-courses" className="grid gap-2 rounded-2xl bg-surface-container-low p-4">
+      <h2 id="family-courses" className="text-title-lg font-semibold">Family courses</h2>
+      <ul className="grid gap-2">
+        {familyCourses.map(({ course, students }) => {
+          const courseId = course.courseId!
+          const existingEnrollment = mode === 'existing' && selectedSwimmer?.enrollments.some(
+            enrollment => enrollment.courseId === courseId && enrollment.status !== 'inactive',
+          )
+          const pending = course.status === 'pending'
+          const studentId = students.find(student => student.id === selectedChildId)?.id ?? students[0].id
+          const courseDetails = [course.instructorName, course.scheduleDetails].filter(Boolean).join(' · ')
+          return (
+            <li key={`${courseId}:${course.status}`}>
+              <button
+                type="button"
+                disabled={resolvingCourse || Boolean(suggestionLoading)}
+                onClick={() => {
+                  if (pending || existingEnrollment) navigate(parentSwimmerCoursePath(studentId, courseId))
+                  else void chooseSuggestedCourse(courseId)
+                }}
+                className="flex h-full min-h-11 w-full items-center gap-3 rounded-xl bg-surface-container-lowest p-3 text-left hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50"
+              >
+                <span className="grid min-w-0 flex-1 gap-1">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <strong className="break-words text-body-md">{course.courseName || 'Course'}</strong>
+                    <StatusBadge tone={pending ? 'attention' : 'positive'}>{pending ? 'Pending Review' : 'Enrolled'}</StatusBadge>
+                  </span>
+                  <span className="text-body-sm text-on-surface-variant">
+                    {students.map(student => `${student.firstName} ${student.lastName}`.trim()).join(', ')}
+                  </span>
+                  {courseDetails && <span className="text-body-sm text-on-surface-variant">{courseDetails}</span>}
+                </span>
+                <MaterialIcon name="chevron_right" size={20} />
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      {suggestionLoading && <p role="status" className="text-body-sm text-on-surface-variant">Looking up course…</p>}
+      {suggestionError && <p role="alert" className="text-body-sm text-error">{parentErrorMessage(suggestionError)}</p>}
+    </section>
+  ) : null
+
+  const content = (
+    <div className={cn('mx-auto py-5', findingCourse ? 'max-w-6xl' : 'max-w-xl')}>
+      {formSubtitle && <p className="mb-4 text-body-sm text-on-surface-variant">{formSubtitle}</p>}
       {step === 'form' ? (
-        <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4">
-          {showStudentSection && !swimmersLoading ? (
-            <section aria-label="Student" className="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                {mode === 'existing' && selectedSwimmer && !choosingSwimmer ? 'Enrolling student' : mode === 'new' ? 'Add a student' : 'Choose a student'}
-              </h2>
-              {mode === 'existing' && selectedSwimmer && !choosingSwimmer ? (
-                <div className="flex items-center gap-3">
-                  <ProfileAvatar firstName={selectedSwimmer.firstName} lastName={selectedSwimmer.lastName} size="md" />
-                  <p className="min-w-0 flex-1 break-words text-lg font-bold text-slate-900">{childDisplayName}</p>
-                  <button type="button" disabled={submitting} onClick={() => setChoosingSwimmer(true)} className="min-h-11 rounded-lg px-2 text-sm font-semibold text-sky-800 hover:bg-sky-50">Change</button>
-                </div>
-              ) : null}
-              {showStudentSection && hasSwimmers && (choosingSwimmer || mode === 'new' || !selectedSwimmer) ? (
-                <div role="group" aria-label="Student type" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    aria-pressed={mode === 'existing'}
-                    className={cn('h-10 rounded-lg text-sm shadow-none', mode === 'existing' ? 'bg-white text-sky-800 shadow-sm' : 'bg-transparent text-slate-600')}
-                    onClick={() => setModeOverride('existing')}
-                  >
-                    Existing student
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    aria-pressed={mode === 'new'}
-                    className={cn('h-10 rounded-lg text-sm shadow-none', mode === 'new' ? 'bg-white text-sky-800 shadow-sm' : 'bg-transparent text-slate-600')}
-                    onClick={() => setModeOverride('new')}
-                  >
-                    New student
-                  </Button>
-                </div>
-              ) : null}
+        <form onSubmit={(event) => void handleSubmit(event)} className="flex w-full flex-col gap-4">
+          {false && (findingCourse || showStudentSection) && (
+            <section id="student-picker" aria-label={findingCourse ? 'Enrollment options' : 'Student'} className={cn('bg-surface-container', findingCourse && !new URLSearchParams(search).has('instructor') ? 'rounded-t-2xl' : 'rounded-2xl')}>
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 p-4">
+                {showStudentSection && mode === 'existing' && selectedSwimmer ? (
+                  <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-initial sm:gap-3">
+                    <ProfileAvatar firstName={selectedSwimmer.firstName} lastName={selectedSwimmer.lastName} size="sm" />
+                    <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 sm:flex-initial">
+                      <span className="text-body-sm text-on-surface-variant">Enrolling student</span>
+                      <strong className="min-w-0 break-words text-body-md font-semibold text-on-surface">{childDisplayName}</strong>
+                    </div>
+                    <button ref={changeStudentRef} type="button" aria-expanded={showStudentPicker} aria-controls={studentPickerId}
+                      className="min-h-11 shrink-0 rounded-lg px-2 text-label-md font-semibold text-primary focus-visible:outline-2 focus-visible:outline-primary"
+                      disabled={submitting} onClick={() => setChoosingSwimmer(!choosingSwimmer)}>Change</button>
+                  </div>
+                ) : (
+                  <span className="text-body-sm text-on-surface-variant">
+                    {swimmersLoading ? 'Loading students…'
+                      : swimmersError ? 'Student details unavailable'
+                      : findingCourse && !hasSwimmers ? 'Choose a course, then add your student.'
+                      : mode === 'new' ? 'Add a student' : 'Choose a student'}
+                  </span>
+                )}
+              </div>
+              <div id={studentPickerId} hidden={!showStudentPicker && !showNewStudentFields}>
+                <div className="grid gap-3 p-4 pt-0">
+                  {showStudentPicker && (
+                    <div role="group" aria-label="Student type" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        aria-pressed={mode === 'existing'}
+                        className={cn('h-10 rounded-lg text-sm shadow-none', mode === 'existing' ? 'bg-white text-sky-800 shadow-sm' : 'bg-transparent text-slate-600')}
+                        onClick={() => setModeOverride('existing')}
+                      >
+                        Existing student
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        aria-pressed={mode === 'new'}
+                        className={cn('h-10 rounded-lg text-sm shadow-none', mode === 'new' ? 'bg-white text-sky-800 shadow-sm' : 'bg-transparent text-slate-600')}
+                        onClick={() => setModeOverride('new')}
+                      >
+                        New student
+                      </Button>
+                    </div>
+                  )}
 
-              {showStudentSection && hasSwimmers && mode === 'existing' && (choosingSwimmer || !selectedSwimmer) ? (
-                <div>
-                  <ul className="flex flex-col gap-2">
-                    {swimmers.map((swimmer) => {
-                      const selected = selectedChildId === swimmer.id
-                      return (
-                        <li key={swimmer.id}>
-                          <button
-                            type="button"
-                            onClick={() => { setSelectedChildId(swimmer.id); setChoosingSwimmer(false) }}
-                            aria-pressed={selected}
-                            className={cn(
-                              'flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors',
-                              selected
-                                ? 'border-sky-600 bg-sky-50'
-                                : 'border-slate-200 bg-white hover:bg-slate-50',
-                            )}
-                          >
-                            <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} size="md" />
-                            <span>
-                              <span className="block text-sm font-semibold text-slate-900">
-                                {swimmer.firstName} {swimmer.lastName}
-                              </span>
-                              <span className="text-xs text-slate-500">
-                                DOB {swimmer.dateOfBirth}
-                              </span>
-                            </span>
-                            {selected ? <MaterialIcon name="check_circle" size={20} className="ml-auto text-sky-800" /> : null}
-                          </button>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                </div>
-              ) : showStudentSection && !swimmersLoading && mode === 'new' && (courseReady || !isFirstChildFlow) ? (
-                <ChildDetailsStep
-                  value={newChild}
-                  onChange={(patch) => setNewChild((current) => ({ ...current, ...patch }))}
-                  onContinue={() => undefined}
-                  hideActions
-                  showStepHeader={false}
-                />
-              ) : null}
+                  {showStudentSection && hasSwimmers && mode === 'existing' && (choosingSwimmer || !selectedSwimmer) ? (
+                    <div>
+                      <ul className={cn('flex gap-2', findingCourse ? 'flex-wrap' : 'flex-col')}>
+                        {swimmers.map((swimmer) => {
+                          const selected = selectedChildId === swimmer.id
+                          return (
+                            <li key={swimmer.id}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedChildId(swimmer.id)
+                                  setChoosingSwimmer(false)
+                                  changeStudentRef.current?.focus()
+                                }}
+                                aria-pressed={selected}
+                                className={cn(
+                                  'flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left transition-colors',
+                                  selected
+                                    ? 'bg-secondary-container text-on-secondary-container'
+                                    : 'bg-surface-container-lowest hover:bg-surface-container-low',
+                                )}
+                              >
+                                <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} size="md" />
+                                <span>
+                                  <span className="block text-sm font-semibold text-slate-900">
+                                    {swimmer.firstName} {swimmer.lastName}
+                                  </span>
+                                  <span className="text-xs text-slate-500">
+                                    DOB {swimmer.dateOfBirth}
+                                  </span>
+                                </span>
+                                {selected ? <MaterialIcon name="check_circle" size={20} className="ml-auto text-sky-800" /> : null}
+                              </button>
+                            </li>
+                          )
+                        })}
+                      </ul>
+                    </div>
+                  ) : showNewStudentFields ? (
+                    <ChildDetailsStep
+                      value={newChild}
+                      onChange={(patch) => setNewChild((current) => ({ ...current, ...patch }))}
+                      onContinue={() => undefined}
+                      hideActions
+                      showStepHeader={false}
+                    />
+                  ) : null}
 
+                </div>
+              </div>
             </section>
-          ) : null}
+          )}
 
           {resolvedCourse && !showCodeEntry && !resolvingCourse ? (
             <button
               type="button"
-              className="-mb-1 flex items-center gap-1 self-start text-body-sm font-semibold text-primary"
+              className="-mb-1 flex min-h-11 items-center gap-1 self-start rounded-lg text-body-sm font-semibold text-primary focus-visible:outline-2 focus-visible:outline-primary"
               onClick={handleChangeCourse}
             >
-              <MaterialIcon name="arrow_back" size={18} />
-              Enter a different code
+              Find a different course
             </button>
           ) : null}
 
           {resolvingCourse ? (
-            <p className="text-body-md text-on-surface-variant">Looking up course…</p>
+            findingCourse ? null : <p role="status" className="text-body-md text-on-surface-variant">Looking up course…</p>
           ) : resolvedCourse && !showCodeEntry ? (
             <CourseContextBanner
               accent={accentForCourse(resolvedCourse.courseId)}
@@ -600,73 +687,12 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
               />
               {resolvedCourse.spotsLeft !== null && <p role="status" className="mt-3 text-sm font-semibold text-slate-700">{resolvedCourse.spotsLeft===0?'Course is full':`${resolvedCourse.spotsLeft} Course places available`}</p>}
             </CourseContextBanner>
-          ) : (
-            <div className="flex flex-col gap-2">
-              {inviteLinkHint ? (
-                <p className="text-body-sm text-on-surface-variant" role="status">
-                  {inviteLinkHint}
-                </p>
-              ) : null}
-              <section aria-label="Course" className="rounded-xl border border-slate-100 bg-white p-5 shadow-sm">
-                <h2 className="mb-1 text-lg font-bold text-slate-900">Find the course</h2>
-                <p className="mb-4 text-sm text-slate-600">
-                  {suggestedCourses.length > 0
-                    ? 'Choose a course your family already attends, or enter a code for a different course.'
-                    : 'Enter the 6-character code from your instructor. Course details will appear before you enroll.'}
-                </p>
-                {suggestedCourses.length > 0 ? (
-                  <div className="mb-5">
-                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Courses your family attends</h3>
-                    <div className="flex flex-col gap-2">
-                      {suggestedCourses.map(({ course, swimmers: enrolledNames }) => (
-                        <button
-                          key={course.courseId}
-                          type="button"
-                          disabled={submitting || Boolean(suggestionLoading)}
-                          onClick={() => void chooseSuggestedCourse(course.courseId!)}
-                          className="flex w-full items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-left hover:bg-slate-100 focus-visible:outline-sky-800 disabled:opacity-50"
-                        >
-                          <span className="min-w-0">
-                            <span className="block break-words text-sm font-semibold text-sky-800">{course.courseName || 'Course'}</span>
-                            <span className="mt-1 block text-sm text-slate-600">{enrolledNames.join(', ')} already enrolled</span>
-                            {course.instructorName || course.scheduleDetails ? (
-                              <span className="mt-1 block text-xs text-slate-500">{[course.instructorName ? `Instructor ${course.instructorName}` : null, course.scheduleDetails].filter(Boolean).join(' · ')}</span>
-                            ) : null}
-                          </span>
-                          <MaterialIcon name="chevron_right" size={20} className="text-slate-400" />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-                {suggestionLoading ? <p role="status" className="mb-3 text-sm text-slate-500">Looking up course…</p> : null}
-                {suggestionError ? <p role="alert" className="mb-3 text-sm text-red-800">{suggestionError}</p> : null}
-                {suggestedCourses.length > 0 ? <p className="mb-3 border-t border-slate-100 pt-4 text-sm font-semibold text-slate-700">Or use a course code</p> : null}
-                <CourseCodeInput
-                  ref={courseCodeInputRef}
-                  value={courseCode}
-                  onChange={(next) => {
-                    setCodeError(null)
-                    setInviteLinkHint(null)
-                    setFormError(null)
-                    clearError()
-                    setCourseCode(next)
-                    setShowCodeEntry(true)
-                    if (normalizeCourseCodeInput(next) !== deepLinkInviteRef.current) {
-                      deepLinkInviteRef.current = ''
-                    }
-                  }}
-                  error={displayError ?? undefined}
-                  disabled={submitting || Boolean(suggestionLoading)}
-                />
-              </section>
-            </div>
-          )}
+          ) : null}
 
           {resolvedCourse && !showCodeEntry && !resolvingCourse ? <SessionCapacityPreview code={resolvedCourse.courseCode} refreshKey={slotRetry} onRefresh={() => setSlotRetry(n => n + 1)} selected={slotStart} onSelect={setSlotStart} /> : null}
           {resolvedCourse && !showCodeEntry && !resolvingCourse && slotStart ? (
             slotError ? (
-              <div role="alert"><p>{slotError}</p><Button type="button" onClick={() => setSlotRetry(n => n + 1)}>Retry session time</Button></div>
+              <div role="alert"><p>{parentErrorMessage(slotError)}</p><Button type="button" onClick={() => setSlotRetry(n => n + 1)}>Retry session time</Button></div>
             ) : slotChecking ? (
               <p className="text-sm text-slate-500">Checking your session time…</p>
             ) : slotOpenDays && slotOpenDays.length > 0 ? (
@@ -696,39 +722,51 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
             ) : null
           ) : null}
 
-          {codeError && normalizedCourseCode.length === COURSE_CODE_LENGTH ? (
+          {codeError && courseReady ? (
             <Button type="button" variant="secondary" disabled={resolvingCourse} onClick={() => setCodeRetry(value => value + 1)}>Retry course lookup</Button>
           ) : null}
           {swimmersError ? (
             <div role="alert" className="flex flex-col gap-2 text-red-800">
-              <p>{swimmersError}</p>
+              <p>{parentErrorMessage(swimmersError)}</p>
               <Button type="button" variant="secondary" onClick={() => void refreshSwimmers()}>Retry students</Button>
             </div>
           ) : null}
-          {swimmersLoading ? (
+          {swimmersLoading && !findingCourse ? (
               <p className="text-body-md text-on-surface-variant">Loading students…</p>
           ) : null}
 
           {formError ? (
-            <p className="text-body-sm text-error" role="alert">{formError}</p>
+            <p className="text-body-sm text-error" role="alert">{parentErrorMessage(formError)}</p>
           ) : null}
           {error && !codeError && !formError ? (
-            <p className="text-body-sm text-error" role="alert">{error}</p>
+            <p className="text-body-sm text-error" role="alert">{parentErrorMessage(error)}</p>
           ) : null}
 
-          {showStudentSection && !courseFull ? (
+          {showStudentSection && courseReady && !courseFull ? (
             <Button
               type="submit"
               fullWidth
-              className="rounded-lg bg-sky-800 bg-none text-sm shadow-sm hover:bg-sky-800"
+              className="rounded-lg bg-sky-800 bg-none text-sm !text-white shadow-sm hover:bg-sky-800 disabled:!text-white"
               disabled={submitting || swimmersLoading || Boolean(swimmersError) || resolvingCourse || !childIsValid() || !courseReady || slotBlocked}
             >
               {submitButtonLabel}
             </Button>
           ) : null}
-          {showStudentSection && courseFull && resolvedCourse && resolvedCourse.status!=='cancelled' && resolvedCourse.status!=='completed' ? <div className="flex flex-col gap-2"><p className="text-sm text-slate-700">This Course has reached its enrollment limit.{resolvedCourse.waitlistEnabled?` You can join the waitlist for ${selectedSwimmer?.firstName ?? 'your student'}.`:' Contact the instructor to ask about availability.'}</p>{resolvedCourse.waitlistEnabled&&<><Button type="button" fullWidth disabled={waitlistBusy||mode!=='existing'||!selectedChildId||Boolean(swimmersError)} onClick={()=>{if(!user||!selectedChildId){setWaitlistError('Select a student already linked to your account before joining the waitlist.');return}setWaitlistBusy(true);setWaitlistError('');void joinCourseWaitlist(resolvedCourse.courseId,selectedChildId,waitlistRequestRef.current??(waitlistRequestRef.current=crypto.randomUUID())).then(result=>setWaitlistMessage(`Added to the waitlist at position ${result.position}.`)).catch(e=>setWaitlistError(formatAppError(e))).finally(()=>setWaitlistBusy(false))}}>{waitlistBusy?'Joining waitlist…':'Join waitlist'}</Button>{mode==='new'&&<p className="text-xs text-slate-600">Create a student profile first, then add them to the waitlist.</p>}{waitlistMessage&&<p role="status" className="text-sm font-semibold text-sky-800">{waitlistMessage} <button type="button" className="underline" onClick={()=>navigate(PARENT_WAITLIST_PATH)}>View my waitlists</button></p>}{waitlistError&&<p role="alert" className="text-sm text-red-800">{waitlistError}</p>}</>}</div> : null}
+          {showStudentSection && courseFull && resolvedCourse && resolvedCourse.status!=='cancelled' && resolvedCourse.status!=='completed' ? <div className="flex flex-col gap-2"><p className="text-sm text-slate-700">This Course has reached its enrollment limit.{resolvedCourse.waitlistEnabled?` You can join the waitlist for ${selectedSwimmer?.firstName ?? 'your student'}.`:' Contact the instructor to ask about availability.'}</p>{resolvedCourse.waitlistEnabled&&<><Button type="button" fullWidth disabled={waitlistBusy||mode!=='existing'||!selectedChildId||Boolean(swimmersError)} onClick={()=>{if(!user||!selectedChildId){setWaitlistError('Select a student already linked to your account before joining the waitlist.');return}setWaitlistBusy(true);setWaitlistError('');void joinCourseWaitlist(resolvedCourse.courseId,selectedChildId,waitlistRequestRef.current??(waitlistRequestRef.current=crypto.randomUUID())).then(result=>setWaitlistMessage(`Added to the waitlist at position ${result.position}.`)).catch(e=>setWaitlistError(formatAppError(e))).finally(()=>setWaitlistBusy(false))}}>{waitlistBusy?'Joining waitlist…':'Join waitlist'}</Button>{mode==='new'&&<p className="text-xs text-slate-600">Create a student profile first, then add them to the waitlist.</p>}{waitlistMessage&&<p role="status" className="text-sm font-semibold text-sky-800">{waitlistMessage} <button type="button" className="underline" onClick={()=>navigate(PARENT_WAITLIST_PATH)}>View my waitlists</button></p>}{waitlistError&&<p role="alert" className="text-sm text-red-800">{parentErrorMessage(waitlistError)}</p>}</>}</div> : null}
         </form>
       ) : null}
+
+      {findingCourse && (
+        <div>
+          <Suspense fallback={<SkeletonCards count={2} label="Loading course discovery" />}>
+            <CourseDirectory
+              selectedChildId={selectedChildId}
+              onChooseCourse={lookUpCourse}
+              familyPanel={familyPanel}
+            />
+          </Suspense>
+        </div>
+      )}
 
       {step === 'success' && successResult ? (
         <div className="flex flex-col gap-4">
@@ -794,6 +832,18 @@ export function EnrollChild({ onSignOut, onBack, onFinished }: EnrollChildProps)
           <MoreActions label="More enrollment actions" items={[{ label: 'Enroll another child', icon: 'person_add', onSelect: resetFlow }]}/>
         </div>
       ) : null}
-    </RoleFlowLayout>
+    </div>
+  )
+
+  return (
+    <ParentShell
+      activePath={PARENT_COURSES_PATH}
+      onNavigate={navigate}
+      screenTitle={formTitle}
+      onBack={step === 'success' ? undefined : handleExit}
+      wideContent={findingCourse}
+    >
+      {content}
+    </ParentShell>
   )
 }

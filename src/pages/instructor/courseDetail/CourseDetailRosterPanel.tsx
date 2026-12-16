@@ -1,3 +1,5 @@
+import { BookingControls } from '../../../components/payments/BookingControls'
+import { BookingLedger } from '../../../components/payments/BookingLedger'
 import { useMemo, useState } from 'react'
 import {
   AlertMessage,
@@ -116,6 +118,7 @@ export function CourseDetailRosterPanel({
 
   return (
     <div className="flex flex-col gap-3">
+      <BookingControls key={courseId} course={courseId}/><BookingLedger course={courseId}/>
       {error ? <AlertMessage>{error}</AlertMessage> : null}
       {rosterError ? <div className="space-y-2"><AlertMessage>{rosterError}</AlertMessage><ActionButton variant="secondary" onClick={() => void onRosterChanged()}>Retry roster</ActionButton></div> : null}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -127,7 +130,7 @@ export function CourseDetailRosterPanel({
         <label className="relative min-w-0 flex-1 sm:ml-2">
           <span className="sr-only">Search enrolled students and parents</span>
           <MaterialIcon name="search" size={19} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-          <input type="search" value={rosterQuery} onChange={event => setRosterQuery(event.target.value)} placeholder="Search by student or parent name…" className="h-11 w-full rounded-lg border border-outline-variant/50 bg-surface-container-lowest pl-10 pr-3 text-body-md text-on-surface outline-none placeholder:text-on-surface-variant focus:border-primary focus:ring-2 focus:ring-primary/20" />
+          <input type="search" value={rosterQuery} onChange={event => setRosterQuery(event.target.value)} placeholder="Search by student or parent name…" className="h-11 w-full rounded-lg border border-outline-variant/50 bg-surface-container-lowest pl-10 pr-3 text-body-md text-on-surface outline-none placeholder:text-on-surface-variant focus:border-primary" />
         </label>
         <ActionButton className="w-full shrink-0 sm:w-auto" aria-expanded={addOpen} aria-controls="add-student-panel" disabled={rosterLoading || Boolean(rosterError)} onClick={() => setAddOpen(open => !open)}>
           <MaterialIcon name={addOpen ? 'close' : 'add'} size={18} />
@@ -165,7 +168,7 @@ export function CourseDetailRosterPanel({
 
       {addOpen ? <section id="add-student-panel" aria-label="Add a student" className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-3 sm:p-4">
         <div className="mb-3"><h3 className="font-semibold text-on-surface">Add a student</h3><p className="mt-1 text-sm text-on-surface-variant">Choose a student already in another course. New families can join from Share.</p></div>
-        <label className="relative block"><span className="sr-only">Search students to add</span><MaterialIcon name="search" size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" /><input type="search" value={candidateQuery} onChange={event => setCandidateQuery(event.target.value)} placeholder="Search students to add" className="h-11 w-full rounded-lg border border-outline-variant/50 bg-surface-container-lowest pl-9 pr-3 text-body-md text-on-surface outline-none focus:border-primary focus:ring-2 focus:ring-primary/20" /></label>
+        <label className="relative block"><span className="sr-only">Search students to add</span><MaterialIcon name="search" size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" /><input type="search" value={candidateQuery} onChange={event => setCandidateQuery(event.target.value)} placeholder="Search students to add" className="h-11 w-full rounded-lg border border-outline-variant/50 bg-surface-container-lowest pl-9 pr-3 text-body-md text-on-surface outline-none focus:border-primary" /></label>
         {candidatesLoading ? <SkeletonRows label="Loading students to add" count={2} className="mt-2" />
           : candidatesError ? <div className="mt-2 space-y-2"><AlertMessage>{candidatesError}</AlertMessage><ActionButton variant="secondary" onClick={() => void refreshCandidates()}>Retry students</ActionButton></div>
           : available.length === 0 ? <p className="mt-2 text-sm text-on-surface-variant">{candidateQuery.trim() ? 'No students match that search.' : 'Every student on your roster is already in this course.'}</p> : <ul role="listbox" aria-label="Students to add" className="mt-2 max-h-64 overflow-y-auto divide-y divide-outline-variant/40 rounded-xl border border-outline-variant/40">

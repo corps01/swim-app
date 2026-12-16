@@ -1,4 +1,6 @@
-@tailwind base;
+@import "tailwindcss";
+@import "@cladd-ui/react/css";
+@config "../tailwind.config.js";
 
 @layer base {
   /* Keep icon and text controls reachable without changing larger control styles. */
@@ -6,12 +8,35 @@
   button:focus-visible, summary:focus-visible { outline: 2px solid #0284C7; outline-offset: 2px; }
 }
 
-@tailwind components;
-@tailwind utilities;
+/* Keep text-editing focus inside the field edge, including native controls. */
+.cladd-input > [data-part='focus-ring'] {
+  display: none;
+}
+
+:is(textarea, input:not([type]), input:is(
+  [type='text'], [type='email'], [type='password'], [type='search'],
+  [type='tel'], [type='url'], [type='number'], [type='date'],
+  [type='datetime-local'], [type='month'], [type='time'], [type='week']
+)):focus {
+  outline: 2px solid var(--field-focus-color, theme('colors.primary'));
+  outline-offset: -2px;
+}
+
+:is(input, textarea)[aria-invalid='true']:focus,
+.cladd-input[data-invalid] input:focus {
+  outline-color: theme('colors.error');
+}
+
+@media (forced-colors: active) {
+  :is(input, textarea):focus {
+    outline-color: Highlight;
+  }
+}
 
 /* Login-only legacy SplashPass palette. Keeps the authenticated app tokens independent. */
 .auth-restore {
   --auth-primary: #00647c;
+  --field-focus-color: var(--auth-primary);
   --auth-primary-container: #007f9d;
   --auth-mint: #6cf8bb;
   --auth-mint-ink: #005236;
@@ -20,10 +45,10 @@
   color: #131b2e;
 }
 .auth-restore-shell { background-color: #faf8ff; }
-.auth-restore > .rounded-2xl { gap: 0.75rem; padding: 1rem; }
-.auth-restore > .rounded-2xl:last-child { padding: 0.75rem 1rem; }
 .auth-restore form > div:first-child { padding-bottom: 0; }
-.auth-restore > .rounded-2xl:not(:last-child) {
+.auth-restore > .auth-credentials-card {
+  gap: 0.75rem;
+  padding: 1rem;
   border: 1px solid #d6e1ec;
   background: #ffffff;
   box-shadow: 0 8px 24px rgba(11, 37, 69, 0.08);
@@ -36,10 +61,6 @@
   border: 1px solid #c8d7e5;
   color: #0b2545;
 }
-.auth-restore input:focus {
-  border-color: #00647c;
-  box-shadow: 0 0 0 3px rgba(0, 100, 124, 0.16);
-}
 .auth-restore .bg-surface-container-low { background-color: var(--auth-surface-low); }
 .auth-restore .bg-surface-container-lowest { background-color: #ffffff; }
 .auth-restore .bg-primary { background-color: var(--auth-primary); }
@@ -48,11 +69,25 @@
 .auth-restore .text-primary { color: var(--auth-primary); }
 .auth-restore .text-on-secondary-container { color: var(--auth-mint-ink); }
 .auth-restore input { background-color: var(--auth-surface-low); }
+.auth-restore input[aria-invalid='true'] { border-color: theme('colors.error'); }
 .auth-restore [role='tablist'] button[aria-selected='true'] { color: var(--auth-primary); }
-.auth-restore button[type='submit'] { background: var(--auth-primary); }
+.auth-restore button[type='submit'] { background: var(--auth-primary); color: #FFFFFF; }
+.auth-restore button[type='submit']:disabled { opacity: .5; color: #FFFFFF; }
 .auth-restore button[type='submit']:hover { background: #004e61; }
 
 @layer base {
+  /* SplashPass solid actions use the product's dark-blue fill with white ink.
+     Cladd's default neutral theme otherwise supplies a dark on-primary value. */
+  :root {
+    --cladd-primary: #0B2545;
+    --cladd-on-primary: #FFFFFF;
+  }
+
+  :root .cladd-color-brand {
+    --cladd-primary: #0284C7;
+    --cladd-on-primary: #FFFFFF;
+  }
+
   :root {
     --sp-ocean-navy: #0B2545;
     --sp-pool-cerulean: #0284C7;

@@ -1,4 +1,5 @@
-import { useId, useState, type ChangeEvent, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useId, useRef, useState, type ChangeEvent, type InputHTMLAttributes, type ReactNode } from 'react'
+import { Input as CladdInput } from '@cladd-ui/react'
 import { cn } from '../../lib/cn'
 import { Button } from './Button'
 import { MaterialIcon } from './MaterialIcon'
@@ -27,14 +28,17 @@ export function Input({
   value,
   onChange,
   disabled,
+  'aria-invalid': ariaInvalid,
+  'aria-describedby': ariaDescribedBy,
   ...props
 }: InputProps) {
   const generatedId = useId()
   const fieldId = id ?? generatedId
+  const inputRef = useRef<HTMLInputElement>(null)
   const [visible, setVisible] = useState(false)
   const [validationError, setValidationError] = useState<string>()
   const inputType = revealable ? (visible ? 'text' : 'password') : type
-  const showClear = clearable && String(value ?? '').length > 0 && !disabled
+  const showClear = clearable && String(value ?? '').length > 0 && !disabled && !props.readOnly
   const displayedError = error ?? validationError
 
   function validate(input: HTMLInputElement) {
@@ -48,6 +52,7 @@ export function Input({
   }
 
   function clearValue() {
+    inputRef.current?.focus()
     setValidationError(undefined)
     onChange?.({
       target: { value: '' },
@@ -57,59 +62,59 @@ export function Input({
 
   return (
     <Field id={fieldId} label={label} hint={hint} error={displayedError} className={className}>
-      <div className="relative flex items-center">
-        {leadingIcon ? (
-          <span className="pointer-events-none absolute left-3.5 text-primary [&_svg]:size-5">
-            {leadingIcon}
-          </span>
-        ) : null}
-        <input
+      <div className="relative flex w-full min-w-0 items-center">
+        <CladdInput
           {...props}
-          id={fieldId}
+          className="w-full"
+          inputId={fieldId}
           type={inputType}
-          value={value}
+          value={typeof value === 'string' || typeof value === 'number' ? value : value?.join(', ')}
           disabled={disabled}
-          onChange={onChange}
+          icon={leadingIcon}
+          inputRef={inputRef}
+          inputComponentProps={{
+            'aria-invalid': displayedError ? true : ariaInvalid,
+            'aria-describedby': displayedError
+              ? [ariaDescribedBy, `${fieldId}-error`].filter(Boolean).join(' ')
+              : ariaDescribedBy,
+          }}
+          // Keep validation in our compact label/border treatment; Cladd's forced
+          // invalid focus ring is visually heavy and makes the field look selected.
+          valid={true}
+          onChange={(nextValue, event) => onChange?.({ ...event, target: { ...event.target, value: nextValue }, currentTarget: { ...event.currentTarget, value: nextValue } } as ChangeEvent<HTMLInputElement>)}
           onBlur={(event) => {
             setValidationError(validate(event.currentTarget))
             props.onBlur?.(event)
           }}
           inputMode={props.inputMode ?? (type === 'number' ? 'decimal' : undefined)}
           step={type === 'number' && props.step == null ? '0.01' : props.step}
-          aria-invalid={Boolean(displayedError)}
-          aria-describedby={displayedError ? `${fieldId}-error` : undefined}
-          className={cn(
+          inputClassName={cn(
             controlClass,
-            leadingIcon && 'pl-11',
-            (showClear || revealable) && 'pr-11',
-            showClear && revealable && 'pr-20',
             inputType === 'password' && 'tracking-widest placeholder:tracking-normal',
-            displayedError && 'border-error focus:border-error focus:ring-error/20',
+            (showClear || revealable) && 'pr-14',
+            showClear && revealable && 'pr-24',
+            displayedError && 'border border-error',
           )}
         />
-        {showClear ? (
-          <Button
-            variant="icon"
-            className={cn(
-              'absolute top-1/2 -translate-y-1/2',
-              revealable ? 'right-12' : 'right-3',
-            )}
-            aria-label={label ? `Clear ${label}` : 'Clear'}
-            onClick={clearValue}
-          >
-            <MaterialIcon name="cancel" size={18} />
-          </Button>
-        ) : null}
-        {revealable ? (
-          <Button
-            variant="icon"
-            className="absolute top-1/2 right-3 -translate-y-1/2"
-            aria-label={visible ? 'Hide password' : 'Show password'}
-            aria-pressed={visible}
-            onClick={() => setVisible((current) => !current)}
-          >
-            <MaterialIcon name={visible ? 'visibility_off' : 'visibility'} size={20} />
-          </Button>
+        {showClear || revealable ? (
+          <div className="absolute right-1 top-1/2 flex -translate-y-1/2">
+            {showClear ? (
+              <Button variant="icon" aria-label={label ? `Clear ${label.toLowerCase()}` : 'Clear text'} onClick={clearValue}>
+                <MaterialIcon name="close" size={18} />
+              </Button>
+            ) : null}
+            {revealable ? (
+              <Button
+                variant="icon"
+                aria-label={visible ? 'Hide password' : 'Show password'}
+                aria-pressed={visible}
+                disabled={disabled}
+                onClick={() => setVisible((current) => !current)}
+              >
+                <MaterialIcon name={visible ? 'visibility_off' : 'visibility'} size={20} />
+              </Button>
+            ) : null}
+          </div>
         ) : null}
       </div>
     </Field>

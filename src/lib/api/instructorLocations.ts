@@ -2,6 +2,7 @@ import { formatAppError } from '../errors'
 import { getSupabaseClient } from '../supabase'
 
 const LOCATION_PHOTO_BUCKET = 'instructor-branding'
+const LOCATION_COLUMNS = 'id,instructor_id,name,address,notes,lat,lng,photo_path,neighborhood,pool_type,access_type,is_public,created_at,updated_at'
 
 export interface InstructorLocation {
   id: string
@@ -12,6 +13,10 @@ export interface InstructorLocation {
   lat: number | null
   lng: number | null
   photo_path: string | null
+  neighborhood?: string | null
+  pool_type?: 'indoor' | 'outdoor' | null
+  access_type?: 'public' | 'private' | null
+  is_public?: boolean
   photo_url?: string | null
   created_at: string
   updated_at: string
@@ -20,7 +25,7 @@ export interface InstructorLocation {
 export async function fetchInstructorLocations(instructorId: string): Promise<InstructorLocation[]> {
   const { data, error } = await getSupabaseClient()
     .from('instructor_locations')
-    .select('id,instructor_id,name,address,notes,lat,lng,photo_path,created_at,updated_at')
+    .select(LOCATION_COLUMNS)
     .eq('instructor_id', instructorId)
     .order('name')
   if (error) throw new Error(formatAppError(error))
@@ -49,19 +54,17 @@ export async function uploadInstructorLocationPhoto(instructorId: string, locati
   return path
 }
 
-export async function saveInstructorLocation(input: { id?: string; instructor_id: string; name: string; address?: string; notes?: string; lat?: number | null; lng?: number | null; photo_path?: string | null }): Promise<InstructorLocation> {
-  const payload = { instructor_id: input.instructor_id, name: input.name.trim(), address: input.address?.trim() || null, notes: input.notes?.trim() || null, lat: input.lat ?? null, lng: input.lng ?? null, photo_path: input.photo_path ?? null, updated_at: new Date().toISOString() }
+export async function saveInstructorLocation(input: { id?: string; instructor_id: string; name: string; address?: string; notes?: string; lat?: number | null; lng?: number | null; photo_path?: string | null; neighborhood?: string | null; pool_type?: 'indoor' | 'outdoor' | null; access_type?: 'public' | 'private' | null; is_public?: boolean }): Promise<InstructorLocation> {
+  const payload = { instructor_id: input.instructor_id, name: input.name.trim(), address: input.address?.trim() || null, notes: input.notes?.trim() || null, lat: input.lat ?? null, lng: input.lng ?? null, photo_path: input.photo_path ?? null, neighborhood: input.neighborhood ?? (input.id ? undefined : null), pool_type: input.pool_type ?? (input.id ? undefined : null), access_type: input.access_type ?? (input.id ? undefined : null), is_public: input.is_public ?? (input.id ? undefined : false), updated_at: new Date().toISOString() }
   const supabase = getSupabaseClient()
   const newId = input.id ?? crypto.randomUUID()
   const query = input.id
     ? supabase.from('instructor_locations').update(payload).eq('id', input.id).eq('instructor_id', input.instructor_id)
     : supabase.from('instructor_locations').insert({ ...payload, id: newId })
-  const { error } = await query
+  const { data, error } = await query.select(LOCATION_COLUMNS).single()
   if (error) throw new Error(formatAppError(error))
-  const locations = await fetchInstructorLocations(input.instructor_id)
-  const location = locations.find(row => row.id === newId)
-  if (!location) throw new Error('Location was saved, but it could not be reloaded. Refresh the page and check Saved locations before trying again.')
-  return location
+  const location = data as InstructorLocation
+  return { ...location, photo_url: location.photo_path ? await signedLocationPhoto(location.photo_path) : null }
 }
 
 export async function removeInstructorLocationPhoto(path: string): Promise<void> {

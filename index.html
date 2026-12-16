@@ -8,14 +8,17 @@
       html { height: 100%; background-color: #faf8ff; }
       body { margin: 0; min-height: 100svh; background-color: #faf8ff; color: #131b2e; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
       #root { min-height: 100svh; }
-      .boot-splash { display: none; }
-      .native-boot .boot-splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: linear-gradient(135deg, #0891b2 0%, #0ea5c9 45%, #067a96 100%); color: #fff; font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; }
-      .boot-splash-mark { display: flex; align-items: center; justify-content: center; width: 96px; height: 96px; border-radius: 9999px; background: rgba(255, 255, 255, 0.2); }
-      .boot-splash-name { margin: 0; font-size: 30px; line-height: 36px; font-weight: 800; letter-spacing: -0.025em; }
+      .logo-loader { display: grid; min-height: 100svh; place-content: center; justify-items: center; gap: 0.75rem; color: #475569; font-size: 0.875rem; }
+      .logo-loader--inline { min-height: 16rem; }
+      .logo-loader-mark { display: block; width: 5rem; height: 5rem; object-fit: contain; border-radius: 1rem; animation: logo-breathe 1.6s ease-in-out infinite; }
+      @keyframes logo-breathe {
+        0%, 100% { transform: scale(0.94); opacity: 0.8; }
+        50% { transform: scale(1); opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .logo-loader-mark { animation: none; }
+      }
     </style>
-    <script>
-      if (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) document.documentElement.classList.add('native-boot')
-    </script>
     <link rel="stylesheet" href="/src/index.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -24,11 +27,9 @@
   </head>
   <body>
     <div id="root">
-      <div class="boot-splash" aria-hidden="true">
-        <div class="boot-splash-mark">
-          <svg viewBox="0 0 24 24" width="56" height="56" fill="currentColor" aria-hidden="true"><path d="M3 21h18v-2H3v2Zm2-4h14V5H5v12Zm2-2V7h10v8H7Zm2-6h2v2H9V9Zm4 0h2v2h-2V9Zm-4 4h2v2H9v-2Zm4 0h2v2h-2v-2Z" /></svg>
-        </div>
-        <p class="boot-splash-name">Deep Goal</p>
+      <div class="logo-loader" role="status">
+        <img class="logo-loader-mark" src="/src/assets/brand-logo.png" alt="" width="80" height="80" />
+        <span>Starting app…</span>
       </div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

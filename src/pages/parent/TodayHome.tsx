@@ -2,7 +2,7 @@ import { LoadingSkeleton, SkeletonCards } from '../../components/ui/LoadingSkele
 import { useEffect, useMemo, useState } from 'react'
 import { fetchParentCourseOutlook, type ParentCourseOutlook } from '../../lib/api/budsClearance'
 import { consumeQuestionnaireSigned } from '../../lib/questionnaireNotice'
-import { formatAppError } from '../../lib/errors'
+import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import { ProfileAvatar } from '../../components/ui'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { TodayChildCard, type TodayBudsState } from '../../components/parent/TodayChildCard'
@@ -12,6 +12,7 @@ import { useAppPath } from '../../hooks/useAppPath'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
 import {
   parentBudsPath,
+  parentEnrollPath,
   parentCreateSwimmerPath,
   parentSwimmerCoursePath,
   parentSwimmerPath,
@@ -20,7 +21,7 @@ import {
 } from '../../lib/appNavigation'
 import { ageFromDateOfBirth, type SwimmerRosterEntry } from '../../lib/swimmers'
 import { DriftWaves } from '../../components/graphics/DriftWaves'
-import { Badge, Button, Card, MaterialIcon } from '../../components/ui'
+import { Button, Card, MaterialIcon } from '../../components/ui'
 
 interface TodayHomeProps {
   onNavigate: (path: string) => void
@@ -158,6 +159,9 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
     }
     return ids.size
   }, [swimmers])
+  const focusedStudent = swimmers.find(swimmer => swimmer.id === focusedChildId) ?? (swimmers.length === 1 ? swimmers[0] : null)
+  const unenrolledStudent = focusedStudent && !focusedStudent.enrollments.some(enrollment => enrollment.status !== 'inactive')
+    ? focusedStudent : null
   const visibleSessions = focusedChildId
     ? todaySessions.filter((session) => session.swimmer.id === focusedChildId)
     : todaySessions
@@ -172,7 +176,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
   return (
     <ParentShell activePath={PARENT_HOME_PATH} onNavigate={onNavigate}>
       <div className="flex flex-col gap-stack-loose pb-8 pt-2">
-        <section className="relative overflow-hidden rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(8,145,178,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]">
+        <section className="relative overflow-hidden rounded-2xl bg-surface-container-lowest p-card-padding shadow-sm">
           <div
             className="pointer-events-none absolute -right-12 -top-12 size-44 rounded-full bg-primary-fixed/20 blur-2xl"
             aria-hidden
@@ -224,10 +228,10 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                   key={swimmer.id}
                   type="button"
                   aria-pressed={selected}
-                  className={`interactive-card flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 transition-all ${
+                  className={`interactive-card flex shrink-0 border-0 items-center gap-2 rounded-full px-3.5 py-2 transition-colors focus-visible:ring-inset focus-visible:ring-offset-0 focus-visible:ring-pool-cerulean ${
                     selected
-                      ? 'bg-primary text-on-primary shadow-[0_4px_14px_rgba(11,37,69,0.25)]'
-                      : 'bg-surface-container-lowest text-on-surface-variant shadow-[0_2px_8px_rgba(11,37,69,0.06)]'
+                      ? 'bg-primary text-on-primary'
+                      : 'bg-surface-container-lowest text-on-surface-variant'
                   }`}
                   onClick={() => setFocusedChildId(selected ? null : swimmer.id)}
                 >
@@ -245,7 +249,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
             <button
               type="button"
               aria-label="Add a child"
-              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-container-low text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-fixed text-primary hover:bg-secondary-fixed focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
               onClick={() => onNavigate(parentCreateSwimmerPath(PARENT_HOME_PATH))}
             >
               <MaterialIcon name="add" size={20} />
@@ -254,9 +258,9 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
         ) : null}
 
         {pageLoading ? <SkeletonCards label="Checking today’s Sessions" count={Math.min(3, Math.max(1, swimmers.length || 2))} />
-          : pageError ? <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{pageError}</p>
+          : pageError ? <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-800">{parentErrorMessage(pageError)}</p>
           : swimmers.length === 0 ? (
-          <Card variant="outline" className="items-center gap-3 rounded-3xl border-dashed py-8 text-center">
+          <Card variant="outline" className="items-center gap-3 rounded-3xl border-0 bg-surface-container-lowest py-8 text-center">
             <div className="flex size-14 items-center justify-center rounded-full bg-primary-fixed/50 text-primary">
               <MaterialIcon name="person_add" size={28} />
             </div>
@@ -271,17 +275,31 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
               Add child profile
             </Button>
           </Card>
+        ) : unenrolledStudent ? (
+          <Card variant="outline" className="gap-3 rounded-2xl border-0 bg-surface-container-lowest p-4">
+            <MaterialIcon name="explore" size={28} className="text-primary" />
+            <h3 className="text-headline-sm font-semibold">Find a course for {unenrolledStudent.firstName}</h3>
+            <p className="text-body-sm text-on-surface-variant">Explore instructors and their teaching locations, or join with a course code.</p>
+            <Button
+              size="md"
+              className="w-full bg-primary! text-on-primary! hover:bg-primary-hover! sm:w-auto"
+              leadingIcon={<MaterialIcon name="search" size={19} />}
+              onClick={() => onNavigate(parentEnrollPath({ childId: unenrolledStudent.id, from: PARENT_HOME_PATH }))}
+            >
+              Find a course
+            </Button>
+          </Card>
         ) : (
           <>
             <section className="flex flex-col gap-3" aria-label="Today's sessions">
               <h3 className="text-headline-sm text-on-surface">Today&apos;s sessions</h3>
               {visibleSessions.length === 0 ? (
-                <Card variant="outline" className="items-center gap-2 rounded-3xl border-dashed py-6 text-center">
+                <Card variant="outline" className="items-center gap-2 rounded-3xl border-0 bg-surface-container-lowest py-6 text-center">
                   <MaterialIcon name="event_available" size={28} className="text-primary" />
                   <p className="text-body-sm text-on-surface-variant">No session on the schedule today.</p>
                 </Card>
               ) : (
-                <ul className="grid grid-cols-1 gap-stack-base lg:grid-cols-2">
+                <ul className="grid grid-cols-1 items-start gap-stack-base lg:grid-cols-2">
                   {visibleSessions.map((session) => {
                     const buds: TodayBudsState | null =
                       session.outlook.templateId && session.outlook.status
@@ -345,7 +363,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                         <button
                           type="button"
                           onClick={() => onNavigate(parentSwimmerPath(swimmer.id, { from: PARENT_HOME_PATH }))}
-                          className="interactive-card flex w-full min-w-0 items-center gap-3 rounded-3xl bg-surface-container-lowest p-4 text-left shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08)]"
+                          className="interactive-card flex w-full min-w-0 items-center gap-3 rounded-3xl border-0 bg-surface-container-lowest p-4 text-left shadow-sm"
                         >
                           <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} />
                           <div className="min-w-0 flex-1">
@@ -353,9 +371,9 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                               <p className="truncate text-label-lg text-on-surface">
                                 {swimmer.firstName} {swimmer.lastName}
                               </p>
-                              <Badge tone="neutral" size="sm">
+                              <span className="rounded-full bg-surface-container-high px-2 py-0.5 text-label-sm text-on-surface-variant">
                                 No session today
-                              </Badge>
+                              </span>
                             </div>
                             <p className="truncate text-body-sm text-on-surface-variant">
                               {nextLabel

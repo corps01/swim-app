@@ -1,5 +1,6 @@
 import { getSupabaseClient } from '../supabase'
 import { formatAppError } from '../errors'
+import { fetchPublicInstructorOfferings, type PublicFacility, type PublicOffering, type PublicOfferingSlot } from './bookingRequests'
 
 export interface PublicCourse {
   id: string
@@ -15,6 +16,13 @@ export interface PublicCourse {
   full: boolean
   schedule: Array<{ day: number; start: string; end: string; from: string; until: string | null }>
   slots: Array<{ start: string; days: number[] }>
+  courseType?: string | null
+  format?: PublicOffering['format']
+  level?: string | null
+  durationMinutes?: number | null
+  rate?: number | null
+  facilityId?: string | null
+  openSlots?: PublicOfferingSlot[]
 }
 
 export interface PublicInstructor {
@@ -23,6 +31,7 @@ export interface PublicInstructor {
   headline: string
   bio: string
   courses: PublicCourse[]
+  facilities: PublicFacility[]
 }
 
 export interface PublicPageSettings {
@@ -36,13 +45,27 @@ export async function fetchPublicInstructor(instructorId: string): Promise<Publi
   const { data, error } = await getSupabaseClient().rpc('get_public_instructor_page', { p_instructor_id: instructorId })
   if (error) throw new Error(formatAppError(error))
   if (!data) return null
+  const offerings = await fetchPublicInstructorOfferings(instructorId)
+  const offeringById = new Map((offerings?.courses ?? []).map((course) => [course.id, course]))
+  const courses: Array<Omit<PublicCourse, 'courseCode'> & { class_code: string }> = data.courses ?? []
   return {
     ...data,
-    courses: (data.courses ?? []).map(
-      ({ class_code, ...course }: Omit<PublicCourse, 'courseCode'> & { class_code: string }) => ({
-        ...course,
-        courseCode: class_code,
-      }),
+    facilities: offerings?.facilities ?? [],
+    courses: courses.filter((course) => offeringById.has(course.id)).map(
+      ({ class_code, ...course }) => {
+        const offering = offeringById.get(course.id)
+        return {
+          ...course,
+          courseCode: class_code,
+          courseType: offering?.course_type ?? null,
+          format: offering?.format,
+          level: offering?.level ?? null,
+          durationMinutes: offering?.duration_minutes ?? course.slot_minutes,
+          rate: offering?.rate ?? course.price,
+          facilityId: offering?.facility_id ?? null,
+          openSlots: offering?.slots ?? [],
+        }
+      },
     ),
   }
 }

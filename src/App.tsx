@@ -51,7 +51,7 @@ import { INSTRUCTOR_BRANDING_PATH, INSTRUCTOR_COURSE_TYPES_PATH, INSTRUCTOR_LOCA
 import { useAuth } from './hooks/useAuth'
 import { InstructorShell } from './components/navigation/InstructorShell'
 import { ParentShell } from './components/navigation/ParentShell'
-import { SkeletonCards } from './components/ui/LoadingSkeleton'
+import { LoadingBrand } from './components/layout/LoadingBrand'
 import { useAppPath } from './hooks/useAppPath'
 import {
   INSTRUCTOR_ACCOUNT_PATH,
@@ -86,6 +86,8 @@ import {
   instructorSwimmerPath,
   matchLegacyCourseDetailPath,
   PARENT_ACCOUNT_PATH,
+  PARENT_DISCOVER_PATH,
+  PARENT_ENROLL_PATH,
   PARENT_PAYMENTS_PATH,
   PARENT_PAYMENT_CHECKOUT_PATH,
   PARENT_COURSES_PATH,
@@ -103,23 +105,12 @@ import { markQuestionnaireSigned } from './lib/questionnaireNotice'
 import { useAuthNavigationGate, useRoleHomeRedirect } from './hooks/useRoleHomeRedirect'
 import { clearStoredPendingInviteCode } from './lib/pendingInvite'
 
-function StartupFrame() {
-  return (
-    <div className="grid min-h-svh place-items-center bg-sand-canvas px-margin-screen text-ocean-navy">
-      <div className="w-full max-w-xs text-center">
-        <p className="mb-4 text-headline-sm font-bold">SplashPass</p>
-        <SkeletonCards count={1} label="Starting SplashPass" />
-      </div>
-    </div>
-  )
-}
-
 function RouteLoadingShell({ pathname, onNavigate }: {
   pathname: string
   onNavigate: (path: string) => void
 }) {
   const { user, isInstructor } = useAuth()
-  const content = <SkeletonCards className="px-margin-screen py-5" label="Loading page" />
+  const content = <LoadingBrand inline />
   if (isInstructor) {
     const activeTab = pathname.startsWith(INSTRUCTOR_COURSES_PATH) ? 'courses'
       : pathname.startsWith(INSTRUCTOR_SWIMMERS_PATH) || pathname === LEGACY_INSTRUCTOR_ROSTER_PATH ? 'swimmers'
@@ -136,10 +127,10 @@ export default function App() {
   const { loading, signedIn } = useAuth()
   const { pathname, search, navigate, replace, goBack } = useAppPath({ includeCalendarSearch: false })
   const publicRoute = Boolean(matchPublicInstructorPath(pathname))
-  const fallback = loading ? <StartupFrame />
+  const fallback = loading ? <LoadingBrand label="Starting app…" />
     : signedIn && !publicRoute && pathname !== PASSWORD_PATH && pathname !== PASSWORD_RECOVERY_PATH
       ? <RouteLoadingShell pathname={pathname} onNavigate={navigate} />
-      : <SkeletonCards className="mx-auto max-w-md px-margin-screen py-8" label="Loading page" />
+      : <LoadingBrand />
   return (
     <Suspense fallback={fallback}>
       <AppRoutes pathname={pathname} search={search} navigate={navigate} replace={replace} goBack={goBack} loading={loading} />
@@ -157,6 +148,10 @@ function AppRoutes({ pathname, search, navigate, replace, goBack, loading }: Ret
 
   useEffect(() => {
     if (!authReady || !signedIn || matchPublicInstructorPath(pathname) || pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH || (import.meta.env.DEV && (pathname === DEMO_PARENT_PAYMENTS_PATH || pathname === DEMO_PARENT_PAYMENT_CHECKOUT_PATH))) return
+    if (!isInstructor && pathname === PARENT_PAYMENT_CHECKOUT_PATH) {
+      replace(PARENT_PAYMENTS_PATH)
+      return
+    }
     const canonicalPath = canonicalCoursePath(pathname, search)
     if (canonicalPath) {
       replace(canonicalPath)
@@ -201,6 +196,10 @@ function AppRoutes({ pathname, search, navigate, replace, goBack, loading }: Ret
       }
       return
     }
+    if (pathname === PARENT_DISCOVER_PATH) {
+      replace(PARENT_ENROLL_PATH + search)
+      return
+    }
     const activityChildId = pathname.match(/^\/swimmers\/([^/]+)\/activity\/?$/)?.[1]
     if (activityChildId) {
       replace(`${parentSwimmerPath(activityChildId)}${search}`)
@@ -219,7 +218,7 @@ function AppRoutes({ pathname, search, navigate, replace, goBack, loading }: Ret
   const publicInstructorId = matchPublicInstructorPath(pathname)
   if (publicInstructorId) return <PublicInstructorPage key={publicInstructorId} instructorId={publicInstructorId} />
 
-  if (!authReady) return <StartupFrame />
+  if (!authReady) return <LoadingBrand label="Starting app…" />
   if (navigationGate) return <RouteLoadingShell pathname={pathname} onNavigate={navigate} />
 
   if (pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH) return <PasswordPage key={pathname} recovery={pathname === PASSWORD_RECOVERY_PATH} />
@@ -404,6 +403,7 @@ function AppRoutes({ pathname, search, navigate, replace, goBack, loading }: Ret
     )
   }
 
+  if (pathname === PARENT_DISCOVER_PATH) return <RouteLoadingShell pathname={PARENT_ENROLL_PATH} onNavigate={navigate} />
   const parentRoute = parseParentRoute(pathname)
 
   if (pathname===PARENT_WAITLIST_PATH) return <ParentWaitlistsPage onNavigate={navigate} />
@@ -411,19 +411,14 @@ function AppRoutes({ pathname, search, navigate, replace, goBack, loading }: Ret
 
   const parentBilling = matchBillingEnrollmentPath(pathname, false)
   if (parentBilling) return parentBilling.view === 'documents' ? <PaymentDocumentsPage key={parentBilling.id} id={parentBilling.id} /> : <StudentBillingPage key={parentBilling.id} id={parentBilling.id} />
-  if (pathname === PARENT_PAYMENTS_PATH) {
+  if (pathname === PARENT_PAYMENTS_PATH || pathname === PARENT_PAYMENT_CHECKOUT_PATH) {
     return <ParentPaymentsPage />
-  }
-
-  if (pathname === PARENT_PAYMENT_CHECKOUT_PATH) {
-    return <ParentPaymentCheckoutPage />
   }
 
   if (parentRoute.kind === 'enroll') {
     const returnPath = parentBackTarget(search, PARENT_SWIMMERS_PATH)
     return (
       <EnrollChild
-        onSignOut={handleSignOut}
         onBack={() => goBack(returnPath)}
         onFinished={() => {
           clearStoredPendingInviteCode()

@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { CladdProvider } from '@cladd-ui/react'
 import './index.css'
 import App from './App.tsx'
 import { AppSplash } from './components/layout/AppSplash'
@@ -22,12 +23,14 @@ if (typeof document !== 'undefined') {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <AuthProvider>
-      <BrandingProvider>
-        <NativeNotificationEngine />
-        <App />
-        <AppSplash />
-      </BrandingProvider>
-    </AuthProvider>
+    <CladdProvider theme="light">
+      <AuthProvider>
+        <BrandingProvider>
+          <NativeNotificationEngine />
+          <App />
+          <AppSplash />
+        </BrandingProvider>
+      </AuthProvider>
+    </CladdProvider>
   </StrictMode>,
 )

@@ -69,3 +69,10 @@ function enrichMessage(message: string, err: SupabaseLikeError): string {
   }
   return message
 }
+
+/** Keep database and migration diagnostics out of family-facing error messages. */
+export function parentErrorMessage(message: string | null | undefined): string {
+  if (!message) return ''
+  const technicalDetail = /docs\/sql\/|\b(?:PGRST\d+|SQLSTATE)\b|\b(?:public|auth|storage)\.[a-z_]+\b|\b[a-z][a-z\d]*_[a-z\d_]+\b|\b(?:row.level security|schema cache|foreign key constraint|duplicate key|invalid input syntax|permission denied|relation .+ does not exist)\b/i
+  return technicalDetail.test(message) ? 'We couldn’t complete that request. Please try again.' : message
+}
