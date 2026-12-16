@@ -1,6 +1,6 @@
-import { db, json, paypal, paypalSetting, settle } from './paypal.ts'
+import { db, json, paypal, paypalSetting, secret, settle } from './paypal.ts'
 
-export async function handlePayPalWebhook(req: Request) {
+export async function handlePayPalWebhook(req: Request, platform=false) {
   if (req.method !== 'POST') return json({},405)
   const fields = ['auth_algo','cert_url','transmission_id','transmission_sig','transmission_time']
   const signature = Object.fromEntries(fields.map(k=>[k,req.headers.get('paypal-'+k.replaceAll('_','-'))]))
@@ -20,9 +20,9 @@ export async function handlePayPalWebhook(req: Request) {
     event=JSON.parse(raw+decoder.decode())
   } catch { return json({},400) }
   try {
-    const api=await paypal()
+    let api=await paypal(platform)
     const check=await api('/v1/notifications/verify-webhook-signature',{
-      ...signature,webhook_id:paypalSetting('WEBHOOK_ID'),webhook_event:event,
+      ...signature,webhook_id:platform ? secret('PAYPAL_PLATFORM_WEBHOOK_ID') : paypalSetting('WEBHOOK_ID'),webhook_event:event,
     })
     if (check.verification_status!=='SUCCESS') return json({},401)
     const kind=event.event_type==='PAYMENT.CAPTURE.DECLINED' ? 'PAYMENT.CAPTURE.DENIED' : event.event_type
@@ -33,6 +33,16 @@ export async function handlePayPalWebhook(req: Request) {
     const captureId=refund ? related?.capture_id || resource.links?.find((l:{rel:string})=>l.rel==='up')?.href?.match(/\/captures\/([A-Z0-9]+)\/?$/)?.[1] : resource.id
     if (!event.id || !captureId || !/^[A-Z0-9]+$/.test(captureId)) return json({},400)
     // Only call fixed PayPal endpoints, never URLs supplied by an event.
+    if (platform) {
+      const lookup=db.from('payments').select('paypal_seller_id')
+      const {data:attempt,error:lookupError}=await (related?.order_id
+        ? lookup.eq('paypal_order_id',related.order_id)
+        : resource.custom_id && !refund
+          ? lookup.eq('booking_request_id',resource.custom_id).order('created_at',{ascending:false}).limit(1)
+          : lookup.eq('paypal_capture_id',captureId)).maybeSingle()
+      if (lookupError || !attempt?.paypal_seller_id) throw new Error('Awaiting order')
+      api=await paypal(true,attempt.paypal_seller_id)
+    }
     const capture=refund ? await api('/v2/payments/captures/'+captureId) : {...resource}
     let orderId=capture.supplementary_data?.related_ids?.order_id || related?.order_id
     if (!orderId) {
@@ -48,9 +58,10 @@ export async function handlePayPalWebhook(req: Request) {
     if (!orderCapture && (refund || kind==='PAYMENT.CAPTURE.COMPLETED')) throw new Error('Order mismatch')
     if(!capture.seller_receivable_breakdown && orderCapture?.seller_receivable_breakdown)
       capture.seller_receivable_breakdown=orderCapture.seller_receivable_breakdown
-    const {data,error}=await db.from('payments').select('id,booking_request_id').eq('paypal_order_id',orderId).maybeSingle()
+    const {data,error}=await db.from('payments').select('id,booking_request_id,paypal_seller_id').eq('paypal_order_id',orderId).maybeSingle()
     if (error) throw error
     if (!data) return json({ignored:true})
+    if (platform!==Boolean(data.paypal_seller_id) || (platform && unit?.payee?.merchant_id!==data.paypal_seller_id)) return json({},400)
     if (unit.reference_id!==data.id || unit.custom_id!==data.booking_request_id) return json({},400)
     if (!refund) capture.status=kind==='PAYMENT.CAPTURE.DENIED'?'DENIED':'COMPLETED'
     await settle(orderId,capture,order.payer,event)

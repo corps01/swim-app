@@ -1,23 +1,31 @@
 import { useEffect, useRef, useState } from 'react'
-import { paypalClientId, paypalOrder, type Payment } from '../../lib/api/paypal'
+import { paypalConfig, paypalOrder, type Payment } from '../../lib/api/paypal'
 
 type Buttons={render:(element:HTMLElement)=>Promise<void>;close:()=>Promise<void>}
 type SDK={Buttons:(options:Record<string,unknown>)=>Buttons}
-let loading:Promise<SDK>|undefined
-async function load(){
-  const id=await paypalClientId()
-  if(!id) throw new Error('PayPal is not configured.')
-  if(!loading) loading=new Promise<SDK>((resolve,reject)=>{
+const scripts=new Map<string,Promise<SDK>>()
+function load({clientId,merchantId,bnCode}:Awaited<ReturnType<typeof paypalConfig>>) {
+  const query=new URLSearchParams({currency:'USD',intent:'capture',components:'buttons','client-id':clientId})
+  if(merchantId) query.set('merchant-id',merchantId)
+  const key=query.toString()
+  const cached=scripts.get(key)
+  if(cached) return cached
+  const loading=new Promise<SDK>((resolve,reject)=>{
     const script=document.createElement('script')
-    script.src='https://www.paypal.com/sdk/js?currency=USD&intent=capture&components=buttons&client-id='+encodeURIComponent(id)
+    const namespace='paypal'+(merchantId || 'Demo')
+    script.dataset.namespace=namespace
+    if(bnCode) script.dataset.partnerAttributionId=bnCode
+    script.src='https://www.paypal.com/sdk/js?'+key
     script.onload=()=>{
-      const sdk=(window as Window & {paypal?:SDK}).paypal
+      const sdk=(window as unknown as Record<string,SDK>)[namespace]
       if(sdk) resolve(sdk)
       else reject(new Error('PayPal failed to load.'))
     }
     script.onerror=()=>reject(new Error('PayPal failed to load.'))
     document.head.append(script)
   })
+  scripts.set(key,loading)
+  void loading.catch(()=>scripts.delete(key))
   return loading
 }
 
@@ -31,17 +39,19 @@ export function PayPalButton({booking,onPaid}:{booking:string;onPaid:(payment:Pa
     let active=true,buttons:Buttons|undefined
     const failed=()=>{if(active)set('Payment could not be confirmed. Check Payments before retrying.')}
     async function mount(){
-      const api=await load()
+      const config=await paypalConfig(booking)
+      if(!active) return
+      const api=await load(config)
       if(!active || !container.current) return
       buttons=api.Buttons({
         createOrder:async()=>{
           set('Opening PayPal…')
-          return (await paypalOrder(booking)).orderId
+          return (await paypalOrder(booking,config.merchantId)).orderId
         },
         onApprove:async({orderID}:{orderID:string},actions:{restart:()=>Promise<void>})=>{
           set('Confirming payment…')
           try{
-            const result=await paypalOrder(booking,orderID)
+            const result=await paypalOrder(booking,config.merchantId,orderID)
             if(result.retry) return actions.restart()
             if(!active) return
             if(result.payment.receipt_number) callback.current(result.payment)
@@ -54,7 +64,7 @@ export function PayPalButton({booking,onPaid}:{booking:string;onPaid:(payment:Pa
       await buttons.render(container.current)
       if(active)set('')
     }
-    void mount().catch(e=>{if(active){loading=undefined;set(e.message || 'PayPal unavailable.')}})
+    void mount().catch(e=>{if(active){set(e.message || 'PayPal unavailable.')}})
     return ()=>{active=false;void buttons?.close().catch(()=>undefined)}
   },[booking,attempt])
   return <div><div ref={container} key={attempt}/><p role="status">{message}</p>

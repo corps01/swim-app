@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { paypalSeller, type SellerConnection } from '../../lib/api/paypal'
+import { useEffect, useMemo, useState } from 'react'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { Badge, Button, Card, MaterialIcon, StatusBadge } from '../../components/ui'
 import { useAuth } from '../../hooks/useAuth'
@@ -33,6 +34,11 @@ export function InstructorPaymentProviderPage() {
     togglePaymentProvider(providerId)
     setNotice(`${provider.label} authorization preview complete. Live OAuth is not connected yet.`)
   }
+
+  if (providerId === 'paypal') return <InstructorShell activeTab="payments" onNavigate={navigate}
+    instructorName={user?.fullName ?? 'Instructor'} screenTitle="Connect PayPal" onBack={() => goBack(INSTRUCTOR_PAYMENTS_PATH)}>
+    <PayPalSellerPanel key={user?.id}/>
+  </InstructorShell>
 
   return (
     <InstructorShell
@@ -90,12 +96,67 @@ export function InstructorPaymentProviderPage() {
         </Card>
 
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" onClick={() => navigate(instructorPaymentProviderPath(providerId === 'paypal' ? 'square' : 'paypal'))}>
-            Review {providerId === 'paypal' ? 'Square' : 'PayPal'} setup
+          <Button size="sm" variant="secondary" onClick={() => navigate(instructorPaymentProviderPath('paypal'))}>
+            Review PayPal setup
           </Button>
           <Button size="sm" variant="ghost" onClick={() => navigate(INSTRUCTOR_PAYMENTS_PATH)}>Back to Payment center</Button>
         </div>
       </div>
     </InstructorShell>
   )
+}
+
+const sellerMessages: Record<SellerConnection['state'],string> = {
+  setup: 'The platform administrator needs to configure the PayPal sandbox Platform app first.',
+  disconnected: 'Sign in with your own sandbox business account to receive payments from parents.',
+  pending: 'Complete setup in PayPal, then return here and check your connection.',
+  restricted: 'PayPal has not confirmed your payment permissions. Check your business account and email confirmation in PayPal.',
+  duplicate: 'This sandbox account is already linked to another instructor.',
+  connected: 'Connected. Your sandbox business account receives payments for your bookings.',
+  unavailable: 'PayPal could not confirm the connection. Check the Platform app settings and try again.',
+}
+
+function PayPalSellerPanel() {
+  const [result,setResult] = useState<SellerConnection>()
+  const [consent,setConsent] = useState(false)
+  const [loading,setLoading] = useState(true)
+  const [revision,refresh] = useState(0)
+  const [link,setLink] = useState('')
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    void paypalSeller('status').then(value => {
+      if (active) setResult(value)
+    }).catch(() => { if (active) setResult({state:'unavailable'}) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active=false }
+  },[revision])
+  async function start() {
+    if (!consent || loading) return
+    setLoading(true)
+    try {
+      const next=await paypalSeller('start')
+      setResult(next)
+      setLink(next.url || '')
+    } catch { setResult({state:'unavailable'}) }
+    finally { setLoading(false) }
+  }
+  const canStart=result && ['disconnected','pending','unavailable'].includes(result.state)
+  return <section className="mx-auto my-5 grid w-full min-w-0 max-w-xl gap-4 rounded-xl border bg-white p-5 text-[#0B2545]">
+    <h2 className="text-lg font-bold">Receive payments · PayPal sandbox</h2>
+    <p role="status">{loading ? 'Contacting PayPal…' : result && sellerMessages[result.state]}</p>
+    {result?.state==='connected' && <strong>Merchant ID · {result.merchantId}</strong>}
+    {canStart && <>
+      <p className="text-sm">Only test funds move. Use a different account from the platform and buyer. Review <a className="underline" target="_blank" rel="noreferrer" href="https://www.paypal.com/us/legalhub/seller-protection">PayPal Seller Protection</a> for eligibility and proof of service requirements.</p>
+      <label className="flex items-start gap-3 text-sm">
+        <input type="checkbox" className="mt-1 size-5 shrink-0" checked={consent} disabled={loading} onChange={e=>setConsent(e.target.checked)}/>
+        I agree to share my account connection details with PayPal and authorize SplashPass to process sandbox booking payments on my behalf.
+      </label>
+      {link && consent && <a className="rounded-lg bg-[#0B2545] p-3 text-center font-bold text-white" target="_blank" rel="noopener noreferrer" href={link}>Sign in at PayPal ↗</a>}
+      <Button disabled={loading || !consent} variant={link?'secondary':'primary'} onClick={()=>void start()}>
+        {link ? 'Create a new sign-in link' : 'Connect PayPal'}
+      </Button>
+    </>}
+    <Button variant="secondary" disabled={loading} onClick={()=>refresh(n=>n+1)}>Check connection</Button>
+  </section>
 }

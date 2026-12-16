@@ -38,16 +38,28 @@ export async function bookingLedger(instructor:boolean,user:string,course?:strin
   return {bookings,payments}
 }
 
-export async function paypalOrder(bookingRequestId:string,orderId?:string){
-  const {data,error}=await getSupabaseClient().functions.invoke(orderId?'paypal-capture-order':'paypal-create-order',{body:{bookingRequestId,orderId}})
+export async function paypalOrder(bookingRequestId:string,merchantId:string|null,orderId?:string){
+  const {data,error}=await getSupabaseClient().functions.invoke(orderId?'paypal-capture-order':'paypal-create-order',{body:{bookingRequestId,merchantId,orderId}})
   if(error) throw new Error(formatAppError(error))
   return data as {orderId:string;payment:Payment;retry?:boolean}
 }
 
-export async function paypalClientId():Promise<string>{
-  const {data,error}=await getSupabaseClient().functions.invoke('paypal-create-order',{body:{config:true}})
-  if(error || !data?.clientId) throw new Error('Sandbox checkout is unavailable. Refresh to try again.')
-  return data.clientId
+export async function paypalConfig(bookingRequestId:string){
+  const {data,error}=await getSupabaseClient().functions.invoke('paypal-create-order',{body:{config:true,bookingRequestId}})
+  if(data?.state==='seller_unavailable') throw new Error('The instructor needs to finish connecting PayPal before checkout.')
+  if(error || !data?.clientId) throw new Error('Could not load PayPal sandbox settings. Reload checkout or contact your instructor.')
+  return data as {clientId:string;merchantId:string|null;bnCode?:string}
+}
+
+export interface SellerConnection {
+  state:'setup'|'disconnected'|'pending'|'restricted'|'duplicate'|'connected'|'unavailable'
+  merchantId?:string
+  url?:string
+}
+export async function paypalSeller(action:'status'|'start'):Promise<SellerConnection>{
+  const {data,error}=await getSupabaseClient().functions.invoke('paypal-seller',{body:{action,consent:action==='start'}})
+  if(error || !data?.state) throw new Error('Could not reach PayPal setup.')
+  return data
 }
 
 export async function acceptBookingPolicy(id:string){

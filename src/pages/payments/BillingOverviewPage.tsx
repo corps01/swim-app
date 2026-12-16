@@ -7,7 +7,7 @@ import { AlertMessage, EmptyState, MoreActions, SectionCard } from '../../compon
 import { useBillingWorkspace } from '../../hooks/useBillingWorkspace'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
-import { billingEnrollmentPath, INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH, INSTRUCTOR_PAYMENT_SETTINGS_PATH, INSTRUCTOR_PAYMENT_REPORTS_PATH, instructorEditCoursePath } from '../../lib/appNavigation'
+import { instructorPaymentProviderPath, billingEnrollmentPath, INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH, INSTRUCTOR_PAYMENT_SETTINGS_PATH, INSTRUCTOR_PAYMENT_REPORTS_PATH, instructorEditCoursePath } from '../../lib/appNavigation'
 import { effectiveCurrency, effectivePrice, money, providerStatus, recordedLabel, providerLabel } from '../../lib/billing'
 import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { formatDateOnlyForDisplay, normalizeDateOnlyString } from '../../lib/dateOnly'
@@ -63,6 +63,7 @@ export function BillingOverviewPage({ reports = false }: { reports?: boolean }) 
    return <PaymentShell title={query.has('receipt') ? 'Payment receipt' : 'Booking status'}><BookingLedger/></PaymentShell>
  }
  return <PaymentShell title={reports ? 'Payment reports' : 'Payment center'}>
+ {isInstructor && !reports && <Button onClick={() => navigate(instructorPaymentProviderPath('paypal'))}>Connect PayPal to receive payments</Button>}
       <BookingLedger/>
  {!reports && <SectionCard title={isInstructor ? 'Student and Course payments' : 'Your family payments'} icon="payments" description="Expected amounts, instructor records and provider confirmation stay separate. Use Course bookings above for sandbox checkout.">
  {isInstructor && <div className="mt-3 flex flex-wrap gap-2">

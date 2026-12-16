@@ -1,3 +1,3 @@
 import { handlePayPalWebhook } from '../_shared/paypalWebhook.ts'
 
-Deno.serve(handlePayPalWebhook)
+Deno.serve(req => handlePayPalWebhook(req))

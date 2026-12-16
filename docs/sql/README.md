@@ -199,3 +199,7 @@ Number 32 was free when allocated on 2026-12-10. It adds optional Course-level m
 ### Instructor approval and sandbox checkout
 
 After migration 42 apply [43](../../supabase/migrations/20261216000300_43_instructor_booking_review.sql) then [44](../../supabase/migrations/20261216000400_44_paypal_refund_recipients.sql). New requests use the signed-in parent's email and require instructor acceptance before checkout. Existing decisions remain intact. Migration 44 corrects the two refund recipients in PayPal settlement.
+
+### PayPal sandbox sellers
+
+Apply [45](../../supabase/migrations/20261216000500_45_paypal_sellers.sql) after 44. Deploy paypal-seller, paypal-platform-webhook, paypal-sandbox-webhook, paypal-create-order and paypal-capture-order. Keep the original Merchant credentials and webhook separate. In the new sandbox Platform app register paypal-platform-webhook for capture completed, declined, denied and refunded. Set PAYPAL_PLATFORM_MERCHANT_ID (platform account), PAYPAL_PLATFORM_CLIENT_SECRET, PAYPAL_PLATFORM_WEBHOOK_ID and optional PAYPAL_PLATFORM_BN_CODE. Set PAYPAL_PLATFORM_CLIENT_ID last. This switches new checkout to instructor recipients and blocks checkout for unconnected instructors. Use distinct platform, seller and buyer accounts. Instructors open Payments → Connect PayPal, sign in, then Check connection. Recipient changes require administrative review.
