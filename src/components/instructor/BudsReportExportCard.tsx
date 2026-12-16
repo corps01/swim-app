@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { DatePicker } from '@cladd-ui/react/calendar'
 import { fetchBudsReportPayload } from '../../lib/api/budsReport'
 import { budsPeriodLabel, budsReportRange } from '../../lib/budsReportEntries'
 import { formatAppError } from '../../lib/errors'
@@ -14,6 +15,17 @@ const PERIODS: Array<{ id: BudsReportPeriod; label: string; dateLabel: string }>
   { id: 'monthly', label: 'Month', dateLabel: 'Any day in the month' },
 ]
 
+function parseCalendarDate(value: string) {
+  if (!isCalendarDateKey(value)) return undefined
+  const [year, month, day] = value.split('-').map(Number)
+  const parsed = new Date(year, month - 1, day)
+  return parsed.getFullYear() === year && parsed.getMonth() === month - 1 && parsed.getDate() === day ? parsed : undefined
+}
+
+function formatCalendarDate(value: Date) {
+  return [value.getFullYear(), String(value.getMonth() + 1).padStart(2, '0'), String(value.getDate()).padStart(2, '0')].join('-')
+}
+
 interface BudsReportExportCardProps {
   childId: string
 }
@@ -27,6 +39,7 @@ export function BudsReportExportCard({ childId }: BudsReportExportCardProps) {
   const [savedName, setSavedName] = useState<string | null>(null)
 
   const validDate = isCalendarDateKey(date)
+  const selectedDate = parseCalendarDate(date)
   const selected = PERIODS.find((item) => item.id === period) ?? PERIODS[1]
   const rangeLabel = validDate ? budsPeriodLabel(period, budsReportRange(period, date)) : 'Choose a date'
 
@@ -83,16 +96,19 @@ export function BudsReportExportCard({ childId }: BudsReportExportCardProps) {
         </div>
 
         <div className="flex flex-1 flex-col gap-1 sm:flex-row sm:items-end sm:gap-3">
-          <label className="flex flex-1 flex-col gap-1">
+          <div className="flex flex-1 flex-col gap-1">
             <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">{selected.dateLabel}</span>
-            <input
-              type="date"
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-              aria-invalid={!validDate}
-              className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-sky-700 focus:ring-2 focus:ring-sky-700/20 aria-invalid:border-red-400"
+            <DatePicker
+              mode="single"
+              value={selectedDate}
+              onChange={(value) => setDate(value ? formatCalendarDate(value) : '')}
+              format={formatCalendarDate}
+              placeholder="Choose a date"
+              size="lg"
+              className={cn('min-h-11 w-full', !validDate && 'border-red-400')}
+              calendarProps={{ showToday: true }}
             />
-          </label>
+          </div>
           <button
             type="button"
             disabled={!validDate || exporting}

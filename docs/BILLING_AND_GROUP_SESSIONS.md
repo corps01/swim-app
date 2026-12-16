@@ -1,5 +1,8 @@
 # Student billing and group Sessions
 
+**December 16, 2026 — Public booking checkout.** Migration 41 adds a separate single-merchant PayPal path. Earlier statements about unconnected providers apply to the manual Session billing workspace. A published booking reserves one weekly time on approval. The configured PayPal merchant collects the saved USD price once per booking. Instructor totals attribute captures by course ownership and do not represent payouts. Net earnings use capture net less refunded principal. Full refunds release the original seat. Partial refunds retain it. Guests require a linked account to enroll. Published facility notes are visible to families. This path has not been deployed or exercised.
+
+
 Implemented on 2026-12-07. This describes implementation assumptions, not a new binding product decision. Migrations **24, 25 and user-approved 26** are applied to the connected Supabase project. The updated web client remains local; no provider integration, email delivery or native release was performed. The [security assessment](SECURITY_CHECKLIST_2026-12-07.md) records release blockers, including privileged credentials in the currently deployed JavaScript.
 
 ## Pricing and plan ownership
@@ -17,11 +20,21 @@ Implemented on 2026-12-07. This describes implementation assumptions, not a new 
 ## Status and documents
 
 - Scheduled/expected obligations, recorded-in-SplashPass notes and awaiting-provider notes are distinct from provider-confirmed, declined and refunded events. Only a verified event matching the obligation amount and currency can establish provider confirmation in the UI/totals.
-- Browser users cannot insert or modify provider events. A future trusted signed-webhook implementation must validate ownership, amount/currency, provider event identity and ordering before inserting them. No such provider endpoint, OAuth authorization or reconciliation is connected in this change. Existing validated external checkout links and provider preview pages remain available; returning from checkout does not mark a payment complete.
+- Browser users cannot insert or modify provider events. Webhook reconciliation must match a server-created order to its instructor and obligation, verify the amount/currency and merchant, and handle duplicate and out-of-order deliveries before recording a provider event. Existing validated external checkout links and provider preview pages remain available. Returning from checkout does not mark a payment complete.
 - Invoice/receipt settings are structured text, labels and visibility flags, with a business display-name fallback and the existing private branding logo. Logo uploads validate MIME, file signature and size; missing logos fall back to the business name. Calendar/student-roster templates remain separate.
 - Invoice PDFs and stage payment-record PDFs use the same settings and issued financial snapshots as their previews. A generated payment record always explains that an instructor entry or attachment does not verify settlement. Attached provider receipts have their own clearly labeled download actions. Current signed-form/BUDS answers and signatures are not modified.
 - Generated downloads are created locally in the authorized browser; they are not put in public storage. Uploaded provider receipts use the private **`payment-receipts`** bucket (PDF/PNG/JPEG, up to 10 MB). Metadata authorizes short-lived URLs. Receipt writes belong to the Course owner; reads belong to that owner or the student's own parents, including retained historical invoices after enrollment becomes inactive.
 - Removing a student from a Course now retires enrollment and releases assignments in one transaction, preserving invoices and receipts. A billed relationship cannot be reassigned to a different student/Course/instructor. Existing general family/profile deletion policy is not expanded.
+
+## Instructor payment reports
+
+Open **Payments → Payment reports**. Choose one or more students and an inclusive date range based on the installment due date. The report totals the matching installments by currency. An instructor record and a verified provider confirmation can both describe the same installment. Each row links to the original Session documents.
+
+## PayPal sandbox webhook
+
+The `paypal-sandbox-webhook` Edge Function verifies signed PayPal sandbox deliveries. Use the function URL in the Sandbox REST app's webhook settings and select **Payment capture completed** for the first delivery check. The Webhook ID from that registration and the credentials from the same REST app belong in Supabase Edge Function Secrets as `PAYPAL_SANDBOX_WEBHOOK_ID`, `PAYPAL_SANDBOX_CLIENT_ID` and `PAYPAL_SANDBOX_CLIENT_SECRET`.
+
+Complete a sandbox transaction created and captured by that REST app, then check its webhook delivery for HTTP 204 and the function logs for the verified event ID. PayPal's webhook simulator cannot validate this listener because the listener uses PayPal's signature verification API, which excludes simulator events. The sandbox listener logs the verified delivery and leaves payment records untouched. Hosted checkout, merchant authorization and billing reconciliation require separate implementation. [PayPal webhook verification](https://developer.paypal.com/api/rest/webhooks/rest/)
 
 ## Group scheduling
 

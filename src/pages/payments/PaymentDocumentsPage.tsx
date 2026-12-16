@@ -1,3 +1,4 @@
+import { useAuth } from '../../hooks/useAuth'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
 import { useEffect, useState } from 'react'
 import { PaymentShell } from './PaymentShell'
@@ -10,8 +11,9 @@ import { fetchInstructorBranding } from '../../lib/api/branding'
 import { defaultDocumentSettings, money, providerLabel, recordedLabel, type DocumentSettings, type Obligation } from '../../lib/billing'
 import type { InstructorBranding } from '../../types/branding'
 import { downloadPaymentPdf, printPaymentPdf } from '../../services/paymentPdfService'
-import { formatAppError } from '../../lib/errors'
+import { formatAppError, parentErrorMessage } from '../../lib/errors'
 export function PaymentDocumentsPage({ id }: { id: string }) {
+ const { isInstructor } = useAuth()
  const { row, loading, error, reload } = useBillingWorkspace(id), { search } = useAppPath()
  const [config,setConfig] = useState<{ settings: DocumentSettings; branding: InstructorBranding } | null>(null), [problem,setProblem] = useState(''), [busy,setBusy] = useState(false), [attempt,setAttempt] = useState(0)
  const planId = new URLSearchParams(search).get('plan'), plan = row?.plans.find(p=>p.id===planId)
@@ -19,8 +21,8 @@ export function PaymentDocumentsPage({ id }: { id: string }) {
  async function exportDocument(action: 'download' | 'print', receipt?: Obligation) { if(!row||!plan||!config||busy)return; setBusy(true); setProblem(''); try {await (action === 'print' ? printPaymentPdf : downloadPaymentPdf)(row,plan,config.settings,config.branding,receipt)} catch(e){setProblem(formatAppError(e))}finally{setBusy(false)} }
  const s=config?.settings ?? defaultDocumentSettings
  return <PaymentShell title="Invoice & receipt downloads">
- {loading ? <p role="status">Loading payment documents…</p> : error ? <><AlertMessage>{error}</AlertMessage><Button onClick={reload}>Retry</Button></> : !row || !plan ? <EmptyState title="Invoice unavailable" description="Open a saved Session plan from Payment center to download its documents. Unrelated family documents are not accessible." /> : <>
- {problem && <><AlertMessage>{problem}</AlertMessage>{!config && <Button variant="secondary" onClick={()=>setAttempt(n=>n+1)}>Retry document settings</Button>}</>}
+ {loading ? <p role="status">Loading payment documents…</p> : error ? <><AlertMessage>{isInstructor ? error : parentErrorMessage(error)}</AlertMessage><Button onClick={reload}>Retry</Button></> : !row || !plan ? <EmptyState title="Invoice unavailable" description="Open a saved Session plan from Payment center to download its documents. Unrelated family documents are not accessible." /> : <>
+ {problem && <><AlertMessage>{isInstructor ? problem : parentErrorMessage(problem)}</AlertMessage>{!config && <Button variant="secondary" onClick={()=>setAttempt(n=>n+1)}>Retry document settings</Button>}</>}
  {!config ? !problem && <p role="status">Loading document presentation…</p> : <>
  <div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={()=>void exportDocument('download')}><MaterialIcon name="download" size={18}/>{busy ? 'Preparing document…' : 'Download invoice PDF'}</Button><Button variant="secondary" disabled={busy} onClick={()=>void exportDocument('print')}><MaterialIcon name="print" size={18}/>Print invoice</Button></div>
  <SectionCard title={s.invoiceTitle} icon="description" description="Invoice preview · saved financial amounts, current document presentation">

@@ -5,11 +5,24 @@ import type { UserRole } from '../../types/database'
 import { fetchProfile, upsertProfile } from './profile'
 import { formatAppError } from '../errors'
 import { getSupabaseClient } from '../supabase'
+import type { Provider } from '@supabase/supabase-js'
 
 export interface AuthUser {
   id: string
   fullName: string
   role: UserRole
+}
+
+const PENDING_SOCIAL_ROLE_KEY = 'deepgoal:pending-social-role'
+
+function pendingSocialRole(): UserRole | null {
+  if (typeof window === 'undefined') return null
+  const value = window.localStorage.getItem(PENDING_SOCIAL_ROLE_KEY)
+  return value === 'instructor' || value === 'parent' ? value : null
+}
+
+function clearPendingSocialRole(): void {
+  if (typeof window !== 'undefined') window.localStorage.removeItem(PENDING_SOCIAL_ROLE_KEY)
 }
 
 function roleFromMetadata(metadata: Record<string, unknown> | undefined): UserRole {
@@ -48,9 +61,12 @@ export async function getAuthUser(): Promise<AuthUser | null> {
   if (!user) return null
 
   const existing = await mapAuthUser(user.id)
-  if (existing) return existing
+  if (existing) {
+    clearPendingSocialRole()
+    return existing
+  }
 
-  const role = roleFromMetadata(user.user_metadata)
+  const role = pendingSocialRole() ?? roleFromMetadata(user.user_metadata)
   const metaName = String(user.user_metadata?.full_name ?? '').trim()
   const emailLocal = user.email?.split('@')[0]?.trim() ?? ''
   const fallbackName = role === 'instructor' ? 'Instructor' : 'Parent'
@@ -70,6 +86,23 @@ export async function signIn(email: string, password: string): Promise<void> {
     password,
   })
   if (error) throw new Error(formatAppError(error))
+}
+
+export async function signInWithProvider(provider: Extract<Provider, 'google' | 'facebook'>, role: UserRole): Promise<void> {
+  if (typeof window !== 'undefined') {
+    window.localStorage.setItem(PENDING_SOCIAL_ROLE_KEY, role)
+  }
+
+  const { error } = await getSupabaseClient().auth.signInWithOAuth({
+    provider,
+    options: {
+      redirectTo: publicAppOrigin(),
+    },
+  })
+  if (error) {
+    clearPendingSocialRole()
+    throw new Error(formatAppError(error))
+  }
 }
 
 export type SignUpResult = {

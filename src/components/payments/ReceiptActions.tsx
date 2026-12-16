@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { fetchReceiptFile } from '../../lib/api/billing'
 import type { Receipt } from '../../lib/billing'
-import { formatAppError } from '../../lib/errors'
+import { useAuth } from '../../hooks/useAuth'
+import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import { exportReceipt } from '../../services/receiptPdfService'
 import { AlertMessage, MaterialIcon } from '../ui'
 import { ActionButton as Button } from '../ui/ActionButton'
 
 export function ReceiptActions({ receipt, disabled = false }: { receipt: Receipt; disabled?: boolean }) {
+  const { isInstructor } = useAuth()
   const [busy, setBusy] = useState<'download' | 'print' | null>(null)
   const [error, setError] = useState('')
   async function run(action: 'download' | 'print') {
@@ -22,6 +24,6 @@ export function ReceiptActions({ receipt, disabled = false }: { receipt: Receipt
       <Button variant="secondary" disabled={disabled || Boolean(busy)} aria-label={`Download receipt PDF · ${receipt.name}`} onClick={() => void run('download')}><MaterialIcon name="download" size={18}/>{busy === 'download' ? 'Preparing PDF…' : 'Download PDF'}</Button>
       <Button variant="secondary" disabled={disabled || Boolean(busy)} aria-label={`Print receipt · ${receipt.name}`} onClick={() => void run('print')}><MaterialIcon name="print" size={18}/>{busy === 'print' ? 'Preparing print…' : 'Print'}</Button>
     </div>
-    {error && <AlertMessage>{error}</AlertMessage>}
+    {error && <AlertMessage>{isInstructor ? error : parentErrorMessage(error)}</AlertMessage>}
   </div>
 }

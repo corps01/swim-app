@@ -313,7 +313,7 @@ export function CourseScheduleFormFields({
           <Field id="price" label="Price per session (USD)" hint={price?.trim() ? 'Saved course price' : 'Not set yet'}>
             <div className="relative flex items-center">
               <span className="pointer-events-none absolute left-4 text-lg font-semibold text-primary">$</span>
-              <input id="price" type="text" inputMode="decimal" value={price ?? ''} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} onChange={(event) => onPriceChange?.(event.target.value)} placeholder="15.99" className="h-14 w-full rounded-2xl border border-primary/30 bg-surface-container-lowest px-4 pl-10 text-lg font-semibold text-on-surface outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20" />
+              <input id="price" type="text" inputMode="decimal" value={price ?? ''} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} onChange={(event) => onPriceChange?.(event.target.value)} placeholder="15.99" className="h-14 w-full rounded-2xl border border-primary/30 bg-surface-container-lowest px-4 pl-10 text-lg font-semibold text-on-surface outline-none transition focus:border-primary" />
               <span className="pointer-events-none absolute right-4 text-sm font-medium text-on-surface-variant">/ session</span>
             </div>
           </Field>

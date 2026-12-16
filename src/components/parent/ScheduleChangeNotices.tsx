@@ -59,7 +59,7 @@ export function ScheduleChangeNotices({ onNavigate, childId, unreadOnly = false 
 
   return <section aria-label="Schedule updates" className="mb-4">
     <div className="mb-2 flex items-center justify-between gap-2"><h2 className="text-headline-sm text-on-surface">Schedule updates</h2>{error && <button type="button" onClick={() => void load()} className="min-h-11 rounded-lg px-3 text-sm font-semibold text-primary underline">Retry</button>}</div>
-    {error ? <p role="alert" className="mb-2 rounded-xl border border-error/30 bg-error-container px-3 py-2 text-sm text-on-error-container">Couldn’t load schedule updates. {error}</p> : null}
+    {error ? <p role="alert" className="mb-2 rounded-xl bg-error-container px-3 py-2 text-sm text-on-error-container">Couldn’t load schedule updates. {error}</p> : null}
     <ul className="grid gap-2" aria-live="polite">{visibleItems.map(item => {
       const title = item.isCancelled ? 'Session canceled'
         : item.eventType === 'session_restored' ? 'Usual Session schedule restored'
@@ -70,7 +70,7 @@ export function ScheduleChangeNotices({ onNavigate, childId, unreadOnly = false 
       const timing = item.sessionDate
         ? calendarDateLabel(item.sessionDate, { weekday: 'long', month: 'short', day: 'numeric' })
         : item.dayOfWeek ? `Every ${weekdayLong(item.dayOfWeek)}` : 'Recurring schedule'
-      return <li key={item.id}><Card variant="outline" className={`gap-2 ${item.readAt ? 'border-border bg-surface' : 'border-primary/30 bg-primary/5'}`}>
+      return <li key={item.id}><Card variant="outline" className={`gap-2 border-0 ${item.readAt ? 'bg-surface' : 'bg-primary/5'}`}>
         <div className="flex items-start gap-3"><MaterialIcon name={item.isCancelled ? 'event_busy' : 'event_available'} size={21} className={item.isCancelled ? 'mt-0.5 text-error' : 'mt-0.5 text-primary'}/><div className="min-w-0 flex-1">
           <p className="font-semibold text-on-surface">{title} · {item.childName}</p>
           <p className="text-sm text-on-surface-variant">{item.courseName} · {timing}{time}</p>

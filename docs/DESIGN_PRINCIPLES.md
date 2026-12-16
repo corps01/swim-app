@@ -22,7 +22,7 @@ When building or redesigning a view, copy the patterns below rather than inventi
 2. **Workspaces are routes, not pop-ups.** No modals or overlays. Each tab or sub-view has its own URL (e.g. `/instructor/swimmers/:id/buds`), so back/forward, refresh, and shared links all work. Switching tabs keeps the header and doesn't refetch.
 3. **One primary action per screen.** Keep it in the workspace header on desktop and allow a full-width action beside the task on mobile. Everything else is secondary, ghost, or a row tap. Repeated roster rows may repeat the same operational action.
 4. **The app tabs never disappear.** Every screen, including detail screens, renders inside its role shell (`InstructorShell` / `ParentShell`) so the Today / Courses / Students / Payments / Account tabs stay visible, with the section the screen belongs to highlighted.
-5. **Flat and calm.** White cards on the light page background, thin borders, small shadows. Color is reserved for meaning (status, highlights, the primary action), not decoration.
+5. **Flat and calm.** Separate sections with spacing and surface color. Reserve borders for controls, meaningful boundaries, and subtle row dividers. Use color for status, highlights, and primary actions.
 6. **Shape tells you what something is.** Big cards are `rounded-2xl`, blocks inside them `rounded-xl`, anything you press or type into `rounded-lg`. Fully round (`rounded-full`) is only for avatars, dots, and tiny pills — never cards, inputs, or rows.
 7. **Status is color + word + icon.** Never color alone. Today's status gets a bold solid banner; history gets small soft badges.
 8. **Be honest about state.** Unknown is not "fine": show a neutral state ("No check-in due") instead of a reassuring one ("Cleared"). Don't show buttons that don't work or that go somewhere unexpected — show plain text instead (e.g. "No phone on file").
@@ -32,6 +32,40 @@ When building or redesigning a view, copy the patterns below rather than inventi
 12. **Keep the brand moments.** Progress photos use `WavyImageFrame`, and courses use the colorful `CourseContextBanner` (accent gradient, drift waves, course-code badge) as their hero. Those stay playful; everything around them stays calm.
 
 ---
+
+## Instructor profile pattern
+
+Use the [Discover instructor profile](../src/pages/parent/discover/DiscoverProfile.tsx) as the reference for detail screens that combine information and an action, such as a Course overview or student profile.
+
+### Surface and corner scale
+
+| Level | Treatment | When to use it |
+| --- | --- | --- |
+| Page content | Inherit the shell surface | Keep headings, descriptions, and related lists on the page. |
+| Main context | `rounded-3xl bg-surface-container-low p-card-padding` | Give the identity or summary header the largest shape. |
+| Action group | `rounded-2xl bg-surface-container-low p-card-padding` | Group the primary task and its instructions, such as joining with a course code. |
+| Nested surface | `rounded-xl` | Use when content needs its own background or clipping. Most related rows can sit directly on the parent surface. |
+| Controls | Shared Button and Input styles, typically `rounded-lg` | Keep input boundaries, focus indicators, and at least 44px touch targets. |
+| Small labels | `rounded-full` on a soft surface | Use for short tags such as specialties. Keep their appearance distinct from buttons. |
+
+### Spacing and type scale
+
+| Token | Size | Use |
+| --- | --- | --- |
+| `gap-stack-tight` | 8px | Related text, icons, chips, and fields within one group. |
+| `gap-stack-base` | 16px | Items within a section. |
+| `p-card-padding` | 20px | Inset for a tinted surface. |
+| `gap-stack-loose`, `gap-gutter-desktop` | 24px | Separate major sections and desktop columns. |
+| `text-headline-lg`, `text-headline-md` | 30px, 20px | Main identity and section headings. |
+| `text-body-lg`, `text-body-md`, `text-label-md` | 16px, 14px, 13px | Lead text, supporting copy, and labels. |
+
+### Applying it to another screen
+
+1. Lead with identity and one line of context. Put the page's main task in a single tinted panel. Give supporting sections their own headings and breathing room.
+2. Keep rows flat. For a dense list, use a light divider between rows, such as `divide-outline-variant/40`. Keep control borders where they help people recognize an input or see focus.
+3. Start with one column. Split into a wider information column and a narrower action column at `lg` when the content has room. Keep the reading and tab order meaningful when stacked.
+4. Use real actions and honestly label sample content. On the profile, Continue opens the existing enrollment flow and carries the selected student and course code.
+5. Review the narrow layout, long names, keyboard focus, and empty and error states. The hierarchy should still read clearly at larger text sizes.
 
 ## Foundations
 

@@ -1,5 +1,5 @@
 import { cn } from '../../lib/cn'
-import { MaterialIcon } from '../ui/MaterialIcon'
+import brandLogo from '../../assets/brand-logo.png'
 
 const sizes = {
   sm: {
@@ -32,8 +32,8 @@ export function BrandMark({ size = 'lg', className }: BrandMarkProps) {
           style.shell,
         )}
       >
-        <div className="flex size-full items-center justify-center rounded-full bg-primary-fixed text-primary">
-          <MaterialIcon name="business" filled size={style.icon} />
+        <div className="flex size-full items-center justify-center overflow-hidden rounded-full bg-white">
+          <img src={brandLogo} alt="" className="size-full object-contain" />
         </div>
       </div>
     </div>

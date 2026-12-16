@@ -5,7 +5,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { PARENT_ACCOUNT_PATH, SETTINGS_PATH, PASSWORD_PATH } from '../../lib/appNavigation'
 import { MaterialIcon } from '../../components/ui'
 import { fetchProfile, getProfilePhotoUrl, updateOwnPhone, updateOwnProfilePhoto } from '../../lib/api/profile'
-import { formatAppError } from '../../lib/errors'
+import { formatAppError, parentErrorMessage } from '../../lib/errors'
 
 interface ParentAccountPageProps {
   onNavigate: (path: string) => void
@@ -89,7 +89,7 @@ export function ParentAccountPage({ onNavigate, onSignOut }: ParentAccountPagePr
                       />
                     </div>
                   </label>
-                  {phoneError ? <p role="alert" className="text-xs text-red-600">{phoneError}</p> : null}
+                  {phoneError ? <p role="alert" className="text-xs text-red-600">{parentErrorMessage(phoneError)}</p> : null}
                   <div className="flex items-center gap-2 pt-1">
                     <button
                       type="submit"

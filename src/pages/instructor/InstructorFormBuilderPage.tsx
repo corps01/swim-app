@@ -270,7 +270,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <div className="min-w-0 flex-1">
                 <label htmlFor="form-title" className="sr-only">Form title</label>
-                <input id="form-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Untitled form" className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-lg font-bold text-slate-900 hover:border-slate-200 focus:border-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-50" />
+                <input id="form-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Untitled form" className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-lg font-bold text-slate-900 hover:border-slate-200 focus:border-sky-700 focus:outline-none" />
                 <div className="px-2 text-xs text-slate-500">{selected.length} field{selected.length === 1 ? '' : 's'} · {courseLinks.length} course{courseLinks.length === 1 ? '' : 's'}</div>
               </div>
               <Badge className="hidden sm:inline-flex h-5 px-2 text-[10px]" tone={isActive ? 'success' : 'neutral'}>{isActive ? 'Active' : 'Inactive'}</Badge>

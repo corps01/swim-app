@@ -36,7 +36,7 @@ export function InstructorInviteCodeBanner({
         accent="primary"
         pill="Join a course"
         title="Have a course code?"
-        subtitle="Ask your instructor for their 6-character code to connect student records."
+        subtitle="Use the six-character code from your instructor to enroll your student."
         driftWaves
       >
         <form className="flex flex-col gap-2 sm:flex-row" onSubmit={handleSubmit}>
@@ -51,10 +51,11 @@ export function InstructorInviteCodeBanner({
               onBlur={(event) => {
                 onChange(normalizeCourseCodeInput(event.target.value))
               }}
-              placeholder="A B C 1 2 3"
+              aria-label="Course code"
+              placeholder="Enter your course code"
               autoComplete="off"
               spellCheck={false}
-              className="h-12 w-full rounded-lg border border-outline-variant/30 bg-surface-container-low py-0 pl-10 pr-3 text-label-md text-on-surface uppercase tracking-wider shadow-sm outline-none transition-all placeholder:normal-case placeholder:tracking-normal placeholder:text-outline-variant focus:ring-2 focus:ring-primary"
+              className="h-12 w-full rounded-lg border border-outline-variant/30 bg-surface-container-low py-0 pl-10 pr-3 text-label-md text-on-surface uppercase tracking-wider shadow-sm outline-none transition-all placeholder:normal-case placeholder:tracking-normal placeholder:text-outline-variant"
             />
             <MaterialIcon
               name="qr_code_scanner"

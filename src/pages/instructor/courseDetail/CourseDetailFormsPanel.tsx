@@ -255,7 +255,7 @@ export function CourseDetailFormsPanel({
               onChange={(event) => {
                 if (event.target.value) onDateChange(event.target.value)
               }}
-              className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-sky-700 focus:ring-2 focus:ring-sky-700/20"
+              className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-sky-700"
             />
           </label>
         }

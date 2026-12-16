@@ -3,11 +3,11 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { COURSE_ACCENT_STYLES } from '../../lib/courseAccent'
 import { cn } from '../../lib/cn'
+import brandLogo from '../../assets/brand-logo.png'
 import { useBranding } from '../../contexts/BrandingContext'
 
 const NATIVE_MIN_VISIBLE_MS = 1_400
 const FADE_MS = 400
-const BUSINESS_ICON_PATH = 'M3 21h18v-2H3v2Zm2-4h14V5H5v12Zm2-2V7h10v8H7Zm2-6h2v2H9V9Zm4 0h2v2h-2V9Zm-4 4h2v2H9v-2Zm4 0h2v2h-2v-2Z'
 
 /** Full-screen launch splash on native builds. */
 export function AppSplash() {
@@ -36,7 +36,7 @@ export function AppSplash() {
   return (
     <div
       className={cn(
-        'fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden text-white transition-opacity ease-out',
+        'fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden text-white transition-opacity ease-out motion-reduce:transition-none',
         leaving && 'pointer-events-none opacity-0',
       )}
       style={{ background: accent.gradient, transitionDuration: `${FADE_MS}ms` }}
@@ -52,11 +52,7 @@ function SplashBrand({ businessName, logoUrl }: { businessName: string; logoUrl:
   return (
     <div className="relative z-10 flex flex-col items-center gap-4">
       <div className="flex size-24 items-center justify-center rounded-full bg-white/20">
-        {logoUrl ? <img src={logoUrl} alt="" className="size-full rounded-full object-contain p-3" /> : (
-          <svg viewBox="0 0 24 24" width="56" height="56" fill="currentColor" aria-hidden>
-            <path d={BUSINESS_ICON_PATH} />
-          </svg>
-        )}
+        <img src={logoUrl || brandLogo} alt="" className="logo-loader-mark rounded-full p-2" />
       </div>
       <p className="text-3xl font-extrabold tracking-tight">{businessName}</p>
     </div>

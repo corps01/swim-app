@@ -6,7 +6,7 @@ import { getChildPhotoUrl, updateChildForParent, updateChildPhoto } from '../../
 import { ProfilePhotoEditor } from '../../components/account/ProfilePhotoEditor'
 import { formatSeasonRangeLabel, parentEnrollmentTimeLabel } from '../../lib/courseSchedule'
 import { normalizeDateOnlyString } from '../../lib/dateOnly'
-import { formatAppError } from '../../lib/errors'
+import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import {
   ageFromDateOfBirth,
   formatDateOfBirth,
@@ -285,14 +285,14 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
                   setDirty(true)
                   setNotes(event.target.value)
                 }}
-                className="resize-none rounded-2xl border border-outline-variant/40 bg-surface p-3 text-body-md text-on-surface outline-none focus:ring-2 focus:ring-primary"
+                className="resize-none rounded-2xl border border-outline-variant/40 bg-surface p-3 text-body-md text-on-surface outline-none"
                 placeholder="Allergies, goggles, accommodations…"
               />
               <span className="text-label-sm text-on-surface-variant">{notesCount} / {NOTES_MAX} characters</span>
             </label>
           </section>
 
-          {error ? <p className="text-body-sm text-error" role="alert">{error}</p> : null}
+          {error ? <p className="text-body-sm text-error" role="alert">{parentErrorMessage(error)}</p> : null}
 
           {discardOpen ? (
             <section

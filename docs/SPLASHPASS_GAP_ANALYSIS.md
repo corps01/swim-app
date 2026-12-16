@@ -391,13 +391,7 @@ The evidence IDs below are defined in the prototype map. Rows are grouped by the
 
 ## 5. TODO-file convention
 
-The repository currently has one cross-cutting `TODO.md` and several planning drafts, but no module TODO-file convention. This plan adopts one canonical register at [`docs/SPLASHPASS_MODULE_TODOS.md`](SPLASHPASS_MODULE_TODOS.md):
-
-- `TODO.md` remains the release/backlog summary and deployment gate.
-- `docs/SPLASHPASS_GAP_ANALYSIS.md` remains the evidence, comparison, scope classification, and roadmap.
-- `docs/SPLASHPASS_MODULE_TODOS.md` contains actionable module items with the requested fields and stable IDs.
-- `Ticket drafts.md` remains the client/Trello candidate list; it is not the source of truth for implementation status.
-- New observations should update the gap report or the relevant module section rather than creating duplicate facts in multiple files.
+[TODO.md](../TODO.md) is the canonical backlog. The [previous backlog](reference/previous-backlog.md), [module register](SPLASHPASS_MODULE_TODOS.md), and [ticket drafts](../Ticket%20drafts.md) preserve historical checklists, detailed requirements, and stable references. This gap analysis documents the comparison and the roadmap proposed at the time.
 
 ## 6. Overall phased roadmap
 

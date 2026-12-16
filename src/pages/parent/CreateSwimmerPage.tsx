@@ -4,7 +4,7 @@ import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
 import { useAuth } from '../../hooks/useAuth'
 import { createChildForParent, updateChildPhoto } from '../../lib/api/children'
 import { ProfilePhotoEditor } from '../../components/account/ProfilePhotoEditor'
-import { formatAppError } from '../../lib/errors'
+import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import { normalizeDateOnlyString } from '../../lib/dateOnly'
 
 const NOTES_MAX = 300
@@ -105,13 +105,13 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
               placeholder="Anything the instructor should know to support your child safely."
-              className="w-full resize-y rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-900 outline-none focus:border-sky-800 focus:ring-2 focus:ring-sky-800/20"
+              className="w-full resize-y rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-900 outline-none focus:border-sky-800"
             />
             <span className="self-end text-xs text-slate-500">{notes.length}/{NOTES_MAX}</span>
           </label>
         </section>
 
-        {error ? <AlertMessage>{error}</AlertMessage> : null}
+        {error ? <AlertMessage>{parentErrorMessage(error)}</AlertMessage> : null}
         <Button type="submit" className="h-12 rounded-full" disabled={saving}>
           <MaterialIcon name="person_add" size={18} />
           {saving ? 'Creating profile…' : 'Create child profile'}

@@ -10,6 +10,7 @@ import {
 import {
   getAuthUser,
   signIn as signInRequest,
+  signInWithProvider as signInWithProviderRequest,
   signOut as signOutRequest,
   signUp as signUpRequest,
   subscribeToAuthChanges,
@@ -18,6 +19,7 @@ import {
 import { formatAppError } from '../lib/errors'
 import { hasAuthenticatedSession } from '../lib/api/auth'
 import type { UserRole } from '../types/database'
+import type { Provider } from '@supabase/supabase-js'
 
 const PROFILE_SETUP_MESSAGE =
   'Password sign-in succeeded in Supabase Auth, but Deep Goal could not load your row in Table Editor → profiles (same UUID as Authentication → Users). Run docs/sql/01-core-rls.sql in the SQL editor, or insert that profile row manually, then sign in again.'
@@ -29,6 +31,7 @@ type AuthContextValue = {
   signedIn: boolean
   isInstructor: boolean
   signIn: (email: string, password: string) => Promise<void>
+  signInWithProvider: (provider: Extract<Provider, 'google' | 'facebook'>, role: UserRole) => Promise<void>
   signUp: (
     fullName: string,
     email: string,
@@ -97,6 +100,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  const signInWithProvider = useCallback(async (provider: Extract<Provider, 'google' | 'facebook'>, role: UserRole) => {
+    setError(null)
+    try {
+      await signInWithProviderRequest(provider, role)
+    } catch (err) {
+      const message = formatAppError(err)
+      setError(message)
+      setUser(null)
+      throw new Error(message)
+    }
+  }, [])
+
   const signUp = useCallback(
     async (fullName: string, email: string, password: string, role: UserRole) => {
       setError(null)
@@ -135,11 +150,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signedIn: Boolean(user),
       isInstructor: user?.role === 'instructor',
       signIn,
+      signInWithProvider,
       signUp,
       signOut,
       refresh,
     }),
-    [user, loading, error, signIn, signUp, signOut, refresh],
+    [user, loading, error, signIn, signInWithProvider, signUp, signOut, refresh],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

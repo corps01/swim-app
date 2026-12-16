@@ -12,7 +12,7 @@ import { getCoursePaymentMethods } from '../../lib/api/profile'
 import { PARENT_COURSES_PATH, parentWaiverPath } from '../../lib/appNavigation'
 import { accentForCourse } from '../../lib/courseAccent'
 import { formatSeasonRangeLabel, parentEnrollmentTimeLabel } from '../../lib/courseSchedule'
-import { formatAppError } from '../../lib/errors'
+import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import type { SwimmerCourseEnrollment, SwimmerRosterEntry } from '../../lib/swimmers'
 import type { ParentCourseForm } from '../../types/questionnaire'
 import type { PaymentMethod } from '../../types/database'
@@ -159,7 +159,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
       {loading ? (
         <p className="pb-8 text-body-md text-on-surface-variant">Loading course…</p>
       ) : error ? (
-        <p role="alert" className="pb-8 text-body-md text-error">{error}</p>
+        <p role="alert" className="pb-8 text-body-md text-error">{parentErrorMessage(error)}</p>
       ) : !match.enrollment ? (
         <div className="flex flex-col items-start gap-3 pb-8">
           <p className="text-body-md text-on-surface-variant">None of your students are in this course.</p>
@@ -206,7 +206,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
               {paymentLoading ? (
                 <p className="text-body-sm text-on-surface-variant">Loading payment options…</p>
               ) : paymentError ? (
-                <p className="text-body-sm text-error">{paymentError}</p>
+                <p className="text-body-sm text-error">{parentErrorMessage(paymentError)}</p>
               ) : paymentMethods.length === 0 ? (
                 <p className="text-body-sm text-on-surface-variant">Ask your instructor how to pay. They haven’t shared a payment method yet.</p>
               ) : (
@@ -391,7 +391,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
         </div>
       )}
 
-      {actionError ? <p role="alert" className="text-body-sm text-error">{actionError}</p> : null}
+      {actionError ? <p role="alert" className="text-body-sm text-error">{parentErrorMessage(actionError)}</p> : null}
 
       {toast ? (
         <div className="pointer-events-none fixed bottom-8 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-inverse-surface px-4 py-2.5 text-label-md text-inverse-on-surface shadow-lg" role="status">

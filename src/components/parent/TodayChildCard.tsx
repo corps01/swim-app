@@ -59,12 +59,12 @@ const zones: Record<
     shadow: 'shadow-[0_4px_18px_-2px_rgba(11,37,69,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]',
   },
   NOT_FIT: {
-    capsule: 'bg-rose-50',
+    capsule: 'bg-surface-container-lowest/80',
     dot: 'bg-rose-600',
-    text: 'text-rose-900',
-    marker: 'bg-rose-500 text-white',
+    text: 'text-on-tertiary-fixed-variant',
+    marker: 'bg-tertiary text-on-tertiary-container',
     markerIcon: 'close',
-    title: 'Stay home today',
+    title: 'Do not attend today',
     shadow: 'shadow-[0_6px_22px_-2px_rgba(185,5,56,0.12),0_2px_6px_-1px_rgba(15,23,42,0.04)]',
   },
   HOLD_DIET: {
@@ -100,10 +100,7 @@ function countdownLabel(startsAt: string, now: number): string | null {
 
 function statusDetail(buds: TodayBudsState, name: string): string | null {
   if (buds.status === 'CLEARED') return null
-  if (buds.status === 'NOT_FIT') {
-    const reason = buds.reasons[0]
-    return reason ? `${reason}. Please rest today.` : 'Please rest today.'
-  }
+  if (buds.status === 'NOT_FIT') return buds.reasons[0] ?? null
   if (buds.status === 'HOLD_DIET') {
     return buds.clearanceTimeLabel
       ? `Ready at ${buds.clearanceTimeLabel}.`
@@ -112,7 +109,7 @@ function statusDetail(buds: TodayBudsState, name: string): string | null {
   if (buds.status === 'FLAGGED_CAUTION') {
     return buds.reasons[0] ?? `${name} slept under 6 hours. The session can still happen.`
   }
-  return `About 30 seconds. The instructor needs it before ${name}'s session.`
+  return null
 }
 
 export function TodayChildCard({
@@ -127,7 +124,8 @@ export function TodayChildCard({
   const name = child.firstName.trim() || 'Your student'
   const fullName = `${child.firstName} ${child.lastName}`.trim()
   const zone = budsSubmission ? zones[budsSubmission.status] : null
-  const countdown = countdownLabel(todaySession.startsAt, now)
+  const cannotAttend = budsSubmission?.status === 'NOT_FIT'
+  const countdown = cannotAttend ? null : countdownLabel(todaySession.startsAt, now)
   const timeRange = todaySession.endLabel ? `${todaySession.startLabel} – ${todaySession.endLabel}` : todaySession.startLabel
   const detailLine = [todaySession.location?.trim(), todaySession.instructorName?.trim() && `Instructor ${todaySession.instructorName.trim()}`]
     .filter(Boolean)
@@ -154,37 +152,24 @@ export function TodayChildCard({
             onOpenChild()
           }
         }}
-        className="today-session-card flex h-full cursor-pointer flex-col gap-1 rounded-2xl bg-amber-50 p-card-padding shadow-[0_4px_16px_-2px_rgba(217,119,6,0.14)]"
+        className="today-session-card flex cursor-pointer flex-col gap-1 rounded-2xl border-0 bg-amber-50 p-card-padding shadow-[0_4px_16px_-2px_rgba(217,119,6,0.14)]"
       >
-        <div className="min-w-0 flex-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-label-sm font-extrabold uppercase tracking-wide text-amber-800">
-                Action required
-              </span>
-              <span className="relative flex size-3 shrink-0 items-center justify-center">
-                <span className="absolute size-3 animate-ping rounded-full bg-amber-500" />
-                <span className="relative size-3 rounded-full bg-amber-600" />
-              </span>
-            </div>
-            <p className="mt-1 text-headline-sm font-bold leading-snug text-amber-950">
-              {name}&apos;s session starts at {todaySession.startLabel}
-            </p>
-            <p className="mt-0.5 text-body-md text-amber-900/90">
-              {name}&apos;s daily BUDS form must be signed before check-in.
-            </p>
-            <button
-              type="button"
-              className="mt-3.5 flex h-11 w-full items-center justify-center gap-2 rounded-full bg-amber-500 px-4 text-label-lg font-extrabold text-on-surface shadow-sm active:scale-[0.98]"
-              onClick={(event) => {
-                event.stopPropagation()
-                onCompleteForm()
-              }}
-            >
-              <MaterialIcon name="draw" size={18} />
-              Tap to sign today&apos;s form
-              <MaterialIcon name="arrow_forward" size={18} />
-            </button>
-        </div>
+        <p className="text-label-sm font-bold uppercase text-amber-800">BUDS form required</p>
+        <p className="text-headline-sm text-amber-950">
+          {name} · {todaySession.startLabel}
+        </p>
+        <p className="text-body-sm text-amber-900">Sign before check-in.</p>
+        <button
+          type="button"
+          className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-amber-500 px-4 py-2 text-label-lg text-on-surface shadow-sm hover:bg-amber-400 active:bg-amber-600"
+          onClick={(event) => {
+            event.stopPropagation()
+            onCompleteForm()
+          }}
+        >
+          <MaterialIcon name="draw" size={18} className="shrink-0" />
+          Sign today’s form
+        </button>
       </article>
     )
   }
@@ -202,7 +187,11 @@ export function TodayChildCard({
           onOpenChild()
         }
       }}
-      className={cn('today-session-card flex h-full cursor-pointer flex-col gap-3 rounded-3xl bg-surface-container-lowest p-card-padding', zone?.shadow ?? neutralShadow)}
+      className={cn(
+        'today-session-card flex cursor-pointer flex-col gap-3 rounded-3xl border-0 bg-surface-container-lowest p-card-padding',
+        cannotAttend && 'bg-gradient-to-br from-error-container via-surface-container-low to-surface-container-lowest',
+        zone?.shadow ?? neutralShadow,
+      )}
     >
       <div className="flex items-start gap-3.5">
         <span className="relative shrink-0 rounded-full">
@@ -234,7 +223,7 @@ export function TodayChildCard({
             }}
             aria-label={onOpenCourse ? `View ${todaySession.courseName} course and session at ${timeRange}` : undefined}
             className={cn(
-              'interactive-card today-session-preview mt-2.5 flex w-full items-center gap-2 rounded-2xl bg-surface-container-low p-2 text-left',
+              'interactive-card today-session-preview border-0 mt-2.5 flex w-full items-center gap-2 rounded-2xl bg-surface-container-low p-2 text-left',
               onOpenCourse && 'hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
             )}
           >
@@ -259,19 +248,20 @@ export function TodayChildCard({
       </div>
 
       {budsSubmission && zone ? (
-        <div className={cn('rounded-2xl px-3 py-2', zone.capsule)}>
-          <div className="flex items-center gap-2">
-            <span className={cn('size-2.5 shrink-0 rounded-full', zone.dot)} />
-            <span className={cn('flex-1 text-label-md font-bold', zone.text)}>{zone.title}</span>
+        <div className={cn('flex items-start gap-2 rounded-2xl px-3 py-2', zone.capsule)}>
+          {cannotAttend ? (
+            <MaterialIcon name="warning" size={18} filled aria-hidden="true" className="shrink-0 text-on-tertiary-fixed-variant" />
+          ) : (
+            <span aria-hidden="true" className={cn('mt-1 size-2.5 shrink-0 rounded-full', zone.dot)} />
+          )}
+          <div className="min-w-0">
+            <p className={cn(cannotAttend ? 'text-label-lg' : 'text-label-md font-bold', zone.text)}>{zone.title}</p>
+            {detail ? <p className={cn('mt-1 text-body-sm', cannotAttend ? zone.text : 'text-on-surface-variant')}>{detail}</p> : null}
+            {cannotAttend ? (
+              <p className="mt-1 text-body-sm text-on-tertiary-fixed-variant">After recovery, ask your instructor about a makeup session.</p>
+            ) : null}
           </div>
-          {detail ? <p className="mt-1 pl-[18px] text-body-sm text-on-surface-variant">{detail}</p> : null}
         </div>
-      ) : null}
-
-      {budsSubmission?.status === 'NOT_FIT' ? (
-        <p className="px-1 text-center text-body-sm text-on-surface-variant">
-          Contact your instructor to ask about a makeup session after recovery.
-        </p>
       ) : null}
     </article>
   )

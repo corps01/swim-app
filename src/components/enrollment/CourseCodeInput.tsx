@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useId, useImperativeHandle, useState, type FocusEvent } from 'react'
+import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState, type FocusEvent } from 'react'
 import { KeyRound } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import {
@@ -11,6 +11,7 @@ import { Field } from '../ui/Field'
 export interface CourseCodeInputHandle {
   /** Normalize draft (e.g. before submit) without relying on blur. */
   flushNormalization: () => string
+  focus: () => void
 }
 
 interface CourseCodeInputProps {
@@ -25,6 +26,7 @@ interface CourseCodeInputProps {
 export const CourseCodeInput = forwardRef<CourseCodeInputHandle, CourseCodeInputProps>(
   function CourseCodeInput({ value, onChange, error, disabled, className }, ref) {
   const id = useId()
+  const inputRef = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState(() => formatCourseCodeBlocks(value))
 
   useEffect(() => {
@@ -42,6 +44,7 @@ export const CourseCodeInput = forwardRef<CourseCodeInputHandle, CourseCodeInput
     ref,
     () => ({
       flushNormalization: () => commitDraft(draft),
+      focus: () => inputRef.current?.focus(),
     }),
     [draft, onChange],
   )
@@ -57,7 +60,6 @@ export const CourseCodeInput = forwardRef<CourseCodeInputHandle, CourseCodeInput
       id={id}
       label="Course code"
       hint={`${normalizedLength}/${COURSE_CODE_LENGTH} characters`}
-      error={error}
       className={className}
     >
       <div className="relative">
@@ -67,6 +69,7 @@ export const CourseCodeInput = forwardRef<CourseCodeInputHandle, CourseCodeInput
         />
         <input
           id={id}
+          ref={inputRef}
           type="text"
           inputMode="text"
           autoComplete="one-time-code"
@@ -75,15 +78,16 @@ export const CourseCodeInput = forwardRef<CourseCodeInputHandle, CourseCodeInput
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onBlur={handleBlur}
-          placeholder="A B C 1 2 3"
+          placeholder="6-character code"
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
           className={cn(
-            'h-12 w-full rounded-lg border bg-surface-container-lowest py-0 pl-11 pr-3 text-center font-mono text-headline-sm font-bold tracking-[0.35em] text-on-surface uppercase shadow-sm outline-none transition-all placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:tracking-normal placeholder:text-outline-variant',
-            error ? 'border-error focus:ring-2 focus:ring-error/30' : 'border-outline-variant/40 focus:ring-2 focus:ring-primary',
+            'h-12 w-full rounded-lg border-0 bg-surface-container-lowest py-0 pl-11 pr-3 text-center font-mono text-headline-sm font-bold tracking-[0.35em] text-on-surface uppercase outline-none transition-all focus-visible:ring-2 focus-visible:ring-primary/30 placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:tracking-normal placeholder:normal-case placeholder:text-on-surface-variant',
+            error && 'bg-error-container text-on-error-container',
           )}
         />
       </div>
+      {error && <p id={`${id}-error`} role="alert" className="text-body-sm text-error">{error}</p>}
     </Field>
   )
 },

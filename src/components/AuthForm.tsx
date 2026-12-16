@@ -1,11 +1,11 @@
 import { INSTRUCTOR_BRANDING_PATH, PASSWORD_RECOVERY_PATH } from '../lib/appNavigation'
 import { useAppPath } from '../hooks/useAppPath'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { cn } from '../lib/cn'
 import type { UserRole } from '../types/database'
 import { BrandMark } from './layout'
-import { Badge, Button, Card, Input, MaterialIcon } from './ui'
+import { Button, Card, Input, MaterialIcon } from './ui'
 
 type AuthMode = 'sign-in' | 'sign-up'
 const INSTRUCTOR_BRANDING_ONBOARDING_KEY = 'splashpass:instructor-branding-onboarding'
@@ -37,9 +37,28 @@ function roleTabClass(selected: boolean, tone: 'parent' | 'instructor') {
   )
 }
 
+function GoogleMark() {
+  return (
+    <svg aria-hidden="true" className="size-5 shrink-0" viewBox="2 2 20 20">
+      <path fill="#4285F4" d="M21.35 12.27c0-.79-.07-1.54-.23-2.27H12v4.3h5.22a4.46 4.46 0 0 1-1.94 2.92v2.42h3.14c1.84-1.69 2.93-4.18 2.93-7.37Z" />
+      <path fill="#34A853" d="M12 21.5c2.63 0 4.84-.87 6.45-2.36l-3.14-2.42c-.87.58-1.98.92-3.31.92-2.54 0-4.69-1.72-5.46-4.03H3.29v2.5A9.75 9.75 0 0 0 12 21.5Z" />
+      <path fill="#FBBC05" d="M6.54 13.61a5.86 5.86 0 0 1 0-3.22v-2.5H3.29a9.76 9.76 0 0 0 0 8.22l3.25-2.5Z" />
+      <path fill="#EA4335" d="M12 6.36c1.43 0 2.71.49 3.72 1.45l2.79-2.79C16.83 3.42 14.63 2.5 12 2.5a9.75 9.75 0 0 0-8.71 5.39l3.25 2.5C7.31 8.08 9.46 6.36 12 6.36Z" />
+    </svg>
+  )
+}
+
+function FacebookMark() {
+  return (
+    <svg aria-hidden="true" className="size-5 shrink-0" viewBox="0 0 24 24">
+      <path fill="#1877F2" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.09 4.39 23.08 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.04 1.79-4.72 4.54-4.72 1.31 0 2.68.24 2.68.24v2.96h-1.51c-1.49 0-1.95.93-1.95 1.88v2.3h3.32l-.53 3.49h-2.79V24C19.61 23.08 24 18.09 24 12.07Z" />
+    </svg>
+  )
+}
+
 export function AuthForm() {
   const { navigate } = useAppPath()
-  const { signIn, signUp } = useAuth()
+  const { signIn, signInWithProvider, signUp } = useAuth()
   const [mode, setMode] = useState<AuthMode>(() => new URLSearchParams(window.location.search).get('auth') === 'sign-up' ? 'sign-up' : 'sign-in')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -48,9 +67,32 @@ export function AuthForm() {
   const [error, setError] = useState<string | null>(null)
   const [confirmationSent, setConfirmationSent] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [providerLoading, setProviderLoading] = useState<'google' | 'facebook' | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({})
 
   const isParent = role === 'parent'
   const signingUp = mode === 'sign-up'
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+    const oauthError = params.get('error_description')
+    if (oauthError) {
+      setError(decodeURIComponent(oauthError.replace(/\+/g, ' ')))
+      window.history.replaceState({}, document.title, `${window.location.pathname}${window.location.search}`)
+    }
+  }, [])
+
+  async function handleProviderSignIn(provider: 'google' | 'facebook') {
+    setError(null)
+    setProviderLoading(provider)
+    try {
+      await signInWithProvider(provider, role)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Authentication failed.'
+      setError(message)
+      setProviderLoading(null)
+    }
+  }
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -65,6 +107,17 @@ export function AuthForm() {
     setEmail(emailClean)
     setPassword(passwordClean)
     if (signingUp) setFullName(nameClean)
+
+    const nextFieldErrors: { email?: string; password?: string } = {}
+    if (!emailClean) nextFieldErrors.email = 'Email is required.'
+    else if (!/^\S+@\S+\.\S+$/.test(emailClean)) nextFieldErrors.email = 'Enter a valid email address.'
+    if (!passwordClean) nextFieldErrors.password = 'Password is required.'
+    if (Object.keys(nextFieldErrors).length > 0) {
+      setFieldErrors(nextFieldErrors)
+      setLoading(false)
+      return
+    }
+    setFieldErrors({})
 
     try {
       if (signingUp && !nameClean) throw new Error('Your name is required.')
@@ -120,7 +173,6 @@ export function AuthForm() {
     <div className="auth-restore relative z-10 flex min-w-0 flex-col pb-3">
       <div className="mt-1 mb-3 flex flex-col items-center text-center">
         <BrandMark size="sm" className="mb-1" />
-        <Badge tone="primary" size="md" className="mb-2 uppercase">Deep Goal</Badge>
         <h1 className="text-headline-lg-mobile tracking-tight text-on-surface">Deep Goal</h1>
         <p className="mt-0.5 max-w-xs text-body-md text-on-surface-variant">
           <StableRoleCopy
@@ -160,24 +212,24 @@ export function AuthForm() {
 
       <Card
         className={cn(
-          'transition-colors',
+          'auth-credentials-card gap-4 p-4 transition-colors sm:p-5',
           !isParent && 'bg-secondary-container',
         )}
       >
-        <form className="flex min-w-0 flex-col gap-3" onSubmit={handleSubmit}>
-          <div className="flex items-center justify-between pb-1">
-            <div className="flex items-center gap-2">
-              <span
-                className={cn('size-2.5 rounded-full', isParent ? 'bg-primary' : 'bg-secondary')}
-                aria-hidden
-              />
-              <span className="text-label-md text-on-surface-variant">
+        <form className="flex min-w-0 flex-col gap-4" onSubmit={handleSubmit} noValidate>
+          <div className="flex items-start gap-3">
+            <span
+              className={cn('mt-1.5 size-2.5 shrink-0 rounded-full', isParent ? 'bg-primary' : 'bg-secondary')}
+              aria-hidden
+            />
+            <div className="min-w-0">
+              <h2 className="text-title-lg text-on-surface">
                 {isParent ? 'Family access' : 'Instructor access'}
-              </span>
+              </h2>
+              <p className="mt-0.5 text-body-sm text-on-surface-variant">
+                {signingUp ? 'Create your account to get started.' : 'Sign in with your email and password.'}
+              </p>
             </div>
-            <Badge tone="neutral">
-              {signingUp ? 'New account' : 'Sign in'}
-            </Badge>
           </div>
 
           {signingUp ? (
@@ -199,8 +251,12 @@ export function AuthForm() {
             inputMode="email"
             autoComplete="email"
             clearable
+            error={fieldErrors.email}
             value={email}
-            onChange={(event) => setEmail(event.target.value.replace(/\s/g, ''))}
+            onChange={(event) => {
+              setEmail(event.target.value.replace(/\s/g, ''))
+              setFieldErrors((current) => ({ ...current, email: undefined }))
+            }}
             leadingIcon={<MaterialIcon name="alternate_email" size={20} />}
             required
           />
@@ -212,8 +268,12 @@ export function AuthForm() {
             minLength={signingUp ? 8 : undefined}
             autoComplete={signingUp ? 'new-password' : 'current-password'}
             placeholder={signingUp ? 'At least 8 characters' : 'Your password'}
+            error={fieldErrors.password}
             value={password}
-            onChange={(event) => setPassword(event.target.value)}
+            onChange={(event) => {
+              setPassword(event.target.value)
+              setFieldErrors((current) => ({ ...current, password: undefined }))
+            }}
             leadingIcon={<MaterialIcon name="lock" size={20} />}
             required
           />
@@ -240,21 +300,26 @@ export function AuthForm() {
           <Button
             type="submit"
             fullWidth
-            className={cn('mt-2', !isParent && '!from-secondary !to-on-secondary-fixed-variant')}
+            className={cn('!text-white', !isParent && '!from-secondary !to-on-secondary-fixed-variant')}
             disabled={loading}
             trailingIcon={<MaterialIcon name="arrow_forward" size={18} />}
           >
             {loading ? 'Please wait…' : signingUp ? 'Create account' : 'Sign in to Deep Goal'}
           </Button>
+
+          {!signingUp ? (
+            <Button type="button" variant="ghost" className="self-center" onClick={() => navigate(PASSWORD_RECOVERY_PATH)}>
+              Forgot password?
+            </Button>
+          ) : null}
         </form>
-        {!signingUp && <Button type="button" variant="ghost" onClick={() => navigate(PASSWORD_RECOVERY_PATH)}>Forgot password?</Button>}
       </Card>
 
       {!signingUp ? (
-        <div className="mt-2 flex flex-col items-center gap-2">
+        <div className="mt-4 flex flex-col gap-3">
           <div className="flex w-full items-center gap-3 px-4">
             <div className="h-px flex-1 bg-outline-variant/40" />
-            <span className="text-label-sm uppercase tracking-wider text-outline">Fast poolside login</span>
+            <span className="text-center text-label-sm uppercase tracking-wider text-on-surface-variant">Other ways to sign in</span>
             <div className="h-px flex-1 bg-outline-variant/40" />
           </div>
           <Button
@@ -262,57 +327,59 @@ export function AuthForm() {
             variant="secondary"
             size="md"
             fullWidth
-            leadingIcon={<MaterialIcon name="fingerprint" filled size={22} className="text-primary" />}
+            className="h-auto border border-outline-variant bg-surface-container-lowest py-2 !text-ocean-navy hover:bg-surface-container-low active:bg-surface-container"
+            disabled={loading || providerLoading !== null}
+            onClick={() => void handleProviderSignIn('google')}
           >
-            Or tap Face ID / Touch ID
+            <span className="inline-flex min-w-0 items-center gap-3">
+              <GoogleMark />
+              <span className="min-w-0 text-left">
+                {providerLoading === 'google' ? 'Opening Google…' : 'Continue with Google'}
+              </span>
+            </span>
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            fullWidth
+            className="h-auto border border-outline-variant bg-surface-container-lowest py-2 !text-ocean-navy hover:bg-surface-container-low active:bg-surface-container"
+            disabled={loading || providerLoading !== null}
+            onClick={() => void handleProviderSignIn('facebook')}
+          >
+            <span className="inline-flex min-w-0 items-center gap-3">
+              <FacebookMark />
+              <span className="min-w-0 text-left">
+                {providerLoading === 'facebook' ? 'Opening Facebook…' : 'Continue with Facebook'}
+              </span>
+            </span>
           </Button>
         </div>
       ) : null}
 
-      <Card variant="muted" className="mt-3 flex-row items-start gap-2.5">
-        <div className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">
-          <MaterialIcon name="pool" size={18} />
-        </div>
-        <div className="flex flex-col gap-0.5">
-          <span className="text-label-md text-on-surface">
+      <Card variant="muted" className="mt-4 flex-row flex-wrap items-center gap-x-4 gap-y-2 p-3">
+        <div className="min-w-0 flex-1 basis-36">
+          <h2 className="text-label-lg text-on-surface">
             {signingUp ? 'Already have an account?' : 'New here?'}
-          </span>
-          <p className="text-body-sm text-on-surface-variant">
-            <StableRoleCopy
-              isParent={isParent}
-              parent={<>
-                {signingUp
-                  ? 'Sign in with the email you already confirmed.'
-                  : 'Create a parent account to enroll a student.'}{' '}
-            <button
-              type="button"
-              className="text-label-sm text-primary underline"
-              onClick={() => {
-                setError(null)
-                setMode(signingUp ? 'sign-in' : 'sign-up')
-              }}
-            >
-              {signingUp ? 'Sign in' : 'Create account'}
-            </button>
-              </>}
-              instructor={<>
-                {signingUp
-                  ? 'Sign in with the email you already confirmed.'
-                  : 'Create an instructor account, add a course, and share your course code with parents.'}{' '}
-            <button
-              type="button"
-              className="text-label-sm text-primary underline"
-              onClick={() => {
-                setError(null)
-                setMode(signingUp ? 'sign-in' : 'sign-up')
-              }}
-            >
-              {signingUp ? 'Sign in' : 'Create account'}
-            </button>
-              </>}
-            />
-          </p>
+          </h2>
+          {!signingUp ? (
+            <p className="text-body-sm text-on-surface-variant">
+              {isParent ? 'Enroll a student.' : 'Set up your courses.'}
+            </p>
+          ) : null}
         </div>
+        <Button
+          type="button"
+          variant={signingUp ? 'ghost' : 'primary'}
+          size="sm"
+          className="h-auto max-w-full shrink-0"
+          onClick={() => {
+            setError(null)
+            setMode(signingUp ? 'sign-in' : 'sign-up')
+          }}
+        >
+          {signingUp ? 'Sign in' : 'Create an account'}
+        </Button>
       </Card>
     </div>
     </>

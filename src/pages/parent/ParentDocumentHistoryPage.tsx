@@ -7,7 +7,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { fetchChildFormHistory, fetchFormSubmissionReview, type ChildFormHistoryItem } from '../../lib/api/forms'
 import { fetchParentSwimmers } from '../../lib/api/swimmers'
 import { parentSwimmerPath, PARENT_SWIMMERS_PATH } from '../../lib/appNavigation'
-import { formatAppError } from '../../lib/errors'
+import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import type { SwimmerRosterEntry } from '../../lib/swimmers'
 import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 
@@ -80,13 +80,13 @@ export function ParentDocumentHistoryPage({ childId, onNavigate }: ParentDocumen
       <div className="pb-8">
         {loading ? <SkeletonRows label="Loading document history" count={5} className="py-4" /> : error ? (
           <div className="flex flex-col gap-3">
-            <AlertMessage>{error}</AlertMessage>
+            <AlertMessage>{parentErrorMessage(error)}</AlertMessage>
             <Button type="button" variant="secondary" onClick={() => setRetry((value) => value + 1)}>Retry</Button>
           </div>
         ) : (
           <>
             <p className="mb-3 text-sm text-slate-600">Saved records for <span className="font-semibold text-slate-900">{swimmer?.firstName} {swimmer?.lastName}</span></p>
-            <SignedDocumentHistory records={records} downloadingId={downloadingId} error={downloadError} notice={notice} onDownload={(submissionId) => void downloadDocument(submissionId)} />
+            <SignedDocumentHistory records={records} downloadingId={downloadingId} error={downloadError ? parentErrorMessage(downloadError) : downloadError} notice={notice} onDownload={(submissionId) => void downloadDocument(submissionId)} />
           </>
         )}
       </div>

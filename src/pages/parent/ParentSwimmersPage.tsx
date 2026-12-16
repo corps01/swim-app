@@ -1,3 +1,4 @@
+import { parentErrorMessage } from '../../lib/errors'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { useEffect, useState } from 'react'
 import { consumeQuestionnaireSigned } from '../../lib/questionnaireNotice'
@@ -60,7 +61,7 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
           </button>
         </section>
 
-        {error ? <div className="space-y-2"><AlertMessage>{error}</AlertMessage><Button variant="secondary" onClick={() => void refresh()}>Retry students</Button></div> : null}
+        {error ? <div className="space-y-2"><AlertMessage>{parentErrorMessage(error)}</AlertMessage><Button variant="secondary" onClick={() => void refresh()}>Retry students</Button></div> : null}
 
         {loading ? (
           <SkeletonCards label="Loading students" layout="studentSummary" gridClassName="grid grid-cols-1 gap-4 lg:grid-cols-2" />

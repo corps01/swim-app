@@ -21,7 +21,7 @@ import { isLastMealQuestion, isSleepHoursQuestion } from '../../lib/budsFitness'
 import type { AnswerSnapshot, ParentQuestionnaire } from '../../types/questionnaire'
 import { fetchParentSwimmers } from '../../lib/api/swimmers'
 import { parseParentQuestionnaireSearch } from '../../lib/appNavigation'
-import { formatAppError } from '../../lib/errors'
+import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import { cn } from '../../lib/cn'
 
 interface ParentQuestionnairePageProps {
@@ -258,7 +258,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
         <p className="pb-8 text-body-md text-error">This questionnaire link is incomplete.</p>
       ) : error && !form ? (
         <div className="flex flex-col items-start gap-3">
-          <AlertMessage>{error}</AlertMessage>
+          <AlertMessage>{parentErrorMessage(error)}</AlertMessage>
           <Button type="button" variant="secondary" onClick={() => setLoadAttempt((value) => value + 1)}>Retry</Button>
         </div>
       ) : form?.alreadySigned ? (
@@ -277,9 +277,9 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
           fieldErrors={fieldErrors}
           signatureError={signatureError ?? undefined}
           acknowledged={acknowledged}
-          acknowledgeError={acknowledgeError}
+          acknowledgeError={acknowledgeError ? parentErrorMessage(acknowledgeError) : acknowledgeError}
           submitting={submitting}
-          error={error}
+          error={error ? parentErrorMessage(error) : error}
           signerName={user?.fullName}
           onAnswer={setAnswer}
           onAcknowledge={(value) => {
@@ -432,7 +432,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
             }}
           />
 
-          {error ? <p className="text-body-sm text-error">{error}</p> : null}
+          {error ? <p className="text-body-sm text-error">{parentErrorMessage(error)}</p> : null}
 
           <Button type="submit" fullWidth className="h-14 rounded-full text-headline-sm shadow-[0_8px_20px_-4px_rgba(11,37,69,0.35)]" disabled={submitting}>
             {submitting ? 'Saving…' : 'I agree & sign'}

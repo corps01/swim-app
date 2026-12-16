@@ -7,7 +7,7 @@ import { fetchParentSwimmers } from '../../lib/api/swimmers'
 import { ageFromDateOfBirth, formatDateOfBirth, swimmerHasActiveCourse, type SwimmerRosterEntry } from '../../lib/swimmers'
 import { formatSeasonRangeLabel, parentEnrollmentTimeLabel } from '../../lib/courseSchedule'
 import { accentForCourse } from '../../lib/courseAccent'
-import { formatAppError } from '../../lib/errors'
+import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import {
   parentBackTarget,
   parentDocumentHistoryPath,
@@ -203,7 +203,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
 
         {error ? (
           <p role="alert" className="mt-3 rounded-2xl bg-error-container px-3 py-2 text-body-sm text-on-error-container">
-            {error}
+            {parentErrorMessage(error)}
           </p>
         ) : null}
 

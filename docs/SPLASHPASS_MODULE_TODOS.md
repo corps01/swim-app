@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-09
 **Purpose:** actionable follow-up from [`SPLASHPASS_GAP_ANALYSIS.md`](SPLASHPASS_GAP_ANALYSIS.md) and the requested December 8 meeting checklist.
-**Convention:** `TODO.md` owns the cross-cutting release backlog; this file owns module-level planning items. Stable IDs are used in the gap report and roadmap. Items are not implementation commitments until the stated decisions are made.
+**Convention:** [TODO.md](../TODO.md) is the canonical backlog. This file preserves module details, decision context, and stable IDs for reference.
 
 ## Release foundation and environments
 
@@ -56,6 +56,7 @@
 - **Verification status:** Local phone/desktop capacity previews and live final-group-place contention verified; broader enrollment/email/device release checks remain.
 - **Priority:** P1.
 - **Source reference:** Prototype `SCHEDULE-ADD-01`; existing third ticket in `Ticket drafts.md`; `TODO.md` R4/R5.
+- **December 15 follow-up:** Summarize a full-season recurring reservation as its date range, weekdays, start time and duration. Verify the six-week Monday–Thursday ISR example reads as one recurring commitment across 24 Sessions. [Client meeting context](../TODO.md#client-meeting-context--december-15-recording)
 
 ### SCH-03 — Decide scheduling ownership and location model
 
@@ -82,6 +83,7 @@
 - **Verification status:** Not implemented; discovery required.
 - **Priority:** P1.
 - **Source reference:** Prototype `ACCOUNT-DETAILS-01/02`, `STUDENTS-01`; reference findings in `Ticket drafts.md`.
+- **December 15 follow-up:** Keep enrolled students’ upcoming Sessions first on Parent Today. Define when relevant openings appear as secondary content, including the state where the family has no enrollments. [Client meeting context](../TODO.md#client-meeting-context--december-15-recording)
 
 ### FAM-02 — Decide student lifecycle and enrollment policies
 
@@ -131,6 +133,7 @@
 - **Acceptance criteria:** No provider password or card data is stored; authorization ownership is scoped to the instructor; checkout references the intended family/student/Course and amount; duplicate/out-of-order events are safe; declined, pending, refunded, credited, and waived states are explicit; parent and instructor surfaces never claim a payment is complete without a verified provider event.
 - **Verification status:** Not implemented; integration remains the final phase after UI approval.
 - **Priority:** P1.
+- **December 15 follow-up:** Make the next payment action clear during parent enrollment and verify the hosted handoff on iPhone and iPad. Keep demo testing within the existing PayPal/Square scope. [Client meeting context](../TODO.md#client-meeting-context--december-15-recording)
 
 ## Forms, waivers, BUDS, and documents
 
@@ -225,6 +228,7 @@
 - **Verification status:** Partially implemented; live/browser verification open.
 - **Priority:** P1.
 - **Source reference:** Prototype `HOME-DAILY-01`, `CAL-DATE-01`; first candidate section in `Ticket drafts.md`; `TODO.md` R1/C2/C6.
+- **December 15 follow-up:** Check that a first-time family can reach the correct instructor and Course through a shareable instructor link or Course code. Scope the proposed location-based Explorer separately from those entry points. [Client meeting context](../TODO.md#client-meeting-context--december-15-recording)
 
 ### PORTAL-02 — Decide whether to expand the public page into marketing
 
@@ -354,7 +358,7 @@ These are recorded so they are not accidentally created as TODOs from the protot
 
 ## December 8 meeting checklist — requested additions recorded 2026-12-09
 
-The source excerpts below are from Caleb's December 8 chat checklist, supplied in this chat and explicitly requested for addition on December 9. They are source evidence for backlog work, not instructions to execute integrations or proof of implemented behavior. The seven-item index is in [TODO.md](../TODO.md#december-8-meeting-checklist--added-2026-12-09); the calendar request extends SCH-01 above. Unspecified owners and deadlines remain unset. Acceptance criteria below describe proposed completion checks; unresolved product choices are named explicitly.
+The source excerpts below are from Caleb's December 8 chat checklist, supplied in this chat and explicitly requested for addition on December 9. They are source evidence for backlog work, not instructions to execute integrations or proof of implemented behavior. The seven-item index is in [TODO.md](reference/previous-backlog.md#december-8-meeting-checklist--added-2026-12-09); the calendar request extends SCH-01 above. Unspecified owners and deadlines remain unset. Acceptance criteria below describe proposed completion checks; unresolved product choices are named explicitly.
 
 ### PAY-05 — Support the requested 50/50 payment schedule
 
@@ -407,6 +411,7 @@ The source excerpts below are from Caleb's December 8 chat checklist, supplied i
 - **Open questions:** Course-level or time-slot-level list? Who can add/remove entries? What ordering, notification and promotion process applies? Automatic promotion is not assumed.
 - **Verification status:** Requested feature; policy and implementation remain open.
 - **Source evidence:** Caleb, 2026-12-08 10:12 AM: "waitlist"
+- **December 15 follow-up:** Define a shareable future-season waitlist with multiple location preferences and a time window. Evaluate prompting the instructor to send an email and in-app alert when an opening matches. Confirm matching, ordering and promotion rules before implementation. [Client meeting context](../TODO.md#client-meeting-context--december-15-recording)
 
 ### SCH-06 — Define and complete the booking workflow
 

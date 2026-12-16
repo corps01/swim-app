@@ -26,7 +26,7 @@ export function AppLayout({
     <div
       className={
         variant === 'auth'
-          ? 'relative mx-auto my-auto w-full max-w-md py-3 sm:py-5'
+          ? 'relative mx-auto my-auto w-full max-w-lg py-3 sm:py-5'
           : `mx-auto w-full py-6 ${wide ? 'max-w-4xl' : 'max-w-md'}`
       }
     >

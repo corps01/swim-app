@@ -1,5 +1,17 @@
 # LOG — what happened
 
+## 2026-12-15 — Borderless course discovery grid
+
+- Changed discovery to a course-first grid with an optional map, a filter and family-course rail, and student, code and search controls grouped at the top. Used existing sample data and initials, with borderless cards and controls. Chrome verified the layout, filters, map navigation and enrollment review at 320px and 1280px with synthetic responses.
+
+## 2026-12-15 — Enrollment workspace mockup
+
+- Adopted the mockup’s compact student and course-code bar, two-column family course strip and discovery layout. Student switching and code entry expand inline. Search and working format, specialty and teaching-location filters sit above the desktop map and instructor cards. Family cards use existing enrollment status and the directory identifies sample data. Chrome verified the disclosures, student switching, family cards, filters, and shared enrollment review at phone and desktop widths.
+
+## 2026-12-15 — Unified parent enrollment
+
+- Combined course-code lookup and instructor browsing inside the existing enrollment route. Preserved the selected student, family suggestions, direct invite links, and course and Session review before enrollment. Legacy Discover links redirect with their filter and instructor context. The directory displays a sample-data label and can hand off offerings that carry a Course code. Verified desktop and 320px Chrome flows using synthetic responses, including enrollment confirmation. The production build completes and lint reports warnings with no errors.
+
 ## 2026-12-11 — Form Builder workspace
 
 - Replaced the question-list editor with a three-pane builder: API-backed field palette, live document preview, drag/drop reorder/insertion with click and move-button fallbacks, field/form settings, course assignment, active status and private form-logo controls. Added per-form label, placeholder and textarea-height persistence plus parent/BUDS rendering, retaining canonical BUDS answer snapshots. Added migration 36; it is local and must be applied before the new fields or logo path can be saved. `npm run build` and `npm run lint` complete; browser navigation reached the instructor login screen, but the builder could not be visually inspected without instructor authentication.
@@ -482,3 +494,24 @@ At the user's explicit request, added seven open checklist entries to `TODO.md`:
 - `npm run build` and browser visual verification completed.
 - 2026-12-10 — Removed the Waitlist action from the Course details banner as requested; Attendance and Edit course remain visible. No route or waitlist behavior changed.
 - 2026-12-10 — Changed weekly timetable cell counts from remaining/total to used/total capacity (e.g. an empty one-place slot shows `0/1`). Accessible labels still announce both assigned and remaining places. Build verification follows.
+
+## 2026-12-15 — Client meeting context
+
+- Added [timestamped client context](../TODO.md#client-meeting-context--december-15-recording) for recurring enrollment, Parent Today, discovery, waitlist matching, mobile checkout and instructor workflows. Existing task scope and status were preserved.
+- Filed four [client follow-ups](../TODO.md#december-15-client-follow-ups) under existing module IDs for recurring enrollment, Parent Today and discovery, waitlist matching, and mobile checkout.
+
+- Consolidated active work into five milestones in [TODO.md](../TODO.md). Archived the [previous checklist](reference/previous-backlog.md) and designated the module register as reference. Preserved the client meeting notes in place.
+
+## 2026-12-15 — Normalize solid action contrast
+
+- Audited `src/` for blue, navy and cerulean action surfaces. Mapped Cladd primary fills to SplashPass `#0B2545` with `#FFFFFF` on-primary ink, enforced white text and disabled opacity on shared primary actions, and kept the existing white on-primary/on-secondary design tokens aligned.
+- Updated primary badge ink, the parent enrollment confirmation action, the instructor Course type solid-fill action, and the legacy auth submit fallback. Existing light-tint/outlined secondary controls retain dark text because their backgrounds are not solid blue.
+- No build, lint, test, or dev-server verification was run per the requested quota.
+
+- 2026-12-16 — Added migration 41, published course discovery, automatic or reviewed recurring bookings, role notifications and PayPal order/capture, webhook reconciliation, printable receipts and instructor ledger. Code only. No migration, deployment or runtime checks performed.
+
+- 2026-12-16 — Reused the registered paypal-sandbox-webhook endpoint for reconciliation, with sandbox-only credentials preferred and declined captures handled alongside denials. Local code only.
+
+- 2026-12-16 — Step 1 only. Updated pending migration 41 for availability, booking approval and uniqueness, receipt and payer fields, and notification references. No automated checks or hosted changes. Awaiting manual confirmation.
+
+- 2026-12-16 — Applied migration 42 and deployed sandbox PayPal checkout functions and listener. Removed SMS opt-in and deferred booking emails and notification center. Auth emails unchanged. Manual demo checks pending.
