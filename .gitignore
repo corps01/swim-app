@@ -29,3 +29,7 @@ android/app/google-services.json
 *.sln
 *.sw?
 node_modules/
+
+# Local Apple design skill and its installer lockfile
+/.agents/skills/apple-design/
+/skills-lock.json
