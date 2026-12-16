@@ -1,17 +1,89 @@
-import { useEffect,useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
-import { AlertMessage,Card,EmptyState,MaterialIcon } from '../../components/ui'
+import { AlertMessage, Card, EmptyState } from '../../components/ui'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { useAuth } from '../../hooks/useAuth'
-import { acceptCourseWaitlistOffer,declineCourseWaitlistOffer,fetchMyCourseWaitlist,leaveCourseWaitlist,type ParentWaitlistEntry } from '../../lib/api/courseWaitlist'
-import { parentSwimmerCoursePath,PARENT_COURSES_PATH } from '../../lib/appNavigation'
+import { acceptCourseWaitlistOffer, declineCourseWaitlistOffer, fetchMyCourseWaitlist, leaveCourseWaitlist, type ParentWaitlistEntry } from '../../lib/api/courseWaitlist'
+import { bookingPaymentPath, parentSwimmerCoursePath, PARENT_COURSES_PATH } from '../../lib/appNavigation'
+import { weekdayLong, formatTime12h } from '../../lib/courseSchedule'
 import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 
 export function ParentWaitlistsPage({onNavigate}:{onNavigate:(path:string)=>void}) {
- const {user}=useAuth(),[rows,setRows]=useState<ParentWaitlistEntry[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[busy,setBusy]=useState('')
- async function load(){setLoading(true);setError('');try{setRows(await fetchMyCourseWaitlist())}catch(e){setError(formatAppError(e))}finally{setLoading(false)}}
- useEffect(()=>{void load()},[user?.id])
- async function act(id:string,action:'accept'|'decline'|'leave',classId:string,childId:string){setBusy(id);setError('');try{if(action==='accept'){await acceptCourseWaitlistOffer(id);onNavigate(parentSwimmerCoursePath(childId,classId))}else if(action==='decline')await declineCourseWaitlistOffer(id);else await leaveCourseWaitlist(id);await load()}catch(e){setError(formatAppError(e))}finally{setBusy('')}}
- return <ParentShell activePath={PARENT_COURSES_PATH} onNavigate={onNavigate} screenTitle="My waitlists" onBack={()=>onNavigate(PARENT_COURSES_PATH)}><div className="flex flex-col gap-4 px-margin-screen pb-10 pt-4"><p className="text-sm text-slate-600">Waitlist offers reserve a Course place until the shown expiry. Accepting enrolls your student; it does not charge an external payment method.</p>{error&&<AlertMessage>{parentErrorMessage(error)}</AlertMessage>}{loading&&rows.length===0?<SkeletonRows label="Loading waitlists" count={3} />:rows.length===0?<EmptyState title="No active waitlists" description="When a Course is full, you can join its waitlist from the enrollment screen."/>:<ul className="grid gap-3">{rows.map(row=><li key={row.id}><Card variant="outline" className="gap-3"><div className="flex items-start gap-3"><MaterialIcon name={row.status==='offered'?'notifications_active':'hourglass_top'} size={22} className="text-sky-800"/><div className="min-w-0 flex-1"><h2 className="font-bold text-slate-900">{row.course_name}</h2><p className="text-sm text-slate-600">{row.child_name} · {row.instructor_name}{row.location?` · ${row.location}`:''}</p>{row.status==='waiting'?<p className="mt-1 text-sm font-semibold text-slate-800">Position {row.position??'—'}</p>:<p role="status" className="mt-1 text-sm font-semibold text-sky-800">A place is offered until {row.offer_expires_at?new Date(row.offer_expires_at).toLocaleString():'the offer expires'}.</p>}</div></div><div className="flex flex-wrap gap-2">{row.status==='offered'?<><Button disabled={busy===row.id} onClick={()=>void act(row.id,'accept',row.class_id,row.child_id)}>{busy===row.id?'Working…':'Accept offer'}</Button><Button variant="secondary" disabled={busy===row.id} onClick={()=>void act(row.id,'decline',row.class_id,row.child_id)}>Decline</Button></>:<Button variant="secondary" disabled={busy===row.id} onClick={()=>void act(row.id,'leave',row.class_id,row.child_id)}>Leave waitlist</Button>}</div></Card></li>)}</ul>}</div></ParentShell>
+  const { user } = useAuth()
+  const [rows,setRows] = useState<ParentWaitlistEntry[]>([])
+  const [loading,setLoading] = useState(true)
+  const [error,setError] = useState('')
+  const [busy,setBusy] = useState('')
+  const version = useRef(0)
+  const load = useCallback(async () => {
+    const current = ++version.current
+    setLoading(true)
+    try {
+      const results = await fetchMyCourseWaitlist()
+      if (version.current === current) { setRows(results); setError('') }
+    } catch (e) {
+      if (version.current === current) setError(formatAppError(e))
+    } finally {
+      if (version.current === current) setLoading(false)
+    }
+  },[])
+  useEffect(()=>{
+    void load()
+    window.addEventListener('focus',load)
+    return ()=>{ version.current++; window.removeEventListener('focus',load) }
+  },[load,user?.id])
+
+  async function act(row:ParentWaitlistEntry,action:'accept'|'decline'|'leave') {
+    if(busy) return
+    setBusy(row.id)
+    setError('')
+    try {
+      if(action==='accept') {
+        const result = await acceptCourseWaitlistOffer(row.id)
+        onNavigate(result.booking_id ? bookingPaymentPath(result.booking_id) : parentSwimmerCoursePath(row.child_id,row.class_id))
+        return
+      }
+      if(action==='decline') await declineCourseWaitlistOffer(row.id)
+      else await leaveCourseWaitlist(row.id)
+      await load()
+    } catch(e) { setError(formatAppError(e)) }
+    finally { setBusy('') }
+  }
+
+  return <ParentShell activePath={PARENT_COURSES_PATH} onNavigate={onNavigate} screenTitle="My waitlists" onBack={()=>onNavigate(PARENT_COURSES_PATH)}>
+    <div className="grid min-w-0 gap-4 py-5 text-ocean-navy">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-slate-600">Respond before your offer expires. No payment is taken here.</p>
+        <Button variant="secondary" disabled={loading || !!busy} onClick={()=>void load()}>Refresh</Button>
+      </div>
+      {error && <AlertMessage>{parentErrorMessage(error)}</AlertMessage>}
+      {loading && !rows.length ? <SkeletonRows label="Loading waitlists" count={3}/> :
+        !rows.length && !error ? <EmptyState title="No active waitlists" description="Choose a full Session marked Join waitlist to request a place."/> :
+        <ul className="grid gap-3">{rows.map(row=>{
+          const offered = row.status==='offered'
+          const expires = row.offer_expires_at ? new Date(row.offer_expires_at) : null
+          const expired = expires && expires.getTime()<=Date.now()
+          return <li key={row.id}><Card variant="outline" className="gap-3 break-words">
+            <div><h2 className="font-bold">{row.course_name} · {row.child_name}</h2>
+              <p className="text-sm text-slate-600">{[row.instructor_name,row.location].filter(Boolean).join(' · ')}</p>
+              {row.day_of_week && row.slot_start_time && <p className="font-semibold">{weekdayLong(row.day_of_week)} · {formatTime12h(row.slot_start_time)} · {row.timezone}</p>}
+            </div>
+            {!offered ? <p>Queue position {row.position ?? '—'}</p> : expired ? <p>This offer expired. Refresh to update the queue.</p> : <>
+              <p className="font-bold text-sky-800">Reserved until {expires?.toLocaleString()}</p>
+              <p className="text-sm">{row.requested ? 'Waiting for instructor approval before the hold expires.' :
+                row.booking_id ? 'Accept to send this time to your instructor for approval before the hold expires.' : 'Accept to enroll your student in this course.'}</p>
+            </>}
+            <div className="flex flex-wrap gap-2">
+              {offered && !expired && (row.requested && row.booking_id ?
+                <Button onClick={()=>onNavigate(bookingPaymentPath(row.booking_id!))}>Booking status</Button> :
+                <Button disabled={!!busy} onClick={()=>void act(row,'accept')}>Accept offer</Button>)}
+              {!expired && <Button variant="secondary" disabled={!!busy} onClick={()=>void act(row,offered?'decline':'leave')}>
+                {offered?'Decline offer':'Leave waitlist'}
+              </Button>}
+            </div>
+          </Card></li>
+        })}</ul>}
+    </div>
+  </ParentShell>
 }

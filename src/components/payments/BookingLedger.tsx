@@ -2,6 +2,7 @@ import { FamilyPayments } from './FamilyPayments'
 import { InstructorRevenue } from './InstructorRevenue'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from '../../hooks/useAuth'
+import { PARENT_WAITLIST_PATH } from '../../lib/appNavigation'
 import { useAppPath } from '../../hooks/useAppPath'
 import { watchBookings } from '../../lib/api/bookingRequests'
 import { BookingPolicy } from './BookingPolicy'
@@ -123,6 +124,7 @@ export function BookingLedger({course,plans,onRefresh}:{course?:string;plans?:Re
         return <article key={b.id} className="grid min-w-0 gap-3 break-words rounded-xl border bg-white p-4 text-[#0B2545]">
           <h3 className="font-bold">{b.swimmer_name} · {b.details.instructor}</h3>
           <p>{schedule(b)}</p><p>{b.details.start} – {b.details.end || 'ongoing'} · {b.details.notes}</p>
+          {b.status==='waitlisted' && <div role="status" className="rounded-lg bg-sky-50 p-3">This time filled. You’re on the waitlist. <button className="min-h-11 font-semibold underline" onClick={()=>navigate(PARENT_WAITLIST_PATH)}>Check offers</button></div>}
           {b.status==='pending_review' && <p role="status" className="rounded-lg bg-[#EFF8FF] p-3">Request received. Waiting for instructor approval. Nothing has been charged.</p>}
           {b.status==='declined' && <p role="status">Booking closed. Choose another time to request a new booking.</p>}
           {accepted(b) && <strong role="status">{b.payment_status==='refunded'?'Refunded':b.payment_status==='paid'?'Paid':

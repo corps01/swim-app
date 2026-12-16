@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { Booking, Payment } from '../../lib/api/paypal'
+import { PARENT_WAITLIST_PATH } from '../../lib/appNavigation'
+import { useAppPath } from '../../hooks/useAppPath'
 import { money } from '../../lib/billing'
 import { addMinutesToClock, formatTimeRange12h, weekdayLong } from '../../lib/courseSchedule'
 import { formatDateOnlyForDisplay } from '../../lib/dateOnly'
@@ -11,6 +13,7 @@ const heading = 'text-xl font-bold tracking-tight sm:text-2xl'
 const badges = {
   'Ready to pay': 'bg-amber-50 text-amber-950',
   'Retry payment': 'bg-rose-50 text-rose-800',
+  Waitlisted: 'bg-aqua-mist text-sky-800',
   'In review': 'bg-aqua-mist text-sky-800',
   Processing: 'bg-aqua-mist text-sky-800',
   Paid: 'bg-emerald-50 text-emerald-800',
@@ -26,6 +29,7 @@ function statusOf(b: Booking, receipt: Payment | undefined, processing: boolean)
   if (receipt && receipt.refunded_amount > 0) return 'Partially refunded'
   if (receipt || b.payment_status === 'paid') return 'Paid'
   if (processing || b.payment_status === 'pending_paypal') return 'Processing'
+  if (b.status === 'waitlisted') return 'Waitlisted'
   if (b.status === 'pending_review') return 'In review'
   if (!['approved', 'enrolled'].includes(b.status)) return 'Closed'
   if (b.details.price === 0) return 'Free'
@@ -44,6 +48,7 @@ interface Props {
 }
 
 export function FamilyPayments({ bookings, payments, plans, refresh, refreshing, updated, open }: Props) {
+  const { navigate } = useAppPath()
   const [query, search] = useState('')
   const [filter, setFilter] = useState('')
   const receipts = payments.filter(p => p.receipt_number)
@@ -145,6 +150,7 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
                 <span className={'rounded-full px-2.5 py-1 text-xs font-bold '+badges[status]}>{status}</span>
                 {d.price!=null && <strong className="tabular-nums">{usd(receipt?.gross_amount ?? d.price)}</strong>}
               </div>
+              {status==='Waitlisted' && <Button variant="secondary" onClick={()=>navigate(PARENT_WAITLIST_PATH)}>View waitlist</Button>}
               {receipt ? <Button variant="secondary" onClick={()=>open('receipt',receipt.id)}>View receipt</Button> :
                 payable && <Button onClick={()=>open('booking',b.id)}>{status==='Retry payment' ? status : 'Pay now'}</Button>}
             </div>

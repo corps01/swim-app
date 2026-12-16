@@ -11,7 +11,7 @@ import {
 import { assignChildToCourse, removeChildFromCourse } from '../../../lib/api/courseRoster'
 import type { InstructorSwimmerEntry } from '../../../lib/api/instructorSwimmers'
 import type { SessionDeckSwimmer } from '../../../lib/api/sessionDeck'
-import { instructorSwimmerPath } from '../../../lib/appNavigation'
+import { instructorCourseWaitlistPath, instructorSwimmerPath } from '../../../lib/appNavigation'
 import { formatSlotAssignments } from '../../../lib/courseSchedule'
 import { cn } from '../../../lib/cn'
 import { formatAppError } from '../../../lib/errors'
@@ -118,6 +118,7 @@ export function CourseDetailRosterPanel({
 
   return (
     <div className="flex flex-col gap-3">
+      <ActionButton variant="secondary" className="self-start" onClick={() => onNavigate(instructorCourseWaitlistPath(courseId))}>Manage waitlist</ActionButton>
       <BookingControls key={courseId} course={courseId}/><BookingLedger course={courseId}/>
       {error ? <AlertMessage>{error}</AlertMessage> : null}
       {rosterError ? <div className="space-y-2"><AlertMessage>{rosterError}</AlertMessage><ActionButton variant="secondary" onClick={() => void onRosterChanged()}>Retry roster</ActionButton></div> : null}

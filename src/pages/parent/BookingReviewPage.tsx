@@ -8,7 +8,7 @@ import { useParentSwimmers } from '../../hooks/useParentSwimmers'
 import { createBookingRequest } from '../../lib/api/bookingRequests'
 import { createChildForParent } from '../../lib/api/children'
 import { fetchDiscoverCatalog, type DiscoverCatalog } from '../../lib/api/discover'
-import { bookingPaymentPath, PARENT_BOOKINGS_PATH, PARENT_COURSES_PATH, parentEnrollPath } from '../../lib/appNavigation'
+import { bookingPaymentPath, PARENT_WAITLIST_PATH, PARENT_BOOKINGS_PATH, PARENT_COURSES_PATH, parentEnrollPath } from '../../lib/appNavigation'
 import { formatTimeRange12h, weekdayLong } from '../../lib/courseSchedule'
 import { formatDateOnlyForDisplay } from '../../lib/dateOnly'
 import { formatAppError } from '../../lib/errors'
@@ -39,7 +39,8 @@ export default function BookingReviewPage() {
 
   const teacher = catalog?.instructors.find(t => t.offerings.some(c => c.id === params.get('course')))
   const course = teacher?.offerings.find(c => c.id === params.get('course'))
-  const slot = course?.slots.find(s => s.id === params.get('rule') && s.start === params.get('start') && s.remaining > 0)
+  const slot = course?.slots.find(s => s.id === params.get('rule') && s.start === params.get('start') && (s.remaining > 0 || s.waitlist))
+  const waiting = slot?.remaining === 0
   const student = swimmers.find(s => s.id === studentId) ?? (!studentId && swimmers.length === 1 ? swimmers[0] : undefined)
   const back = () => goBack(parentEnrollPath({ instructorId: teacher?.id, offering: course?.id, childId: studentId }))
 
@@ -66,7 +67,7 @@ export default function BookingReviewPage() {
         courseId: course.id, slotId: slot.id, slotStart: slot.start,
         swimmerId: childId, price: course.price, accepted,
       })
-      replace(bookingPaymentPath(request.id))
+      replace(request.status === 'waitlisted' ? PARENT_WAITLIST_PATH : bookingPaymentPath(request.id))
     } catch (err) {
       setProblem(formatAppError(err))
     } finally {
@@ -118,11 +119,13 @@ export default function BookingReviewPage() {
               <label className="grid gap-1">Birth date<input name="birthDate" required type="date"/></label>
             </>}
             <BookingPolicy accepted={accepted} onChange={accept}/>
-            <p className="text-sm text-[#475569]">Your instructor must accept this request to reserve the spot.
+            <p className="text-sm text-[#475569]"> {waiting ? 'This time is full. Join the waitlist for this weekly Session. You’ll need to respond to an offer before the instructor can approve it.' :
+              'Your instructor must accept this request to reserve the spot.'}
+              {!waiting && slot.waitlist && ' If another student gets the last spot first, we’ll add you to the waitlist.'}
               {course.price > 0 && ' PayPal checkout opens after acceptance. Nothing is charged now.'}</p>
             {problem && <AlertMessage>{problem}</AlertMessage>}
             <Button type="submit" fullWidth disabled={busy || !accepted || (swimmers.length > 0 && !student)}>
-              {busy ? 'Sending request…' : 'Request booking'}
+              {busy ? 'Sending request…' : waiting ? 'Join waitlist' : 'Request booking'}
             </Button>
           </fieldset>
         </form>

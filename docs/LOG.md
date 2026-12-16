@@ -1,5 +1,9 @@
 # LOG — what happened
 
+## 2026-12-16 — Booking capacity and waitlists
+
+- Applied migration 48. Live offers hold course and requested Session capacity. Public requests that lose the last place queue when enabled, otherwise close. Course roster links to management. My waitlists shows time and expiry. Enabled the demo queue and confirmed the expiry job ran. TypeScript checked. Manual concurrent booking review pending.
+
 ## 2026-12-16 — Competing booking requests
 
 - Applied migration 46. Approval locks the course before reserving a spot and closing other pending unpaid requests for that student and course. Confirmed the existing duplicate was already closed and the paid assignment remained active.

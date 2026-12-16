@@ -1,11 +1,15 @@
 import { formatAppError } from '../errors'
 import { getSupabaseClient } from '../supabase'
 
-export type ParentWaitlistEntry = {
+type SlotPreference = {
+  booking_id: string | null; day_of_week: number | null; slot_start_time: string | null
+  timezone: string; requested: boolean | null
+}
+export type ParentWaitlistEntry = SlotPreference & {
  id:string; class_id:string; child_id:string; child_name:string; course_name:string; instructor_name:string; location:string|null;
  status:'waiting'|'offered'; position:number|null; offer_expires_at:string|null; created_at:string
 }
-export type InstructorWaitlistEntry = {
+export type InstructorWaitlistEntry = SlotPreference & {
  id:string; parent_id:string; child_id:string; child_name:string; parent_name:string; status:'waiting'|'offered'; position:number|null;
  offered_at:string|null; offer_expires_at:string|null; created_at:string
 }
@@ -19,11 +23,11 @@ async function rpc<T>(name:string,args:Record<string,unknown>={}) {
 export async function joinCourseWaitlist(classId:string,childId:string,requestId:string) {
  return rpc<{id:string;status:string;position:number}>('join_course_waitlist',{p_class_id:classId,p_child_id:childId,p_request_id:requestId})
 }
-export async function fetchMyCourseWaitlist() { return rpc<ParentWaitlistEntry[]>('get_my_course_waitlist') }
+export async function fetchMyCourseWaitlist() { return rpc<ParentWaitlistEntry[]>('get_my_course_waitlist_v2') }
 export async function leaveCourseWaitlist(id:string) { return rpc<void>('leave_course_waitlist',{p_entry_id:id}) }
-export async function acceptCourseWaitlistOffer(id:string) { return rpc<{enrollment_id:string;class_id:string;child_id:string}>('accept_course_waitlist_offer',{p_entry_id:id}) }
+export async function acceptCourseWaitlistOffer(id:string) { return rpc<{booking_id?:string;enrollment_id?:string;class_id:string;child_id:string}>('accept_course_waitlist_offer',{p_entry_id:id}) }
 export async function declineCourseWaitlistOffer(id:string) { return rpc<void>('decline_course_waitlist_offer',{p_entry_id:id}) }
-export async function fetchCourseWaitlist(classId:string) { return rpc<InstructorWaitlistEntry[]>('get_course_waitlist',{p_class_id:classId}) }
+export async function fetchCourseWaitlist(classId:string) { return rpc<InstructorWaitlistEntry[]>('get_course_waitlist_v2',{p_class_id:classId}) }
 export async function manageCourseWaitlist(id:string,action:'promote'|'remove'|'reorder',position?:number) { return rpc<void>('manage_course_waitlist',{p_entry_id:id,p_action:action,p_position:position??null}) }
 export async function fetchMyCourseBookings() { return rpc<ParentCourseBooking[]>('get_my_course_bookings') }
 export async function cancelCourseBooking(classId:string,childId:string) { return rpc<void>('parent_cancel_course_booking',{p_class_id:classId,p_child_id:childId}) }

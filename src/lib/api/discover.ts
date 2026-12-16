@@ -16,6 +16,7 @@ export interface OpenSession {
   lat:number|null
   lng:number|null
   remaining:number
+  waitlist?:boolean
 }
 
 export interface DiscoverPoint {
@@ -106,7 +107,7 @@ export async function fetchDiscoverCatalog(): Promise<DiscoverCatalog> {
       return id
     })
     teacher.offerings.push({...row,price:Number(row.price),ageGroup:row.level || '',locationIds,
-      openTimes:slots.map(slot=>weekdayShort(slot.day)+' · '+formatTimeRange12h(slot.start,slot.end))})
+      openTimes:slots.filter(slot=>slot.remaining>0).map(slot=>weekdayShort(slot.day)+' · '+formatTimeRange12h(slot.start,slot.end))})
   }
   return catalog
 }

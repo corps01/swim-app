@@ -79,7 +79,7 @@ function CourseTimes({course,locationId}:{course:DiscoverOffering; locationId:st
   // Keep separate seasons distinct even when the same weekday and time recur.
   const groups = new Map<string, OpenSession[]>()
   const available = course.slots
-    .filter((session, index) => course.locationIds[index] === locationId && session.remaining > 0)
+    .filter((session, index) => course.locationIds[index] === locationId && (session.remaining > 0 || session.waitlist))
     .sort((a, b) => a.day - b.day || a.from.localeCompare(b.from) || a.start.localeCompare(b.start))
   for (const session of available) {
     const key = [session.day, session.from, session.until].join('/')
@@ -110,7 +110,7 @@ function CourseTimes({course,locationId}:{course:DiscoverOffering; locationId:st
         </div>
         <div className="flex min-w-0 flex-wrap gap-2">
           {sessions.map(session => {
-            const spots = session.remaining === 1 ? '1 spot left' : session.remaining + ' spots left'
+            const spots = session.remaining <= 0 ? 'Join waitlist' : session.remaining === 1 ? '1 spot left' : session.remaining + ' spots left'
             const range = formatTimeRange12h(session.start, session.end)
             return <button key={session.id + session.start} type="button"
               aria-label={weekday + ', ' + range + ', ' + spots} title={range}

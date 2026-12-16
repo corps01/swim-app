@@ -43,7 +43,7 @@ export interface PublicInstructorOfferings {
 
 export interface InstructorBookingRequest {
   id: string
-  status: 'pending_review' | 'approved' | 'declined' | 'enrolled'
+  status: 'waitlisted' | 'pending_review' | 'approved' | 'declined' | 'enrolled'
   parent_name: string
   parent_email: string
   parent_phone: string | null
@@ -96,21 +96,22 @@ export function watchBookings(userId: string, instructor: boolean, refresh: () =
 export async function fetchInstructorBookingRequests(): Promise<InstructorBookingRequest[]> {
   const { data, error } = await getSupabaseClient().rpc('get_instructor_booking_requests')
   if (error) throw new Error(formatAppError(error))
-  return (data ?? []) as InstructorBookingRequest[]
+  // Waitlisted requests are managed on the course queue until the family accepts an offer.
+  return ((data ?? []) as InstructorBookingRequest[]).filter(row => row.status !== 'waitlisted')
 }
 
 export async function reviewBookingRequest(input: {
   requestId: string
   action: 'approve' | 'decline'
   instructorNote?: string
-}): Promise<{ id: string; status: 'approved' | 'declined'; enrollment_id?: string }> {
+}): Promise<{ id: string; status: 'waitlisted' | 'approved' | 'declined'; enrollment_id?: string }> {
   const { data, error } = await getSupabaseClient().rpc('review_booking_request', {
     p_request_id: input.requestId,
     p_action: input.action,
     p_instructor_note: input.instructorNote ?? null,
   })
   if (error) throw new Error(formatAppError(error))
-  return data as { id: string; status: 'approved' | 'declined'; enrollment_id?: string }
+  return data as { id: string; status: 'waitlisted' | 'approved' | 'declined'; enrollment_id?: string }
 }
 
 export async function setFacilityDiscoveryVisibility(facilityId: string, isPublic: boolean): Promise<void> {

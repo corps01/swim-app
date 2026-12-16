@@ -358,7 +358,7 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
                               profileTrigger.current = event.currentTarget
                               navigate(directoryPath(directorySearch, { instructorId: instructor.id, offering: course.id }))
                             }}>
-                            View slots & book
+                            {course.openTimes.length ? 'View slots & book' : 'View waitlist times'}
                           </Button>
                           </div>
                         </article>
