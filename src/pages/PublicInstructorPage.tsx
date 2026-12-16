@@ -5,7 +5,7 @@ import { AlertMessage, Button, MaterialIcon, ProfileAvatar } from '../components
 import { useAuth } from '../hooks/useAuth'
 import { useAppPath } from '../hooks/useAppPath'
 import { fetchPublicInstructor, type PublicInstructor } from '../lib/api/publicInstructor'
-import { INSTRUCTOR_PUBLIC_PAGE_PATH, parentEnrollPath, PARENT_COURSES_PATH } from '../lib/appNavigation'
+import { bookingReviewPath, INSTRUCTOR_PUBLIC_PAGE_PATH, parentEnrollPath, PARENT_COURSES_PATH } from '../lib/appNavigation'
 import { formatTime12h, formatTimeRange12h, weekdayLong } from '../lib/courseSchedule'
 import { formatDateOnlyForDisplay } from '../lib/dateOnly'
 import { env } from '../lib/env'
@@ -117,7 +117,7 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
                 <p className="mt-1 text-sm text-slate-600">Each time includes the open weekdays shown. Availability is checked again when you register. Individual dates may change.</p>
                 <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {openSlots.map(slot => <button key={slot.id+slot.start} type="button" disabled={user?.role==='instructor'}
-                    onClick={()=>navigate(parentEnrollPath({instructorId,offering:course.id,session:slot.id+'@'+slot.start}))}
+                    onClick={()=>navigate(bookingReviewPath(course.id,slot.id,slot.start))}
                     className="interactive-card flex min-h-14 items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sky-800 hover:bg-sky-50">
                     <span><span className="block font-semibold">{formatTime12h(slot.start)}</span><span className="text-xs">{weekdayLong(slot.day)} · {slot.remaining_spots} spot{slot.remaining_spots === 1 ? '' : 's'} open</span></span>
                     <span className="text-sm font-semibold">{user?.role==='instructor'?'Parent booking':user?'Book now →':'Sign in to book →'}</span>

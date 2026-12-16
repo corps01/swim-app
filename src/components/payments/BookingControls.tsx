@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../hooks/useAuth'
-import { bookingSettings, toggleAcceptance } from '../../lib/api/paypal'
+import { bookingSettings } from '../../lib/api/paypal'
 import { setCourseDiscoveryVisibility, setFacilityDiscoveryVisibility } from '../../lib/api/bookingRequests'
 import { fetchInstructorLocations, type InstructorLocation } from '../../lib/api/instructorLocations'
 import { formatAppError } from '../../lib/errors'
@@ -20,16 +20,13 @@ export function BookingControls({course}:{course:string}){
     }).catch(e=>{if(active)fail(formatAppError(e))})
     return ()=>{active=false}
   },[course,user])
-  async function update(action:'accept'|'publish'|'hide'){
+  async function update(action:'publish'|'hide'){
     if(!settings) return
     wait(true)
     fail('')
     try {
-      if(action==='accept') await toggleAcceptance(course,!settings.auto_accept)
-      else {
-        if(action==='publish' && facility) await setFacilityDiscoveryVisibility(facility,true)
-        await setCourseDiscoveryVisibility({courseId:course,isPublic:action==='publish',facilityId:facility || null})
-      }
+      if(action==='publish' && facility) await setFacilityDiscoveryVisibility(facility,true)
+      await setCourseDiscoveryVisibility({courseId:course,isPublic:action==='publish',facilityId:facility || null})
       set(await bookingSettings(course))
     }catch(e){fail(formatAppError(e))}
     finally{wait(false)}
@@ -37,7 +34,7 @@ export function BookingControls({course}:{course:string}){
   return <details>
     <summary className="cursor-pointer font-semibold">Booking settings {settings?.is_public?'· Public':''}</summary>
     {settings && <fieldset disabled={busy} className="grid gap-2 py-2">
-      <label><input type="checkbox" checked={settings.auto_accept} onChange={()=>void update('accept')}/> Automatically approve linked students</label>
+      <p>Accept new requests on your calendar before families can pay.</p>
       <p>Publish your instructor profile and list this course first. Publishing sessions makes the selected facility, address and notes public.</p>
       <select aria-label="Booking facility" value={facility} onChange={e=>select(e.target.value)} className="border p-2">
         <option value="">Use course location</option>

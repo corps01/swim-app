@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
+import { watchBookings } from '../../lib/api/bookingRequests'
 import { BookingPolicy } from './BookingPolicy'
 import { acceptBookingPolicy, bookingLedger, type Booking, type Payment } from '../../lib/api/paypal'
 import { addMinutesToClock, formatTimeRange12h, weekdayLong } from '../../lib/courseSchedule'
@@ -12,7 +13,7 @@ const date=(value:string)=>new Date(value).toLocaleString()
 const time=(day:number,start:string,minutes:number)=>weekdayLong(day)+' '+formatTimeRange12h(start,addMinutesToClock(start,minutes) || start)
 const schedule=(b:Booking)=>[b.details.course,time(b.day_of_week,b.slot_start_time,b.details.minutes),b.details.timezone,b.details.facility,b.details.address].filter(Boolean).join(' · ')
 const accepted=(b:Booking)=>['approved','enrolled'].includes(b.status)
-const due=(b:Booking)=>accepted(b) && !['paid','refunded'].includes(b.payment_status) && b.details.price!==0
+const due=(b:Booking)=>accepted(b) && !['paid','refunded'].includes(b.payment_status) && b.details.price>0
 const primary='rounded-lg bg-primary px-4 py-3 font-semibold text-white'
 
 function Receipt({payment:p}:{payment:Payment}){
@@ -22,6 +23,8 @@ function Receipt({payment:p}:{payment:Payment}){
     <h2 className="text-lg font-bold">Receipt #{p.receipt_number}</h2>
     <p>Payment date and time · {p.paid_at && date(p.paid_at)}</p>
     <p>Parent · {s.parent}</p><p>Student · {s.swimmer}</p>
+    {s.instructor && <p>{[s.instructor,s.studio].filter(Boolean).join(' · ')}</p>}
+    {p.payer_email && <p>PayPal payer · {p.payer_email}</p>}
     <p>{s.course} · {time(s.day,s.time,s.minutes)} · {s.timezone}</p>
     <p>{s.start} – {s.end || 'ongoing'}</p><p>{s.facility} · {s.address}</p>
     <p>PayPal order ID · {p.paypal_order_id}</p><p>PayPal capture ID · {p.paypal_capture_id}</p>
@@ -94,6 +97,12 @@ export function BookingLedger({course}:{course?:string}){
   const [version,refresh]=useState(0)
   const [instant,save]=useState<Payment>()
   useEffect(()=>{
+    if(focus || receipt) window.scrollTo(0,0)
+  },[focus,receipt])
+  useEffect(()=>{
+    if(user?.id) return watchBookings(user.id,isInstructor,()=>refresh(v=>v+1))
+  },[user?.id,isInstructor])
+  useEffect(()=>{
     if(!user) return
     let current=true
     const reload=()=>refresh(v=>v+1)
@@ -110,8 +119,12 @@ export function BookingLedger({course}:{course?:string}){
   if(error && !(receipt && instant?.id===receipt)) return <div role="alert">{error} <button onClick={()=>refresh(v=>v+1)}>Retry bookings</button></div>
   if(!result) return <p>Loading bookings…</p>
   const {bookings,payments}=result
-  const selected=payments.find(p=>p.id===receipt && p.receipt_number) ?? (instant?.id===receipt?instant:undefined)
-  if(receipt && !course) return <section><button className="underline" onClick={()=>show()}>Back to bookings</button>
+  const selected=payments.find(p=>p.receipt_number && (receipt ? p.id===receipt : p.booking_request_id===focus)) ?? (instant?.id===receipt?instant:undefined)
+  if((receipt || selected) && !course) return <section className="mx-auto w-full min-w-0 max-w-xl">
+    <div className="flex flex-wrap justify-between gap-2">
+      <button className="min-h-11 underline" onClick={()=>show()}>Back to payments</button>
+      <button className="min-h-11 underline" onClick={()=>refresh(v=>v+1)}>Refresh status</button>
+    </div>
     {selected?<Receipt payment={selected}/>:<p>Receipt unavailable.</p>}</section>
   if(course){
     const groups=new Map<string,Booking[]>()
@@ -124,19 +137,26 @@ export function BookingLedger({course}:{course?:string}){
       {rows.map(b=><p key={b.id}>{b.swimmer_name} · {b.payment_status==='paid'?'Paid':b.details.price===0?'Free':'Awaiting payment'}</p>)}
     </section>)}</>
   }
+  const visible=focus ? bookings.filter(b=>b.id===focus) : bookings
   return <section className="grid min-w-0 gap-3 overflow-x-hidden py-4">
+    {focus && <button className="min-h-11 justify-self-start underline" onClick={()=>show()}>All payments</button>}
+    {focus && !visible.length && <p>Booking unavailable for this account.</p>}
     <h2 className="text-lg font-bold">{isInstructor?'PayPal revenue · USD':'Course bookings'}</h2>
     <button className="justify-self-start underline" onClick={()=>refresh(v=>v+1)}>Refresh</button>
     {isInstructor ? <Revenue bookings={bookings} payments={payments} open={id=>show('receipt',id)}/> :
-      [...bookings].sort((a,b)=>Number(b.id===focus)-Number(a.id===focus)).map(b=>{
+      visible.map(b=>{
         const paid=payments.find(p=>p.booking_request_id===b.id && p.receipt_number)
-        return <article key={b.id} className="grid gap-2 border-b py-3">
-          {b.status==='pending_review' && <p role="status">Request received. Checkout opens after instructor approval.</p>}
-          <h3 className="font-bold">{b.swimmer_name} · {b.status.replaceAll('_',' ')} · {b.details.price===0?'Free':b.payment_status.replaceAll('_',' ')}</h3>
+        const processing=payments.some(p=>p.booking_request_id===b.id && p.status==='pending' && p.paypal_capture_id)
+        return <article key={b.id} className="grid min-w-0 gap-3 break-words rounded-xl border bg-white p-4 text-[#0B2545]">
+          <h3 className="font-bold">{b.swimmer_name} · {b.details.instructor}</h3>
           <p>{schedule(b)}</p><p>{b.details.start} – {b.details.end || 'ongoing'} · {b.details.notes}</p>
+          {b.status==='pending_review' && <p role="status" className="rounded-lg bg-[#EFF8FF] p-3">Request received. Waiting for instructor approval. Nothing has been charged.</p>}
+          {b.status==='declined' && <p role="status">Booking closed. Choose another time to request a new booking.</p>}
+          {accepted(b) && <strong role="status">{b.payment_status==='refunded'?'Refunded':b.payment_status==='paid'?'Paid':
+            b.details.price===0?'Accepted · Free':processing?'PayPal is processing this payment. Refresh to check status.':
+            b.payment_status==='failed'?'Payment failed. Please try again.':'Accepted! Complete payment below to lock in your spot'}</strong>}
           {paid?<button className={primary} onClick={()=>show('receipt',paid.id)}>View Receipt</button> :
-            due(b) && (focus===b.id ? <>
-              <strong role="status">{b.payment_status==='pending_paypal'?'Payment processing. Refresh to check status.':'Accepted! Complete payment below to lock in your spot'}</strong>
+            due(b) && !processing && (focus===b.id ? <>
               <p>Booking total · {usd(b.details.price)} USD</p>
               <p>PayPal sandbox · No real money will be transferred.</p>
               {b.waivers_acknowledged?.booking_policy_v1 === true

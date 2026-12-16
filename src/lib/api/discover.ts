@@ -98,7 +98,7 @@ export async function fetchDiscoverCatalog(): Promise<DiscoverCatalog> {
     const locationIds=slots.map(slot=>{
       const id=slot.facilityId || row.id
       if(!catalog.locations.some(l=>l.id===id)) catalog.locations.push({
-        id,name:slot.venue || 'Location to confirm',area:slot.address,mapped:slot.lat!=null && slot.lng!=null,
+        id,ownerInstructorId:row.instructorId,name:slot.venue || 'Location to confirm',area:slot.address,mapped:slot.lat!=null && slot.lng!=null,
         lat:slot.lat ?? discoverCenter.lat,lng:slot.lng ?? discoverCenter.lng,
       })
       if(!catalog.venues.some(v=>v.locationId===id && v.instructorId===row.instructorId))
@@ -181,4 +181,15 @@ export function queryDiscoverInstructors(catalog: DiscoverCatalog, {
   const pins = [...new Map(rows.flatMap(row => row.locations.map(location => [location.id, location] as const))).values()]
   const visible = selectedLocationId && pins.some(pin => pin.id === selectedLocationId) ? rows.filter(row => row.locations.some(location => location.id === selectedLocationId)) : rows
   return { rows: visible.slice(offset, offset + limit), matches: rows, pins, total: visible.length }
+}
+
+export interface DiscoveryPhotos {
+  avatar: string | null
+  locations: Record<string, string>
+}
+
+export async function fetchDiscoveryPhotos(instructorId: string): Promise<DiscoveryPhotos> {
+  const { data, error } = await getSupabaseClient().functions.invoke('discovery-photos', { body: { instructorId } })
+  if (error) throw new Error(formatAppError(error))
+  return data
 }

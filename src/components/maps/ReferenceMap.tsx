@@ -164,17 +164,17 @@ function SearchPins({ pins, selectedPinId, onSelectPin, approximate }: Pick<Refe
       })}
       eventHandlers={{ click: () => { if (members.length === 1) onSelectPin?.(anchor.id) } }}
     >
-      <Popup>
+      {(!onSelectPin || members.length > 1) && <Popup>
         {members.length === 1 ? accessibleLabel : (
           <ul className="reference-map-popup">
             {members.map(pin => <li key={pin.id}>
               {onSelectPin ? <button type="button" aria-pressed={pin.id === selectedPinId}
-                onClick={() => { onSelectPin(pin.id); map.closePopup() }}>{pin.label ?? 'Location'}</button>
+                onClick={() => { onSelectPin(pin.id); map.closePopup() }}>{[pin.instructorName, pin.label].filter(Boolean).join(' · ') || 'Location'}</button>
                 : <span>{pin.label ?? 'Location'}</span>}
             </li>)}
           </ul>
         )}
-      </Popup>
+      </Popup>}
       </Marker>
     </Fragment>
   })

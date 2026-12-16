@@ -58,9 +58,13 @@ export function BillingOverviewPage({ reports = false }: { reports?: boolean }) 
  if (o.records.at(-1)?.status === 'recorded') t.recorded += cents
  totals.set(o.currency, t)
  })))
+ const query = new URLSearchParams(search)
+ if (query.has('receipt') || (!isInstructor && query.has('booking'))) {
+   return <PaymentShell title={query.has('receipt') ? 'Payment receipt' : 'Booking status'}><BookingLedger/></PaymentShell>
+ }
  return <PaymentShell title={reports ? 'Payment reports' : 'Payment center'}>
       <BookingLedger/>
- {!reports && <SectionCard title={isInstructor ? 'Student and Course payments' : 'Your family payments'} icon="payments" description="Expected amounts, instructor records and provider confirmation stay separate. Payments take place outside Deep Goal.">
+ {!reports && <SectionCard title={isInstructor ? 'Student and Course payments' : 'Your family payments'} icon="payments" description="Expected amounts, instructor records and provider confirmation stay separate. Use Course bookings above for sandbox checkout.">
  {isInstructor && <div className="mt-3 flex flex-wrap gap-2">
   <Button variant="secondary" onClick={() => navigate(INSTRUCTOR_PAYMENT_REPORTS_PATH)}>Payment reports</Button>
   <Button variant="secondary" onClick={() => navigate(INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH)}>Edit invoice & receipt design</Button>

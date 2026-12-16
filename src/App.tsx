@@ -28,6 +28,7 @@ const ParentPaymentCheckoutPage = lazy(() => import('./pages/parent/ParentPaymen
 const ParentSwimmersPage = lazy(() => import('./pages/parent/ParentSwimmersPage').then((module) => ({ default: module.ParentSwimmersPage })))
 const ParentCoursesPage = lazy(() => import('./pages/parent/ParentCoursesPage').then((module) => ({ default: module.ParentCoursesPage })))
 const ParentWaitlistsPage = lazy(() => import('./pages/parent/ParentWaitlistsPage').then((module) => ({ default: module.ParentWaitlistsPage })))
+const BookingReviewPage = lazy(() => import('./pages/parent/BookingReviewPage'))
 const ParentBookingsPage = lazy(() => import('./pages/parent/ParentBookingsPage').then((module) => ({ default: module.ParentBookingsPage })))
 const ParentCourseDetail = lazy(() => import('./pages/parent/CourseDetail').then((module) => ({ default: module.CourseDetail })))
 const InstructorAccountPage = lazy(() => import('./pages/instructor/InstructorAccountPage').then((module) => ({ default: module.InstructorAccountPage })))
@@ -88,6 +89,7 @@ import {
   PARENT_ACCOUNT_PATH,
   PARENT_DISCOVER_PATH,
   PARENT_ENROLL_PATH,
+  BOOKING_REVIEW_PATH,
   PARENT_PAYMENTS_PATH,
   PARENT_PAYMENT_CHECKOUT_PATH,
   PARENT_COURSES_PATH,
@@ -407,6 +409,7 @@ function AppRoutes({ pathname, search, navigate, replace, goBack, loading }: Ret
   const parentRoute = parseParentRoute(pathname)
 
   if (pathname===PARENT_WAITLIST_PATH) return <ParentWaitlistsPage onNavigate={navigate} />
+  if (pathname===BOOKING_REVIEW_PATH) return <BookingReviewPage key={search}/>
   if (pathname===PARENT_BOOKINGS_PATH) return <ParentBookingsPage onNavigate={navigate} />
 
   const parentBilling = matchBillingEnrollmentPath(pathname, false)

@@ -15,3 +15,7 @@ verify_jwt = false
 
 [functions.paypal-webhook]
 verify_jwt = false
+
+# Authenticated inside the function to support asymmetric JWTs.
+[functions.discovery-photos]
+verify_jwt = false

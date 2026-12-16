@@ -515,3 +515,5 @@ At the user's explicit request, added seven open checklist entries to `TODO.md`:
 - 2026-12-16 — Step 1 only. Updated pending migration 41 for availability, booking approval and uniqueness, receipt and payer fields, and notification references. No automated checks or hosted changes. Awaiting manual confirmation.
 
 - 2026-12-16 — Applied migration 42 and deployed sandbox PayPal checkout functions and listener. Removed SMS opt-in and deferred booking emails and notification center. Auth emails unchanged. Manual demo checks pending.
+
+- 2026-12-16 — Updated discovery map, profiles and day-grouped slots. Added /bookings/review, authenticated booking requests, Calendar decisions, realtime booking updates and focused PayPal sandbox checkout and receipts. Applied migrations 43–44 including the refund recipient correction. Published a single $25 demo course with a fictional venue. Browser and PayPal buyer/webhook verification pending.

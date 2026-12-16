@@ -41,24 +41,6 @@ export interface PublicInstructorOfferings {
   courses: PublicOffering[]
 }
 
-export interface BookingRequestInput {
-  instructorId: string
-  courseId: string
-  slotId: string
-  facilityId: string | null
-  dayOfWeek: number
-  slotStart: string
-  swimmerId: string | null
-  parentName: string
-  parentEmail: string
-  parentPhone?: string
-  bookingPermissionGranted: boolean
-  swimmerName: string
-  swimmerAge?: number | null
-  parentNote?: string
-  policyAccepted: boolean
-}
-
 export interface InstructorBookingRequest {
   id: string
   status: 'pending_review' | 'approved' | 'declined' | 'enrolled'
@@ -89,26 +71,26 @@ export async function fetchPublicInstructorOfferings(instructorId: string): Prom
   return data as PublicInstructorOfferings | null
 }
 
-export async function createBookingRequest(input: BookingRequestInput): Promise<{ id: string; status: 'pending_review' | 'approved'; created_at: string }> {
-  const { data, error } = await getSupabaseClient().rpc('create_booking_request', {
-    p_instructor_id: input.instructorId,
-    p_course_id: input.courseId,
-    p_slot_id: input.slotId,
-    p_facility_id: input.facilityId,
-    p_day_of_week: input.dayOfWeek,
-    p_slot_start: input.slotStart,
-    p_swimmer_id: input.swimmerId,
-    p_parent_name: input.parentName,
-    p_parent_email: input.parentEmail,
-    p_parent_phone: input.parentPhone ?? null,
-    p_booking_permission_granted: input.bookingPermissionGranted,
-    p_swimmer_name: input.swimmerName,
-    p_swimmer_age: input.swimmerAge ?? null,
-    p_parent_note: input.parentNote ?? null,
-    p_waivers_acknowledged: {booking_policy_v1: input.policyAccepted},
+export async function createBookingRequest(input: {
+  courseId: string; slotId: string; slotStart: string; swimmerId: string; price: number; accepted: boolean
+}): Promise<{ id: string; status: string }> {
+  const { data, error } = await getSupabaseClient().rpc('request_course_booking', {
+    p_course: input.courseId, p_rule: input.slotId, p_time: input.slotStart,
+    p_student: input.swimmerId, p_expected_price: input.price, p_accepted: input.accepted,
   })
   if (error) throw new Error(formatAppError(error))
-  return data as { id: string; status: 'pending_review' | 'approved'; created_at: string }
+  return data
+}
+
+let subscriptionId = 0
+
+export function watchBookings(userId: string, instructor: boolean, refresh: () => void) {
+  const db = getSupabaseClient()
+  const owner = instructor ? 'instructor_id' : 'parent_user_id'
+  const channel = db.channel('bookings-' + ++subscriptionId).on('postgres_changes', {
+    event: '*', schema: 'public', table: 'booking_requests', filter: owner + '=eq.' + userId,
+  }, refresh).subscribe(status => { if (status === 'SUBSCRIBED') refresh() })
+  return () => { void db.removeChannel(channel) }
 }
 
 export async function fetchInstructorBookingRequests(): Promise<InstructorBookingRequest[]> {

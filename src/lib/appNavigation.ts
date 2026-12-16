@@ -9,6 +9,13 @@ export const PARENT_CREATE_SWIMMER_PATH = '/swimmers/new'
 export const PARENT_COURSES_PATH = '/courses'
 export const PARENT_WAITLIST_PATH = '/waitlists'
 export const PARENT_BOOKINGS_PATH = '/bookings'
+export const BOOKING_REVIEW_PATH = '/bookings/review'
+
+export function bookingReviewPath(course:string, rule:string, start:string, childId?:string|null) {
+  const params = new URLSearchParams({course, rule, start})
+  if(childId) params.set('childId',childId)
+  return BOOKING_REVIEW_PATH+'?'+params
+}
 export const SETTINGS_PATH = '/settings'
 export const NOTIFICATION_SETTINGS_PATH = `${SETTINGS_PATH}?tab=notifications`
 export const GENERAL_SETTINGS_PATH = `${SETTINGS_PATH}?tab=general`
@@ -379,6 +386,7 @@ export function isKnownParentPath(pathname: string): boolean {
     pathname === PARENT_COURSES_PATH ||
     pathname === PARENT_WAITLIST_PATH ||
     pathname === PARENT_BOOKINGS_PATH ||
+    pathname === BOOKING_REVIEW_PATH ||
     pathname === SETTINGS_PATH ||
     pathname === PARENT_ACCOUNT_PATH ||
     pathname === PARENT_PAYMENTS_PATH ||
@@ -472,7 +480,7 @@ export function parentHomeSignedPath(): string {
   return `/?${PARENT_FORM_SIGNED_PARAM}=1`
 }
 
-export function parentEnrollPath(options?: { childId?: string; inviteCode?: string; from?: string; slot?: string; createAccount?: boolean; directorySearch?: string; directoryView?: 'map'; instructorId?: string; offering?: string; session?: string }): string {
+export function parentEnrollPath(options?: { childId?: string; inviteCode?: string; from?: string; slot?: string; createAccount?: boolean; directorySearch?: string; directoryView?: 'map'; instructorId?: string; offering?: string; locationId?: string; session?: string }): string {
   const params = new URLSearchParams()
   if (options?.childId?.trim()) params.set('childId', options.childId.trim())
   if (options?.inviteCode?.trim()) params.set('invite', options.inviteCode.trim().toUpperCase())
@@ -482,6 +490,7 @@ export function parentEnrollPath(options?: { childId?: string; inviteCode?: stri
   if (options?.directorySearch?.trim()) params.set('search', options.directorySearch.trim())
   if (options?.directoryView) params.set('view', options.directoryView)
   if (options?.instructorId?.trim()) params.set('instructor', options.instructorId.trim())
+  if (options?.locationId) params.set('location', options.locationId)
   if (options?.session) params.set('session', options.session)
   if (options?.offering?.trim()) params.set('offering', options.offering.trim())
   const query = params.toString()
