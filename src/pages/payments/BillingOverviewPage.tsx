@@ -1,13 +1,13 @@
 import { BookingLedger } from '../../components/payments/BookingLedger'
 import { parentErrorMessage } from '../../lib/errors'
-import { CoursePaymentWorkspace } from './CoursePaymentWorkspace'
+import { InstructorPaymentCenter } from './InstructorPaymentCenter'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
 import { PaymentShell } from './PaymentShell'
-import { AlertMessage, EmptyState, MoreActions, SectionCard } from '../../components/ui'
+import { AlertMessage, EmptyState, SectionCard } from '../../components/ui'
 import { useBillingWorkspace } from '../../hooks/useBillingWorkspace'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
-import { instructorPaymentProviderPath, billingEnrollmentPath, INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH, INSTRUCTOR_PAYMENT_SETTINGS_PATH, INSTRUCTOR_PAYMENT_REPORTS_PATH, instructorEditCoursePath } from '../../lib/appNavigation'
+import { billingEnrollmentPath, INSTRUCTOR_PAYMENT_REPORTS_PATH } from '../../lib/appNavigation'
 import { effectiveCurrency, effectivePrice, money, providerStatus, recordedLabel, providerLabel } from '../../lib/billing'
 import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { formatDateOnlyForDisplay, normalizeDateOnlyString } from '../../lib/dateOnly'
@@ -28,7 +28,7 @@ export function BillingOverviewPage({ reports = false }: { reports?: boolean }) 
    obligations: plan.obligations.filter(obligation =>
     (!from || obligation.due_date >= from) && (!through || obligation.due_date <= through)),
   })).filter(plan => plan.obligations.length > 0),
- })).filter(row => row.plans.length > 0) : rows
+ })).filter(row => row.plans.length > 0) : isInstructor ? reportRows : rows
 
  function replaceFilters() {
   const query = filters.toString()
@@ -62,20 +62,13 @@ export function BillingOverviewPage({ reports = false }: { reports?: boolean }) 
  if (query.has('receipt') || (!isInstructor && query.has('booking'))) {
    return <PaymentShell title={query.has('receipt') ? 'Payment receipt' : 'Booking status'}><BookingLedger/></PaymentShell>
  }
+ if (isInstructor && user && !reports) return <PaymentShell title="Payment center">
+   <InstructorPaymentCenter key={user.id} instructorId={user.id} rows={reportRows} totals={totals}
+     loading={loading} error={error} reload={reload}/>
+ </PaymentShell>
  return <PaymentShell title={reports ? 'Payment reports' : 'Payment center'}>
- {isInstructor && !reports && <Button onClick={() => navigate(instructorPaymentProviderPath('paypal'))}>Connect PayPal to receive payments</Button>}
-      <BookingLedger/>
- {!reports && <SectionCard title={isInstructor ? 'Student and Course payments' : 'Your family payments'} icon="payments" description="Expected amounts, instructor records and provider confirmation stay separate. Use Course bookings above for sandbox checkout.">
- {isInstructor && <div className="mt-3 flex flex-wrap gap-2">
-  <Button variant="secondary" onClick={() => navigate(INSTRUCTOR_PAYMENT_REPORTS_PATH)}>Payment reports</Button>
-  <Button variant="secondary" onClick={() => navigate(INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH)}>Edit invoice & receipt design</Button>
- </div>}
- {isInstructor && <MoreActions label="More payment tools" className="mt-2" items={[
-   { label: 'Billing settings & payment links', icon: 'settings', onSelect: () => navigate(INSTRUCTOR_PAYMENT_SETTINGS_PATH) },
- ]}/>}
-
- </SectionCard>}
- {isInstructor && user && !reports && <CoursePaymentWorkspace instructorId={user.id} rows={loading||error?undefined:rows} navigate={navigate} />}
+ <BookingLedger/>
+ {!reports && <SectionCard title="Your family payments" icon="payments" description="Expected amounts, instructor records and provider confirmation stay separate."><p className="text-sm text-slate-600">Use Course bookings above for sandbox checkout.</p></SectionCard>}
  {loading ? <SkeletonRows label="Loading payment records" count={4} /> : error ? <div><AlertMessage>{isInstructor ? error : parentErrorMessage(error)}</AlertMessage><Button variant="secondary" onClick={reload}>Retry</Button></div> : <>
  {reports && <PaymentReportFilters rows={reportRows} students={students} from={from} through={through} rangeError={rangeError} onStudentChange={changeStudent} onDateChange={changeDate} onClear={() => replace(INSTRUCTOR_PAYMENT_REPORTS_PATH)} />}
  {!rangeError && totals.size > 0 && <div className="grid gap-4 md:grid-cols-2">{[...totals].map(([currency, t]) => <SectionCard key={currency} title={`${currency} · issued Session plans`} icon="account_balance"><dl className="mt-3 space-y-2 text-sm"><div>Expected: <strong>{money(t.expected / 100, currency)}</strong></div><div>Recorded in Deep Goal: <strong>{money(t.recorded / 100, currency)}</strong></div><div>Provider-confirmed: <strong>{money(t.confirmed / 100, currency)}</strong></div><div>Balance awaiting provider confirmation: <strong>{money((t.expected - t.confirmed) / 100, currency)}</strong></div></dl><p className="mt-3 text-xs text-slate-500">Recorded and confirmed totals can overlap. Refunds reopen the unconfirmed balance.</p></SectionCard>)}</div>}
@@ -87,7 +80,7 @@ export function BillingOverviewPage({ reports = false }: { reports?: boolean }) 
  /> : visible.map(r => <SectionCard key={r.id} title={r.studentName} icon="person" description={reports ? r.courseName : `${r.courseName} · ${r.timezone}`}>
  {!reports && <><div className="mt-3 grid gap-3 text-sm sm:grid-cols-2"><p>Course base / Session<br /><strong>{money(r.basePrice, r.baseCurrency)}</strong></p><p>Student effective / Session<br /><strong>{money(effectivePrice(r), effectiveCurrency(r))}</strong></p></div>
  <p className="mt-3 text-sm text-slate-600">{r.plans.length ? `${r.plans.length} Session payment plan(s). Historical invoices keep their saved amounts.` : 'No payment plan issued. The Course continues to work without one.'}</p></>}
- <div className="mt-3 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => navigate(billingEnrollmentPath(r.id, isInstructor))}>{isInstructor ? 'Student pricing & payments' : 'View payment plan & documents'}</Button>{isInstructor && !reports && <MoreActions label={`More payment actions for ${r.studentName}`} items={[{ label: 'Edit Course base price', icon: 'edit', onSelect: () => navigate(instructorEditCoursePath(r.courseId, { from: 'payments' })) }]}/>}</div>
+ <div className="mt-3 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => navigate(billingEnrollmentPath(r.id, isInstructor))}>{isInstructor ? 'Student pricing & payments' : 'View payment plan & documents'}</Button></div>
  {reports && r.plans.map(p => <div key={p.id} className="mt-3 rounded-xl bg-slate-50 p-3 text-sm"><h3 className="font-semibold">Session {formatDateOnlyForDisplay(p.session_date)}</h3>{p.obligations.map(o => <p key={o.id} className="mt-2">{o.name} · {money(o.amount, o.currency)} · due {formatDateOnlyForDisplay(o.due_date)}<br />{recordedLabel(o)} · {providerLabel(o)}</p>)}<Button variant="ghost" onClick={() => navigate(billingEnrollmentPath(r.id, isInstructor, 'documents', { plan: p.id }))}>View Session payment documents</Button></div>)}
  </SectionCard>))}
  </>}

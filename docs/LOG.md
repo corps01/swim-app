@@ -521,3 +521,5 @@ At the user's explicit request, added seven open checklist entries to `TODO.md`:
 - 2026-12-16 — Applied migration 45 and deployed sandbox Platform seller onboarding, payee-bound checkout and separate Platform webhook. Instructor Payments opens PayPal sign-in. Platform app settings, seller login, buyer checkout and webhook confirmation need manual verification.
 
 - 2026-12-16 — Added a searchable PayPal connection row in instructor Settings linking directly to sandbox seller setup. Browser review pending.
+
+- 2026-12-16 — Updated instructor Payment center from the supplied reference. PayPal connection state, net and gross totals, Session plan balances, responsive transaction ledger, course pricing and student actions use existing data. Manual browser review pending.
