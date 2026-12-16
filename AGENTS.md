@@ -8,6 +8,7 @@ Rules use **MUST** / **NEVER** / **PREFER**. Every rule carries a *why* — a ru
 
 ## Project card
 
+- **Booking decisions (2026-12-16):** Migration 46 is live. Instructor approval closes the same student’s other unpaid pending requests for that course atomically. Manual concurrency review pending.
 - **Parent Payments (2026-12-16):** The family summary separates approved PayPal bookings from Session invoices. Searchable bookings open checkout and receipts. Student rows link to plans and documents. Browser review pending.
 > Pruned by hand. Must only ever say what is true *now*. Full backlog: [TODO.md](TODO.md).
 

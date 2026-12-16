@@ -1,5 +1,9 @@
 # LOG — what happened
 
+## 2026-12-16 — Competing booking requests
+
+- Applied migration 46. Approval locks the course before reserving a spot and closing other pending unpaid requests for that student and course. Confirmed the existing duplicate was already closed and the paid assignment remained active.
+
 ## 2026-12-16 — Parent Payment Center
 
 - Adapted the instructor layout for family totals, payable bookings, receipt search, Session balances and student documents. TypeScript checked. Manual browser review pending.
