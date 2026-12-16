@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ParentShell } from '../components/navigation/ParentShell'
 import { InstructorShell } from '../components/navigation/InstructorShell'
-import { BUSINESS_SETTINGS_PATH, INSTRUCTOR_ACCOUNT_PATH, INSTRUCTOR_BRANDING_PATH, INSTRUCTOR_COURSE_TYPES_PATH, INSTRUCTOR_LOCATIONS_PATH, INSTRUCTOR_PAYMENT_SETTINGS_PATH, INSTRUCTOR_PUBLIC_PAGE_PATH, NOTIFICATION_SETTINGS_PATH, PARENT_ACCOUNT_PATH, PARENT_PAYMENTS_PATH, SETTINGS_PATH, TEACHING_SETTINGS_PATH } from '../lib/appNavigation'
+import { instructorPaymentProviderPath, BUSINESS_SETTINGS_PATH, INSTRUCTOR_ACCOUNT_PATH, INSTRUCTOR_BRANDING_PATH, INSTRUCTOR_COURSE_TYPES_PATH, INSTRUCTOR_LOCATIONS_PATH, INSTRUCTOR_PAYMENT_SETTINGS_PATH, INSTRUCTOR_PUBLIC_PAGE_PATH, NOTIFICATION_SETTINGS_PATH, PARENT_ACCOUNT_PATH, PARENT_PAYMENTS_PATH, SETTINGS_PATH, TEACHING_SETTINGS_PATH } from '../lib/appNavigation'
 import { SettingsToggle } from '../components/settings/SettingsToggle'
 import { AlertMessage, Button, MaterialIcon, Spinner } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
@@ -11,9 +11,10 @@ import { NOTIFY_BEFORE_HOURS_OPTIONS } from '../types/settings'
 
 interface SettingsProps { onBack: () => void }
 type SettingsTab = 'notifications' | 'teaching' | 'business'
-type SettingsGroup = 'Notifications' | 'Teaching setup' | 'Business presence'
+type SettingsGroup = 'Notifications' | 'Teaching setup' | 'Business presence' | 'PayPal connection'
 const GROUPS: Array<{ id: SettingsGroup; description: string; icon: string; path: string }> = [
   { id: 'Notifications', description: 'Session reminders and timing', icon: 'notifications', path: NOTIFICATION_SETTINGS_PATH },
+  { id: 'PayPal connection', description: 'Connect your sandbox business account or check its status to receive booking payments.', icon: 'account_balance_wallet', path: instructorPaymentProviderPath('paypal') },
   { id: 'Teaching setup', description: 'Saved locations and Course types', icon: 'category', path: TEACHING_SETTINGS_PATH },
   { id: 'Business presence', description: 'Branding and your public page', icon: 'business', path: BUSINESS_SETTINGS_PATH },
 ]
@@ -87,6 +88,7 @@ export function Settings({ onBack }: SettingsProps) {
   const visibleGroups = useMemo(() => instructor ? GROUPS : GROUPS.filter(group => group.id === 'Notifications'), [instructor])
   const groupItems = (group: SettingsGroup) => {
     if (group === 'Notifications') return [{ title: 'Reminder settings', description: 'Session reminders and timing', icon: 'notifications', keywords: 'push alerts BUDS', path: NOTIFICATION_SETTINGS_PATH }]
+    if (group === 'PayPal connection') return [{ title: 'Connect PayPal', description: 'Receive payments', keywords: 'pay pal billing checkout payouts payment provider merchant seller login sign in' }]
     if (group === 'Teaching setup') return [{ title: 'Locations', description: 'Pool addresses, maps, and photos', keywords: 'address location', path: TEACHING_SETTINGS_PATH }, { title: 'Course types', description: 'Reusable Course labels and defaults', keywords: 'ISR refresher course', path: TEACHING_SETTINGS_PATH }]
     return [{ title: 'Branding & terminology', description: 'Business name, logo, and student terms', keywords: 'brand', path: BUSINESS_SETTINGS_PATH }, { title: 'Public instructor page', description: 'Profile and share link', keywords: 'public share', path: BUSINESS_SETTINGS_PATH }]
   }
@@ -100,7 +102,7 @@ export function Settings({ onBack }: SettingsProps) {
         if (!items.length) return null
         return <section key={group.id}><div className="overflow-hidden rounded-2xl border border-outline-variant/40 bg-surface-container-lowest"><SettingRow icon={group.icon} title={group.id} description={group.description} onClick={() => navigate(group.path)} /></div></section>
       })}
-      {query && !visibleGroups.some(group => visibleItems(group).length > 0) ? <section className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-6 text-center"><MaterialIcon name="search_off" size={28} className="mx-auto text-on-surface-variant" /><h2 className="mt-2 font-bold text-on-surface">No settings found</h2><p className="mt-1 text-sm text-on-surface-variant">Try reminders, branding, locations, Course types, or public page.</p></section> : null}
+      {query && !visibleGroups.some(group => visibleItems(group).length > 0) ? <section className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-6 text-center"><MaterialIcon name="search_off" size={28} className="mx-auto text-on-surface-variant" /><h2 className="mt-2 font-bold text-on-surface">No settings found</h2><p className="mt-1 text-sm text-on-surface-variant">Try PayPal, reminders, branding, locations, Course types, or public page.</p></section> : null}
     </> : <>
       {tab === 'notifications' ? <NotificationsDetails /> : null}
       {tab === 'teaching' && instructor ? <TeachingDetails onNavigate={navigate} /> : null}
