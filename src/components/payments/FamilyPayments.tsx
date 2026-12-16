@@ -1,0 +1,157 @@
+import { useState, type ReactNode } from 'react'
+import type { Booking, Payment } from '../../lib/api/paypal'
+import { money } from '../../lib/billing'
+import { addMinutesToClock, formatTimeRange12h, weekdayLong } from '../../lib/courseSchedule'
+import { formatDateOnlyForDisplay } from '../../lib/dateOnly'
+import { MaterialIcon, ProfileAvatar } from '../ui'
+import { ActionButton as Button } from '../ui/ActionButton'
+
+const usd = (value: number) => money(value, 'USD')
+const heading = 'text-xl font-bold tracking-tight sm:text-2xl'
+const badges = {
+  'Ready to pay': 'bg-amber-50 text-amber-950',
+  'Retry payment': 'bg-rose-50 text-rose-800',
+  'In review': 'bg-aqua-mist text-sky-800',
+  Processing: 'bg-aqua-mist text-sky-800',
+  Paid: 'bg-emerald-50 text-emerald-800',
+  Refunded: 'bg-surface-dim text-slate-700',
+  'Partially refunded': 'bg-surface-dim text-slate-700',
+  Closed: 'bg-surface-dim text-slate-600',
+  Free: 'bg-emerald-50 text-emerald-800',
+  'Price unavailable': 'bg-surface-dim text-slate-600',
+}
+
+function statusOf(b: Booking, receipt: Payment | undefined, processing: boolean): keyof typeof badges {
+  if (b.payment_status === 'refunded' || receipt?.status === 'refunded') return 'Refunded'
+  if (receipt && receipt.refunded_amount > 0) return 'Partially refunded'
+  if (receipt || b.payment_status === 'paid') return 'Paid'
+  if (processing || b.payment_status === 'pending_paypal') return 'Processing'
+  if (b.status === 'pending_review') return 'In review'
+  if (!['approved', 'enrolled'].includes(b.status)) return 'Closed'
+  if (b.details.price === 0) return 'Free'
+  if (!(b.details.price > 0)) return 'Price unavailable'
+  return b.payment_status === 'failed' ? 'Retry payment' : 'Ready to pay'
+}
+
+interface Props {
+  bookings: Booking[]
+  payments: Payment[]
+  plans: ReactNode
+  refresh: () => void
+  refreshing: boolean
+  updated?: Date
+  open: (key: 'receipt' | 'booking', id: string) => void
+}
+
+export function FamilyPayments({ bookings, payments, plans, refresh, refreshing, updated, open }: Props) {
+  const [query, search] = useState('')
+  const [filter, setFilter] = useState('')
+  const receipts = payments.filter(p => p.receipt_number)
+  const byBooking = new Map(receipts.map(p => [p.booking_request_id, p]))
+  const processing = new Set(payments.filter(p => p.status === 'pending' && p.paypal_capture_id).map(p => p.booking_request_id))
+  const rows = bookings.map(booking => {
+    const receipt = byBooking.get(booking.id)
+    const status = statusOf(booking, receipt, processing.has(booking.id))
+    const payable = status === 'Ready to pay' || status === 'Retry payment'
+    return { booking, receipt, status, payable }
+  }).sort((a,b) => Number(b.payable) - Number(a.payable))
+  const due = rows.filter(row => row.payable)
+  const outstanding = due.reduce((total,{booking}) => total + Math.round(booking.details.price * 100), 0)
+  const paid = receipts.reduce((total,p) => total + Math.round(p.gross_amount * 100), 0)
+  const refunded = receipts.reduce((total,p) => total + Math.round(p.refunded_amount * 100), 0)
+  const term = query.trim().toLowerCase()
+  const statuses = new Set<string>(rows.map(row => row.status))
+  if (filter) statuses.add(filter)
+  const visible = rows.filter(({booking:b,receipt,status}) => (!filter || status === filter) &&
+    [b.swimmer_name,b.details.instructor,b.details.course,b.details.facility,receipt?.receipt_number,receipt?.paypal_capture_id]
+      .join(' ').toLowerCase().includes(term))
+
+  return <>
+    <div className="grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <section className="grid min-w-0 gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div><h2 className={heading}>Family payments</h2>
+            <p className="text-sm text-slate-600">PayPal sandbox · USD · Test funds only</p></div>
+          <button disabled={refreshing} onClick={refresh} className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-bold text-sky-800 hover:bg-sky-50">
+            <MaterialIcon name="refresh" size={18}/>{refreshing ? 'Refreshing…' : 'Refresh'}
+          </button>
+        </div>
+        <div className="grid grid-cols-2 gap-3 tabular-nums">
+          <div className="col-span-2 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary p-4 text-white">
+            <div className="min-w-0"><h3 className="text-sm font-semibold">Ready to pay</h3>
+              <p className="my-1 text-3xl font-bold tracking-tight sm:text-4xl">{usd(outstanding / 100)}</p>
+              <p className="text-xs opacity-80">{due.length ? due.length + (due.length === 1 ? ' approved booking' : ' approved bookings') : 'No booking payments due'}</p>
+            </div>
+            {due.length === 1 ? <Button variant="secondary" onClick={()=>open('booking',due[0].booking.id)}>Pay now</Button> :
+              due.length > 1 && <Button variant="secondary" onClick={()=>{
+                setFilter(''); search(''); document.getElementById('family-bookings')?.scrollIntoView()
+              }}>Review bookings</Button>}
+          </div>
+          {[
+            ['Total paid',usd(paid / 100),'bg-aqua-mist'],
+            ['In review',rows.filter(r=>r.status==='In review').length,'bg-amber-50 text-amber-950'],
+            ['Refunded',usd(refunded / 100),'bg-surface-dim'],
+            ['Processing',rows.filter(r=>r.status==='Processing').length,'bg-surface-dim'],
+          ].map(([label,value,style])=><div key={label} className={'min-w-0 rounded-xl p-3 sm:p-4 '+style}>
+            <p className="text-sm font-semibold">{label}</p>
+            <p className="mt-1 text-lg font-bold tracking-tight sm:text-xl">{value}</p>
+          </div>)}
+        </div>
+        <p className="text-xs text-slate-600" role="status">{updated && 'Updated '+updated.toLocaleTimeString()}</p>
+      </section>
+      {plans}
+    </div>
+    <section id="family-bookings" className="min-w-0 scroll-mt-32 border-t border-border pt-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div><h2 className={heading}>Bookings &amp; receipts</h2>
+          <p className="text-sm text-slate-600">Open a receipt to print or save a PDF.</p></div>
+        <div className="flex w-full min-w-0 flex-wrap gap-2 lg:w-auto">
+          <label className="relative min-w-0 flex-auto">
+            <MaterialIcon name="search" size={18} className="absolute left-3 top-3 text-slate-500"/>
+            <input type="search" className="min-h-11 w-full min-w-0 pl-10 pr-2 text-sm" aria-label="Search bookings and receipts" placeholder="Student, course or receipt" value={query} onChange={e=>search(e.target.value)}/>
+          </label>
+          <select className="min-h-11 max-w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" aria-label="Booking status" value={filter} onChange={e=>setFilter(e.target.value)}>
+            <option value="">All statuses</option>
+            {[...statuses].map(s=><option key={s}>{s}</option>)}
+          </select>
+        </div>
+      </div>
+      <div className="divide-y divide-slate-200">
+        {visible.map(({booking:b,receipt,status,payable})=>{
+          const d=b.details
+          return <article key={b.id} className="grid min-w-0 items-center gap-4 py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+            <div className="flex min-w-0 items-start gap-3">
+              <ProfileAvatar name={b.swimmer_name}/>
+              <div className="min-w-0"><h3 className="font-bold">{d.course}</h3>
+                <p className="text-sm">{b.swimmer_name}</p>
+                <p className="text-sm text-slate-600">{d.instructor}</p>
+              </div>
+            </div>
+            <div className="min-w-0 text-sm">
+              <p className="font-semibold">{weekdayLong(b.day_of_week)} · {formatTimeRange12h(b.slot_start_time,addMinutesToClock(b.slot_start_time,d.minutes)||b.slot_start_time)}</p>
+              <p className="text-xs text-slate-600">{d.timezone}</p>
+              <p className="mt-1 text-slate-600">{[d.facility,d.address].filter(Boolean).join(' · ')}</p>
+              <details className="mt-1"><summary className="cursor-pointer py-1 font-semibold text-sky-800">Booking details</summary>
+                <p>{d.start && formatDateOnlyForDisplay(d.start)} – {d.end ? formatDateOnlyForDisplay(d.end) : 'Ongoing'}</p>
+                <p>{d.notes}</p>
+                {status==='In review' && <p>Checkout opens after instructor approval.</p>}
+                {status==='Processing' && <p>Refresh to check the payment before trying again.</p>}
+                {receipt && <p>{receipt.paid_at && new Date(receipt.paid_at).toLocaleString()} · {receipt.receipt_number}</p>}
+                {receipt && receipt.refunded_amount>0 && <p>Refunded {usd(receipt.refunded_amount)}</p>}
+              </details>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 lg:flex-col lg:items-end">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={'rounded-full px-2.5 py-1 text-xs font-bold '+badges[status]}>{status}</span>
+                {d.price!=null && <strong className="tabular-nums">{usd(receipt?.gross_amount ?? d.price)}</strong>}
+              </div>
+              {receipt ? <Button variant="secondary" onClick={()=>open('receipt',receipt.id)}>View receipt</Button> :
+                payable && <Button onClick={()=>open('booking',b.id)}>{status==='Retry payment' ? status : 'Pay now'}</Button>}
+            </div>
+          </article>
+        })}
+      </div>
+      {!visible.length && <p className="py-4 text-sm text-slate-600">{rows.length?'No bookings match your search.':'Booking requests and PayPal receipts will appear here.'}</p>}
+    </section>
+  </>
+}

@@ -1,5 +1,9 @@
 # LOG — what happened
 
+## 2026-12-16 — Parent Payment Center
+
+- Adapted the instructor layout for family totals, payable bookings, receipt search, Session balances and student documents. TypeScript checked. Manual browser review pending.
+
 ## 2026-12-15 — Borderless course discovery grid
 
 - Changed discovery to a course-first grid with an optional map, a filter and family-course rail, and student, code and search controls grouped at the top. Used existing sample data and initials, with borderless cards and controls. Chrome verified the layout, filters, map navigation and enrollment review at 320px and 1280px with synthetic responses.

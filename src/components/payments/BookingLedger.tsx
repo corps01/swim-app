@@ -1,3 +1,4 @@
+import { FamilyPayments } from './FamilyPayments'
 import { InstructorRevenue } from './InstructorRevenue'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from '../../hooks/useAuth'
@@ -107,6 +108,8 @@ export function BookingLedger({course,plans,onRefresh}:{course?:string;plans?:Re
     </section>)}</>
   }
   if(isInstructor) return <InstructorRevenue bookings={bookings} payments={payments} open={id=>show('receipt',id)}
+    plans={plans} updated={updated} refreshing={refreshing} refresh={()=>{refresh(v=>v+1);onRefresh?.()}}/>
+  if(plans && !focus) return <FamilyPayments bookings={bookings} payments={payments} open={show}
     plans={plans} updated={updated} refreshing={refreshing} refresh={()=>{refresh(v=>v+1);onRefresh?.()}}/>
   const visible=focus ? bookings.filter(b=>b.id===focus) : bookings
   return <section className="grid min-w-0 gap-3 overflow-x-hidden py-4">

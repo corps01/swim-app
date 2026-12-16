@@ -8,6 +8,7 @@ Rules use **MUST** / **NEVER** / **PREFER**. Every rule carries a *why* — a ru
 
 ## Project card
 
+- **Parent Payments (2026-12-16):** The family summary separates approved PayPal bookings from Session invoices. Searchable bookings open checkout and receipts. Student rows link to plans and documents. Browser review pending.
 > Pruned by hand. Must only ever say what is true *now*. Full backlog: [TODO.md](TODO.md).
 
 - **Current status (2026-12-16):** Instructor Payments shows seller status, sandbox revenue, separate Session totals, a searchable ledger and course and student pricing. Browser review pending. Instructor Settings includes a searchable PayPal connection shortcut. Public weekly slots open a separate student and policy review. Migration 43 supersedes automatic acceptance for new bookings. Instructors accept requests in Calendar before parent PayPal sandbox checkout. Migration 44 repairs refund recipients. Migrations through 45 and sandbox order, capture, paypal-sandbox-webhook, paypal-seller, paypal-platform-webhook and discovery-photos functions are deployed. Adding PAYPAL_PLATFORM_CLIENT_ID switches sandbox checkout to verified instructor recipients. Browser, merchant configuration and sandbox transaction verification remain open. Rotate previously exposed privileged keys before real use. Course-code enrollment and manual billing remain separate.
