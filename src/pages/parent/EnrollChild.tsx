@@ -3,7 +3,6 @@ import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type FormE
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { CourseContextBanner, CourseDetailRows } from '../../components/home/CourseContextBanner'
 import { ChildDetailsStep } from '../../components/enrollment/ChildDetailsStep'
-import { type CourseCodeInputHandle } from '../../components/enrollment/CourseCodeInput'
 import { useAppPath } from '../../hooks/useAppPath'
 import { parentSwimmerCoursePath, parentSwimmerPath, PARENT_COURSES_PATH, PARENT_WAITLIST_PATH } from '../../lib/appNavigation'
 import { useAuth } from '../../hooks/useAuth'
@@ -84,7 +83,6 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
   const [codeExpanded, setCodeExpanded] = useState(false)
   const studentPickerId = useId()
   const changeStudentRef = useRef<HTMLButtonElement>(null)
-  const focusCodeOnOpen = useRef(false)
   const [inviteLinkHint, setInviteLinkHint] = useState<string | null>(null)
   /** Session time from a session time invite link (`&slot=HHMM`), kept through sign-in. */
   const [slotStart, setSlotStart] = useState<string | null>(() =>
@@ -99,7 +97,6 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
   const [waitlistMessage,setWaitlistMessage] = useState('')
   const [waitlistError,setWaitlistError] = useState('')
   const [claimedDays, setClaimedDays] = useState<number[] | null>(null)
-  const courseCodeInputRef = useRef<CourseCodeInputHandle>(null)
   const submitLockRef = useRef(false)
   const waitlistRequestRef = useRef<string|null>(null)
 
@@ -129,13 +126,6 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
     setShowCodeEntry(false)
     setInviteLinkHint(null)
   }, [])
-
-  useEffect(() => {
-    if (codeExpanded && focusCodeOnOpen.current) {
-      courseCodeInputRef.current?.focus()
-      focusCodeOnOpen.current = false
-    }
-  }, [codeExpanded])
 
   const hasSwimmers = swimmers.length > 0
   const hasRequestedChild = swimmers.some(swimmer => swimmer.id === requestedChildId)
@@ -329,7 +319,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
     event.preventDefault()
     if (showCodeEntry && !resolvingCourse && !suggestionLoading) {
       if (!codeExpanded) return
-      lookUpCourse(courseCodeInputRef.current?.flushNormalization() ?? codeDraft)
+      lookUpCourse(codeDraft)
       return
     }
     if (submitLockRef.current || swimmersLoading || swimmersError || resolvingCourse || !courseReady || slotBlocked) return
@@ -432,7 +422,6 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
     }
   }
 
-  const displayError = codeError
   const slotBlocked = Boolean(slotStart) && (slotChecking || slotOpenDays === null || slotOpenDays.length === 0)
   const courseFull = resolvedCourse?.status==='full' || resolvedCourse?.spotsLeft===0
 
@@ -553,7 +542,9 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
       {formSubtitle && <p className="mb-4 text-body-sm text-on-surface-variant">{formSubtitle}</p>}
       {step === 'form' ? (
         <form onSubmit={(event) => void handleSubmit(event)} className="flex w-full flex-col gap-4">
-          {false && (findingCourse || showStudentSection) && (
+          {inviteLinkHint && <p role="status">{inviteLinkHint}</p>}
+          {codeError && <p role="alert" className="text-error">{parentErrorMessage(codeError)}</p>}
+          {courseReady && showStudentSection && (
             <section id="student-picker" aria-label={findingCourse ? 'Enrollment options' : 'Student'} className={cn('bg-surface-container', findingCourse && !new URLSearchParams(search).has('instructor') ? 'rounded-t-2xl' : 'rounded-2xl')}>
               <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 p-4">
                 {showStudentSection && mode === 'existing' && selectedSwimmer ? (
