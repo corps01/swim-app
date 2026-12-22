@@ -13,7 +13,7 @@ Deno.serve(async request => {
   const authorization = request.headers.get('authorization') ?? ''
   if (!authorization.startsWith('Bearer ')) return reply(401)
   const url = Deno.env.get('SUPABASE_URL')!
-  const client = createClient(url,Deno.env.get('SUPABASE_ANON_KEY')!,{global:{headers:{authorization}}})
+  const client = createClient(url,Deno.env.get('SUPABASE_ANON_KEY')!,{global:{headers:{Authorization: authorization}}})
   const {data:{user},error} = await client.auth.getUser(authorization.slice(7))
   if (error || !user) return reply(401)
   const size = Number(request.headers.get('content-length'))
