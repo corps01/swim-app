@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
+import { scheduleRequest } from '../../lib/scheduleRequest'
+import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
+import { useCallback, useEffect, useState } from 'react'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
-import { AlertMessage, Button, Card, Disclosure, Input, MaterialIcon } from '../../components/ui'
+import { AlertMessage, Button, Card, Disclosure, EmptyState, Input, MaterialIcon } from '../../components/ui'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
 import { TEACHING_SETTINGS_PATH } from '../../lib/appNavigation'
@@ -49,6 +51,7 @@ export function InstructorLocationsPage() {
   const { user } = useAuth()
   const { navigate, goBack } = useAppPath()
   const returnTo = new URLSearchParams(window.location.search).get('returnTo')
+  const [loadingLocations, setLoadingLocations] = useState(true)
   const [locations, setLocations] = useState<InstructorLocation[]>([])
   const [editing, setEditing] = useState<InstructorLocation | null>(null)
   const [name, setName] = useState('')
@@ -56,7 +59,7 @@ export function InstructorLocationsPage() {
   const [notes, setNotes] = useState('')
   const [photoPath, setPhotoPath] = useState<string | null>(null)
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
-  const [photoFile, setPhotoFile] = useState<File | null>(null)
+  const [photoFile, storePhotoFile] = useState<File | null>(null)
   const [clearPhoto, setClearPhoto] = useState(false)
   const [coordinates, setCoordinates] = useState<MapCoordinates | null>(null)
   const [locatedAddress, setLocatedAddress] = useState('')
@@ -66,18 +69,26 @@ export function InstructorLocationsPage() {
   const [busy, setBusy] = useState(false)
   const [selectedPhotoUrl, setSelectedPhotoUrl] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (!photoFile) { setSelectedPhotoUrl(null); return }
-    const url = URL.createObjectURL(photoFile)
-    setSelectedPhotoUrl(url)
-    return () => URL.revokeObjectURL(url)
-  }, [photoFile])
-
-  async function load() {
-    if (!user?.id) return
-    try { setLocations(await fetchInstructorLocations(user.id)) } catch (err) { setError(formatAppError(err)) }
+  function setPhotoFile(file: File | null) {
+    storePhotoFile(file)
+    setSelectedPhotoUrl(file ? URL.createObjectURL(file) : null)
   }
-  useEffect(() => { void load() }, [user?.id])
+  useEffect(() => () => {
+    if (selectedPhotoUrl) URL.revokeObjectURL(selectedPhotoUrl)
+  }, [selectedPhotoUrl])
+
+  const ownerId = user?.id
+  const readLocations = useCallback(async () => {
+    if (!ownerId) return
+    try { setLocations(await fetchInstructorLocations(ownerId)) }
+    catch (err) { setError(formatAppError(err)) }
+    finally { setLoadingLocations(false) }
+  }, [ownerId])
+  async function load() {
+    setLoadingLocations(true)
+    await readLocations()
+  }
+  useEffect(() => scheduleRequest(readLocations), [readLocations])
   function start(location?: InstructorLocation) { setEditing(location ?? null); setName(location?.name ?? ''); setAddress(location?.address ?? ''); setNotes(location?.notes ?? ''); setCoordinates(location?.lat != null && location?.lng != null ? { lat: location.lat, lng: location.lng } : null); setLocatedAddress(location?.address ?? ''); setPhotoPath(location?.photo_path ?? null); setPhotoUrl(location?.photo_url ?? null); setPhotoFile(null); setClearPhoto(false); setAddressFeedback(''); setError('') }
   async function locateAddress() {
     const query = address.trim()
@@ -130,7 +141,7 @@ export function InstructorLocationsPage() {
       <section aria-label={editing ? 'Edit location' : 'Add location'} className="min-w-0">
       <Card variant="outline" className="gap-4 p-4 sm:p-5">
         <div><h2 className="text-lg font-bold">{editing ? 'Edit location' : 'Add location'}</h2><p className="mt-1 text-sm text-on-surface-variant">Set the address, map pin, and details for this place.</p></div>
-        <Input label="Location name" placeholder="Main pool" required value={name} onChange={e => setName(e.target.value)} />
+        <Input id="location-name" label="Location name" placeholder="Main pool" required value={name} onChange={e => setName(e.target.value)} />
         <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-end">
           <div className="min-w-0 flex-1"><Input label="Address" placeholder="Street, city, state" value={address} onChange={e => { setAddress(e.target.value); setAddressFeedback('') }} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void locateAddress() } }} onBlur={() => void locateAddress()} /></div>
           <Button className="w-full sm:w-auto" variant="secondary" disabled={!address.trim() || locating} onClick={() => void locateAddress()}>{locating ? 'Locating…' : 'Locate'}</Button>
@@ -145,7 +156,10 @@ export function InstructorLocationsPage() {
       </Card>
       </section>
       <section aria-label="Saved locations">
-        <Disclosure title={`Saved locations · ${locations.length}`} icon="location_on">
+        <Disclosure title={`Saved locations · ${loadingLocations || error ? '—' : locations.length}`} icon="location_on">
+          {loadingLocations ? <SkeletonRows count={2} label="Loading saved locations" /> : !locations.length && !error ?
+            <EmptyState icon="location_on" title="No saved locations" description="Save a location to reuse it across Courses."
+              action={<Button onClick={() => document.getElementById('location-name')?.focus()}>Enter location name</Button>} /> : null}
           <div className="grid gap-2">{locations.map(location => <Card key={location.id} variant="outline" className="gap-2 p-3"><div className="flex min-w-0 items-center gap-3"><div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-sky-50 text-sky-800">{location.photo_url ? <img src={location.photo_url} alt={`${location.name} location`} className="size-full object-cover" /> : <MaterialIcon name="location_on" size={22} />}</div><div className="min-w-0 flex-1"><h3 className="truncate font-semibold text-on-surface">{location.name}</h3><p className="truncate text-sm text-on-surface-variant">{location.address || 'No address added'}</p>{location.notes ? <p className="truncate text-xs text-on-surface-variant">Access notes: {location.notes}</p> : null}</div></div><div className="flex flex-wrap items-center gap-1">{location.lat != null && location.lng != null ? <a className="inline-flex min-h-11 items-center px-2 text-sm font-semibold text-primary" href={`https://www.google.com/maps/dir/?api=1&destination=${location.lat},${location.lng}`} target="_blank" rel="noopener noreferrer">Map</a> : null}<Button size="sm" variant="secondary" onClick={() => start(location)}>Edit</Button><Button size="sm" variant="ghost" onClick={() => void remove(location)} disabled={busy}>Remove</Button></div></Card>)}{locations.length === 0 ? <p className="rounded-lg bg-surface-container-low p-3 text-sm text-on-surface-variant">No saved locations yet. Add one using the form above.</p> : null}</div>
         </Disclosure>
       </section>

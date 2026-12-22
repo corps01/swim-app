@@ -52,4 +52,5 @@ export async function markScheduleChangeNotificationRead(id: string): Promise<vo
   const { error } = await getSupabaseClient().from('schedule_change_notifications')
     .update({ read_at: new Date().toISOString() }).eq('id', id)
   throwIfSupabaseError(error)
+  window.dispatchEvent(new Event('inbox-updated'))
 }

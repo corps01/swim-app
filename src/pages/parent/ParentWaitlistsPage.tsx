@@ -1,20 +1,22 @@
+import { scheduleRequest } from '../../lib/scheduleRequest'
+import { useMinuteClock } from '../../hooks/useMinuteClock'
+import { MyInstructorLists } from './FamilyOpeningPreferences'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
 import { AlertMessage, Card, EmptyState } from '../../components/ui'
 import { ParentShell } from '../../components/navigation/ParentShell'
-import { useAuth } from '../../hooks/useAuth'
 import { acceptCourseWaitlistOffer, declineCourseWaitlistOffer, fetchMyCourseWaitlist, leaveCourseWaitlist, type ParentWaitlistEntry } from '../../lib/api/courseWaitlist'
-import { bookingPaymentPath, parentSwimmerCoursePath, PARENT_COURSES_PATH } from '../../lib/appNavigation'
+import { bookingPaymentPath, parentSwimmerCoursePath, PARENT_COURSES_PATH, parentEnrollPath } from '../../lib/appNavigation'
 import { weekdayLong, formatTime12h } from '../../lib/courseSchedule'
 import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 
 export function ParentWaitlistsPage({onNavigate}:{onNavigate:(path:string)=>void}) {
-  const { user } = useAuth()
   const [rows,setRows] = useState<ParentWaitlistEntry[]>([])
   const [loading,setLoading] = useState(true)
   const [error,setError] = useState('')
   const [busy,setBusy] = useState('')
+  const now = useMinuteClock()
   const version = useRef(0)
   const load = useCallback(async () => {
     const current = ++version.current
@@ -29,10 +31,15 @@ export function ParentWaitlistsPage({onNavigate}:{onNavigate:(path:string)=>void
     }
   },[])
   useEffect(()=>{
-    void load()
-    window.addEventListener('focus',load)
-    return ()=>{ version.current++; window.removeEventListener('focus',load) }
-  },[load,user?.id])
+    const cancel = scheduleRequest(load)
+    const invalidate = () => { version.current++ }
+    window.addEventListener('focus', load)
+    return () => {
+      cancel()
+      invalidate()
+      window.removeEventListener('focus', load)
+    }
+  },[load])
 
   async function act(row:ParentWaitlistEntry,action:'accept'|'decline'|'leave') {
     if(busy) return
@@ -53,17 +60,19 @@ export function ParentWaitlistsPage({onNavigate}:{onNavigate:(path:string)=>void
 
   return <ParentShell activePath={PARENT_COURSES_PATH} onNavigate={onNavigate} screenTitle="My waitlists" onBack={()=>onNavigate(PARENT_COURSES_PATH)}>
     <div className="grid min-w-0 gap-4 py-5 text-ocean-navy">
+      <MyInstructorLists />
+      <h2 className="font-bold">Course waitlists</h2>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-slate-600">Respond before your offer expires. No payment is taken here.</p>
         <Button variant="secondary" disabled={loading || !!busy} onClick={()=>void load()}>Refresh</Button>
       </div>
       {error && <AlertMessage>{parentErrorMessage(error)}</AlertMessage>}
       {loading && !rows.length ? <SkeletonRows label="Loading waitlists" count={3}/> :
-        !rows.length && !error ? <EmptyState title="No active waitlists" description="Choose a full Session marked Join waitlist to request a place."/> :
+        !rows.length && !error ? <EmptyState title="No active course waitlists" description="Choose a full Session marked Join waitlist to request a place." icon="event_available" action={<Button onClick={() => onNavigate(parentEnrollPath({ from: PARENT_COURSES_PATH }))}>Find a course</Button>} /> :
         <ul className="grid gap-3">{rows.map(row=>{
           const offered = row.status==='offered'
           const expires = row.offer_expires_at ? new Date(row.offer_expires_at) : null
-          const expired = expires && expires.getTime()<=Date.now()
+          const expired = expires && expires.getTime()<=now.getTime()
           return <li key={row.id}><Card variant="outline" className="gap-3 break-words">
             <div><h2 className="font-bold">{row.course_name} · {row.child_name}</h2>
               <p className="text-sm text-slate-600">{[row.instructor_name,row.location].filter(Boolean).join(' · ')}</p>

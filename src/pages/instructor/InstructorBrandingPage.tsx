@@ -1,3 +1,4 @@
+import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { useEffect, useState, type FormEvent } from 'react'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { AlertMessage, Button, Input, MaterialIcon } from '../../components/ui'
@@ -74,7 +75,7 @@ export function InstructorBrandingPage() {
     >
       <div className="flex flex-col gap-4 px-margin-screen pb-10">
         {error ? <AlertMessage>{error}</AlertMessage> : null}
-        {!branding ? <p role="status">Loading branding…</p> : (
+        {!branding ? <SkeletonRows count={3} label="Loading branding…" /> : (
           <form onSubmit={(event) => void save(event)} className="flex flex-col gap-4">
             <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
               <div>

@@ -1,0 +1,13 @@
+// Shared with appNavigation. Keep dependency-free for Edge Functions.
+export const PARENT_HOME_PATH = '/'
+export const PARENT_SWIMMERS_PATH = '/swimmers'
+export const PARENT_COURSES_PATH = '/courses'
+export const PARENT_WAITLIST_PATH = '/waitlists'
+export const PARENT_BOOKINGS_PATH = '/bookings'
+export const PARENT_ACCOUNT_PATH = '/account'
+export const PARENT_PAYMENTS_PATH = '/payments'
+export const INSTRUCTOR_HOME_PATH = '/instructor'
+export const INSTRUCTOR_COURSES_PATH = '/instructor/courses'
+export const INSTRUCTOR_SWIMMERS_PATH = '/instructor/swimmers'
+export const INSTRUCTOR_ACCOUNT_PATH = '/instructor/account'
+export const INSTRUCTOR_PAYMENTS_PATH = '/instructor/payments'

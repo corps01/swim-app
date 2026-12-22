@@ -10,6 +10,7 @@ export type DeckRosterFilter = 'all' | 'cleared' | 'alert' | 'missing'
 
 interface DeckRosterProps {
   swimmers: SessionDeckSwimmer[]
+  pendingMarks: ReadonlySet<string>
   marks: Record<string, AttendanceMark>
   fitnessByChild: Map<string, DeckFitness>
   formPendingByChild: Map<string, boolean>
@@ -18,7 +19,7 @@ interface DeckRosterProps {
   onFilter: (filter: DeckRosterFilter) => void
   onOpenSwimmer: (childId: string) => void
   onOpenSignedForm: (childId: string) => void
-  onMarkAttendance: (childId: string, mark: 'present' | 'absent') => void
+  onMarkAttendance: (childId: string, mark: AttendanceMark) => void
   onLogProgress: (childId: string) => void
   onShare: () => void
 }
@@ -33,6 +34,7 @@ function matches(filter: DeckRosterFilter, status: DeckClearanceStatus): boolean
 export function DeckRoster({
   swimmers,
   marks,
+  pendingMarks,
   fitnessByChild,
   formPendingByChild,
   checksAvailable,
@@ -67,8 +69,8 @@ export function DeckRoster({
   if (swimmers.length === 0) {
     return (
       <EmptyState
-        title="No students enrolled in this course yet"
-        description="Share the course code so parents can join."
+        title="No students assigned to this Session"
+        description="Check the Course schedule or invite a family to enroll."
         action={
           <button
             type="button"
@@ -125,6 +127,7 @@ export function DeckRoster({
           {visible.map((swimmer) => (
             <li key={swimmer.childId}>
               <DeckSwimmerCard
+                savingAttendance={pendingMarks.has(swimmer.childId)}
                 swimmer={swimmer}
                 mark={marks[swimmer.childId] ?? 'unmarked'}
                 formPending={formPendingByChild.get(swimmer.childId) ?? false}

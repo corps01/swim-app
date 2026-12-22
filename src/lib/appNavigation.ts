@@ -1,14 +1,33 @@
+import {
+  PARENT_HOME_PATH,
+  PARENT_BOOKINGS_PATH,
+  PARENT_WAITLIST_PATH,
+  PARENT_COURSES_PATH,
+  PARENT_SWIMMERS_PATH,
+  PARENT_ACCOUNT_PATH,
+  PARENT_PAYMENTS_PATH,
+  INSTRUCTOR_HOME_PATH,
+  INSTRUCTOR_SWIMMERS_PATH,
+  INSTRUCTOR_ACCOUNT_PATH,
+  INSTRUCTOR_PAYMENTS_PATH,
+  INSTRUCTOR_COURSES_PATH,
+} from '../../supabase/functions/_shared/notificationRoutes'
+export * from '../../supabase/functions/_shared/notificationRoutes'
 export const PASSWORD_PATH = '/account/password'
 export const PASSWORD_RECOVERY_PATH = '/recover-password'
 import { clockFromSlotParam, slotParamFromClock } from './courseSchedule'
 
-export const PARENT_HOME_PATH = '/'
+export const INSTRUCTOR_OPENINGS_PATH = '/instructor/waitlist'
+export function familyWaitlistPath(instructorId: string) {
+  return PARENT_WAITLIST_PATH + '?' + new URLSearchParams({ instructor: instructorId })
+}
+export function waitlistInstructor(search: string) {
+  const id = new URLSearchParams(search).get('instructor')
+  return id && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id) ? id : null
+}
+
 export const PARENT_DISCOVER_PATH = '/discover'
-export const PARENT_SWIMMERS_PATH = '/swimmers'
 export const PARENT_CREATE_SWIMMER_PATH = '/swimmers/new'
-export const PARENT_COURSES_PATH = '/courses'
-export const PARENT_WAITLIST_PATH = '/waitlists'
-export const PARENT_BOOKINGS_PATH = '/bookings'
 export const BOOKING_REVIEW_PATH = '/bookings/review'
 
 export function bookingReviewPath(course:string, rule:string, start:string, childId?:string|null) {
@@ -22,17 +41,12 @@ export const GENERAL_SETTINGS_PATH = `${SETTINGS_PATH}?tab=general`
 export const BUSINESS_SETTINGS_PATH = `${SETTINGS_PATH}?tab=business`
 export const TEACHING_SETTINGS_PATH = `${SETTINGS_PATH}?tab=teaching`
 export const PAYMENT_SETTINGS_PATH = `${SETTINGS_PATH}?tab=payments`
-export const PARENT_ACCOUNT_PATH = '/account'
-export const PARENT_PAYMENTS_PATH = '/payments'
 export const PARENT_PAYMENT_CHECKOUT_PATH = '/payments/checkout'
 export const DEMO_PARENT_PAYMENTS_PATH = '/demo/payments/parent'
 export const DEMO_PARENT_PAYMENT_CHECKOUT_PATH = '/demo/payments/checkout'
 export const PARENT_ENROLL_PATH = '/enroll'
 
-export const INSTRUCTOR_HOME_PATH = '/instructor'
-export const INSTRUCTOR_COURSES_PATH = '/instructor/courses'
 export function instructorCourseWaitlistPath(courseId: string) { return `/instructor/courses/${encodeURIComponent(courseId)}/waitlist` }
-export const INSTRUCTOR_SWIMMERS_PATH = '/instructor/swimmers'
 export const INSTRUCTOR_SWIMMERS_COURSE_ID_PARAM = 'courseId'
 
 /** Old URL; redirect to swimmers in App routing. */
@@ -49,8 +63,6 @@ export function parseInstructorSwimmersCourseId(search: string): string | null {
   return value || null
 }
 
-export const INSTRUCTOR_ACCOUNT_PATH = '/instructor/account'
-export const INSTRUCTOR_PAYMENTS_PATH = '/instructor/payments'
 export const INSTRUCTOR_PAYMENT_REPORTS_PATH = '/instructor/payments/reports'
 export const INSTRUCTOR_PAYMENT_SETTINGS_PATH = '/instructor/payments/settings'
 export const INSTRUCTOR_PAYMENT_PROVIDERS_PATH = '/instructor/payments/providers'
@@ -263,8 +275,9 @@ export function matchInstructorCourseSlotsPath(pathname: string): string | null 
 const INSTRUCTOR_TIME_SLOT_PATTERN = /^\/instructor\/courses\/([^/]+)\/slots\/(\d{4})\/?$/
 
 /** One time slot (start time across the course's weekdays): `/instructor/courses/:id/slots/1600`. */
-export function instructorTimeSlotPath(courseId: string, slotStart: string, options?: { day?: number; from?: string; date?: string; childId?: string }): string {
+export function instructorTimeSlotPath(courseId: string, slotStart: string, options?: { day?: number; from?: string; date?: string; childId?: string; sessionStart?: string }): string {
   const params = new URLSearchParams()
+  if (options?.sessionStart) params.set('sessionStart', options.sessionStart)
   if (options?.day && options.day >= 1 && options.day <= 7) params.set('day', String(options.day))
   if (options?.from) params.set('from', options.from)
   if (options?.date) params.set('date', options.date)
@@ -302,8 +315,10 @@ export function instructorProgressLogPath(options: {
   courseId?: string | null
   date?: string | null
   from?: 'swimmers' | 'student'
+  returnTo?: string
 }): string {
   const params = new URLSearchParams({ childId: options.childId.trim() })
+  if (options.returnTo) params.set('returnTo', options.returnTo)
   if (options.courseId?.trim()) params.set('courseId', options.courseId.trim())
   if (options.date?.trim()) params.set('date', options.date.trim())
   if (options.from === 'swimmers' || options.from === 'student') params.set('from', options.from)
@@ -329,6 +344,8 @@ export function parseInstructorProgressLogSearch(search: string): {
 
 /** Where the progress log should return: swimmers list or deck mode. */
 export function instructorProgressLogReturnPath(search: string): string {
+  const returnTo = new URLSearchParams(search).get('returnTo')
+  if (returnTo && isKnownInstructorPath(returnTo.split('?')[0])) return returnTo
   const { childId, courseId, date, from } = parseInstructorProgressLogSearch(search)
   if (from === 'student' && childId) return instructorSwimmerPath(childId, { tab: 'activity' })
   if (from === 'swimmers') {
@@ -340,6 +357,7 @@ export function instructorProgressLogReturnPath(search: string): string {
 
 export function isKnownInstructorPath(pathname: string): boolean {
   if (
+    pathname === NOTIFICATIONS_PATH ||
     pathname === SETTINGS_PATH ||
     pathname === INSTRUCTOR_HOME_PATH ||
     pathname === INSTRUCTOR_COURSES_PATH ||
@@ -352,6 +370,7 @@ export function isKnownInstructorPath(pathname: string): boolean {
     pathname === INSTRUCTOR_PAYMENT_SETTINGS_PATH ||
     pathname === INSTRUCTOR_PAYMENT_PROVIDERS_PATH ||
     pathname === INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH ||
+    pathname === INSTRUCTOR_OPENINGS_PATH ||
     pathname === INSTRUCTOR_PUBLIC_PAGE_PATH ||
     pathname === INSTRUCTOR_BRANDING_PATH ||
     pathname === INSTRUCTOR_LOCATIONS_PATH ||
@@ -387,6 +406,7 @@ export function isKnownParentPath(pathname: string): boolean {
     pathname === PARENT_WAITLIST_PATH ||
     pathname === PARENT_BOOKINGS_PATH ||
     pathname === BOOKING_REVIEW_PATH ||
+    pathname === NOTIFICATIONS_PATH ||
     pathname === SETTINGS_PATH ||
     pathname === PARENT_ACCOUNT_PATH ||
     pathname === PARENT_PAYMENTS_PATH ||
@@ -645,4 +665,12 @@ export function matchBillingEnrollmentPath(path: string, instructor: boolean): {
 
 export function bookingPaymentPath(bookingId:string) {
   return PARENT_PAYMENTS_PATH+'?booking='+encodeURIComponent(bookingId)
+}
+
+export const NOTIFICATIONS_PATH = '/notifications'
+export function notificationsPath(filter = 'all', page = 1) {
+  const params = new URLSearchParams()
+  if (filter !== 'all') params.set('filter', filter)
+  if (page > 1) params.set('page', String(page))
+  return NOTIFICATIONS_PATH + (params.size ? '?' + params.toString() : '')
 }

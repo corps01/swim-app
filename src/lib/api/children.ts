@@ -1,3 +1,4 @@
+import { validatedUpload, rasterFile } from './validatedUpload'
 import { normalizeDateOnlyString } from '../dateOnly'
 import { formatAppError } from '../errors'
 import { getSupabaseClient } from '../supabase'
@@ -18,14 +19,15 @@ export async function updateChildPhoto(childId: string, file: File | null): Prom
   const { data: current, error: readError } = await supabase.from('children').select('avatar_path').eq('id', childId).maybeSingle()
   if (readError) throw new Error(formatAppError(readError))
   if (file && (!PHOTO_TYPES.includes(file.type) || file.size > 2 * 1024 * 1024)) throw new Error('Use a PNG, JPG, or WebP image up to 2 MB.')
-  if (current?.avatar_path) await supabase.storage.from(PHOTO_BUCKET).remove([current.avatar_path])
+  if (file) file = await rasterFile(file)
   const path = file ? `children/${childId}/avatar-${crypto.randomUUID()}.${photoExtension(file)}` : null
   if (file && path) {
-    const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, file, { contentType: file.type, upsert: false })
+    const { error } = await validatedUpload(PHOTO_BUCKET, path, file)
     if (error) throw new Error(formatAppError(error))
   }
   const { error } = await supabase.from('children').update({ avatar_path: path }).eq('id', childId)
   if (error) throw new Error(formatAppError(error))
+  if (current?.avatar_path) await supabase.storage.from(PHOTO_BUCKET).remove([current.avatar_path])
   return path
 }
 

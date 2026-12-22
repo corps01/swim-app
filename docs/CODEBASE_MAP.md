@@ -74,7 +74,7 @@ swim-app/
 └── src/
     ├── main.tsx            # StrictMode > AuthProvider > NativeNotificationEngine + App
     ├── App.tsx             # Auth gate, role redirects, path → page if-chain
-    ├── contexts/AuthContext.tsx
+    ├── contexts/AuthProvider.tsx
     ├── hooks/              # useAppPath (router), useRoleHomeRedirect, data hooks
     ├── pages/              # Top-level shared/instructor pages + parent/ + instructor/
     ├── components/         # ui/ primitives, layout/, navigation/ shells, feature folders
@@ -97,7 +97,7 @@ swim-app/
 | `src/App.tsx` | The router. One large `if` chain over `pathname`. Handles loading gate, signed-out → `LoginRegisterPage`, `/settings` (shared), then instructor or parent branches. Holds `homeRefreshKey` to remount parent pages after enroll/edit/sign. |
 | `src/hooks/useAppPath.ts` | Custom router: `{pathname, search, navigate, replace, goBack(fallback)}` via `useSyncExternalStore` on `popstate`. Tags entries with `{splashpass:true, depth}` and fires a synthetic `popstate`. Push increments app history depth; replace preserves it. Back uses browser history only when depth is positive, otherwise it replaces with the safe fallback. URL query cleanup preserves this state. |
 | `src/hooks/useRoleHomeRedirect.ts` | `useRoleHomeRedirect` (role correction and pending-invite redirect) and `useAuthNavigationGate` (a plain function that reads `window.location` during render and returns `{blocking}`). |
-| `src/contexts/AuthContext.tsx` | `AuthProvider` / `useAuth()`: `user {id, fullName, role}`, `loading`, `error`, `signedIn`, `isInstructor`, `signIn`, `signUp` (returns `{needsEmailConfirmation}`), `signOut`, `refresh`. |
+| `src/contexts/AuthProvider.tsx` and `src/contexts/AuthContext.ts` | `AuthProvider` / `useAuth()`: `user {id, fullName, role}`, `loading`, `error`, `signedIn`, `isInstructor`, `signIn`, `signUp` (returns `{needsEmailConfirmation}`), `signOut`, `refresh`. |
 | `src/lib/api/auth.ts` | Supabase auth operations. `getAuthUser` creates a missing `profiles` row from sign-up metadata. |
 | `src/lib/appNavigation.ts` | Every route constant and path builder, `parseParentRoute`, `isKnownParentPath` / `isKnownInstructorPath`, `?from=` back-target validation (open-redirect guard). |
 
@@ -169,7 +169,7 @@ Private routes require sign-in and one active role per account. Public instructo
 | `lib/budsFitness.ts` | BUDS fitness evaluation: `NOT_FIT` (fever/vomiting/diarrhea), `HOLD_DIET` (meal < 120 min before start), `FLAGGED_CAUTION` (sleep < 6 h), `CLEARED` |
 | `lib/formQuestions.ts` | `ISR_BUDS_CATEGORY`, BUDS section grouping by `bank_order`, answer formatting |
 | `lib/agendaSessionTiming.ts`, `lib/instructorAgendaLayout.ts` | Agenda "next up / in session" badges; grouping by shift (noon, 5 PM) and location |
-| `lib/sessionAttendance.ts` | `localStorage` attendance mirror (`attendance_{courseId}_{dateKey}`) |
+| `lib/sessionAttendance.ts` | `localStorage` fallback only for a missing table (`attendance_v2_{instructorId}_{courseId}_{dateKey}`) |
 | `lib/courseCode.ts`, `lib/pendingInvite.ts`, `lib/instructorInvite.ts` | Invite code normalization, `sessionStorage` key `splashpass:pendingInviteCode`, invite link builder |
 | `lib/api/uploadProgressPhoto.ts` | Resize to 1080 px JPEG, upload up to five photos, and clean up partial/failed log uploads; legacy wrapper remains in `lib/uploadProgressPhoto.ts` |
 | `lib/notifications.ts` | `startOneSignal(userId)`: native only; saves the push ID to `profiles.onesignal_player_id` |
@@ -231,7 +231,7 @@ Shell usage: the four tab pages per role use `InstructorShell` / `ParentShell`; 
 | 02 | `classes`, course codes, `get_class_by_code`, `class_id` on enrollments |
 | 03 | `class_schedule_rules`, `class_schedule_exceptions`, `classes.timezone`, `get_instructor_agenda` |
 | 04 | `apply_class_schedule_rules`, `create_/update_class_with_schedule` |
-| 05 | `progress_logs`, `progress-photos` bucket (public, 5 MB) |
+| 05 | `progress_logs`, `progress-photos` bucket (private, 5 MB) |
 | 06 | `progress_log_cheers` |
 | 07 | Question bank, form templates, `class_forms`, `form_submissions`, `save_form_template`, seeded system + ISR BUDS questions |
 | 08 | `notification_preferences` (+ default row trigger) |
@@ -369,7 +369,7 @@ sequenceDiagram
 4. **Two time zones.** Pool time zone drives sessions, schedule exceptions and BUDS; the device time zone is used for the agenda "today", `effective_from` defaults, progress-log timestamps and ages. Course create/edit preserves the pool IANA timezone.
 5. **Schedule exceptions shift assigned session times.** Changes are pool-local wall-clock times; agenda, BUDS and local reminder calculations apply the saved exception. Production/native reminder behavior still needs verification.
 6. **Reminders ignore `notify_before_hours`** (fixed 60-minute window) and match BUDS submissions by `signed_at`, not `session_date`.
-7. **`progress-photos` is a public bucket.** Anyone with the URL can fetch a photo. The log API tries to delete uploaded objects after upload/insert failures and reports when cleanup also fails; public access assumptions are unchanged.
+7. **`progress-photos` is private.** Migration 50 restricts reads. The timeline resolves old URLs and new keys via authenticated downloads.
 8. **Instructors keep read access to former students** (any-status helper on `children`, `progress_logs`, cheers).
 9. **`NativeNotificationEngine`** re-registers the foreground listener on each user change without cleanup.
 10. **Unused code:** `ParentClearanceCard`, `FitnessDeckBadge`, `fetchUpcomingSessionReminders`, `fetchLatestProgressLogsByChildIds` and `cycleAttendanceMark` currently have no callers. Inert biometric, fake makeup-request, and check-in chat buttons were removed.
@@ -396,4 +396,4 @@ sequenceDiagram
 
 **Add a UI component:** use primitives from `src/components/ui` (barrel import), `cn()` for classes, and Tailwind tokens from `tailwind.config.js`.
 
-**Modify auth:** `src/lib/api/auth.ts`, `src/contexts/AuthContext.tsx`, `src/hooks/useRoleHomeRedirect.ts`, `src/components/AuthForm.tsx`, `docs/sql/01-*.sql`.
+**Modify auth:** `src/lib/api/auth.ts`, `src/contexts/AuthProvider.tsx`, `src/hooks/useRoleHomeRedirect.ts`, `src/components/AuthForm.tsx`, `docs/sql/01-*.sql`.

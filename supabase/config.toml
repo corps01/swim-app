@@ -25,3 +25,7 @@ verify_jwt = false
 
 [functions.paypal-platform-webhook]
 verify_jwt = false
+
+# Requires the private scheduler secret. No request-supplied recipients or payloads.
+[functions.notification-worker]
+verify_jwt = false

@@ -108,12 +108,22 @@ export function InstructorPaymentProviderPage() {
 
 const sellerMessages: Record<SellerConnection['state'],string> = {
   setup: 'The platform administrator needs to configure the PayPal sandbox Platform app first.',
-  disconnected: 'Sign in with your own sandbox business account to receive payments from parents.',
+  disconnected: 'Connect your PayPal sandbox business account to test booking payments.',
   pending: 'Complete setup in PayPal, then return here and check your connection.',
   restricted: 'PayPal has not confirmed your payment permissions. Check your business account and email confirmation in PayPal.',
   duplicate: 'This sandbox account is already linked to another instructor.',
-  connected: 'Connected. Your sandbox business account receives payments for your bookings.',
+  connected: 'Your business account is ready to receive test payments for bookings.',
   unavailable: 'PayPal could not confirm the connection. Check the Platform app settings and try again.',
+}
+
+const sellerTitles: Record<SellerConnection['state'], string> = {
+  setup: 'Platform setup required',
+  disconnected: 'Connect your business account',
+  pending: 'Finish setup in PayPal',
+  restricted: 'Review account permissions',
+  duplicate: 'Account already linked',
+  connected: 'Account connected',
+  unavailable: 'Connection unavailable',
 }
 
 function PayPalSellerPanel() {
@@ -124,7 +134,6 @@ function PayPalSellerPanel() {
   const [link,setLink] = useState('')
   useEffect(() => {
     let active = true
-    setLoading(true)
     void paypalSeller('status').then(value => {
       if (active) setResult(value)
     }).catch(() => { if (active) setResult({state:'unavailable'}) })
@@ -134,6 +143,7 @@ function PayPalSellerPanel() {
   async function start() {
     if (!consent || loading) return
     setLoading(true)
+    setLink('')
     try {
       const next=await paypalSeller('start')
       setResult(next)
@@ -141,22 +151,75 @@ function PayPalSellerPanel() {
     } catch { setResult({state:'unavailable'}) }
     finally { setLoading(false) }
   }
-  const canStart=result && ['disconnected','pending','unavailable'].includes(result.state)
-  return <section className="mx-auto my-5 grid w-full min-w-0 max-w-xl gap-4 rounded-xl border bg-white p-5 text-[#0B2545]">
-    <h2 className="text-lg font-bold">Receive payments · PayPal sandbox</h2>
-    <p role="status">{loading ? 'Contacting PayPal…' : result && sellerMessages[result.state]}</p>
-    {result?.state==='connected' && <strong>Merchant ID · {result.merchantId}</strong>}
-    {canStart && <>
-      <p className="text-sm">Only test funds move. Use a different account from the platform and buyer. Review <a className="underline" target="_blank" rel="noreferrer" href="https://www.paypal.com/us/legalhub/seller-protection">PayPal Seller Protection</a> for eligibility and proof of service requirements.</p>
-      <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" className="mt-1 size-5 shrink-0" checked={consent} disabled={loading} onChange={e=>setConsent(e.target.checked)}/>
-        I agree to share my account connection details with PayPal and authorize SplashPass to process sandbox booking payments on my behalf.
-      </label>
-      {link && consent && <a className="rounded-lg bg-[#0B2545] p-3 text-center font-bold text-white" target="_blank" rel="noopener noreferrer" href={link}>Sign in at PayPal ↗</a>}
-      <Button disabled={loading || !consent} variant={link?'secondary':'primary'} onClick={()=>void start()}>
-        {link ? 'Create a new sign-in link' : 'Connect PayPal'}
-      </Button>
-    </>}
-    <Button variant="secondary" disabled={loading} onClick={()=>refresh(n=>n+1)}>Check connection</Button>
-  </section>
+  const state = result?.state
+  const canStart = state === 'disconnected' || state === 'pending' || state === 'unavailable'
+  const ready = state === 'connected'
+  const warning = state && !ready && state !== 'disconnected' && state !== 'pending'
+  const showLink = Boolean(link && consent)
+
+  return (
+    <div className="mx-auto w-full max-w-2xl px-margin-screen py-5 sm:py-8">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-surface shadow-sm">
+        <header className="flex items-center gap-3 bg-gradient-to-r from-sky-50 to-white p-5 sm:p-6">
+          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary text-white">
+            <MaterialIcon name="account_balance_wallet" size={25} />
+          </span>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-xl font-extrabold tracking-tight text-primary">PayPal</h2>
+              <span className="rounded-full bg-sky-100 px-2.5 py-1 text-xs font-bold text-sky-900">Sandbox</span>
+            </div>
+            <p className="mt-1 text-sm text-slate-600">Test payments only. No real money moves.</p>
+          </div>
+        </header>
+
+        <div className="space-y-5 p-5 sm:p-6">
+          <div role="status" className="flex items-start gap-3">
+            <MaterialIcon size={22} name={loading ? 'sync' : ready ? 'check_circle' : warning ? 'error_outline' : 'link'}
+              className={loading ? 'motion-safe:animate-spin text-sky-800' : ready ? 'text-emerald-700' : warning ? 'text-amber-700' : 'text-sky-800'} />
+            <div className="min-w-0">
+              <h3 className="font-bold text-primary">{loading ? 'Contacting PayPal…' : state && sellerTitles[state]}</h3>
+              {state && !loading && <p className="mt-1 text-sm leading-6 text-slate-600">{sellerMessages[state]}</p>}
+              {ready && result?.merchantId && (
+                <p className="mt-3 break-all text-sm text-slate-600">Merchant ID <code className="font-semibold text-primary">{result.merchantId}</code></p>
+              )}
+            </div>
+          </div>
+
+          {canStart && (
+            <>
+              <div className="rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">
+                <p className="font-semibold text-primary">Use a separate seller account</p>
+                <p>Choose a different account from the platform and buyer accounts.</p>
+                <a className="mt-2 inline-flex items-center gap-1 font-semibold text-sky-800 hover:underline" target="_blank" rel="noreferrer" href="https://www.paypal.com/us/legalhub/seller-protection">
+                  PayPal Seller Protection <MaterialIcon name="open_in_new" size={16} />
+                </a>
+                <p className="text-xs leading-5 text-slate-600">Review eligibility and proof of service requirements.</p>
+              </div>
+              <label className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-slate-700">
+                <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-primary" checked={consent} disabled={loading} onChange={e => setConsent(e.target.checked)} />
+                I agree to share my account connection details with PayPal and authorize SplashPass to process sandbox booking payments on my behalf.
+              </label>
+            </>
+          )}
+
+          <div className="flex flex-col gap-2 border-t border-slate-100 pt-4">
+            {canStart && showLink && !loading && (
+              <a className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover" target="_blank" rel="noopener noreferrer" href={link}>
+                Sign in at PayPal <MaterialIcon name="open_in_new" size={18} />
+              </a>
+            )}
+            {canStart && (
+              <Button fullWidth disabled={loading || !consent} variant={showLink ? 'secondary' : 'primary'} onClick={() => void start()}>
+                {showLink ? 'Create a new sign-in link' : 'Connect PayPal'}
+              </Button>
+            )}
+            <Button fullWidth variant={canStart ? 'ghost' : 'secondary'} disabled={loading} leadingIcon={<MaterialIcon name="refresh" size={18} />} onClick={() => { setLoading(true); refresh(n => n + 1) }}>
+              Check connection
+            </Button>
+          </div>
+        </div>
+      </section>
+    </div>
+  )
 }

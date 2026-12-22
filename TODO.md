@@ -11,15 +11,20 @@ This is the canonical backlog. Track active work here.
 
 ## 2. Make it easy for families to sign up
 
-- [ ] Make instructor links and Course codes easy for new families to use.
-- [ ] Show the full recurring schedule before a family commits.
-- [ ] Verify booking rules and capacity when families compete for the last place.
-- [ ] Let families share and join waitlists, state location and time preferences, and receive instructor-approved opening alerts.
-- [ ] Keep enrolled Sessions first on Parent Today and define when to show openings.
+- [ ] Make instructor links and Course codes easy for new families to use. Local code and link parsing, sign-in context and suggested times are covered by [offline checks](scripts/verification/course-invites.mjs). Verify the email return and public instructor links on a phone.
+- [x] Show the full recurring schedule before a family commits. Course-code enrollment and public booking review include season dates, total and remaining sessions, cancellations and changed times. [Synthetic schedule and rendering checks](scripts/verification/enrollment-season.mjs) completed.
+- [ ] Verify the released schedule preview on a signed-in parent phone for both booking paths.
+- [x] Verify booking rules and capacity when families compete for the last place. [Seven local concurrency scenarios](docs/BOOKING_RACE_2026-12-17.md) confirmed no double-booking.
+- [x] Replace the stale approval error with specific waitlisted or closed messages. [Migration 56 and rerun](docs/BOOKING_RACE_2026-12-17.md#approval-feedback-after-migration-56).
+- [ ] Verify the instructor message and queue refresh on two signed-in screens.
+- [x] Let families share and join [instructor waitlists](docs/INSTRUCTOR_WAITLIST.md), choose locations and time windows, and receive instructor-approved in-app opening alerts.
+- [ ] After web deployment, check the shared link through email confirmation and a real instructor-to-parent inbox alert.
+- [x] Keep enrolled Sessions first on Parent Today. [Show only unread, approved openings that still fit a linked student](docs/INSTRUCTOR_WAITLIST.md#parent-today). Synthetic mobile and desktop checks completed.
 
 ## 3. Make it easy for instructors to run Sessions
 
-- [ ] Finish the calendar and roster flow for scheduling, assignment, and attendance.
+- [x] Finish the calendar and roster flow for scheduling, assignment, and attendance. Verified locally with [synthetic browser checks](scripts/verification/roster-browser.mjs).
+- [ ] After deployment, verify instructor schedule changes, weekly assignment and attendance persistence with a signed-in account.
 - [ ] Verify Form Builder saves, parent signing, daily BUDS, and PDF downloads.
 - [ ] Confirm reminders reach parents and instructors can see delivery outcomes.
 - [ ] Check critical workflows on phones, including signing, accessibility, camera, and downloads.

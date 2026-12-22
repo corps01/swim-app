@@ -1,3 +1,5 @@
+import { scheduleRequest } from '../../lib/scheduleRequest'
+import { SkeletonRows } from '../ui/LoadingSkeleton'
 import { useCallback, useEffect, useState } from 'react'
 import { Card, MaterialIcon } from '../ui'
 import { fetchParentScheduleChangeNotifications, markScheduleChangeNotificationRead, type ParentScheduleChangeNotification } from '../../lib/api/scheduleChangeNotifications'
@@ -26,7 +28,7 @@ export function ScheduleChangeNotices({ onNavigate, childId, unreadOnly = false 
       setLoading(false)
     }
   }, [childId])
-  useEffect(() => { void load() }, [load])
+  useEffect(() => scheduleRequest(load), [load])
   useEffect(() => {
     const refreshVisibleNotices = () => {
       if (document.visibilityState === 'visible') void load()
@@ -52,7 +54,7 @@ export function ScheduleChangeNotices({ onNavigate, childId, unreadOnly = false 
     }
   }
 
-  if (loading && items.length === 0) return null
+  if (loading && items.length === 0) return <SkeletonRows count={1} label="Loading schedule updates" />
   if (!loading && !error && items.length === 0) return null
   const visibleItems = (unreadOnly ? items.filter(item => !item.readAt) : items).slice(0, 6)
   if (!loading && !error && visibleItems.length === 0) return null

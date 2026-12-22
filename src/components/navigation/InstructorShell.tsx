@@ -82,9 +82,9 @@ export function InstructorShell({
                 : pathname === INSTRUCTOR_FORMS_PATH || pathname === `${INSTRUCTOR_FORMS_PATH}/new` ? 'Create questionnaire'
                   : /\/submissions\/[^/]+\/?$/.test(pathname) ? 'Form details'
                     : /\/edit\/?$/.test(pathname) ? 'Edit questionnaire'
-                      : Boolean(matchInstructorDeckPath(pathname)) ? 'Session roster'
+                      : matchInstructorDeckPath(pathname) ? 'Session roster'
                         : /\/slots\/[^/]+\/?$/.test(pathname) ? 'Session time'
-                          : Boolean(matchInstructorSwimmerPath(pathname)) ? 'Student details'
+                          : matchInstructorSwimmerPath(pathname) ? 'Student details'
                             : /\/courses\/[^/]+\/?$/.test(pathname)
                               ? new URLSearchParams(search).get('tab') === 'forms' ? 'Course forms'
                                 : new URLSearchParams(search).get('tab') === 'schedule' ? 'Course schedule' : 'Course details'

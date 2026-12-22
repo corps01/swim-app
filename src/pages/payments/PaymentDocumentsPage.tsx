@@ -1,3 +1,4 @@
+import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { useAuth } from '../../hooks/useAuth'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
 import { useEffect, useState } from 'react'
@@ -17,13 +18,19 @@ export function PaymentDocumentsPage({ id }: { id: string }) {
  const { row, loading, error, reload } = useBillingWorkspace(id), { search } = useAppPath()
  const [config,setConfig] = useState<{ settings: DocumentSettings; branding: InstructorBranding } | null>(null), [problem,setProblem] = useState(''), [busy,setBusy] = useState(false), [attempt,setAttempt] = useState(0)
  const planId = new URLSearchParams(search).get('plan'), plan = row?.plans.find(p=>p.id===planId)
- useEffect(()=>{ let active=true; setConfig(null); setProblem(''); if(row) void Promise.all([fetchDocumentSettings(row.instructorId),fetchInstructorBranding(row.instructorId)]).then(([settings,branding])=>{ if(active)setConfig({settings,branding}) }).catch(e=>{ if(active)setProblem(formatAppError(e)) }); return ()=>{active=false} },[row,attempt])
+ const [configRow, setConfigRow] = useState<typeof row>()
+ if (configRow !== row) {
+   setConfigRow(row)
+   setConfig(null)
+   setProblem('')
+ }
+ useEffect(()=>{ let active=true; if(row) void Promise.all([fetchDocumentSettings(row.instructorId),fetchInstructorBranding(row.instructorId)]).then(([settings,branding])=>{ if(active)setConfig({settings,branding}) }).catch(e=>{ if(active)setProblem(formatAppError(e)) }); return ()=>{active=false} },[row,attempt])
  async function exportDocument(action: 'download' | 'print', receipt?: Obligation) { if(!row||!plan||!config||busy)return; setBusy(true); setProblem(''); try {await (action === 'print' ? printPaymentPdf : downloadPaymentPdf)(row,plan,config.settings,config.branding,receipt)} catch(e){setProblem(formatAppError(e))}finally{setBusy(false)} }
  const s=config?.settings ?? defaultDocumentSettings
  return <PaymentShell title="Invoice & receipt downloads">
- {loading ? <p role="status">Loading payment documents…</p> : error ? <><AlertMessage>{isInstructor ? error : parentErrorMessage(error)}</AlertMessage><Button onClick={reload}>Retry</Button></> : !row || !plan ? <EmptyState title="Invoice unavailable" description="Open a saved Session plan from Payment center to download its documents. Unrelated family documents are not accessible." /> : <>
- {problem && <><AlertMessage>{isInstructor ? problem : parentErrorMessage(problem)}</AlertMessage>{!config && <Button variant="secondary" onClick={()=>setAttempt(n=>n+1)}>Retry document settings</Button>}</>}
- {!config ? !problem && <p role="status">Loading document presentation…</p> : <>
+ {loading ? <SkeletonRows count={3} label="Loading payment documents…" /> : error ? <><AlertMessage>{isInstructor ? error : parentErrorMessage(error)}</AlertMessage><Button onClick={reload}>Retry</Button></> : !row || !plan ? <EmptyState title="Invoice unavailable" description="Open a saved Session plan from Payment center to download its documents. Unrelated family documents are not accessible." /> : <>
+ {problem && <><AlertMessage>{isInstructor ? problem : parentErrorMessage(problem)}</AlertMessage>{!config && <Button variant="secondary" onClick={()=>{setProblem('');setAttempt(n=>n+1)}}>Retry document settings</Button>}</>}
+ {!config ? !problem && <SkeletonRows count={3} label="Loading document presentation…" /> : <>
  <div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={()=>void exportDocument('download')}><MaterialIcon name="download" size={18}/>{busy ? 'Preparing document…' : 'Download invoice PDF'}</Button><Button variant="secondary" disabled={busy} onClick={()=>void exportDocument('print')}><MaterialIcon name="print" size={18}/>Print invoice</Button></div>
  <SectionCard title={s.invoiceTitle} icon="description" description="Invoice preview · saved financial amounts, current document presentation">
  <div className="mt-4 flex flex-col gap-3 text-sm">{s.showLogo && config.branding.logoUrl && <img src={config.branding.logoUrl} alt="Business logo" className="size-16 object-contain" onError={e=>{e.currentTarget.style.display='none'}} />}<h3 className="text-xl font-bold">{s.displayName || config.branding.businessName}</h3>{s.contact && <p className="whitespace-pre-wrap break-words">{s.contact}</p>}{s.showStudent && <p>{s.studentLabel}: {row.studentName}</p>}{s.showCourse && <p>Course: {row.courseName} · Session {plan.session_date}</p>}{s.showBasePrice && <p>Course base at issue: {money(plan.base_price,plan.base_currency)}</p>}<p>Student effective amount at issue: <strong>{money(plan.effective_amount,plan.currency)}</strong></p>

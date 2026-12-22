@@ -14,7 +14,7 @@ function rejectPrivilegedBrowserKey(value: string | undefined) {
   try {
     role = JSON.parse(Buffer.from(value.split('.')[1] ?? '', 'base64url').toString()).role
   } catch { /* Publishable keys are not JWTs. */ }
-  if (value.startsWith('sb_secret_') || role === 'service_role') {
+  if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(value) && role !== 'anon') {
     throw new Error('SUPABASE_ANON_KEY must contain a public publishable/anon key, never a privileged credential.')
   }
 }
@@ -45,12 +45,16 @@ function stylesheetBeforeScript(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  rejectPrivilegedBrowserKey(loadEnv(mode, process.cwd(), 'SUPABASE_ANON_KEY').SUPABASE_ANON_KEY)
+  const env = loadEnv(mode, process.cwd(), browserEnvNames)
+  rejectPrivilegedBrowserKey(env.SUPABASE_ANON_KEY)
+  const publicValues = Object.fromEntries(browserEnvNames.map(name => [
+    `import.meta.env.${name}`, JSON.stringify(env[name] ?? ''),
+  ]))
   return {
-    define: { __APP_VERSION__: JSON.stringify(version), __BUILD_REVISION__: JSON.stringify(revision) },
+    define: { ...publicValues, __APP_VERSION__: JSON.stringify(version), __BUILD_REVISION__: JSON.stringify(revision) },
     plugins: [react(), stylesheetBeforeScript()],
-    // Broad SUPABASE_ exposure also bundles server secret/service-role credentials.
-    envPrefix: browserEnvNames,
+    // Prefix matching also exposes similarly named server settings.
+    envPrefix: [],
     server: {
       host: true,
       port: 5173,

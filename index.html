@@ -8,16 +8,6 @@
       html { height: 100%; background-color: #faf8ff; }
       body { margin: 0; min-height: 100svh; background-color: #faf8ff; color: #131b2e; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
       #root { min-height: 100svh; }
-      .logo-loader { display: grid; min-height: 100svh; place-content: center; justify-items: center; gap: 0.75rem; color: #475569; font-size: 0.875rem; }
-      .logo-loader--inline { min-height: 16rem; }
-      .logo-loader-mark { display: block; width: 5rem; height: 5rem; object-fit: contain; border-radius: 1rem; animation: logo-breathe 1.6s ease-in-out infinite; }
-      @keyframes logo-breathe {
-        0%, 100% { transform: scale(0.94); opacity: 0.8; }
-        50% { transform: scale(1); opacity: 1; }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .logo-loader-mark { animation: none; }
-      }
     </style>
     <link rel="stylesheet" href="/src/index.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -27,10 +17,26 @@
   </head>
   <body>
     <div id="root">
-      <div class="logo-loader" role="status">
-        <img class="logo-loader-mark" src="/src/assets/brand-logo.png" alt="" width="80" height="80" />
-        <span>Starting app…</span>
-      </div>
+      <main class="loading-brand" aria-busy="true">
+        <div class="loading-brand__ambience" aria-hidden="true">
+          <span class="loading-brand__blob loading-brand__blob--blue"></span>
+          <span class="loading-brand__blob loading-brand__blob--amber"></span>
+          <span class="loading-brand__blob loading-brand__blob--teal"></span>
+          <span class="loading-brand__blob loading-brand__blob--mist"></span>
+        </div>
+        <section class="loading-brand__content">
+          <div class="loading-brand__emblem" aria-hidden="true">
+            <span class="loading-brand__halo loading-brand__halo--blue"></span>
+            <span class="loading-brand__halo loading-brand__halo--amber"></span>
+            <div class="loading-brand__logo-card"><img src="/src/assets/brand-logo.png" alt="" class="loading-brand__logo" /></div>
+          </div>
+          <div class="loading-brand__heading"><h1>Deep Goal</h1><p>Starting app…</p></div>
+          <div class="loading-brand__progress-group">
+            <div class="loading-brand__track" role="progressbar" aria-label="Loading application"><span></span></div>
+            <div class="loading-brand__steps" aria-hidden="true"><span class="is-active"><i></i>Workspace</span><span><i></i>Courses</span><span><i></i>Payments</span></div>
+          </div>
+        </section>
+      </main>
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

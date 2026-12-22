@@ -1,3 +1,4 @@
+import { validatedUpload, rasterFile } from './validatedUpload'
 import { formatAppError } from '../errors'
 import { getSupabaseClient } from '../supabase'
 
@@ -47,9 +48,10 @@ export async function uploadInstructorLocationPhoto(instructorId: string, locati
   const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer())
   const valid = file.type === 'image/png' ? bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71 : file.type === 'image/jpeg' ? bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255 : new TextDecoder().decode(bytes.slice(0,4)) === 'RIFF' && new TextDecoder().decode(bytes.slice(8,12)) === 'WEBP'
   if (!valid) throw new Error('The image contents do not match its file type.')
+  file = await rasterFile(file)
   const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1]
   const path = `${instructorId}/locations/${locationId}/${crypto.randomUUID()}.${extension}`
-  const { error } = await getSupabaseClient().storage.from(LOCATION_PHOTO_BUCKET).upload(path, file, { upsert: false, contentType: file.type, cacheControl: '3600' })
+  const { error } = await validatedUpload(LOCATION_PHOTO_BUCKET, path, file)
   if (error) throw new Error(formatAppError(error))
   return path
 }

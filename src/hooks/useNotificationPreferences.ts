@@ -16,21 +16,22 @@ interface NotificationPreferencesWithPaymentMethods extends NotificationPreferen
 
 export function useNotificationPreferences(userId: string | undefined) {
   const [preferences, setPreferences] = useState<NotificationPreferencesWithPaymentMethods | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(Boolean(userId))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
 
-  useEffect(() => {
-    if (!userId) {
-      setPreferences(null)
-      setLoading(false)
-      return
-    }
-    let cancelled = false
-    setLoading(true)
+  const [owner, setOwner] = useState(userId)
+  if (owner !== userId) {
+    setOwner(userId)
+    setPreferences(null)
+    setLoading(Boolean(userId))
     setError(null)
     setSaved(false)
+  }
+  useEffect(() => {
+    if (!userId) return
+    let cancelled = false
     void fetchNotificationPreferences(userId)
       .then((next) => {
         if (!cancelled) setPreferences({ ...next, paymentMethods: [] })

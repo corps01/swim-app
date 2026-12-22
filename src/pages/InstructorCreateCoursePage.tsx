@@ -1,9 +1,9 @@
+import { scheduleInputFromFormValues } from '../components/instructor/courseScheduleForm'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { getDeviceTimeZone } from '../lib/timeZone/device'
 import { RoleFlowLayout } from '../components/layout/RoleFlowLayout'
 import {
   CourseScheduleFormFields,
-  scheduleInputFromFormValues,
   type CourseScheduleFormValues,
 } from '../components/instructor/CourseScheduleFormFields'
 import { useAuth } from '../hooks/useAuth'
@@ -44,53 +44,53 @@ export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCrea
   const instructorId = user?.id
 
   const submitLock = useRef(false)
-  const [name, setName] = useState('')
-  const [scheduleValues, setScheduleValues] = useState(initialScheduleValues)
+  const [draft] = useState(() => {
+    const state = window.history.state as { splashpass?: boolean; depth?: number; courseDraft?: { kind?: string; name?: string; scheduleValues?: CourseScheduleFormValues; selectedLocationId?: string; selectedCourseTypeId?: string } } | null
+    return state?.splashpass && state.courseDraft?.kind === 'create' ? state.courseDraft : undefined
+  })
+  const [name, setName] = useState(draft?.name ?? '')
+  const [scheduleValues, setScheduleValues] = useState(() => draft?.scheduleValues ?? initialScheduleValues())
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [locations, setLocations] = useState<InstructorLocation[]>([])
   const [locationsError, setLocationsError] = useState<string | null>(null)
-  const [locationsLoading, setLocationsLoading] = useState(false)
+  const [locationsLoading, setLocationsLoading] = useState(Boolean(instructorId))
   const [courseTypes, setCourseTypes] = useState<CourseType[]>([])
-  const [courseTypesLoading, setCourseTypesLoading] = useState(false)
+  const [courseTypesLoading, setCourseTypesLoading] = useState(Boolean(instructorId))
   const [courseTypesError, setCourseTypesError] = useState<string | null>(null)
   const { navigate } = useAppPath()
 
   useEffect(() => {
     if (!instructorId) return
     let cancelled = false
-    setLocationsLoading(true)
-    void fetchInstructorLocations(instructorId).then(rows => { if (!cancelled) { setLocations(rows); setLocationsError(null) } }).catch(err => { if (!cancelled) setLocationsError(formatAppError(err)) }).finally(() => { if (!cancelled) setLocationsLoading(false) })
+    void fetchInstructorLocations(instructorId).then(rows => {
+        if (cancelled) return
+        setLocations(rows)
+        setLocationsError(null)
+        const selected = rows.find(location => location.id === draft?.selectedLocationId)
+        if (selected) setScheduleValues(current => current ? { ...current, location: selected.name } : current)
+      }).catch(err => { if (!cancelled) setLocationsError(formatAppError(err)) }).finally(() => { if (!cancelled) setLocationsLoading(false) })
     return () => { cancelled = true }
-  }, [instructorId])
+  }, [instructorId, draft])
 
   useEffect(() => {
     if (!instructorId) return
     let cancelled = false
-    setCourseTypesLoading(true)
-    void fetchCourseTypes(instructorId).then(rows => { if (!cancelled) { setCourseTypes(rows); setCourseTypesError(null) } }).catch(err => { if (!cancelled) setCourseTypesError(formatAppError(err)) }).finally(() => { if (!cancelled) setCourseTypesLoading(false) })
+    void fetchCourseTypes(instructorId).then(rows => {
+        if (cancelled) return
+        setCourseTypes(rows)
+        setCourseTypesError(null)
+        const selected = rows.find(type => type.id === draft?.selectedCourseTypeId)
+        if (selected) setScheduleValues(current => current ? { ...current, course_type_id: selected.id, ...(selected.duration_minutes ? { slotIntervalMinutes: selected.duration_minutes } : {}) } : current)
+      }).catch(err => { if (!cancelled) setCourseTypesError(formatAppError(err)) }).finally(() => { if (!cancelled) setCourseTypesLoading(false) })
     return () => { cancelled = true }
-  }, [instructorId])
+  }, [instructorId, draft])
 
   useEffect(() => {
-    const state = window.history.state as { splashpass?: boolean; depth?: number; courseDraft?: { kind?: string; name?: string; scheduleValues?: CourseScheduleFormValues; selectedLocationId?: string; selectedCourseTypeId?: string } } | null
-    if (!state?.splashpass || state.courseDraft?.kind !== 'create') return
-    if (state.courseDraft.name !== undefined) setName(state.courseDraft.name)
-    if (state.courseDraft.scheduleValues) setScheduleValues(state.courseDraft.scheduleValues)
-    const selectedLocationId = state.courseDraft.selectedLocationId
-    if (selectedLocationId) void fetchInstructorLocations(instructorId ?? '').then(rows => {
-      setLocations(rows)
-      const selected = rows.find(location => location.id === selectedLocationId)
-      if (selected) setScheduleValues(current => ({ ...current, location: selected.name }))
-    }).catch(err => setLocationsError(formatAppError(err)))
-    const selectedCourseTypeId = state.courseDraft.selectedCourseTypeId
-    if (selectedCourseTypeId && instructorId) void fetchCourseTypes(instructorId).then(rows => {
-      setCourseTypes(rows)
-      const selected = rows.find(type => type.id === selectedCourseTypeId)
-      if (selected) setScheduleValues(current => ({ ...current, course_type_id: selected.id, ...(selected.duration_minutes ? { slotIntervalMinutes: selected.duration_minutes } : {}) }))
-    }).catch(err => setCourseTypesError(formatAppError(err)))
-    window.history.replaceState({ splashpass: true, depth: state.depth }, '', window.location.href)
-  }, [instructorId])
+    if (!draft) return
+    const state = window.history.state
+    if (state?.courseDraft) window.history.replaceState({ splashpass: true, depth: state.depth }, '', window.location.href)
+  }, [draft])
 
   function addLocation() {
     const returnTo = `${INSTRUCTOR_CREATE_COURSE_PATH}${window.location.search}`
@@ -122,7 +122,7 @@ export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCrea
       return
     }
     const price = scheduleValues.price == null || scheduleValues.price === '' ? null : Number(scheduleValues.price)
-    if (price != null && (!Number.isFinite(price) || price < 0 || Math.round(price * 100) !== price * 100)) {
+    if (price != null && (!Number.isFinite(price) || price < 0 || Math.abs(price * 100 - Math.round(price * 100)) > 0.000001)) {
       setError('Enter a nonnegative price with up to two decimal places.')
       return
     }

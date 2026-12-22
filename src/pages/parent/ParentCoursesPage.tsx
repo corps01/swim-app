@@ -1,7 +1,7 @@
 import { parentErrorMessage } from '../../lib/errors'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { useMemo } from 'react'
-import { wavePhaseFor } from '../../components/graphics/DriftWaves'
+import { wavePhaseFor } from '../../components/graphics/wavePhaseFor'
 import { CourseOverviewCard } from '../../components/home/CourseOverviewCard'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { useAuth } from '../../hooks/useAuth'
@@ -10,7 +10,8 @@ import { PARENT_COURSES_PATH, PARENT_BOOKINGS_PATH, PARENT_WAITLIST_PATH, parent
 import { accentForCourse } from '../../lib/courseAccent'
 import { formatSeasonRangeLabel, parentEnrollmentTimeLabel } from '../../lib/courseSchedule'
 import type { SwimmerCourseEnrollment, SwimmerRosterEntry } from '../../lib/swimmers'
-import { Button, Card, MaterialIcon } from '../../components/ui'
+import { ActionButton as Button } from '../../components/ui/ActionButton'
+import { Card, MaterialIcon } from '../../components/ui'
 
 interface ParentCoursesPageProps {
   onNavigate: (path: string) => void
@@ -46,15 +47,15 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
 
   return (
     <ParentShell activePath={PARENT_COURSES_PATH} onNavigate={onNavigate}>
-      <div className="flex flex-col gap-stack-loose pb-8 pt-2">
-        <section>
-          <p className="text-body-sm text-on-surface-variant">
-            Every course your students are in.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2"><button type="button" className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-sky-800" onClick={()=>onNavigate(PARENT_BOOKINGS_PATH)}>My bookings</button><button type="button" className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-sky-800" onClick={()=>onNavigate(PARENT_WAITLIST_PATH)}>My waitlists</button></div>
+      <div className="flex flex-col gap-3 pb-8 pt-stack-base">
+        <section className="flex flex-wrap items-center gap-2">
+          <Button variant="secondary" className="flex-1 sm:flex-none" onClick={() => onNavigate(PARENT_BOOKINGS_PATH)}>My bookings</Button>
+          <Button variant="secondary" className="flex-1 sm:flex-none" onClick={() => onNavigate(PARENT_WAITLIST_PATH)}>My waitlists</Button>
+          <Button className="w-full sm:ml-auto sm:w-auto" leadingIcon={<MaterialIcon name="search" size={18} />}
+            onClick={() => onNavigate(parentEnrollPath({ from: PARENT_COURSES_PATH }))}>
+            Find a course
+          </Button>
         </section>
-
-        <div><Button className="bg-primary! text-on-primary! hover:bg-primary-hover!" onClick={() => onNavigate(parentEnrollPath({ from: PARENT_COURSES_PATH }))}>Find a course</Button></div>
 
         {error ? (
           <p role="alert" className="rounded-2xl bg-error-container px-3 py-2 text-body-sm text-on-error-container">
@@ -63,14 +64,14 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
         ) : null}
 
         {loading ? (
-          <SkeletonCards label="Loading courses" layout="course" gridClassName="grid grid-cols-1 gap-stack-base lg:grid-cols-2" />
+          <SkeletonCards label="Loading courses" layout="course" gridClassName="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4" />
         ) : error ? null : courses.length === 0 ? (
-          <Card variant="outline" className="items-center gap-2 rounded-3xl border-dashed py-8 text-center">
+          <Card variant="outline" className="items-center gap-2 rounded-2xl border-dashed py-8 text-center">
             <MaterialIcon name="menu_book" size={28} className="text-primary" />
             <p className="text-body-sm text-on-surface-variant">No courses yet. Use Find a course to browse or enter a code.</p>
           </Card>
         ) : (
-          <ul className="grid grid-cols-1 gap-stack-base lg:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
             {courses.map(({ courseId, enrollment, swimmers: kids }, index) => {
               const swimmerRows = kids.map((swimmer) => {
                 return {

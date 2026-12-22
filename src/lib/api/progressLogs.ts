@@ -73,7 +73,7 @@ export async function createProgressLog(input: CreateProgressLogInput): Promise<
   const files = input.photoFiles?.length ? input.photoFiles : input.photoFile ? [input.photoFile] : []
   if (files.length > 5) throw new Error('Choose no more than 5 photos for one update.')
   const uploaded = files.length ? await uploadProgressPhotos(input.childId, files) : []
-  const photoUrls = uploaded.map((photo) => photo.url)
+  const photoUrls = uploaded.map((photo) => photo.objectPath)
   const photoUrl = photoUrls[0] ?? null
 
   if (!photoUrl && !note) {

@@ -1,3 +1,4 @@
+import { validatedUpload, rasterFile } from './validatedUpload'
 import { formatAppError, throwIfSupabaseError } from '../errors'
 import { getSupabaseClient } from '../supabase'
 import {
@@ -128,11 +129,10 @@ export async function uploadInstructorLogo(instructorId: string, file: File): Pr
   const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer())
   const valid = file.type === 'image/png' ? bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71 : file.type === 'image/jpeg' ? bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255 : new TextDecoder().decode(bytes.slice(0,4)) === 'RIFF' && new TextDecoder().decode(bytes.slice(8,12)) === 'WEBP'
   if (!valid) throw new Error('The logo contents do not match its file type.')
+  file = await rasterFile(file)
   const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1] || 'png'
   const path = `${instructorId}/logo.${extension}`
-  const { error: uploadError } = await getSupabaseClient().storage
-    .from(INSTRUCTOR_BRANDING_BUCKET)
-    .upload(path, file, { upsert: true, contentType: file.type, cacheControl: '3600' })
+  const { error: uploadError } = await validatedUpload(INSTRUCTOR_BRANDING_BUCKET, path, file)
   if (uploadError) throw new Error(formatAppError(uploadError))
 
   const { error } = await getSupabaseClient().from('instructor_branding').upsert({

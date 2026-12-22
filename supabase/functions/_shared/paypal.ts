@@ -1,3 +1,4 @@
+import { validCheckoutBody } from './checkoutBody.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
 export function secret(key: string) {
@@ -102,7 +103,9 @@ export function checkout(capture: boolean, handler: (api: Provider, payment: any
       const { data: { user }, error } = await db.auth.getUser(token)
       if (error || !user) return json({},401)
       if (!sandboxEnabled()) return json({error:'Sandbox checkout only'},503)
-      const { bookingRequestId, orderId, config, merchantId } = await req.json()
+      const body = await req.json().catch(() => null)
+      if (!validCheckoutBody(body, capture)) return json({},400)
+      const { bookingRequestId, orderId, config, merchantId } = body
       if (typeof bookingRequestId !== 'string' || (capture && (typeof orderId !== 'string' || !/^[A-Z0-9]+$/.test(orderId)))) return json({},400)
       if (capture) {
         const {data} = await db.from('payments').select('*').eq('parent_user_id',user.id)

@@ -1,49 +1,27 @@
 export type AttendanceMark = 'unmarked' | 'present' | 'absent'
 
-export function attendanceStorageKey(courseId: string, dateKey: string): string {
-  return `attendance_${courseId}_${dateKey}`
+// Only use device storage when the attendance table is missing. Old, unscoped
+// keys cannot be attributed to an account and must not be imported automatically.
+function attendanceStorageKey(instructorId: string, courseId: string, dateKey: string) {
+  return `attendance_v2_${instructorId}_${courseId}_${dateKey}`
 }
 
-function readStore(courseId: string, dateKey: string): Record<string, AttendanceMark> {
-  try {
-    const raw = localStorage.getItem(attendanceStorageKey(courseId, dateKey))
-    if (!raw) return {}
-    const parsed = JSON.parse(raw) as Record<string, AttendanceMark>
-    return parsed && typeof parsed === 'object' ? parsed : {}
-  } catch {
-    return {}
+export function getAttendanceMap(instructorId: string, courseId: string, dateKey: string): Record<string, AttendanceMark> {
+  const raw = localStorage.getItem(attendanceStorageKey(instructorId, courseId, dateKey))
+  if (!raw) return {}
+  const parsed = JSON.parse(raw)
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) ||
+      Object.values(parsed).some(mark => mark !== 'present' && mark !== 'absent')) {
+    throw new Error('Could not read attendance on this device.')
   }
+  return parsed
 }
 
-export function getAttendanceMap(courseId: string, dateKey: string): Record<string, AttendanceMark> {
-  return readStore(courseId, dateKey)
-}
-
-export function getAttendanceMark(
-  courseId: string,
-  dateKey: string,
-  childId: string,
-): AttendanceMark {
-  return readStore(courseId, dateKey)[childId] ?? 'unmarked'
-}
-
-export function replaceAttendanceMap(
-  courseId: string,
-  dateKey: string,
-  marks: Record<string, AttendanceMark>,
-): void {
-  localStorage.setItem(attendanceStorageKey(courseId, dateKey), JSON.stringify(marks))
-}
-
-export function setAttendanceMark(
-  courseId: string,
-  dateKey: string,
-  childId: string,
-  mark: AttendanceMark,
-): Record<string, AttendanceMark> {
-  const next = { ...readStore(courseId, dateKey), [childId]: mark }
-  localStorage.setItem(attendanceStorageKey(courseId, dateKey), JSON.stringify(next))
-  return next
+export function saveDeviceAttendance(instructorId: string, courseId: string, dateKey: string, childId: string, mark: AttendanceMark) {
+  const marks = getAttendanceMap(instructorId, courseId, dateKey)
+  if (mark === 'unmarked') delete marks[childId]
+  else marks[childId] = mark
+  localStorage.setItem(attendanceStorageKey(instructorId, courseId, dateKey), JSON.stringify(marks))
 }
 
 export function cycleAttendanceMark(current: AttendanceMark): AttendanceMark {

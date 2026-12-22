@@ -4,6 +4,7 @@ const PaymentPlanPage = lazy(() => import('./pages/payments/PaymentPlanPage').th
 const PaymentDocumentsPage = lazy(() => import('./pages/payments/PaymentDocumentsPage').then(m => ({ default: m.PaymentDocumentsPage })))
 const PaymentDocumentSettingsPage = lazy(() => import('./pages/payments/PaymentDocumentSettingsPage').then(m => ({ default: m.PaymentDocumentSettingsPage })))
 const ParentPaymentDemoPage = lazy(() => import('./pages/parent/ParentPaymentsPage').then(m => ({ default: m.ParentPaymentDemoPage })))
+import { NotificationCenter } from './pages/NotificationCenter'
 import { INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH, matchBillingEnrollmentPath } from './lib/appNavigation'
 const ParentDocumentHistoryPage = lazy(() => import('./pages/parent/ParentDocumentHistoryPage').then((module) => ({ default: module.ParentDocumentHistoryPage })))
 const PasswordPage = lazy(() => import('./pages/PasswordPage').then((module) => ({ default: module.PasswordPage })))
@@ -27,6 +28,8 @@ const ParentPaymentsPage = lazy(() => import('./pages/parent/ParentPaymentsPage'
 const ParentPaymentCheckoutPage = lazy(() => import('./pages/parent/ParentPaymentCheckoutPage').then((module) => ({ default: module.ParentPaymentCheckoutPage })))
 const ParentSwimmersPage = lazy(() => import('./pages/parent/ParentSwimmersPage').then((module) => ({ default: module.ParentSwimmersPage })))
 const ParentCoursesPage = lazy(() => import('./pages/parent/ParentCoursesPage').then((module) => ({ default: module.ParentCoursesPage })))
+const InstructorOpenings = lazy(() => import('./pages/instructor/InstructorOpenings'))
+const FamilyOpeningPreferences = lazy(() => import('./pages/parent/FamilyOpeningPreferences'))
 const ParentWaitlistsPage = lazy(() => import('./pages/parent/ParentWaitlistsPage').then((module) => ({ default: module.ParentWaitlistsPage })))
 const BookingReviewPage = lazy(() => import('./pages/parent/BookingReviewPage'))
 const ParentBookingsPage = lazy(() => import('./pages/parent/ParentBookingsPage').then((module) => ({ default: module.ParentBookingsPage })))
@@ -48,7 +51,7 @@ const CourseWaitlistPage = lazy(() => import('./pages/instructor/CourseWaitlistP
 const TodayHome = lazy(() => import('./pages/parent/TodayHome').then((module) => ({ default: module.TodayHome })))
 const Settings = lazy(() => import('./pages/Settings').then((module) => ({ default: module.Settings })))
 import { PASSWORD_PATH, PASSWORD_RECOVERY_PATH } from './lib/appNavigation'
-import { INSTRUCTOR_BRANDING_PATH, INSTRUCTOR_COURSE_TYPES_PATH, INSTRUCTOR_LOCATIONS_PATH, INSTRUCTOR_PUBLIC_PAGE_PATH, matchPublicInstructorPath } from './lib/appNavigation'
+import { INSTRUCTOR_OPENINGS_PATH, waitlistInstructor, INSTRUCTOR_BRANDING_PATH, INSTRUCTOR_COURSE_TYPES_PATH, INSTRUCTOR_LOCATIONS_PATH, INSTRUCTOR_PUBLIC_PAGE_PATH, matchPublicInstructorPath } from './lib/appNavigation'
 import { useAuth } from './hooks/useAuth'
 import { InstructorShell } from './components/navigation/InstructorShell'
 import { ParentShell } from './components/navigation/ParentShell'
@@ -98,6 +101,7 @@ import {
   parentSwimmerCoursePath,
   PARENT_SWIMMERS_PATH,
   SETTINGS_PATH,
+  NOTIFICATIONS_PATH,
   parentSwimmerPath,
   parseParentRoute,
   canonicalCoursePath,
@@ -237,6 +241,11 @@ function AppRoutes({ pathname, search, navigate, replace, goBack, loading }: Ret
     return <LoginRegisterPage />
   }
 
+  if (pathname === NOTIFICATIONS_PATH && user) {
+    return <NotificationCenter key={user.id} search={search} navigate={navigate}
+      back={() => goBack(isInstructor ? INSTRUCTOR_HOME_PATH : PARENT_HOME_PATH)} />
+  }
+
   if (pathname === SETTINGS_PATH) {
     return (
       <Settings
@@ -246,6 +255,7 @@ function AppRoutes({ pathname, search, navigate, replace, goBack, loading }: Ret
   }
 
   if (isInstructor) {
+    if (pathname === INSTRUCTOR_OPENINGS_PATH) return <InstructorOpenings key={user?.id} />
     const waitlistMatch = pathname.match(/^\/instructor\/courses\/([^/]+)\/waitlist\/?$/)
     if (waitlistMatch?.[1]) return <CourseWaitlistPage courseId={waitlistMatch[1]} onNavigate={navigate} />
     if (pathname === INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH) return <PaymentDocumentSettingsPage />
@@ -270,7 +280,7 @@ function AppRoutes({ pathname, search, navigate, replace, goBack, loading }: Ret
 
     const deckCourseId = matchInstructorDeckPath(pathname)
     if (deckCourseId) {
-      return <InstructorSessionPage key={`${deckCourseId}:${new URLSearchParams(search).get('date') ?? ''}`} courseId={deckCourseId} onNavigate={navigate} />
+      return <InstructorSessionPage key={`${deckCourseId}:${search}`} courseId={deckCourseId} onNavigate={navigate} />
     }
 
     const timeSlotRoute = matchInstructorTimeSlotPath(pathname)
@@ -324,7 +334,7 @@ function AppRoutes({ pathname, search, navigate, replace, goBack, loading }: Ret
     }
 
     if (pathname === INSTRUCTOR_PROGRESS_LOG_PATH) {
-      return <InstructorProgressLogPage />
+      return <InstructorProgressLogPage key={search} />
     }
 
     if (pathname === INSTRUCTOR_COURSES_PATH) {
@@ -408,7 +418,11 @@ function AppRoutes({ pathname, search, navigate, replace, goBack, loading }: Ret
   if (pathname === PARENT_DISCOVER_PATH) return <RouteLoadingShell pathname={PARENT_ENROLL_PATH} onNavigate={navigate} />
   const parentRoute = parseParentRoute(pathname)
 
-  if (pathname===PARENT_WAITLIST_PATH) return <ParentWaitlistsPage onNavigate={navigate} />
+  if (pathname === PARENT_WAITLIST_PATH) {
+    const teacher = waitlistInstructor(search)
+    return teacher ? <FamilyOpeningPreferences key={teacher + user?.id} teacher={teacher} />
+      : <ParentWaitlistsPage key={user?.id} onNavigate={navigate} />
+  }
   if (pathname===BOOKING_REVIEW_PATH) return <BookingReviewPage key={search}/>
   if (pathname===PARENT_BOOKINGS_PATH) return <ParentBookingsPage onNavigate={navigate} />
 

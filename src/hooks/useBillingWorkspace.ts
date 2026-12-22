@@ -6,10 +6,20 @@ import { useAuth } from './useAuth'
 export function useBillingWorkspace(id?: string) {
  const { user } = useAuth()
  const [rows, setRows] = useState<BillingWorkspace[]>([]), [loading, setLoading] = useState(true), [error, setError] = useState(''), [attempt, setAttempt] = useState(0)
- const reload = useCallback(() => setAttempt(n => n + 1), [])
+ const [source, setSource] = useState({ id, userId: user?.id })
+ if (source.id !== id || source.userId !== user?.id) {
+   setSource({ id, userId: user?.id })
+   setRows([])
+   setError('')
+   setLoading(true)
+ }
+ const reload = useCallback(() => {
+   setLoading(true)
+   setError('')
+   setAttempt(n => n + 1)
+ }, [])
  useEffect(() => {
  let active = true
- setLoading(true); setError('')
  void fetchBillingWorkspace(id).then(data => { if (!Array.isArray(data)) throw new Error('Payment records could not be loaded. Please retry.'); if (active) setRows(data) }).catch(err => { if (active) setError(formatAppError(err)) }).finally(() => { if (active) setLoading(false) })
  return () => { active = false }
  }, [id, attempt, user?.id])

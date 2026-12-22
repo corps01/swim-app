@@ -30,8 +30,6 @@ export function ParentDocumentHistoryPage({ childId, onNavigate }: ParentDocumen
 
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
-    setError(null)
     void (async () => {
       try {
         if (!user?.id) throw new Error('Sign in to view document history.')
@@ -77,16 +75,16 @@ export function ParentDocumentHistoryPage({ childId, onNavigate }: ParentDocumen
       screenTitle="Document history"
       onBack={() => goBack(parentSwimmerPath(childId, { tab: 'waivers' }))}
     >
-      <div className="pb-8">
+      <div className="pb-8 pt-4">
         {loading ? <SkeletonRows label="Loading document history" count={5} className="py-4" /> : error ? (
           <div className="flex flex-col gap-3">
             <AlertMessage>{parentErrorMessage(error)}</AlertMessage>
-            <Button type="button" variant="secondary" onClick={() => setRetry((value) => value + 1)}>Retry</Button>
+            <Button type="button" variant="secondary" onClick={() => { setLoading(true); setError(null); setRetry(value => value + 1) }}>Retry</Button>
           </div>
         ) : (
           <>
             <p className="mb-3 text-sm text-slate-600">Saved records for <span className="font-semibold text-slate-900">{swimmer?.firstName} {swimmer?.lastName}</span></p>
-            <SignedDocumentHistory records={records} downloadingId={downloadingId} error={downloadError ? parentErrorMessage(downloadError) : downloadError} notice={notice} onDownload={(submissionId) => void downloadDocument(submissionId)} />
+            <SignedDocumentHistory onForms={() => onNavigate(parentSwimmerPath(childId, { tab: 'waivers' }))} records={records} downloadingId={downloadingId} error={downloadError ? parentErrorMessage(downloadError) : downloadError} notice={notice} onDownload={(submissionId) => void downloadDocument(submissionId)} />
           </>
         )}
       </div>

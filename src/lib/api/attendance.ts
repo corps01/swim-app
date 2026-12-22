@@ -2,18 +2,19 @@ import { formatAppError, throwIfSupabaseError } from '../errors'
 import { getSupabaseClient } from '../supabase'
 import {
   getAttendanceMap,
-  replaceAttendanceMap,
   type AttendanceMark,
 } from '../sessionAttendance'
 
 const SQL_HINT = 'Run docs/sql/11-attendance.sql in the Supabase SQL editor.'
 
-export function attendanceTableMissing(error: unknown): boolean {
+function attendanceTableMissing(error: unknown): boolean {
   const message = String((error as { message?: string } | null)?.message ?? '').toLowerCase()
-  return message.includes('attendance_logs') || message.includes('11-attendance')
+  const code = (error as { code?: string })?.code
+  return (code === '42P01' || code === 'PGRST205') && message.includes('attendance_logs')
 }
 
 export async function loadSessionAttendance(
+  instructorId: string,
   courseId: string,
   dateKey: string,
 ): Promise<{ marks: Record<string, AttendanceMark>; synced: boolean; warning: string | null }> {
@@ -27,7 +28,7 @@ export async function loadSessionAttendance(
   if (error) {
     if (attendanceTableMissing(error)) {
       return {
-        marks: getAttendanceMap(courseId, dateKey),
+        marks: getAttendanceMap(instructorId, courseId, dateKey),
         synced: false,
         warning: `Attendance is still on this device. ${SQL_HINT}`,
       }
@@ -41,7 +42,6 @@ export async function loadSessionAttendance(
     if (!record.child_id) continue
     if (record.mark === 'present' || record.mark === 'absent') marks[record.child_id] = record.mark
   }
-  replaceAttendanceMap(courseId, dateKey, marks)
   return { marks, synced: true, warning: null }
 }
 
@@ -60,9 +60,6 @@ export async function persistAttendanceMark(input: {
       .eq('class_id', input.courseId)
       .eq('child_id', input.childId)
       .eq('session_date', input.dateKey)
-    if (error && attendanceTableMissing(error)) {
-      throw new Error(`Attendance is still on this device. ${SQL_HINT}`)
-    }
     throwIfSupabaseError(error)
     return
   }
@@ -78,8 +75,5 @@ export async function persistAttendanceMark(input: {
     },
     { onConflict: 'class_id,child_id,session_date' },
   )
-  if (error && attendanceTableMissing(error)) {
-    throw new Error(`Attendance is still on this device. ${SQL_HINT}`)
-  }
   throwIfSupabaseError(error)
 }

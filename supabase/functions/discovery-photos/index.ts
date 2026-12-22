@@ -12,6 +12,21 @@ const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false, autoRefreshToken: false },
 })
 
+// Per-worker backstop. Distributed limits belong at the gateway.
+const requests = new Map<string, number>()
+let resetAt = 0
+function allowLookup(userId: string) {
+  const now = Date.now()
+  if (now >= resetAt) {
+    requests.clear()
+    resetAt = now + 60_000
+  }
+  const count = requests.get(userId) ?? 0
+  if (count >= 60) return false
+  requests.set(userId, count + 1)
+  return true
+}
+
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response(null, { headers })
   if (req.method !== 'POST') return reply({}, 405)
@@ -20,6 +35,8 @@ Deno.serve(async req => {
   if (!token) return reply({}, 401)
   const { data: auth, error } = await admin.auth.getUser(token)
   if (error || !auth.user) return reply({}, 401)
+  if (!allowLookup(auth.user.id)) return reply({}, 429)
+  if (Number(req.headers.get('content-length')) > 4096) return reply({}, 413)
   const body = await req.json().catch(() => null)
   const id = body?.instructorId
   if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/.test(id)) return reply({}, 400)

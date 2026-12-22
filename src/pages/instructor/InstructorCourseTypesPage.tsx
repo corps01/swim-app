@@ -1,3 +1,5 @@
+import { scheduleRequest } from '../../lib/scheduleRequest'
+import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { useCallback, useEffect, useState } from 'react'
 import { Button as CladdButton } from '@cladd-ui/react'
 import { Input as CladdInput } from '@cladd-ui/react'
@@ -31,7 +33,7 @@ export function InstructorCourseTypesPage() {
     setError(null)
     try { setTypes(await fetchCourseTypes(instructorId)) } catch (err) { setError(formatAppError(err)) } finally { setLoading(false) }
   }, [instructorId])
-  useEffect(() => { void load() }, [load])
+  useEffect(() => scheduleRequest(load), [load])
 
   function start(type?: CourseType) {
     setEditing(type ?? null)
@@ -106,7 +108,7 @@ export function InstructorCourseTypesPage() {
       </Card>
       <section aria-label="Saved Course types">
         <h2 className="mb-2 text-lg font-semibold text-on-surface">Saved Course types · {types.length}</h2>
-        {loading ? <p role="status" className="rounded-xl bg-surface-container-low p-4 text-sm text-on-surface-variant">Loading Course types…</p> : error ? null : types.length ? <div className="grid gap-2">{types.map(type => <Card key={type.id} variant="outline" className="gap-2 p-3"><div className="flex min-w-0 items-start gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-fixed/60 text-primary"><MaterialIcon name="category" size={20} /></span><div className="min-w-0 flex-1"><h3 className="font-semibold text-on-surface">{type.name}</h3><p className="text-sm text-on-surface-variant">{type.duration_minutes ? `${type.duration_minutes} minute default` : 'No Session length default'}{type.notes ? ` · ${type.notes}` : ''}</p></div><div className="flex shrink-0 gap-1"><Button size="sm" variant="secondary" onClick={() => start(type)}>Edit</Button><Button size="sm" variant="ghost" disabled={busy} onClick={() => void remove(type)}>Remove</Button></div></div></Card>)}</div> : <p className="rounded-xl bg-surface-container-low p-4 text-sm text-on-surface-variant">No saved Course types yet. Add one above.</p>}
+        {loading ? <SkeletonRows count={1} label="Loading Course types…" /> : error ? null : types.length ? <div className="grid gap-2">{types.map(type => <Card key={type.id} variant="outline" className="gap-2 p-3"><div className="flex min-w-0 items-start gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-fixed/60 text-primary"><MaterialIcon name="category" size={20} /></span><div className="min-w-0 flex-1"><h3 className="font-semibold text-on-surface">{type.name}</h3><p className="text-sm text-on-surface-variant">{type.duration_minutes ? `${type.duration_minutes} minute default` : 'No Session length default'}{type.notes ? ` · ${type.notes}` : ''}</p></div><div className="flex shrink-0 gap-1"><Button size="sm" variant="secondary" onClick={() => start(type)}>Edit</Button><Button size="sm" variant="ghost" disabled={busy} onClick={() => void remove(type)}>Remove</Button></div></div></Card>)}</div> : <p className="rounded-xl bg-surface-container-low p-4 text-sm text-on-surface-variant">No saved Course types yet. Add one above.</p>}
         {error ? <CladdButton type="button" variant="solid" className="min-h-11" onClick={() => void load()}>Retry</CladdButton> : null}
       </section>
     </div>

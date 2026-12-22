@@ -296,7 +296,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
           onCloneYesterday={() => void cloneYesterday()}
         />
       ) : form ? (
-        <form className="flex flex-col gap-5 pb-10" onSubmit={(event) => void handleSubmit(event)}>
+        <form className="flex flex-col gap-4 pb-10 pt-4" onSubmit={(event) => void handleSubmit(event)}>
           {form.logoUrl ? <div className="rounded-2xl border border-slate-100 bg-white p-4"><img src={form.logoUrl} alt={`${form.title} logo`} className="max-h-24 max-w-56 object-contain object-left" /></div> : null}
           {form.description ? (
             <p className="text-body-md text-on-surface-variant">{form.description}</p>

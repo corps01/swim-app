@@ -1,3 +1,4 @@
+import { SkeletonRows } from '../ui/LoadingSkeleton'
 import { FamilyPayments } from './FamilyPayments'
 import { InstructorRevenue } from './InstructorRevenue'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -63,8 +64,9 @@ export function BookingLedger({course,plans,onRefresh}:{course?:string;plans?:Re
   const [result,set]=useState<Awaited<ReturnType<typeof bookingLedger>>>()
   const [error,fail]=useState('')
   const [updated,setUpdated]=useState<Date>()
-  const [refreshing,setRefreshing]=useState(false)
+  const [completedVersion, setCompletedVersion] = useState<number>()
   const [version,refresh]=useState(0)
+  const refreshing = completedVersion !== version
   const [instant,save]=useState<Payment>()
   useEffect(()=>{
     if(focus || receipt) window.scrollTo(0,0)
@@ -77,8 +79,7 @@ export function BookingLedger({course,plans,onRefresh}:{course?:string;plans?:Re
     let current=true
     const reload=()=>refresh(v=>v+1)
     window.addEventListener('focus',reload)
-    setRefreshing(true)
-    void bookingLedger(isInstructor,user.id,course).then(data=>{if(current){set(data);setUpdated(new Date());setRefreshing(false);fail('')}}).catch(e=>{if(current)fail(formatAppError(e))})
+    void bookingLedger(isInstructor,user.id,course).then(data=>{if(current){set(data);setUpdated(new Date());setCompletedVersion(version);fail('')}}).catch(e=>{if(current)fail(formatAppError(e))})
     return ()=>{current=false;window.removeEventListener('focus',reload)}
   },[user,isInstructor,course,version,focus,receipt])
   function show(key?:string,value?:string){
@@ -88,7 +89,7 @@ export function BookingLedger({course,plans,onRefresh}:{course?:string;plans?:Re
     navigate(pathname+(params.size?'?'+params:''))
   }
   if(error && !(receipt && instant?.id===receipt)) return <><div role="alert">{error} <button className="underline" onClick={()=>refresh(v=>v+1)}>Retry bookings</button></div>{plans}</>
-  if(!result) return <p>Loading bookings…</p>
+  if(!result) return <SkeletonRows count={3} label="Loading bookings…" />
   const {bookings,payments}=result
   const selected=payments.find(p=>p.receipt_number && (receipt ? p.id===receipt : p.booking_request_id===focus)) ?? (instant?.id===receipt?instant:undefined)
   if((receipt || selected) && !course) return <section className="mx-auto w-full min-w-0 max-w-xl">

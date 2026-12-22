@@ -19,9 +19,9 @@ export function Field({
   children,
 }: FieldProps) {
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
+    <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
       {label || hint || error ? (
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           {label ? (
             <label htmlFor={id} className="text-label-md text-on-surface">
               {label}
@@ -30,7 +30,7 @@ export function Field({
             <span />
           )}
           {error ? (
-            <div className="min-w-0 truncate text-label-sm text-error" role="status" title={error}>{error}</div>
+            <div className="min-w-0 break-words text-label-sm text-error" role="status" title={error}>{error}</div>
           ) : hint ? <div className="text-label-sm text-primary">{hint}</div> : null}
         </div>
       ) : null}

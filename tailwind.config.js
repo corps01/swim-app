@@ -5,6 +5,11 @@ export default {
   theme: {
     extend: {
       colors: {
+        border: '#e2e8f0',
+        'primary-hover': '#133663',
+        'text-primary': '#0f172a',
+        'text-secondary': '#475569',
+        'text-muted': '#64748b',
         'ocean-navy': '#0B2545',
         'ocean-navy-hover': '#133663',
         'pool-cerulean': '#0284C7',

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { downloadProgressPhoto } from '../../lib/api/uploadProgressPhoto'
 import type { ProgressLog } from '../../lib/api/progressLogs'
 import { splitProgressNote } from '../../lib/progressLogDisplay'
 import { cn } from '../../lib/cn'
@@ -53,6 +54,46 @@ function groupByDay(logs: ProgressLog[]): DayGroup[] {
     else groups.push({ key, label: dayLabel(created), logs: [log] })
   }
   return groups
+}
+
+function PrivatePhoto({ childId, reference, alt, onPreview }: {
+  childId: string
+  reference: string
+  alt: string
+  onPreview: (src: string) => void
+}) {
+  const [src, setSrc] = useState('')
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    let disposed = false
+    let url = ''
+    downloadProgressPhoto(childId, reference).then(blob => {
+      if (disposed) return
+      url = URL.createObjectURL(blob)
+      setSrc(url)
+    }).catch(() => {
+      if (!disposed) setFailed(true)
+    })
+    return () => {
+      disposed = true
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [childId, reference, attempt])
+
+  if (failed) return (
+    <button type="button" className="min-h-11 text-sm text-primary underline"
+      onClick={() => { setFailed(false); setAttempt(value => value + 1) }}>
+      Retry loading {alt}
+    </button>
+  )
+  if (!src) return <span role="status" className="text-sm text-on-surface-variant">Loading photo…</span>
+  return (
+    <button type="button" aria-label={`Preview ${alt}`} onClick={() => onPreview(src)}
+      className="w-full cursor-zoom-in rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-800 focus-visible:ring-offset-2">
+      <WavyImageFrame src={src} alt={alt} />
+    </button>
+  )
 }
 
 /** Day-grouped progress feed shared by the instructor and parent student views. */
@@ -181,23 +222,18 @@ export function ProgressTimeline({
                             'mx-auto grid w-full gap-2',
                             photos.length > 1 ? 'max-w-md grid-cols-2' : 'max-w-xs grid-cols-1',
                           )}>
-                            {photos.map((photo, index) => {
-                              const key = `${log.id}-${index}`
-                              return (
-                                <button
-                                  key={key}
-                                  type="button"
-                                  aria-label={`Preview ${title} photo ${index + 1}`}
-                                  onClick={() => {
-                                    setPreview({ logId: log.id, photoIndex: index, src: photo, title, photoCount: photos.length })
-                                    setDownloadError(null)
-                                  }}
-                                  className="w-full cursor-zoom-in rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-800 focus-visible:ring-offset-2"
-                                >
-                                  <WavyImageFrame src={photo} alt={`${title} ${index + 1}`} />
-                                </button>
-                              )
-                            })}
+                            {photos.map((photo, index) => (
+                              <PrivatePhoto
+                                key={`${log.id}-${index}-${photo}`}
+                                childId={log.childId}
+                                reference={photo}
+                                alt={`${title} photo ${index + 1}`}
+                                onPreview={src => {
+                                  setPreview({ logId: log.id, photoIndex: index, src, title, photoCount: photos.length })
+                                  setDownloadError(null)
+                                }}
+                              />
+                            ))}
                           </div>
                         ) : null}
 
@@ -218,7 +254,7 @@ export function ProgressTimeline({
           role="dialog"
           aria-modal="true"
           aria-label={`${preview.title} photo preview`}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/95 p-4 sm:p-8"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/95 overflow-y-auto overscroll-contain px-4 pt-[calc(4rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))]"
           onClick={() => setPreview(null)}
         >
           <button
@@ -226,11 +262,11 @@ export function ProgressTimeline({
             type="button"
             aria-label="Close photo preview"
             onClick={() => setPreview(null)}
-            className="absolute right-4 top-4 z-10 inline-flex size-11 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:right-7 sm:top-7"
+            className="absolute right-4 top-[calc(0.5rem+env(safe-area-inset-top))] z-10 inline-flex size-11 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:right-7"
           >
             <MaterialIcon name="close" size={24} />
           </button>
-          <div className="flex max-h-full w-full flex-col items-center justify-center gap-4" onClick={(event) => event.stopPropagation()}>
+          <div className="my-auto flex w-full flex-col items-center gap-4" onClick={(event) => event.stopPropagation()}>
             <div className="max-w-full" style={{ width: 'min(92vw, 106.6vh)' }}>
               <WavyImageFrame
                 src={preview.src}

@@ -5,7 +5,7 @@ import { AlertMessage, Button, MaterialIcon, ProfileAvatar } from '../components
 import { useAuth } from '../hooks/useAuth'
 import { useAppPath } from '../hooks/useAppPath'
 import { fetchPublicInstructor, type PublicInstructor } from '../lib/api/publicInstructor'
-import { bookingReviewPath, INSTRUCTOR_PUBLIC_PAGE_PATH, parentEnrollPath, PARENT_COURSES_PATH } from '../lib/appNavigation'
+import { familyWaitlistPath, bookingReviewPath, INSTRUCTOR_PUBLIC_PAGE_PATH, parentEnrollPath, PARENT_COURSES_PATH } from '../lib/appNavigation'
 import { formatTime12h, formatTimeRange12h, weekdayLong } from '../lib/courseSchedule'
 import { formatDateOnlyForDisplay } from '../lib/dateOnly'
 import { env } from '../lib/env'
@@ -64,6 +64,8 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
             <ProfileAvatar name={page.name} size="lg" />
             <div className="min-w-0 flex-1"><p className="text-xs font-semibold uppercase tracking-wide text-[#0284C7]">Instructor profile</p><h1 className="mt-1 text-3xl font-bold tracking-tight text-[#0B2545]">{page.name}</h1>{page.headline && <p className="mt-1 text-base text-[#334155]">{page.headline}</p>}</div>
             <a href="#courses" className={primaryLink}><MaterialIcon name="event" size={20} /> Explore courses</a>
+            {user?.role !== 'instructor' && <a href={familyWaitlistPath(instructorId)} onClick={followAppLink}
+              className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 px-4 text-sm font-semibold text-sky-900">Join instructor waitlist</a>}
           </div>
           <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold text-[#0B2545]"><span className="rounded-full bg-[#EFF8FF] px-3 py-1.5">{page.facilities.length || 1} teaching location{page.facilities.length === 1 ? '' : 's'}</span><span className="rounded-full bg-[#EFF8FF] px-3 py-1.5">{page.courses.length} courses</span></div>
         </section>
@@ -85,7 +87,7 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
                 accent={accentForCourse(course.id, index)}
                 title={course.name}
                 aside={(
-                  <span className="shrink-0 rounded-md bg-black/25 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-white">
+                  <span className="shrink-0 rounded-md bg-black/25 px-1.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-white">
                     {available ? 'Open' : course.full ? 'Full' : 'No times'}
                   </span>
                 )}

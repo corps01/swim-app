@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useMinuteClock } from '../../hooks/useMinuteClock'
+import { useCallback, useEffect, useState } from 'react'
 import { CoursePaymentScheduleSummary } from '../../components/home/CourseContextBanner'
 import {
   AlertMessage,
@@ -65,13 +66,11 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
   const roster = useWorkspaceQuery(rosterKey, fetchRoster)
   const swimmers = roster.data ?? EMPTY_ROSTER
   const templates = useWorkspaceQuery(user?.id ?? null, fetchFormTemplateSummaries, activeTab === 'forms')
+  const now = useMinuteClock()
   const dateParam = new URLSearchParams(search).get('date')?.trim() ?? ''
   const origin = courseDetailOrigin(search)
   const timeZone = meta?.timezone ?? null
-  const dateKey = useMemo(() => {
-    if (isCalendarDateKey(dateParam)) return dateParam
-    return timeZone ? formatCalendarDateKey(new Date(), timeZone) : null
-  }, [dateParam, timeZone])
+  const dateKey = isCalendarDateKey(dateParam) ? dateParam : timeZone ? formatCalendarDateKey(now, timeZone) : null
 
   useEffect(() => {
     let cancelled = false
@@ -165,7 +164,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
   }
 
   const seasonDates = formatSeasonRangeLabel(season?.seasonStart, season?.seasonEnd)
-  const todayInCourseZone = timeZone ? formatCalendarDateKey(new Date(), timeZone) : null
+  const todayInCourseZone = timeZone ? formatCalendarDateKey(now, timeZone) : null
   const termStatus = season && todayInCourseZone
     ? todayInCourseZone < season.seasonStart
       ? 'Upcoming Term'
@@ -293,7 +292,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
 
       {toast ? (
         <div
-          className="pointer-events-none fixed bottom-24 left-1/2 z-50 md:bottom-8 -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-lg"
+          className="pointer-events-none fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] max-w-[90vw] left-1/2 z-50 md:bottom-8 -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-lg"
           role="status"
         >
           {toast}

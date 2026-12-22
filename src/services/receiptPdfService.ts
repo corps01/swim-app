@@ -2,7 +2,7 @@ import type { Receipt } from '../lib/billing'
 import { downloadPdfFile, printPdfFile } from './pdfFiles'
 
 export function receiptPdfFilename(name: string): string {
-  const base = name.replace(/[\\/<>:"|?*\u0000-\u001f]/g, '-').replace(/\.(pdf|png|jpe?g)$/i, '').trim().slice(0, 160)
+  const base = Array.from(name, char => char.charCodeAt(0) < 32 ? '-' : char).join('').replace(/[\\/<>:"|?*]/g, '-').replace(/\.(pdf|png|jpe?g)$/i, '').trim().slice(0, 160)
   return `${base || 'Receipt'}.pdf`
 }
 

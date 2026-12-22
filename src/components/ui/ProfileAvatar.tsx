@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { profileInitials } from './profileInitials'
+import { useState } from 'react'
 import { cn } from '../../lib/cn'
 
 /** Deep Goal profile avatar colorways. `to-tr` runs bottom-left to upper-right. */
@@ -14,7 +15,7 @@ const PROFILE_COLORS = [
 ] as const
 
 const sizes = {
-  xs: 'size-6 text-[10px]',
+  xs: 'size-6 text-[11px]',
   sm: 'size-8 text-[11px]',
   md: 'size-12 text-label-lg',
   lg: 'size-14 text-headline-sm',
@@ -33,17 +34,6 @@ interface ProfileAvatarProps {
   className?: string
 }
 
-export function profileInitials(name?: string, firstName?: string, lastName?: string): string {
-  const first = firstName?.trim()
-  const last = lastName?.trim()
-  if (first || last) {
-    return `${first?.charAt(0) ?? ''}${last?.charAt(0) ?? ''}`.toUpperCase() || '?'
-  }
-  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean)
-  const letters = parts.slice(0, 2).map((part) => part.charAt(0).toUpperCase())
-  return letters.join('') || '?'
-}
-
 function colorForProfile(seed: string): string {
   let hash = 0
   for (let i = 0; i < seed.length; i++) hash = (hash + seed.charCodeAt(i) * (i + 1)) % PROFILE_COLORS.length
@@ -52,8 +42,7 @@ function colorForProfile(seed: string): string {
 
 export function ProfileAvatar({ name, firstName, lastName, avatarUrl, size = 'md', className }: ProfileAvatarProps) {
   const seed = `${firstName ?? ''} ${lastName ?? ''} ${name ?? ''}`.trim() || 'profile'
-  const [imageFailed, setImageFailed] = useState(false)
-  useEffect(() => setImageFailed(false), [avatarUrl])
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
   return (
     <span
       className={cn(
@@ -64,7 +53,7 @@ export function ProfileAvatar({ name, firstName, lastName, avatarUrl, size = 'md
       )}
       aria-hidden
     >
-      {avatarUrl && !imageFailed ? <img src={avatarUrl} alt="" className="size-full rounded-full object-cover" onError={() => setImageFailed(true)} /> : profileInitials(name, firstName, lastName)}
+      {avatarUrl && failedUrl !== avatarUrl ? <img src={avatarUrl} alt="" className="size-full rounded-full object-cover" onError={() => setFailedUrl(avatarUrl)} /> : profileInitials(name, firstName, lastName)}
     </span>
   )
 }

@@ -22,6 +22,7 @@ export interface CalendarSession {
   id: string; date: string; ruleId: string; courseId: string; courseName: string
   location: string; locationDetail: string | null; timezone: string
   start: string; end: string; recurringStart: string | null; day: number
+  windowStart: string; windowEnd: string; interval: number | null
   capacity: number | null; childIds: string[]; remaining: number | null
   cancelled: boolean; changed: boolean; note: string | null
 }
@@ -99,6 +100,7 @@ export function buildInstructorCalendar(source: InstructorCalendarSource, start:
           id: `${rule.id}:${date}:${recurringStart ?? 'block'}`, date, ruleId: rule.id, courseId: course.id, courseName: course.name,
           location: course.location?.trim() || 'Location not set', locationDetail: rule.locationDetail, timezone: course.timezone,
           start: normalizeClock(slot.start)!, end: normalizeClock(slot.end)!, recurringStart, day,
+          windowStart: blockStart, windowEnd: blockEnd, interval,
           capacity, childIds, remaining: capacity == null ? null : Math.max(0, capacity - childIds.length),
           cancelled: exception?.cancelled ?? false, changed: Boolean(exception && !exception.cancelled), note: exception?.note ?? null,
         })

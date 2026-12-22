@@ -4,16 +4,23 @@ import { SkeletonCards } from '../../../components/ui/LoadingSkeleton'
 import { fetchDiscoveryPhotos, type DiscoveryPhotos, type DiscoverCatalog, type DiscoverOffering, type OpenSession } from '../../../lib/api/discover'
 import { formatTime12h, formatTimeRange12h, weekdayLong } from '../../../lib/courseSchedule'
 import { formatDateOnlyForDisplay } from '../../../lib/dateOnly'
-import { bookingReviewPath } from '../../../lib/appNavigation'
+import { bookingReviewPath, familyWaitlistPath } from '../../../lib/appNavigation'
 import { useAppPath } from '../../../hooks/useAppPath'
 
 export function DiscoverProfile({catalog,instructorId,locationId,offering,error,retry}:{
   catalog:DiscoverCatalog|null; instructorId:string; locationId:string|null; offering?:string|null; error:boolean; retry:()=>void
 }) {
+  const {navigate} = useAppPath()
   const instructor=catalog?.instructors.find(t=>t.id===instructorId)
   const [photos,setPhotos]=useState<DiscoveryPhotos>()
   const [photoFailed,setPhotoFailed]=useState(false)
   const [attempt,retryPhotos]=useState(0)
+  const [photoSource, setPhotoSource] = useState({ instructor, attempt })
+  if (photoSource.instructor !== instructor || photoSource.attempt !== attempt) {
+    setPhotoSource({ instructor, attempt })
+    setPhotos(undefined)
+    setPhotoFailed(false)
+  }
   const heading=useRef<HTMLHeadingElement>(null)
   useEffect(()=>{
     if(!instructor) return
@@ -23,7 +30,6 @@ export function DiscoverProfile({catalog,instructorId,locationId,offering,error,
   useEffect(()=>{
     if(!instructor) return
     let active=true
-    setPhotoFailed(false)
     void fetchDiscoveryPhotos(instructor.id).then(result=>{
       if(active) setPhotos(result)
     }).catch(()=>{if(active)setPhotoFailed(true)})
@@ -32,7 +38,7 @@ export function DiscoverProfile({catalog,instructorId,locationId,offering,error,
 
   if(error) return <Button type="button" onClick={retry}>Retry loading courses</Button>
   if(!catalog) return <SkeletonCards count={2} label="Loading courses"/>
-  if(!instructor) return <EmptyState title="No open sessions"/>
+  if(!instructor) return <EmptyState icon="event_busy" title="No open Sessions" description="Check again for new times from this instructor." action={<Button onClick={retry}>Refresh availability</Button>} />
   const courses=instructor.offerings.filter(c=>!offering || offering===c.id || offering===c.name)
   const venues=new Map<string,OpenSession>()
   for(const course of courses) {
@@ -50,6 +56,7 @@ export function DiscoverProfile({catalog,instructorId,locationId,offering,error,
           {instructor.headline && <p className="text-sm font-medium">{instructor.headline}</p>}
         </div>
       </div>
+      <Button type="button" variant="secondary" className="justify-self-start" onClick={() => navigate(familyWaitlistPath(instructor.id))}>Join instructor waitlist</Button>
       {instructor.about && <p className="whitespace-pre-line break-words text-sm leading-relaxed text-[#334155]">{instructor.about}</p>}
       {photoFailed && <button type="button" className="justify-self-start text-sm underline" onClick={()=>retryPhotos(n=>n+1)}>Retry photos</button>}
     </header>

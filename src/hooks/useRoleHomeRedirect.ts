@@ -7,20 +7,16 @@ import {
   matchPublicInstructorPath,
   instructorCourseDetailPath,
   matchLegacyCourseDetailPath,
+  PARENT_WAITLIST_PATH,
   PARENT_ENROLL_PATH,
+  parentEnrollPath,
   PARENT_HOME_PATH,
   DEMO_PARENT_PAYMENTS_PATH,
   DEMO_PARENT_PAYMENT_CHECKOUT_PATH,
   SETTINGS_PATH,
+  NOTIFICATIONS_PATH,
 } from '../lib/appNavigation'
-import { normalizeCourseCodeInput } from '../lib/courseCode'
-import {
-  getStoredPendingInviteCode,
-  getStoredPendingSlot,
-  persistInviteFromCurrentUrl,
-  setStoredPendingInviteCode,
-  setStoredPendingSlot,
-} from '../lib/pendingInvite'
+import { persistInviteFromCurrentUrl, readPendingInvite } from '../lib/pendingInvite'
 import type { AuthUser } from '../lib/auth'
 
 /**
@@ -44,7 +40,7 @@ export function getRoleCorrectionPath(
     if (legacyCourseId) {
       return `${instructorCourseDetailPath(legacyCourseId)}${window.location.search}`
     }
-    if (pathname !== SETTINGS_PATH && !pathname.startsWith('/instructor')) {
+    if (pathname !== SETTINGS_PATH && pathname !== NOTIFICATIONS_PATH && !pathname.startsWith('/instructor')) {
       return INSTRUCTOR_HOME_PATH
     }
   }
@@ -62,17 +58,10 @@ function readPendingInviteEnrollPath(user: AuthUser | null): string | null {
 
   const pathname = window.location.pathname
   if (matchPublicInstructorPath(pathname) || pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH) return null
-  const params = new URLSearchParams(window.location.search)
-  const urlCode = normalizeCourseCodeInput(params.get('invite') ?? '')
-  const pending = urlCode || getStoredPendingInviteCode()
-  if (!pending) return null
-
-  const onEnrollPath = pathname === PARENT_ENROLL_PATH
-  if (onEnrollPath && urlCode === pending) return null
-
-  const slot = urlCode ? (params.get('slot') ?? '') : getStoredPendingSlot()
-  const slotQuery = /^\d{4}$/.test(slot) ? `&slot=${slot}` : ''
-  return `${PARENT_ENROLL_PATH}?invite=${encodeURIComponent(pending)}${slotQuery}`
+  if (pathname === PARENT_WAITLIST_PATH) return null
+  const invite = readPendingInvite()
+  if (!invite || (pathname === PARENT_ENROLL_PATH && new URLSearchParams(window.location.search).has('invite'))) return null
+  return parentEnrollPath({ inviteCode: invite.code, slot: invite.slot ?? undefined })
 }
 
 export function useRoleHomeRedirect(options: {
@@ -87,17 +76,8 @@ export function useRoleHomeRedirect(options: {
   useEffect(() => {
     if (!authReady || matchPublicInstructorPath(pathname) || pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH || (import.meta.env.DEV && (pathname === DEMO_PARENT_PAYMENTS_PATH || pathname === DEMO_PARENT_PAYMENT_CHECKOUT_PATH))) return
 
-    if (!user) {
-      persistInviteFromCurrentUrl()
-      return
-    }
-
-    const urlParams = new URLSearchParams(window.location.search)
-    const fromUrl = urlParams.get('invite')
-    if (fromUrl && user.role !== 'instructor') {
-      setStoredPendingInviteCode(fromUrl)
-      setStoredPendingSlot(urlParams.get('slot'))
-    }
+    if (user?.role !== 'instructor') persistInviteFromCurrentUrl()
+    if (!user) return
 
     const roleTarget = getRoleCorrectionPath(true, user)
     if (roleTarget && roleTarget !== pathname) {

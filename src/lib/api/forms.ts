@@ -1,3 +1,4 @@
+import { validatedUpload, rasterFile } from './validatedUpload'
 import { withFitnessIntakeQuestions } from '../budsFitness'
 import { formatAppError, throwIfSupabaseError } from '../errors'
 import { groupBudsAnswers, ISR_BUDS_CATEGORY } from '../formQuestions'
@@ -294,10 +295,10 @@ export async function uploadFormLogo(instructorId: string, file: File): Promise<
       ? bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255
       : new TextDecoder().decode(bytes.slice(0, 4)) === 'RIFF' && new TextDecoder().decode(bytes.slice(8, 12)) === 'WEBP'
   if (!valid) throw new Error('The logo contents do not match its file type.')
+  file = await rasterFile(file)
   const extension = file.type === 'image/jpeg' ? 'jpg' : file.type.split('/')[1] || 'png'
   const path = `${instructorId}/forms/${crypto.randomUUID()}.${extension}`
-  const { error } = await getSupabaseClient().storage.from(FORM_LOGO_BUCKET)
-    .upload(path, file, { upsert: false, contentType: file.type, cacheControl: '3600' })
+  const { error } = await validatedUpload(FORM_LOGO_BUCKET, path, file)
   if (error) throw new Error(formatAppError(error))
   const url = await signedFormLogoUrl(path)
   if (!url) {

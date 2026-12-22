@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
+import { useEffect, useRef, useState } from 'react'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
@@ -43,18 +44,14 @@ export function InstructorProgressLogPage() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const previewUrlsRef = useRef<string[]>([])
   const [note, setNote] = useState('')
+  const [photoConsent, setPhotoConsent] = useState(false)
   const [photoFiles, setPhotoFiles] = useState<File[]>([])
   const [previewUrls, setPreviewUrls] = useState<string[]>([])
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
 
-  const activeSwimmer = useMemo(() => {
-    if (!childId) return null
-    const fromDeck = deckSwimmers.find((row) => row.childId === childId)
-    if (fromDeck) return fromDeck
-    return null
-  }, [childId, deckSwimmers])
+  const activeSwimmer = deckSwimmers.find(row => row.childId === childId)
 
   const displayName = activeSwimmer
     ? `${activeSwimmer.firstName} ${activeSwimmer.lastName}`
@@ -64,52 +61,44 @@ export function InstructorProgressLogPage() {
 
   const age = dateOfBirth ? ageFromDateOfBirth(dateOfBirth) : null
 
-  const clearPhoto = useCallback(() => {
+  function clearPhoto() {
     previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url))
     previewUrlsRef.current = []
+    setPhotoConsent(false)
     setPhotoFiles([])
     setPreviewUrls([])
     if (fileInputRef.current) fileInputRef.current.value = ''
-  }, [])
+  }
 
-  const loadMeta = useCallback(async () => {
-    if (!childId) return
-    setLoadingMeta(true)
-    try {
-      if (courseId) {
-        const [meta, swimmers] = await Promise.all([
-          fetchSessionDeckCourse(courseId),
-          fetchSessionDeckSwimmers(courseId),
-        ])
-        setCourseMeta(meta)
-        setDeckSwimmers(swimmers)
-      } else {
-        const rows = await fetchInstructorSwimmers()
-        const entry = rows.find((row) => row.childId === childId)
-        if (entry) {
-          setFallbackLabel(`${entry.firstName} ${entry.lastName}`)
-          setFallbackParent(entry.parentName)
+  useEffect(() => {
+    async function loadMeta() {
+      if (!childId) return
+      try {
+        if (courseId) {
+          const [meta, swimmers] = await Promise.all([
+            fetchSessionDeckCourse(courseId),
+            fetchSessionDeckSwimmers(courseId),
+          ])
+          setCourseMeta(meta)
+          setDeckSwimmers(swimmers)
+        } else {
+          const rows = await fetchInstructorSwimmers()
+          const entry = rows.find((row) => row.childId === childId)
+          if (entry) {
+            setFallbackLabel(`${entry.firstName} ${entry.lastName}`)
+            setFallbackParent(entry.parentName)
+          }
         }
+
+        setDateOfBirth(await fetchSwimmerDateOfBirth(childId))
+      } catch (err) {
+        setError(formatAppError(err))
+      } finally {
+        setLoadingMeta(false)
       }
-
-      setDateOfBirth(await fetchSwimmerDateOfBirth(childId))
-    } catch (err) {
-      setError(formatAppError(err))
-    } finally {
-      setLoadingMeta(false)
     }
-  }, [childId, courseId])
-
-  useEffect(() => {
     void loadMeta()
-  }, [loadMeta])
-
-  useEffect(() => {
-    setNote('')
-    clearPhoto()
-    if (fileInputRef.current) fileInputRef.current.value = ''
-    setError(null)
-  }, [childId, clearPhoto])
+  }, [childId, courseId])
 
   useEffect(() => () => previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url)), [])
 
@@ -142,7 +131,7 @@ export function InstructorProgressLogPage() {
   }
 
   async function handleSubmit() {
-    if (!childId) return
+    if (!childId || !canSubmit) return
     setSubmitting(true)
     setError(null)
     try {
@@ -170,7 +159,7 @@ export function InstructorProgressLogPage() {
   const courseSubtitle = courseMeta?.name ?? (courseId ? 'Course session' : '')
   const scheduleLine = courseMeta?.scheduleDetails?.trim() || courseMeta?.location?.trim() || ''
 
-  const canSubmit = Boolean(note.trim() || photoFiles.length > 0) && !submitting
+  const canSubmit = Boolean(note.trim() || photoFiles.length > 0) && !submitting && (!photoFiles.length || photoConsent)
 
   if (!childId) {
     return (
@@ -319,7 +308,12 @@ export function InstructorProgressLogPage() {
                 </button>
               </div>
             ) : null}
-            <label className="flex min-h-24 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-outline-variant/50 bg-surface-container px-3 text-on-surface-variant">
+            <p className="text-sm text-on-surface">Only you and this student’s linked parents can view these photos in the app. Leave out sensitive details.</p>
+            {photoFiles.length > 0 && <label className="flex min-h-11 items-center gap-2 text-sm text-on-surface">
+              <input type="checkbox" checked={photoConsent} onChange={event => setPhotoConsent(event.target.checked)} />
+              I have the rights and permission from each person or their guardian to share these photos with this student’s family.
+            </label>}
+            <label className="focus-within:ring-2 focus-within:ring-primary flex min-h-24 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-outline-variant/50 bg-surface-container px-3 text-on-surface-variant">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -331,7 +325,7 @@ export function InstructorProgressLogPage() {
               />
               <MaterialIcon name="add_a_photo" size={28} className="text-primary" />
               <span className="text-label-md font-semibold text-on-surface">
-                {photoFiles.length ? 'Add more photos (up to 5 total)' : 'Tap to add up to 5 photos'}
+                {photoFiles.length ? 'Replace photos (up to 5)' : 'Tap to add up to 5 photos'}
               </span>
             </label>
 
@@ -394,11 +388,11 @@ export function InstructorProgressLogPage() {
 
         {error ? <p className="mt-3 text-body-sm text-error">{error}</p> : null}
         {loadingMeta ? (
-          <p className="mt-3 text-body-sm text-on-surface-variant">Loading student…</p>
+          <SkeletonCards layout="studentSummary" count={1} label="Loading student…" />
         ) : null}
       </div>
 
-      <aside className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-outline-variant/20 bg-surface/95 px-margin-screen pb-3 pt-3 backdrop-blur-xl md:bottom-0 md:pb-safe">
+      <aside className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-outline-variant/20 bg-surface/95 px-margin-screen pb-3 pt-3 backdrop-blur-xl md:left-64 md:bottom-0 md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         <div className="mx-auto flex max-w-lg flex-col gap-2">
           <Button
             type="button"
@@ -414,7 +408,7 @@ export function InstructorProgressLogPage() {
 
       {toast ? (
         <div
-          className="fixed inset-x-4 top-24 z-50 mx-auto max-w-md rounded-2xl bg-surface-container-lowest p-card-padding shadow-lg"
+          className="fixed inset-x-4 top-[calc(5rem+env(safe-area-inset-top))] max-h-[calc(100dvh-10rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto z-50 mx-auto max-w-md rounded-2xl bg-surface-container-lowest p-card-padding shadow-lg"
           role="status"
         >
           <div className="flex items-center gap-3">

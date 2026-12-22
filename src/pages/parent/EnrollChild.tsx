@@ -1,3 +1,5 @@
+import { useEnrollmentSeason } from '../../hooks/useEnrollmentSeason'
+import { EnrollmentSeasonPreview } from '../../components/enrollment/EnrollmentSeasonPreview'
 import { SessionCapacityPreview } from '../../components/enrollment/SessionCapacityPreview'
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import { ParentShell } from '../../components/navigation/ParentShell'
@@ -23,19 +25,19 @@ import {
 import {
   clearPendingInviteIfMatches,
   clearStoredPendingInviteCode,
-  getStoredPendingSlot,
-  setStoredPendingInviteCode,
+  readPendingInvite,
+  persistInviteFromCurrentUrl,
   setStoredPendingSlot,
 } from '../../lib/pendingInvite'
 import { fetchSlotOpenDays } from '../../lib/api/courseSlots'
-import { clockFromSlotParam, formatTime12h, weekdayListLabel } from '../../lib/courseSchedule'
+import { formatTime12h, weekdayListLabel } from '../../lib/courseSchedule'
 import type { ChildEnrollmentDraft, EnrollChildResult } from '../../types/enrollment'
 import type { ResolvedCourseInvite } from '../../types/course'
 import { Button, Card, MaterialIcon, MoreActions, ProfileAvatar, StatusBadge } from '../../components/ui'
 import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import { cn } from '../../lib/cn'
 import { joinCourseWaitlist } from '../../lib/api/courseWaitlist'
-import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
+import { SkeletonCards, SkeletonLine } from '../../components/ui/LoadingSkeleton'
 
 const CourseDirectory = lazy(() => import('./discover/CourseDirectory').then(module => ({ default: module.CourseDirectory })))
 
@@ -61,13 +63,16 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
   const { swimmers, loading: swimmersLoading, error: swimmersError, refresh: refreshSwimmers } = useParentSwimmers(user?.id)
   const { submitEnrollment, submitting, error, clearError } = useEnrollment()
 
-  const initialCode = useMemo(() => readInviteCodeFromLocation(), [])
+  const initialInvite = useMemo(() => readPendingInvite(), [])
+  const [inviteFromUrl] = useState(() => new URLSearchParams(window.location.search).has('invite') ? readInviteCodeFromLocation() : null)
+  const invalidInvite = inviteFromUrl !== null && inviteFromUrl.length !== COURSE_CODE_LENGTH
+  const initialCode = invalidInvite ? '' : inviteFromUrl ?? initialInvite?.code ?? ''
   const deepLinkInviteRef = useRef(initialCode)
   const [step, setStep] = useState<'form' | 'success'>('form')
   const [modeOverride, setModeOverride] = useState<'existing' | 'new' | null>(null)
   const [choosingSwimmerOverride, setChoosingSwimmer] = useState<boolean | null>(null)
   const requestedChildId = new URLSearchParams(window.location.search).get('childId')?.trim()
-  const [selectedChildId, setSelectedChildId] = useState<string | null>(null)
+  const [chosenChildId, setSelectedChildId] = useState<string | null>(null)
   const [newChild, setNewChild] = useState<ChildEnrollmentDraft>(emptyChild)
   const [courseCode, setCourseCode] = useState(initialCode)
   const [codeDraft, setCodeDraft] = useState(initialCode)
@@ -78,16 +83,14 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
   const [successResult, setSuccessResult] = useState<EnrollChildResult | null>(null)
   const [resolvedCourse, setResolvedCourse] = useState<ResolvedCourseInvite | null>(null)
   const [codeRetry, setCodeRetry] = useState(0)
-  const [resolvingCourse, setResolvingCourse] = useState(false)
+  const [resolvingCourse, setResolvingCourse] = useState(initialCode.length === COURSE_CODE_LENGTH)
   const [showCodeEntry, setShowCodeEntry] = useState(() => initialCode.length !== COURSE_CODE_LENGTH)
-  const [codeExpanded, setCodeExpanded] = useState(false)
+  const [codeExpanded, setCodeExpanded] = useState(invalidInvite)
   const studentPickerId = useId()
   const changeStudentRef = useRef<HTMLButtonElement>(null)
-  const [inviteLinkHint, setInviteLinkHint] = useState<string | null>(null)
+  const [inviteLinkHint, setInviteLinkHint] = useState<string | null>(invalidInvite ? 'That invite link was not valid. Enter the course code from your instructor.' : null)
   /** Session time from a session time invite link (`&slot=HHMM`), kept through sign-in. */
-  const [slotStart, setSlotStart] = useState<string | null>(() =>
-    initialCode ? clockFromSlotParam(new URLSearchParams(window.location.search).get('slot') ?? getStoredPendingSlot()) : null,
-  )
+  const [slotStart, setSlotStart] = useState<string | null>(invalidInvite ? null : initialInvite?.slot ?? null)
   const [slotOpenDays, setSlotOpenDays] = useState<number[] | null>(null)
   const [slotError, setSlotError] = useState<string | null>(null)
   const [slotRetry, setSlotRetry] = useState(0)
@@ -101,64 +104,36 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
   const waitlistRequestRef = useRef<string|null>(null)
 
   useEffect(() => {
-    const rawInvite = new URLSearchParams(window.location.search).get('invite')
-    if (!rawInvite) return
-
-    const normalized = normalizeCourseCodeInput(rawInvite)
-    if (normalized.length !== COURSE_CODE_LENGTH) {
+    if (invalidInvite) {
       clearInviteQueryParam()
       clearStoredPendingInviteCode()
-      deepLinkInviteRef.current = ''
-      setCourseCode('')
-      setCodeDraft('')
-      setSlotStart(null)
-      setShowCodeEntry(true)
-      setCodeExpanded(true)
-      setInviteLinkHint('That invite link was not valid. Enter the course code from your instructor.')
-      return
+    } else if (inviteFromUrl) {
+      persistInviteFromCurrentUrl()
     }
-
-    deepLinkInviteRef.current = normalized
-    setCourseCode(normalized)
-    setCodeDraft(normalized)
-    setStoredPendingInviteCode(normalized)
-    setStoredPendingSlot(new URLSearchParams(window.location.search).get('slot'))
-    setShowCodeEntry(false)
-    setInviteLinkHint(null)
-  }, [])
+  }, [invalidInvite, inviteFromUrl])
 
   const hasSwimmers = swimmers.length > 0
   const hasRequestedChild = swimmers.some(swimmer => swimmer.id === requestedChildId)
   const choosingSwimmer = choosingSwimmerOverride ?? (!showCodeEntry && !hasRequestedChild && swimmers.length > 1)
   const mode: 'existing' | 'new' = hasSwimmers ? (modeOverride ?? 'existing') : 'new'
 
-  useEffect(() => {
-    if (swimmersLoading) return
-    if (!hasSwimmers) {
-      setSelectedChildId(null)
-      return
-    }
-    const urlMatch = hasRequestedChild ? requestedChildId : null
-    setSelectedChildId((current) => {
-      if (current && swimmers.some((row) => row.id === current)) return current
-      return urlMatch ?? swimmers[0]?.id ?? null
-    })
-  }, [swimmers, swimmersLoading, hasSwimmers, hasRequestedChild, requestedChildId])
+  const selectedChildId = swimmers.some(row => row.id === chosenChildId)
+    ? chosenChildId : hasRequestedChild ? requestedChildId : swimmers[0]?.id ?? null
   const isFirstChildFlow = !swimmersLoading && !swimmersError && !hasSwimmers
   const normalizedCourseCode = normalizeCourseCodeInput(courseCode)
   const courseReady = normalizedCourseCode.length === COURSE_CODE_LENGTH && Boolean(resolvedCourse)
   const showStudentSection = !swimmersLoading && !swimmersError && (courseReady || hasSwimmers)
 
-  useEffect(() => {
-    if (normalizedCourseCode.length !== COURSE_CODE_LENGTH) {
-      setResolvedCourse(null)
-      setResolvingCourse(false)
-      return
-    }
-
-    let cancelled = false
-    setResolvingCourse(true)
+  const [lookup, setLookup] = useState({ code: normalizedCourseCode, codeRetry })
+  if (lookup.code !== normalizedCourseCode || lookup.codeRetry !== codeRetry) {
+    setLookup({ code: normalizedCourseCode, codeRetry })
+    setResolvingCourse(normalizedCourseCode.length === COURSE_CODE_LENGTH)
     setResolvedCourse(null)
+  }
+
+  useEffect(() => {
+    if (normalizedCourseCode.length !== COURSE_CODE_LENGTH) return
+    let cancelled = false
     void (async () => {
       try {
         const result = await resolveCourseByCode(normalizedCourseCode)
@@ -206,14 +181,17 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
     }
   }, [normalizedCourseCode, codeRetry])
 
-  useEffect(() => {
-    if (!resolvedCourse || !slotStart) {
-      setSlotOpenDays(null)
-      return
-    }
-    let cancelled = false
-    setSlotChecking(true)
+  const [slotLookup, setSlotLookup] = useState({ resolvedCourse, slotStart, slotRetry })
+  if (slotLookup.resolvedCourse !== resolvedCourse || slotLookup.slotStart !== slotStart || slotLookup.slotRetry !== slotRetry) {
+    setSlotLookup({ resolvedCourse, slotStart, slotRetry })
+    setSlotOpenDays(null)
+    setSlotChecking(Boolean(resolvedCourse && slotStart))
     setSlotError(null)
+  }
+
+  useEffect(() => {
+    if (!resolvedCourse || !slotStart) return
+    let cancelled = false
     void fetchSlotOpenDays(resolvedCourse.courseCode, slotStart)
       .then((days) => {
         if (!cancelled) setSlotOpenDays(days ?? [])
@@ -293,7 +271,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
     )
   }
 
-  function lookUpCourse(code: string) {
+  function lookUpCourse(code: string, slot: string | null = null) {
     const next = normalizeCourseCodeInput(code)
     setCodeDraft(next)
     setInviteLinkHint(null)
@@ -305,11 +283,12 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
     setCodeError(null)
     setFormError(null)
     clearError()
-    if (next !== deepLinkInviteRef.current) {
+    if (next !== deepLinkInviteRef.current || slot !== null) {
       clearInviteQueryParam()
       clearStoredPendingInviteCode()
       deepLinkInviteRef.current = ''
-      setSlotStart(null)
+      setSlotStart(slot)
+      setSlotOpenDays(null)
     }
     if (next === courseCode) setCodeRetry(value => value + 1)
     setCourseCode(next)
@@ -322,7 +301,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
       lookUpCourse(codeDraft)
       return
     }
-    if (submitLockRef.current || swimmersLoading || swimmersError || resolvingCourse || !courseReady || slotBlocked) return
+    if (submitLockRef.current || swimmersLoading || swimmersError || resolvingCourse || !courseReady || slotBlocked || !preview.ready) return
     submitLockRef.current = true
     setCodeError(null)
     setFormError(null)
@@ -423,6 +402,11 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
   }
 
   const slotBlocked = Boolean(slotStart) && (slotChecking || slotOpenDays === null || slotOpenDays.length === 0)
+  const seasonRequest = resolvedCourse && !showCodeEntry && !resolvingCourse && !slotBlocked
+    ? { course: resolvedCourse.courseId, code: resolvedCourse.courseCode, start: slotStart,
+        days: slotStart ? slotOpenDays ?? undefined : undefined }
+    : null
+  const preview = useEnrollmentSeason(seasonRequest, slotRetry)
   const courseFull = resolvedCourse?.status==='full' || resolvedCourse?.spotsLeft===0
 
   const selectedSwimmer = swimmers.find((swimmer) => swimmer.id === selectedChildId)
@@ -560,7 +544,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
                   </div>
                 ) : (
                   <span className="text-body-sm text-on-surface-variant">
-                    {swimmersLoading ? 'Loading students…'
+                    {swimmersLoading ? <SkeletonLine label="Loading students…" />
                       : swimmersError ? 'Student details unavailable'
                       : findingCourse && !hasSwimmers ? 'Choose a course, then add your student.'
                       : mode === 'new' ? 'Add a student' : 'Choose a student'}
@@ -680,7 +664,14 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
             </CourseContextBanner>
           ) : null}
 
-          {resolvedCourse && !showCodeEntry && !resolvingCourse ? <SessionCapacityPreview code={resolvedCourse.courseCode} refreshKey={slotRetry} onRefresh={() => setSlotRetry(n => n + 1)} selected={slotStart} onSelect={setSlotStart} /> : null}
+          {resolvedCourse && !showCodeEntry && !resolvingCourse ? <SessionCapacityPreview code={resolvedCourse.courseCode} refreshKey={slotRetry} onRefresh={() => setSlotRetry(n => n + 1)} selected={slotStart} onSelect={time => {
+            if (!time) return joinWithoutSlot()
+            if (time !== slotStart) {
+              setSlotOpenDays(null)
+              setSlotError(null)
+              setSlotStart(time)
+            }
+          }} /> : null}
           {resolvedCourse && !showCodeEntry && !resolvingCourse && slotStart ? (
             slotError ? (
               <div role="alert"><p>{parentErrorMessage(slotError)}</p><Button type="button" onClick={() => setSlotRetry(n => n + 1)}>Retry session time</Button></div>
@@ -691,9 +682,9 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
                 <MaterialIcon name="schedule" size={20} className="mt-0.5 shrink-0 text-emerald-700" />
                 <div>
                   <p className="font-semibold text-emerald-800">
-                    Session time: {formatTime12h(slotStart)} on {weekdayListLabel(slotOpenDays)}
+                    Every week: {weekdayListLabel(slotOpenDays)} at {formatTime12h(slotStart)}
                   </p>
-                  <p className="text-sm text-emerald-800">Your student takes this time when you finish enrolling.</p>
+                  <p className="text-sm text-emerald-800">This time is reserved once enrollment is complete.</p>
                 </div>
               </div>
             ) : slotOpenDays ? (
@@ -713,6 +704,8 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
             ) : null
           ) : null}
 
+          {seasonRequest && <EnrollmentSeasonPreview {...preview} />}
+
           {codeError && courseReady ? (
             <Button type="button" variant="secondary" disabled={resolvingCourse} onClick={() => setCodeRetry(value => value + 1)}>Retry course lookup</Button>
           ) : null}
@@ -723,7 +716,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
             </div>
           ) : null}
           {swimmersLoading && !findingCourse ? (
-              <p className="text-body-md text-on-surface-variant">Loading students…</p>
+              <SkeletonCards layout="studentSummary" count={2} label="Loading students…" />
           ) : null}
 
           {formError ? (
@@ -738,7 +731,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
               type="submit"
               fullWidth
               className="rounded-lg bg-sky-800 bg-none text-sm !text-white shadow-sm hover:bg-sky-800 disabled:!text-white"
-              disabled={submitting || swimmersLoading || Boolean(swimmersError) || resolvingCourse || !childIsValid() || !courseReady || slotBlocked}
+              disabled={submitting || swimmersLoading || Boolean(swimmersError) || resolvingCourse || !childIsValid() || !courseReady || slotBlocked || !preview.ready}
             >
               {submitButtonLabel}
             </Button>

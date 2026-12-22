@@ -141,9 +141,9 @@ export function CourseDetailRosterPanel({
 
       {rosterLoading ? <SkeletonRows label="Loading course roster" />
         : roster.length === 0 ? (
-        rosterError ? null : <EmptyState title="No students yet" description={`Add a student below, or share code ${formatCourseCodeDisplay(courseCode)} so parents can join.`} />
+        rosterError ? null : <EmptyState title="No students yet" description={`Use Add a student or share code ${formatCourseCodeDisplay(courseCode)} so parents can join.`} />
       ) : filteredRoster.length === 0 ? (
-        <EmptyState title="No students found" description="Try another student or parent name." />
+        <EmptyState title="No students found" icon="search_off" description="Try another student or parent name." action={<ActionButton onClick={() => setRosterQuery('')}>Clear search</ActionButton>} />
       ) : (
         <ul className="overflow-hidden rounded-2xl border border-outline-variant/40 bg-surface-container-lowest divide-y divide-outline-variant/40" aria-label="Enrolled students">
           {filteredRoster.map(swimmer => {

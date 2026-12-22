@@ -270,7 +270,7 @@ An instructor's note and/or photo about a swimmer, shown in the parent's activit
 | `child_id` | `uuid` | No | — | FK `children.id` ON DELETE CASCADE |
 | `instructor_id` | `uuid` | No | — | FK `profiles.id` ON DELETE CASCADE |
 | `class_id` | `uuid` | Yes | — | FK `classes.id` ON DELETE SET NULL |
-| `photo_url` | `text` | Yes | — | Public URL in the `progress-photos` bucket |
+| `photo_url` | `text` | Yes | — | Private object path or legacy URL resolved through authenticated downloads |
 | `photo_urls` | `text[]` | No | `'{}'` | Up to five public URLs; migration 20 backfills existing `photo_url` values |
 | `note` | `text` | Yes | — | — |
 | `created_at` | `timestamp with time zone` | No | `now()` | — |
@@ -536,7 +536,7 @@ Every table has row-level security enabled. Summary (the `CREATE POLICY` stateme
 
 | Bucket | Public | Limit | Types | Path | Access |
 | --- | --- | --- | --- | --- | --- |
-| `progress-photos` | Yes (anyone with the URL can read) | 5 MB | JPEG, PNG, WebP | `{child_id}/{uuid}.jpg` | Instructors actively linked to the child upload and delete |
+| `progress-photos` | No (migration 50, posting instructor and linked parents) | 5 MB | JPEG, PNG, WebP | `{child_id}/{uuid}.jpg` | Instructors actively linked to the child upload and delete |
 
 Created in `05-progress-logs.sql`.
 

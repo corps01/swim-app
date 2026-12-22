@@ -9,7 +9,8 @@ import {
   discoverCenter, discoverZoom, fetchDiscoverCatalog, queryDiscoverInstructors,
   type DiscoverBounds, type DiscoverCatalog, type DiscoverOffering, type DiscoverPoint,
 } from '../../../lib/api/discover'
-import { COURSE_CODE_LENGTH, normalizeCourseCodeInput } from '../../../lib/courseCode'
+import { parseCourseInviteInput } from '../../../lib/courseInviteInput'
+import { formatTime12h } from '../../../lib/courseSchedule'
 import { parentEnrollPath } from '../../../lib/appNavigation'
 
 const PAGE_SIZE = 6
@@ -39,7 +40,7 @@ function useDiscoverCatalog() {
   return { catalog, error, retry: () => { setError(false); setAttempt(value => value + 1) } }
 }
 
-export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }: { selectedChildId?:string|null; onChooseCourse: (code: string) => void; familyPanel: ReactNode }) {
+export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }: { selectedChildId?:string|null; onChooseCourse: (code: string, slot: string | null) => void; familyPanel: ReactNode }) {
   const { search, navigate, replace, goBack } = useAppPath()
   const params = new URLSearchParams(search)
   const directorySearch = params.get('search') ?? ''
@@ -75,6 +76,7 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
   const [schedule, setSchedule] = useState<'weekday' | 'weekend' | ''>('')
   const [showFilters, setShowFilters] = useState(false)
   const [inviteCode, setInviteCode] = useState('')
+  const invite = parseCourseInviteInput(inviteCode)
   const codeDialog = useRef<HTMLDialogElement>(null)
   const filters = { format, specialty, facilityId, schedule }
   const specialties = [...new Set(catalog?.instructors.flatMap(instructor => instructor.specialties))].sort()
@@ -221,7 +223,7 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
             onClick={() => codeDialog.current?.showModal()}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#CBD5E1] bg-[#EFF8FF] px-3 text-sm font-semibold text-[#006398]">
             <KeyRound size={16} aria-hidden="true" />
-            Have a course code?
+            Have a code or invite link?
           </button>
           </div>
           <dialog ref={codeDialog} id="course-code-dialog" aria-labelledby="course-code-title"
@@ -230,25 +232,29 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
             className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl bg-white p-0 text-[#0B2545] shadow-xl backdrop:bg-[#0B2545]/40">
             <form className="grid min-w-0 gap-4 p-5" onSubmit={event => {
               event.preventDefault()
-              if (inviteCode.length !== COURSE_CODE_LENGTH) return
+              if (!invite) return
               codeDialog.current?.close()
-              onChooseCourse(inviteCode)
+              onChooseCourse(invite.code, invite.slot)
             }}>
               <div>
-                <h2 id="course-code-title" className="text-lg font-bold">Enter course code</h2>
+                <h2 id="course-code-title" className="text-lg font-bold">Review a course invite</h2>
                 <label htmlFor="course_invite_code" className="mt-1 block text-sm text-[#475569]">
-                  Use the {COURSE_CODE_LENGTH}-character code from your instructor.
+                  Enter a six-character code or paste your instructor’s course invite link.
                 </label>
               </div>
               <input id="course_invite_code" name="course_invite_code" type="text" autoComplete="off"
                 autoCapitalize="characters" spellCheck={false} data-lpignore="true" data-1p-ignore="true"
-                value={inviteCode} onChange={event => setInviteCode(normalizeCourseCodeInput(event.target.value))}
-                placeholder="SWIM26" className="min-h-12 w-full min-w-0 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 text-center font-mono text-xl tracking-widest focus:outline-2 focus:outline-[#0284C7]" />
+                value={inviteCode} onChange={event => setInviteCode(event.target.value)}
+                aria-describedby="invite-preview" placeholder="ABC123" className="min-h-12 w-full min-w-0 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 text-center font-mono text-base focus:outline-2 focus:outline-[#0284C7]" />
+              <p id="invite-preview" role="status" className="text-sm text-slate-600">
+                {invite ? `Course ${invite.code}${invite.slot ? ' · ' + formatTime12h(invite.slot) : ''}`
+                  : inviteCode.trim() ? 'Check the code or paste the complete course invite link.' : 'You can review the schedule before enrolling.'}
+              </p>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" onClick={() => codeDialog.current?.close()}
                   className="min-h-11 rounded-lg border border-[#CBD5E1] text-sm font-semibold">Cancel</button>
-                <button type="submit" disabled={inviteCode.length !== COURSE_CODE_LENGTH}
-                  className="min-h-11 rounded-lg bg-[#0B2545] text-sm font-semibold text-white disabled:opacity-50">Join course</button>
+                <button type="submit" disabled={!invite}
+                  className="min-h-11 rounded-lg bg-[#0B2545] text-sm font-semibold text-white disabled:opacity-50">Review course</button>
               </div>
             </form>
           </dialog>
@@ -269,7 +275,7 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
                   <fieldset className="grid gap-1 lg:gap-0.5">
                     <legend className="mb-1 text-label-md lg:mb-0.5">Course format</legend>
                     {formats.map(option => (
-                      <label key={option.value} className="flex min-h-11 items-center gap-2 text-body-sm lg:min-h-9 lg:gap-1.5">
+                      <label key={option.value} className="flex min-h-11 items-center gap-2 text-body-sm lg:min-h-11 lg:gap-1.5">
                         <input type="radio" name="directory-format" className="size-4 accent-primary focus-visible:outline-2 focus-visible:outline-primary"
                           checked={format === option.value} onChange={() => { setFormat(option.value); resetSelection() }} />
                         {option.label}
@@ -278,7 +284,7 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
                   </fieldset>
                   <label className="grid gap-1 text-label-md">
                     Teaching location
-                    <select className={`${selectClass} lg:min-h-9 lg:px-2`} value={facilityId} onChange={event => {
+                    <select className={`${selectClass} lg:min-h-11 lg:px-2`} value={facilityId} onChange={event => {
                       const id = event.target.value
                       setFacilityId(id)
                       resetSelection()
@@ -294,7 +300,7 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
                   </label>
                   <label className="grid gap-1 text-label-md">
                     Preferred schedule
-                    <select className={`${selectClass} lg:min-h-9 lg:px-2`} value={schedule} onChange={event => {
+                    <select className={`${selectClass} lg:min-h-11 lg:px-2`} value={schedule} onChange={event => {
                       const value = event.target.value
                       setSchedule(value === 'weekday' || value === 'weekend' ? value : '')
                       resetSelection()
@@ -352,7 +358,7 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
                           </div>
                           <p className="text-xs text-[#64748B]">{location.name} · {location.mapped && location.miles.toFixed(1)+' mi · '}{course.openTimes[0]?.split(' · ')[0] ?? 'Flexible schedule'}</p>
                           {course.openTimes.length > 0 && <p className="text-body-sm text-on-surface-variant">{course.openTimes.length} {course.openTimes.length === 1 ? 'time' : 'times'}</p>}
-                          <Button variant="secondary" size="sm" className="mt-auto min-h-[42px] w-full rounded-xl border-0! bg-[#0B2545]! font-semibold text-white! hover:bg-[#133663]!"
+                          <Button variant="secondary" size="sm" className="mt-auto min-h-11 w-full rounded-xl border-0! bg-[#0B2545]! font-semibold text-white! hover:bg-[#133663]!"
                             aria-label={`View ${course.name} with ${instructor.name}`}
                             onClick={event => {
                               profileTrigger.current = event.currentTarget

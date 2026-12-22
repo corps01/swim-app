@@ -52,13 +52,13 @@ CREATE POLICY "progress_logs_select_linked"
   );
 
 -- ---------------------------------------------------------------------------
--- 2. Storage bucket progress-photos (public read for simple parent img tags)
+-- 2. Storage bucket progress-photos (private, apply migration 50 after 20 for final access rules)
 -- ---------------------------------------------------------------------------
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES (
   'progress-photos',
   'progress-photos',
-  true,
+  false,
   5242880,
   ARRAY['image/jpeg', 'image/jpg', 'image/png', 'image/webp']::text[]
 )

@@ -19,14 +19,6 @@ function ClearIcon() {
   )
 }
 
-function VerifiedBadge() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="currentColor" aria-hidden>
-      <path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-1.2 14.5-3.3-3.3 1.4-1.4 1.9 1.9 4.3-4.3 1.4 1.4-5.7 5.7z" />
-    </svg>
-  )
-}
-
 function recordedLabel(date: Date): string {
   const time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(date)
   return `Today • ${time}`
@@ -43,6 +35,7 @@ export function SignatureCanvas({
   useEffect(() => { onChangeRef.current = onChange }, [onChange])
   useEffect(() => () => onChangeRef.current(null), [])
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [cursor, setCursor] = useState({ x: 10, y: 50 })
   const drawingRef = useRef(false)
   const inkRef = useRef(false)
   const lastRef = useRef<{ x: number; y: number } | null>(null)
@@ -111,11 +104,15 @@ export function SignatureCanvas({
     const last = lastRef.current
     if (!ctx || !last) return
     const next = pointFrom(event)
+    stroke(ctx, last, next)
+    lastRef.current = next
+  }
+
+  function stroke(ctx: CanvasRenderingContext2D, last: typeof cursor, next: typeof cursor) {
     ctx.beginPath()
     ctx.moveTo(last.x, last.y)
     ctx.lineTo(next.x, next.y)
     ctx.stroke()
-    lastRef.current = next
     if (!inkRef.current) {
       inkRef.current = true
       setHasInk(true)
@@ -165,6 +162,7 @@ export function SignatureCanvas({
         </button>
       </div>
 
+      <p className="text-sm text-on-surface-variant">Use arrow keys to move and hold Shift while moving to draw.</p>
       <div className="relative h-36 cursor-crosshair overflow-hidden rounded-xl bg-surface-container-low/70">
         {hasInk ? null : (
           <div className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center gap-1 text-outline">
@@ -174,13 +172,33 @@ export function SignatureCanvas({
         )}
         <canvas
           ref={canvasRef}
-          aria-label="Signature"
-          className="absolute inset-0 z-[1] h-full w-full touch-none"
+          tabIndex={0}
+          aria-label="Signature. Move with arrow keys. Hold Shift while moving to draw."
+          onKeyDown={event => {
+            const dx = Number(event.key === 'ArrowRight') - Number(event.key === 'ArrowLeft')
+            const dy = Number(event.key === 'ArrowDown') - Number(event.key === 'ArrowUp')
+            if (!dx && !dy) return
+            event.preventDefault()
+            const next = {
+              x: Math.max(1, Math.min(99, cursor.x + dx)),
+              y: Math.max(1, Math.min(99, cursor.y + dy * 2)),
+            }
+            const ctx = context()
+            if (event.shiftKey && ctx && (cursor.x !== next.x || cursor.y !== next.y)) {
+              const rect = event.currentTarget.getBoundingClientRect()
+              const point = (p: typeof cursor) => ({ x: rect.width * p.x / 100, y: rect.height * p.y / 100 })
+              stroke(ctx, point(cursor), point(next))
+              publish()
+            }
+            setCursor(next)
+          }}
+          className="peer absolute inset-0 z-[1] h-full w-full touch-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
         />
+        <span aria-hidden className="pointer-events-none absolute z-10 hidden size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary peer-focus-visible:block" style={{ left: cursor.x + '%', top: cursor.y + '%' }} />
         <div
           aria-hidden
           className="pointer-events-none absolute bottom-9 left-4 right-4 z-[2] h-0.5"
@@ -192,11 +210,11 @@ export function SignatureCanvas({
 
       <div className="flex items-start justify-between gap-3 pt-0.5">
         <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-bold leading-4 tracking-wide text-sky-800">
-          <VerifiedBadge />
-          <span>{signer ? `Verified Signer: ${signer}` : 'Verified Signer'}</span>
+          <MaterialIcon name="edit" size={16} />
+          <span>{signer ? `Signer: ${signer}` : 'Signer'}</span>
         </span>
         <span className="shrink-0 text-right text-[11px] font-bold leading-4 tracking-wide text-outline">
-          Recorded: {recordedLabel(recordedAt)}
+          {hasInk ? recordedLabel(recordedAt) : 'Not signed'}
         </span>
       </div>
 

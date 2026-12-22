@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { MaterialIcon } from '../ui'
+import { Button, EmptyState, MaterialIcon } from '../ui'
 import { ProfileAvatar } from '../ui'
 import { cn } from '../../lib/cn'
 import { formatTimeRange12h, weekdayShort, type CourseTimeSlot } from '../../lib/courseSchedule'
@@ -58,7 +58,7 @@ export function CourseWeeklySchedule({
         <div className="inline-flex min-h-11 flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="Filter session times">
           {(['all', 'open', 'assigned'] as const).map(option => (
             <button key={option} type="button" aria-pressed={filter === option} onClick={() => setFilter(option)}
-              className={cn('min-h-9 rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-800',
+              className={cn('min-h-11 rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-800',
                 filter === option ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
               {option === 'all' ? 'All' : option === 'open' ? 'Has open places' : 'Has students'} <span className="font-normal text-slate-500">{counts[option]}</span>
             </button>
@@ -67,9 +67,9 @@ export function CourseWeeklySchedule({
       </div>
 
       {visibleRows.length === 0 ? (
-        <p className="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-600">
-          {filter === 'assigned' ? 'No students have a session time yet.' : 'No session times match this filter.'}
-        </p>
+        <EmptyState icon="calendar_today" title={rows.length ? 'No matching Session times' : 'No Session times yet'}
+          description={rows.length ? 'View the full schedule to see other times.' : 'Edit the Course schedule to add Session times.'}
+          action={rows.length ? <Button onClick={() => setFilter('all')}>Show all times</Button> : undefined} />
       ) : (
         <>
           <div className="max-h-[55vh] overflow-auto overscroll-contain rounded-xl md:max-h-[min(70vh,42rem)]">
@@ -130,7 +130,7 @@ function ScheduleCellButton({ cell, onClick, showDay = false }: {
       {cell.swimmers.length > 0 ? <>
         <span className="flex shrink-0 -space-x-1.5" aria-hidden="true">
           {cell.swimmers.slice(0, 2).map(swimmer => <ProfileAvatar key={swimmer.childId} firstName={swimmer.firstName} lastName={swimmer.lastName} avatarUrl={swimmer.avatarUrl} size="xs" className="ring-2 ring-white" />)}
-          {cell.swimmers.length > 2 ? <span className="inline-flex size-6 items-center justify-center rounded-full bg-emerald-700 text-[9px] font-bold text-white ring-2 ring-white">+{cell.swimmers.length - 2}</span> : null}
+          {cell.swimmers.length > 2 ? <span className="inline-flex size-6 items-center justify-center rounded-full bg-emerald-700 text-[11px] font-bold text-white ring-2 ring-white">+{cell.swimmers.length - 2}</span> : null}
         </span>
         <span className="truncate font-medium">{names}</span>
       </> : <span className="inline-flex shrink-0 items-center gap-1 font-semibold"><MaterialIcon name="add" size={16} />Assign</span>}

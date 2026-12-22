@@ -5,6 +5,7 @@ export type ReminderFrequency = 'per_session' | 'daily_digest'
 export interface NotificationPreferences {
   userId: string
   notifyBeforeHours: NotifyBeforeHours
+  inAppEnabled?: boolean
   pushNotificationsEnabled: boolean
   dailyAgendaSummaryEnabled: boolean
   reminderFrequency: ReminderFrequency
@@ -23,6 +24,7 @@ export function defaultNotificationPreferences(userId: string): NotificationPref
   return {
     userId,
     notifyBeforeHours: DEFAULT_NOTIFY_BEFORE_HOURS,
+    inAppEnabled: true,
     pushNotificationsEnabled: true,
     dailyAgendaSummaryEnabled: false,
     reminderFrequency: 'per_session',

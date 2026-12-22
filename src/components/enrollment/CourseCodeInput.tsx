@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useId, useImperativeHandle, useRef, useState, type FocusEvent } from 'react'
+import { forwardRef, useId, useImperativeHandle, useRef, useState, type FocusEvent } from 'react'
 import { KeyRound } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import {
@@ -29,9 +29,11 @@ export const CourseCodeInput = forwardRef<CourseCodeInputHandle, CourseCodeInput
   const inputRef = useRef<HTMLInputElement>(null)
   const [draft, setDraft] = useState(() => formatCourseCodeBlocks(value))
 
-  useEffect(() => {
+  const [previousValue, setPreviousValue] = useState(value)
+  if (previousValue !== value) {
+    setPreviousValue(value)
     setDraft(formatCourseCodeBlocks(value))
-  }, [value])
+  }
 
   function commitDraft(raw: string) {
     const normalized = normalizeCourseCodeInput(raw)
@@ -46,7 +48,6 @@ export const CourseCodeInput = forwardRef<CourseCodeInputHandle, CourseCodeInput
       flushNormalization: () => commitDraft(draft),
       focus: () => inputRef.current?.focus(),
     }),
-    [draft, onChange],
   )
 
   function handleBlur(event: FocusEvent<HTMLInputElement>) {

@@ -21,7 +21,7 @@ export function SectionCard({ title, icon, count, description, action, children,
   return (
     <section
       aria-labelledby={titleId}
-      className={cn('rounded-2xl border border-slate-100 bg-white p-5 shadow-sm', className)}
+      className={cn('min-w-0 rounded-2xl border border-border bg-white p-5 shadow-sm', className)}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">

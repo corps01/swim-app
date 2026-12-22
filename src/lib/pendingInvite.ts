@@ -1,5 +1,5 @@
-import { normalizeCourseCodeInput } from './courseCode'
-import { PARENT_ENROLL_PATH } from './appNavigation'
+import { completeInviteCode, parseInviteParams } from './courseInviteInput'
+import { clockFromSlotParam } from './courseSchedule'
 
 const PENDING_INVITE_SESSION_KEY = 'splashpass:pendingInviteCode'
 const PENDING_SLOT_SESSION_KEY = 'splashpass:pendingInviteSlot'
@@ -7,24 +7,24 @@ const PENDING_SLOT_SESSION_KEY = 'splashpass:pendingInviteSlot'
 /** `HHMM` slot from a time slot invite link, kept with the code through sign-in. */
 export function getStoredPendingSlot(): string {
   const raw = sessionStorage.getItem(PENDING_SLOT_SESSION_KEY) ?? ''
-  return /^\d{4}$/.test(raw) ? raw : ''
+  return clockFromSlotParam(raw)?.replace(':', '') ?? ''
 }
 
 export function setStoredPendingSlot(slot: string | null | undefined): void {
-  const value = slot?.replace(':', '').trim() ?? ''
+  const value = clockFromSlotParam(slot)?.replace(':', '') ?? ''
   if (/^\d{4}$/.test(value)) sessionStorage.setItem(PENDING_SLOT_SESSION_KEY, value)
   else sessionStorage.removeItem(PENDING_SLOT_SESSION_KEY)
 }
 
 export function getStoredPendingInviteCode(): string {
   const raw = sessionStorage.getItem(PENDING_INVITE_SESSION_KEY)
-  return raw ? normalizeCourseCodeInput(raw) : ''
+  return raw ? completeInviteCode(raw) : ''
 }
 
 export function setStoredPendingInviteCode(code: string): void {
-  const normalized = normalizeCourseCodeInput(code)
+  const normalized = completeInviteCode(code)
   if (!normalized) {
-    sessionStorage.removeItem(PENDING_INVITE_SESSION_KEY)
+    clearStoredPendingInviteCode()
     return
   }
   sessionStorage.setItem(PENDING_INVITE_SESSION_KEY, normalized)
@@ -37,7 +37,7 @@ export function clearStoredPendingInviteCode(): void {
 
 /** Drop stored invite when lookup proves the code invalid (avoids redirect loops). */
 export function clearPendingInviteIfMatches(code: string): void {
-  const normalized = normalizeCourseCodeInput(code)
+  const normalized = completeInviteCode(code)
   if (!normalized) return
   if (getStoredPendingInviteCode() === normalized) {
     clearStoredPendingInviteCode()
@@ -47,15 +47,16 @@ export function clearPendingInviteIfMatches(code: string): void {
 /** Persist `?invite=` from the current URL for post-auth enrollment (any path). */
 export function persistInviteFromCurrentUrl(): void {
   const params = new URLSearchParams(window.location.search)
-  const fromQuery = params.get('invite')
-  if (fromQuery) {
-    setStoredPendingInviteCode(fromQuery)
-    setStoredPendingSlot(params.get('slot'))
-    return
-  }
+  if (!params.has('invite')) return
+  const invite = parseInviteParams(params)
+  if (!invite) return clearStoredPendingInviteCode()
+  setStoredPendingInviteCode(invite.code)
+  setStoredPendingSlot(invite.slot)
+}
 
-  if (window.location.pathname === PARENT_ENROLL_PATH) {
-    const stored = getStoredPendingInviteCode()
-    if (stored) return
-  }
+export function readPendingInvite() {
+  const params = new URLSearchParams(window.location.search)
+  if (params.has('invite')) return parseInviteParams(params)
+  const code = getStoredPendingInviteCode()
+  return code ? { code, slot: clockFromSlotParam(getStoredPendingSlot()) } : null
 }

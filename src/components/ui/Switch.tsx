@@ -18,7 +18,7 @@ export function Switch({ checked, onChange, label, disabled = false, className }
       aria-label={label}
       disabled={disabled}
       onChange={value => onChange?.(value)}
-      className={cn('shrink-0', className)}
+      className={cn('relative shrink-0 before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2', className)}
     />
   )
 }

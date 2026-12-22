@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { SignatureCanvas } from './SignatureCanvas'
 import { MaterialIcon, ProfileAvatar } from '../ui'
 import {
@@ -80,7 +80,8 @@ export function BudsCheckInResult({
     input_type: question.inputType,
     answer: answers[question.questionId] ?? '',
   }))
-  const evaluation = evaluateBudsFitness(snapshots, new Date(form.sessionStartsAt ?? Date.now()), timeZone)
+  const [openedAt] = useState(Date.now)
+  const evaluation = evaluateBudsFitness(snapshots, new Date(form.sessionStartsAt ?? openedAt), timeZone)
   const status: BudsFitnessStatus = evaluation.status
   const symptom = symptomLine(form, answers)
   const stayHome = status === 'NOT_FIT'

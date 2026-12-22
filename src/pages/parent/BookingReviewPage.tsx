@@ -1,3 +1,5 @@
+import { useEnrollmentSeason } from '../../hooks/useEnrollmentSeason'
+import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { BookingPolicy } from '../../components/payments/BookingPolicy'
@@ -10,7 +12,7 @@ import { createChildForParent } from '../../lib/api/children'
 import { fetchDiscoverCatalog, type DiscoverCatalog } from '../../lib/api/discover'
 import { bookingPaymentPath, PARENT_WAITLIST_PATH, PARENT_BOOKINGS_PATH, PARENT_COURSES_PATH, parentEnrollPath } from '../../lib/appNavigation'
 import { formatTimeRange12h, weekdayLong } from '../../lib/courseSchedule'
-import { formatDateOnlyForDisplay } from '../../lib/dateOnly'
+import { EnrollmentSeasonPreview } from '../../components/enrollment/EnrollmentSeasonPreview'
 import { formatAppError } from '../../lib/errors'
 
 export default function BookingReviewPage() {
@@ -31,7 +33,6 @@ export default function BookingReviewPage() {
   useEffect(() => {
     let active = true
     window.scrollTo(0, 0)
-    setLoadError('')
     void fetchDiscoverCatalog().then(rows => { if (active) setCatalog(rows) })
       .catch(e => { if (active) setLoadError(formatAppError(e)) })
     return () => { active = false }
@@ -40,13 +41,15 @@ export default function BookingReviewPage() {
   const teacher = catalog?.instructors.find(t => t.offerings.some(c => c.id === params.get('course')))
   const course = teacher?.offerings.find(c => c.id === params.get('course'))
   const slot = course?.slots.find(s => s.id === params.get('rule') && s.start === params.get('start') && (s.remaining > 0 || s.waitlist))
+  const preview = useEnrollmentSeason(course && slot
+    ? {course: course.id, rule: slot.id, start: slot.start} : null, attempt)
   const waiting = slot?.remaining === 0
   const student = swimmers.find(s => s.id === studentId) ?? (!studentId && swimmers.length === 1 ? swimmers[0] : undefined)
   const back = () => goBack(parentEnrollPath({ instructorId: teacher?.id, offering: course?.id, childId: studentId }))
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (lock.current || !user || !course || !slot || !accepted || loading || error) return
+    if (lock.current || !preview.ready || !user || !course || !slot || !accepted || loading || error) return
     lock.current = true
     setBusy(true)
     setProblem('')
@@ -80,8 +83,8 @@ export default function BookingReviewPage() {
     <div className="mx-auto grid w-full min-w-0 max-w-xl gap-4 py-5 text-[#0B2545]">
       {loadError || error ? <>
         <AlertMessage>{loadError || error}</AlertMessage>
-        <Button onClick={() => { retry(v => v + 1); void refresh() }}>Retry</Button>
-      </> : !catalog || loading ? <p role="status">Loading booking details…</p> :
+        <Button onClick={() => { setLoadError(''); retry(v => v + 1); void refresh() }}>Retry</Button>
+      </> : !catalog || loading ? <SkeletonCards layout="session" count={1} label="Loading booking details…" /> :
       !teacher || !course || !slot ? <>
         <AlertMessage>This time is no longer available. Choose another Session or check your existing bookings.</AlertMessage>
         <Button onClick={back}>Choose another time</Button>
@@ -96,8 +99,8 @@ export default function BookingReviewPage() {
           <div className="rounded-lg bg-[#EFF8FF] p-3">
             <strong>Every {weekdayLong(slot.day)} · {formatTimeRange12h(slot.start, slot.end)}</strong>
             <p className="text-sm">{course.minutes} minutes · {course.timezone}</p>
-            <p className="text-sm">{formatDateOnlyForDisplay(slot.from)} – {slot.until ? formatDateOnlyForDisplay(slot.until) : 'ongoing'}</p>
           </div>
+          <EnrollmentSeasonPreview {...preview} />
           <div><strong>{slot.venue || 'Location to confirm'}</strong><p>{slot.address}</p>
             {slot.notes && <p className="text-sm text-[#475569]">{slot.notes}</p>}</div>
           <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-3 font-bold">
@@ -124,7 +127,7 @@ export default function BookingReviewPage() {
               {!waiting && slot.waitlist && ' If another student gets the last spot first, we’ll add you to the waitlist.'}
               {course.price > 0 && ' PayPal checkout opens after acceptance. Nothing is charged now.'}</p>
             {problem && <AlertMessage>{problem}</AlertMessage>}
-            <Button type="submit" fullWidth disabled={busy || !accepted || (swimmers.length > 0 && !student)}>
+            <Button type="submit" fullWidth disabled={busy || !preview.ready || !accepted || (swimmers.length > 0 && !student)}>
               {busy ? 'Sending request…' : waiting ? 'Join waitlist' : 'Request booking'}
             </Button>
           </fieldset>

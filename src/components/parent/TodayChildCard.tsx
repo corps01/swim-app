@@ -38,7 +38,7 @@ interface TodayChildCardProps {
 
 const zones: Record<
   ParentClearanceStatus,
-  { capsule: string; dot: string; text: string; marker: string; markerIcon: string; title: string; shadow: string }
+  { capsule: string; dot: string; text: string; marker: string; markerIcon: string; title: string }
 > = {
   MISSING: {
     capsule: 'bg-amber-50',
@@ -47,7 +47,6 @@ const zones: Record<
     marker: 'bg-amber-400 text-amber-950',
     markerIcon: 'priority_high',
     title: 'Daily BUDS form required',
-    shadow: 'shadow-[0_6px_22px_-2px_rgba(217,119,6,0.16),0_2px_6px_-1px_rgba(15,23,42,0.04)]',
   },
   CLEARED: {
     capsule: 'bg-emerald-50',
@@ -56,7 +55,6 @@ const zones: Record<
     marker: 'bg-emerald-700 text-white',
     markerIcon: 'check',
     title: 'Ready for session',
-    shadow: 'shadow-[0_4px_18px_-2px_rgba(11,37,69,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]',
   },
   NOT_FIT: {
     capsule: 'bg-surface-container-lowest/80',
@@ -65,7 +63,6 @@ const zones: Record<
     marker: 'bg-tertiary text-on-tertiary-container',
     markerIcon: 'close',
     title: 'Do not attend today',
-    shadow: 'shadow-[0_6px_22px_-2px_rgba(185,5,56,0.12),0_2px_6px_-1px_rgba(15,23,42,0.04)]',
   },
   HOLD_DIET: {
     capsule: 'bg-yellow-50',
@@ -74,7 +71,6 @@ const zones: Record<
     marker: 'bg-yellow-300 text-yellow-950',
     markerIcon: 'restaurant',
     title: 'Meal hold',
-    shadow: 'shadow-[0_4px_18px_-2px_rgba(11,37,69,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]',
   },
   FLAGGED_CAUTION: {
     capsule: 'bg-orange-50',
@@ -83,11 +79,9 @@ const zones: Record<
     marker: 'bg-orange-300 text-orange-950',
     markerIcon: 'bedtime',
     title: 'Low sleep: use caution',
-    shadow: 'shadow-[0_4px_18px_-2px_rgba(11,37,69,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]',
   },
 }
 
-const neutralShadow = 'shadow-[0_4px_18px_-2px_rgba(11,37,69,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]'
 
 function countdownLabel(startsAt: string, now: number): string | null {
   const delta = new Date(startsAt).getTime() - now
@@ -152,7 +146,7 @@ export function TodayChildCard({
             onOpenChild()
           }
         }}
-        className="today-session-card flex cursor-pointer flex-col gap-1 rounded-2xl border-0 bg-amber-50 p-card-padding shadow-[0_4px_16px_-2px_rgba(217,119,6,0.14)]"
+        className="today-session-card flex cursor-pointer flex-col gap-1 rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm"
       >
         <p className="text-label-sm font-bold uppercase text-amber-800">BUDS form required</p>
         <p className="text-headline-sm text-amber-950">
@@ -161,7 +155,7 @@ export function TodayChildCard({
         <p className="text-body-sm text-amber-900">Sign before check-in.</p>
         <button
           type="button"
-          className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-amber-500 px-4 py-2 text-label-lg text-on-surface shadow-sm hover:bg-amber-400 active:bg-amber-600"
+          className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-amber-500 px-4 py-2 text-label-lg text-on-surface shadow-sm hover:bg-amber-400 active:bg-amber-600"
           onClick={(event) => {
             event.stopPropagation()
             onCompleteForm()
@@ -188,9 +182,8 @@ export function TodayChildCard({
         }
       }}
       className={cn(
-        'today-session-card flex cursor-pointer flex-col gap-3 rounded-3xl border-0 bg-surface-container-lowest p-card-padding',
+        'today-session-card flex cursor-pointer flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm',
         cannotAttend && 'bg-gradient-to-br from-error-container via-surface-container-low to-surface-container-lowest',
-        zone?.shadow ?? neutralShadow,
       )}
     >
       <div className="flex items-start gap-3.5">

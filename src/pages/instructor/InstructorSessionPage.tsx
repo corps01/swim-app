@@ -1,12 +1,13 @@
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { DeckRoster, type DeckRosterFilter } from './DeckRoster'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
-import { fetchInstructorAgenda, type AgendaSession } from '../../lib/api/agenda'
+import { fetchInstructorCalendar } from '../../lib/api/instructorCalendar'
+import type { CalendarSession } from '../../lib/instructorCalendar'
 import { fetchSessionDeckCourse, fetchSessionDeckSwimmers, type SessionDeckSwimmer } from '../../lib/api/sessionDeck'
-import { buildCourseSlots, formatTimeRange12h, normalizeClock } from '../../lib/courseSchedule'
+import { formatTimeRange12h, normalizeClock } from '../../lib/courseSchedule'
 import { formatAppError } from '../../lib/errors'
 import {
   INSTRUCTOR_HOME_PATH,
@@ -14,6 +15,7 @@ import {
   instructorCourseDetailPath,
   instructorProgressLogPath,
   instructorSessionPath,
+  instructorTimeSlotPath,
   instructorShareCoursePath,
   instructorSubmissionPath,
   instructorSwimmerPath,
@@ -23,11 +25,11 @@ import {
   formComplianceKey,
 } from '../../lib/api/forms'
 import { fetchDeckFitness, type DeckFitness } from '../../lib/api/budsClearance'
-import { attendanceTableMissing, loadSessionAttendance, persistAttendanceMark } from '../../lib/api/attendance'
+import { loadSessionAttendance, persistAttendanceMark } from '../../lib/api/attendance'
 import type { ParentCourseForm } from '../../types/questionnaire'
 import {
   countAttendance,
-  replaceAttendanceMap,
+  saveDeviceAttendance,
   type AttendanceMark,
 } from '../../lib/sessionAttendance'
 import {
@@ -46,13 +48,10 @@ interface InstructorSessionPageProps {
   onNavigate: (path: string) => void
 }
 
-function pickSessionForCourse(sessions: AgendaSession[], courseId: string): AgendaSession | null {
-  return sessions.find((session) => session.courseId === courseId) ?? null
-}
-
 export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessionPageProps) {
   const { search, goBack } = useAppPath()
   const { user } = useAuth()
+  const instructorId = user?.id
   const params = new URLSearchParams(search)
   const dateParam = params.get('date')?.trim() ?? ''
   const rawSlot = params.get('slot')
@@ -63,58 +62,67 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
     null,
   )
   const [dateKey, setDateKey] = useState<string | null>(isCalendarDateKey(dateParam) ? dateParam : null)
-  const [sessionSlot, setSessionSlot] = useState<AgendaSession | null>(null)
+  const [sessionSlot, setSessionSlot] = useState<CalendarSession | null>(null)
   const [swimmers, setSwimmers] = useState<SessionDeckSwimmer[]>([])
   const [complianceByKey, setComplianceByKey] = useState<Map<string, ParentCourseForm[]> | null>(null)
   const [fitnessByChild, setFitnessByChild] = useState<Map<string, DeckFitness> | null>(null)
   const [marks, setMarks] = useState<Record<string, AttendanceMark>>({})
+  const [pendingMarks, setPendingMarks] = useState(() => new Set<string>())
+  const [attendanceMode, setAttendanceMode] = useState<'device' | 'server' | null>(null)
   const [attendanceWarning, setAttendanceWarning] = useState<string | null>(null)
   const [filter, setFilter] = useState<DeckRosterFilter>('all')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
+  const [attempt, setAttempt] = useState(0)
+  function retry() {
     setLoading(true)
+    setAttendanceMode(null)
     setError(null)
-    try {
-      const meta = await fetchSessionDeckCourse(courseId)
-      const sessionDate = isCalendarDateKey(dateParam)
-        ? dateParam
-        : formatCalendarDateKey(new Date(), meta?.timezone || 'UTC')
-      const [roster, agenda] = await Promise.all([
-        fetchSessionDeckSwimmers(courseId, sessionDate),
-        fetchInstructorAgenda(sessionDate),
-      ])
-      const block = pickSessionForCourse(agenda.sessions, courseId)
-      const selectedSlot = slotStart && block && meta?.slotIntervalMinutes
-        ? buildCourseSlots(block.startTime, block.endTime, meta.slotIntervalMinutes).find(slot => slot.start === slotStart) : null
-      if (rawSlot && !selectedSlot) throw new Error('This Session time is no longer available. Return to the calendar and refresh.')
-      setCourseMeta(meta)
-      setDateKey(sessionDate)
-      setSwimmers(
-        roster.filter((swimmer) => {
-          if (slotStart) return normalizeClock(block?.swimmers.find(s => s.childId === swimmer.childId)?.slotStartTime) === slotStart
-          if (!swimmer.slotIntervalMinutes || swimmer.slotAssignments.length === 0) return true
-          return Boolean(swimmer.slotStartTime)
-        }).map(swimmer => ({ ...swimmer, slotStartTime: block?.swimmers.find(s => s.childId === swimmer.childId)?.slotStartTime ?? swimmer.slotStartTime })),
-      )
-      setSessionSlot(block && selectedSlot ? { ...block, startTime: selectedSlot.start, endTime: selectedSlot.end } : block)
-      const attendance = await loadSessionAttendance(courseId, sessionDate)
-      setMarks(attendance.marks)
-      setAttendanceWarning(attendance.warning)
-    } catch (err) {
-      setError(formatAppError(err))
-    } finally {
-      setLoading(false)
+    setAttempt(previous => previous + 1)
+  }
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+        try {
+          const meta = await fetchSessionDeckCourse(courseId)
+          const sessionDate = isCalendarDateKey(dateParam)
+            ? dateParam
+            : formatCalendarDateKey(new Date(), meta?.timezone || 'UTC')
+          if (!instructorId || !meta) throw new Error('Course unavailable.')
+          const [roster, calendar] = await Promise.all([
+            fetchSessionDeckSwimmers(courseId, sessionDate),
+            fetchInstructorCalendar(instructorId, sessionDate, sessionDate, courseId),
+          ])
+          const sessions = calendar.sessions.filter(item => !item.cancelled && (rawSlot === null || item.start === slotStart))
+          if (!sessions.length) throw new Error('This Session is cancelled or no longer scheduled. Return to the calendar to choose another time.')
+          const assigned = new Map(sessions.flatMap(item => item.childIds.map(id => [id, item.start] as const)))
+          const students = roster.filter(student => assigned.has(student.childId))
+          if (students.length !== assigned.size) throw new Error('The assignments changed. Reload the roster.')
+          const attendance = await loadSessionAttendance(instructorId, courseId, sessionDate)
+          if (cancelled) return
+          setComplianceByKey(null)
+          setFitnessByChild(null)
+          setCourseMeta(meta)
+          setDateKey(sessionDate)
+          setSwimmers(students.map(student => ({ ...student, slotStartTime: assigned.get(student.childId)! })))
+          const first = sessions[0]
+          setSessionSlot(sessions.length === 1 ? first : { ...first, start: first.windowStart, end: first.windowEnd, recurringStart: null })
+          setAttendanceMode(attendance.synced ? 'server' : 'device')
+          setMarks(attendance.marks)
+          setAttendanceWarning(attendance.warning)
+        } catch (err) {
+          if (!cancelled) setError(formatAppError(err))
+        } finally {
+          if (!cancelled) setLoading(false)
+        }
     }
-  }, [courseId, dateParam, slotStart, rawSlot])
-
-  useEffect(() => {
     void load()
-  }, [load])
+    return () => { cancelled = true }
+  }, [courseId, dateParam, slotStart, rawSlot, instructorId, attempt])
 
   useEffect(() => {
-    setFitnessByChild(null)
     if (!courseMeta || !dateKey || swimmers.length === 0) return
     let cancelled = false
     void fetchDeckFitness({
@@ -122,7 +130,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
       childIds: swimmers.map((swimmer) => swimmer.childId),
       dateKey,
       timeZone: courseMeta.timezone,
-      startTime: sessionSlot?.startTime ?? null,
+      startTime: sessionSlot?.start ?? null,
     })
       .then((next) => {
         if (!cancelled) setFitnessByChild(next)
@@ -133,10 +141,9 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
     return () => {
       cancelled = true
     }
-  }, [courseId, courseMeta, dateKey, sessionSlot?.startTime, swimmers])
+  }, [courseId, courseMeta, dateKey, sessionSlot?.start, swimmers])
 
   useEffect(() => {
-    setComplianceByKey(null)
     if (!dateKey || swimmers.length === 0) return
     let cancelled = false
     void fetchParentCourseForms(swimmers.map((swimmer) => ({ childId: swimmer.childId, courseId })), dateKey)
@@ -162,34 +169,33 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
     return pending
   }, [swimmers, complianceByKey, courseId])
 
-  async function setAttendance(childId: string, next: 'present' | 'absent') {
+  async function setAttendance(childId: string, next: AttendanceMark) {
     if (!dateKey || !user?.id) return
-    const previous = marks
-    const optimistic = { ...marks, [childId]: next }
-    setMarks(optimistic)
-    replaceAttendanceMap(courseId, dateKey, optimistic)
+    if (pendingMarks.has(childId)) return
+    setPendingMarks(current => new Set(current).add(childId))
+    const previous = marks[childId] ?? 'unmarked'
+    setMarks(current => ({ ...current, [childId]: next }))
     try {
-      await persistAttendanceMark({
-        courseId,
-        dateKey,
-        childId,
-        mark: next,
-        markedBy: user.id,
-      })
-      setAttendanceWarning(null)
-    } catch (err) {
-      if (attendanceTableMissing(err)) {
-        setAttendanceWarning(err instanceof Error ? err.message : 'Attendance is still on this device.')
-        return
+      if (attendanceMode === 'device') {
+        saveDeviceAttendance(user.id, courseId, dateKey, childId, next)
+      } else {
+        await persistAttendanceMark({ courseId, dateKey, childId, mark: next, markedBy: user.id })
       }
-      setMarks(previous)
-      replaceAttendanceMap(courseId, dateKey, previous)
+    } catch (err) {
+      setMarks(current => ({ ...current, [childId]: previous }))
       setError(formatAppError(err))
+    } finally {
+      setPendingMarks(current => {
+        const remaining = new Set(current)
+        remaining.delete(childId)
+        return remaining
+      })
     }
   }
 
+  const rosterPath = instructorSessionPath(courseId, dateKey ?? undefined, { slotStart: slotStart ?? undefined, from: calendarReturn })
   const timeLabel = sessionSlot
-    ? formatTimeRange12h(sessionSlot.startTime, sessionSlot.endTime)
+    ? formatTimeRange12h(sessionSlot.start, sessionSlot.end)
     : courseMeta?.scheduleDetails?.trim() || 'Session time TBD'
 
   const locationLabel =
@@ -232,7 +238,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
                     onNavigate(
                       instructorCourseDetailPath(courseId, {
                         date: dateKey ?? undefined,
-                        from: 'deck',
+                        from: 'deck', returnTo: rosterPath,
                       }),
                     )
                   }
@@ -265,7 +271,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
                     <span className="font-semibold text-slate-900">{counts.present}</span> of {swimmers.length} present
                     {counts.absent > 0 ? ` · ${counts.absent} absent` : ''}
                   </p>
-                  <p className="text-xs text-slate-500">Unmarked students don't count toward attendance</p>
+                  <p className="text-xs text-slate-500">{counts.unmarked} unmarked</p>
                 </div>
                 <div
                   role="progressbar"
@@ -286,14 +292,20 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
         {error ? (
           <div className="flex flex-col items-start gap-2">
             <AlertMessage>{error}</AlertMessage>
-          <Button type="button" variant="secondary" onClick={() => void load()}>Retry loading roster</Button>
+            <Button type="button" disabled={pendingMarks.size > 0} variant="secondary" onClick={retry}>Retry loading roster</Button>
           </div>
         ) : null}
 
-        {!loading ? (
+        {!loading && attendanceMode && sessionSlot?.recurringStart && (
+          <Button variant="secondary" disabled={pendingMarks.size > 0} onClick={() => onNavigate(
+            instructorTimeSlotPath(courseId, sessionSlot.recurringStart!, { day: sessionSlot.day, date: sessionSlot.date, from: rosterPath })
+          )}>Manage weekly assignments</Button>
+        )}
+        {!loading && attendanceMode ? (
           <DeckRoster
             swimmers={swimmers}
             marks={marks}
+            pendingMarks={pendingMarks}
             fitnessByChild={fitnessByChild ?? new Map()}
             formPendingByChild={formPendingByChild}
             checksAvailable={complianceByKey !== null && fitnessByChild !== null}
@@ -302,7 +314,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
             onOpenSwimmer={(childId) =>
               onNavigate(
                 instructorSwimmerPath(childId, {
-                  from: instructorSessionPath(courseId, dateKey ?? undefined, { slotStart: slotStart ?? undefined, from: calendarReturn }),
+                  from: rosterPath,
                 }),
               )
             }
@@ -311,7 +323,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
               if (!submissionId) return
               onNavigate(
                 instructorSubmissionPath(submissionId, {
-                  from: 'deck',
+                  from: 'deck', returnTo: rosterPath,
                   courseId,
                   date: dateKey,
                 }),
@@ -321,22 +333,22 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
             onShare={() =>
               onNavigate(
                 `${instructorShareCoursePath(courseId)}?from=${encodeURIComponent(
-                  instructorSessionPath(courseId, dateKey ?? undefined, { slotStart: slotStart ?? undefined, from: calendarReturn }),
+                  rosterPath,
                 )}`,
               )
             }
-            onLogProgress={(childId) => onNavigate(instructorProgressLogPath({ childId, courseId, date: dateKey }))}
+            onLogProgress={(childId) => onNavigate(instructorProgressLogPath({ childId, courseId, date: dateKey, returnTo: rosterPath }))}
           />
         ) : null}
 
-        {!loading && swimmers.length > 0 ? (
-          <footer className="flex items-center justify-center gap-1.5 pb-8 pt-2 text-xs text-slate-500">
+        {!loading && !error && swimmers.length > 0 ? (
+          <footer role="status" className="flex items-center justify-center gap-1.5 pb-8 pt-2 text-xs text-slate-500">
             <MaterialIcon
-              name={attendanceWarning ? 'cloud_off' : 'cloud_done'}
+              name={pendingMarks.size ? 'sync' : attendanceWarning ? 'cloud_off' : 'cloud_done'}
               size={16}
               className={attendanceWarning ? 'text-amber-600' : 'text-sky-700'}
             />
-            {attendanceWarning ?? `Attendance for ${footerDateLabel} is saved for this session.`}
+            {pendingMarks.size ? 'Saving attendance…' : attendanceWarning ?? (counts.unmarked === swimmers.length ? `No attendance recorded for ${footerDateLabel}.` : `Attendance saved for ${footerDateLabel}.`)}
           </footer>
         ) : null}
       </div>

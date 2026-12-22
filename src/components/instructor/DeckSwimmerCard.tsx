@@ -8,13 +8,14 @@ import { cn } from '../../lib/cn'
 
 interface DeckSwimmerCardProps {
   swimmer: SessionDeckSwimmer
+  savingAttendance: boolean
   mark: AttendanceMark
   formPending: boolean
   checksAvailable: boolean
   fitness?: DeckFitness | null
   onOpenSwimmer?: () => void
   onOpenSignedForm?: () => void
-  onMarkAttendance: (mark: 'present' | 'absent') => void
+  onMarkAttendance: (mark: AttendanceMark) => void
   onLogProgress: () => void
 }
 
@@ -34,6 +35,7 @@ export function DeckSwimmerCard({
   fitness,
   onOpenSwimmer,
   onOpenSignedForm,
+  savingAttendance,
   onMarkAttendance,
   onLogProgress,
 }: DeckSwimmerCardProps) {
@@ -121,6 +123,7 @@ export function DeckSwimmerCard({
         ) : null}
       </div>
 
+      {mark !== 'unmarked' && <button type="button" disabled={savingAttendance} className="min-h-11 text-sm font-semibold text-sky-800" aria-label={`Clear attendance for ${fullName}`} onClick={() => onMarkAttendance('unmarked')}>Clear attendance</button>}
       <div role="group" aria-label={`Attendance for ${fullName}`} className="grid grid-cols-2 gap-2">
         {(
           [
@@ -129,22 +132,21 @@ export function DeckSwimmerCard({
           ] as const
         ).map((option) => {
           const selected = mark === option.value
-          const faded = mark !== 'unmarked' && !selected
           return (
             <button
               key={option.value}
               type="button"
+              disabled={savingAttendance}
               aria-pressed={selected}
               onClick={() => onMarkAttendance(option.value)}
               className={cn(
                 'flex h-14 items-center justify-center gap-1.5 rounded-lg text-base font-bold text-white shadow-sm transition-all active:scale-[0.98]',
                 option.color,
                 selected && `ring-4 ${option.ring}`,
-                faded && 'opacity-40',
               )}
             >
               <MaterialIcon name={selected ? 'check_circle' : option.icon} size={22} filled={selected} />
-              {selected ? `Marked ${option.label.toLowerCase()}` : option.label}
+              {selected && savingAttendance ? 'Saving…' : selected ? `Marked ${option.label.toLowerCase()}` : option.label}
             </button>
           )
         })}

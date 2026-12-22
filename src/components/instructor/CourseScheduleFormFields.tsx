@@ -1,3 +1,5 @@
+import { scheduleInputFromFormValues } from './courseScheduleForm'
+import { SkeletonRows } from '../ui/LoadingSkeleton'
 import type { ReactNode } from 'react'
 import {
   ISO_WEEKDAYS,
@@ -8,7 +10,6 @@ import {
   formatTimeRange12h,
   parseSlotInterval,
   validateCourseCapacity,
-  type NewCourseScheduleInput,
 } from '../../lib/courseSchedule'
 import { Field, Input, MaterialIcon } from '../ui'
 import { cn } from '../../lib/cn'
@@ -17,6 +18,7 @@ import { courseInstallmentAmounts, estimateCourseTotal } from '../../lib/courseP
 import type { InstructorLocation } from '../../lib/api/instructorLocations'
 import type { CourseType } from '../../types/course'
 import { Button } from '../ui'
+import { DecimalValueInput } from '../payments/DecimalValueInput'
 
 function FormSection({ id, icon, title, description, children, compact = false }: { id: string; icon: string; title: string; description: string; children: ReactNode; compact?: boolean }) {
   return (
@@ -53,6 +55,8 @@ export interface CourseScheduleFormValues {
   course_type_id?: string | null
 }
 
+export type CourseScheduleFormSection = 'details' | 'schedule' | 'location' | 'enrollment' | 'payment'
+
 interface CourseScheduleFormFieldsProps {
   values: CourseScheduleFormValues
   onChange: (patch: Partial<CourseScheduleFormValues>) => void
@@ -72,6 +76,7 @@ interface CourseScheduleFormFieldsProps {
   courseTypesError?: string | null
   onManageCourseTypes?: () => void
   compact?: boolean
+  visibleSections?: CourseScheduleFormSection[]
 }
 
 export function CourseScheduleFormFields({
@@ -93,7 +98,9 @@ export function CourseScheduleFormFields({
   courseTypesError = null,
   onManageCourseTypes,
   compact = false,
+  visibleSections,
 }: CourseScheduleFormFieldsProps) {
+  const showSection = (section: CourseScheduleFormSection) => !visibleSections || visibleSections.includes(section)
   function toggleDay(day: number) {
     const next = values.daysOfWeek.includes(day)
       ? values.daysOfWeek.filter((d) => d !== day)
@@ -134,7 +141,7 @@ export function CourseScheduleFormFields({
 
   return (
     <>
-      {showName && onNameChange ? (
+      {showName && onNameChange && showSection('details') ? (
         <FormSection id="course-details-heading" icon="school" title="Course details" description="Give families a clear name they’ll recognize when they enroll." compact={compact}>
           <Input
             label="Course name"
@@ -164,13 +171,13 @@ export function CourseScheduleFormFields({
               </select>
               {onManageCourseTypes ? <Button type="button" variant="secondary" className="shrink-0" onClick={onManageCourseTypes}>Manage types</Button> : null}
             </div>
-            {courseTypesLoading ? <p role="status" className="text-xs text-on-surface-variant">Loading Course types…</p> : null}
+            {courseTypesLoading ? <SkeletonRows count={1} label="Loading Course types…" /> : null}
             {courseTypesError ? <p role="alert" className="text-xs text-error">{courseTypesError}</p> : null}
           </Field>
         </FormSection>
       ) : null}
 
-      <FormSection id="course-schedule-heading" icon="calendar_month" title="Schedule" description="Set the weekly days, session times, length, and season dates." compact={compact}>
+      {showSection('schedule') ? <FormSection id="course-schedule-heading" icon="calendar_month" title="Schedule" description="Set the weekly days, session times, length, and season dates." compact={compact}>
         <Field id="course-days" label="Meets on" hint="Required">
           <div className="flex flex-wrap gap-2" role="group" aria-labelledby="course-days">
             {ISO_WEEKDAYS.map((day) => {
@@ -275,9 +282,9 @@ export function CourseScheduleFormFields({
             />
           </Field>
         </div>
-      </FormSection>
+      </FormSection> : null}
 
-      <FormSection id="course-location-heading" icon="location_on" title="Location" description="Tell families where the sessions take place." compact={compact}>
+      {showSection('location') ? <FormSection id="course-location-heading" icon="location_on" title="Location" description="Tell families where the sessions take place." compact={compact}>
         <Field id="course-location" label="Saved location" hint={locationsLoading ? 'Loading saved locations…' : undefined}>
           <select id="course-location" value={values.location} onChange={(event) => onChange({ location: event.target.value })} className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-4 text-body-md text-on-surface">
             <option value="">Choose a location</option>
@@ -292,9 +299,9 @@ export function CourseScheduleFormFields({
         </div>
         <Input label="Location timezone (IANA)" value={values.timezone} onChange={(event) => onChange({ timezone: event.target.value })} placeholder="Area/City" hint="Required" required />
         <p className="flex items-start gap-2 rounded-2xl bg-surface-container-low px-4 py-3 text-sm leading-relaxed text-on-surface-variant"><MaterialIcon name="schedule" size={18} className="mt-0.5 shrink-0 text-primary" />Session times use this location timezone, including daylight-saving changes.</p>
-      </FormSection>
+      </FormSection> : null}
 
-      <FormSection id="course-enrollment-heading" icon="groups" title="Enrollment" description="Set the number of students this course can accept." compact={compact}>
+      {showSection('enrollment') ? <FormSection id="course-enrollment-heading" icon="groups" title="Enrollment" description="Set the number of students this course can accept." compact={compact}>
         <Input
           label="Maximum students (optional)"
           hint={availableSlotCount != null && availableSlotCount > 0 && values.daysOfWeek.length > 0 ? `${availableSlotCount * values.daysOfWeek.reduce((total, day) => total + (values.capacityByDay?.[day] ?? 1), 0)} available student time slots across selected days` : undefined}
@@ -306,9 +313,9 @@ export function CourseScheduleFormFields({
           onChange={(event) => onChange({ maxCapacity: event.target.value ? Number(event.target.value) : null })}
         />
         <p className="flex items-start gap-2 rounded-2xl bg-surface-container-low px-4 py-3 text-sm leading-relaxed text-on-surface-variant"><MaterialIcon name="info" size={18} className="mt-0.5 shrink-0 text-primary" />Course enrollment cannot exceed the total student time slots available across the selected weekly days.</p>
-      </FormSection>
+      </FormSection> : null}
 
-      <FormSection id="course-payment-heading" icon="payments" title="Course payment" description="Set what families are charged for each scheduled session. Payment Center reads this course pricing." compact={compact}>
+      {showSection('payment') ? <FormSection id="course-payment-heading" icon="payments" title="Course payment" description="Set what families are charged for each scheduled session. Payment Center reads this course pricing." compact={compact}>
         <div className="rounded-2xl border border-primary/20 bg-primary-fixed/25 p-4 md:p-5">
           <Field id="price" label="Price per session (USD)" hint={price?.trim() ? 'Saved course price' : 'Not set yet'}>
             <div className="relative flex items-center">
@@ -359,7 +366,7 @@ export function CourseScheduleFormFields({
             <div className="mb-3 flex items-baseline justify-between gap-3"><h4 className="font-semibold text-slate-900">Payment {index + 1}</h4><p className="text-base font-bold tabular-nums text-sky-800">${(stageAmounts[index] ?? 0).toFixed(2)}</p></div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field id={`installment-value-${index}`} label={paymentSchedule.kind === 'percent' ? 'Share (%)' : 'Amount (USD)'}>
-                <input id={`installment-value-${index}`} type="number" min="0" step="0.01" value={stage.value} onChange={event => { const stages = [...paymentSchedule.stages]; stages[index] = {...stage,value:Number(event.target.value)}; onChange({payment_schedule:{...paymentSchedule,stages}}) }} className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-3 text-body-md" />
+                <DecimalValueInput id={`installment-value-${index}`} value={stage.value} onChange={value => { const stages = [...paymentSchedule.stages]; stages[index] = {...stage,value}; onChange({payment_schedule:{...paymentSchedule,stages}}) }} className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-3 text-body-md" />
               </Field>
               <Field id={`installment-due-${index}`} label="Due">
                 <select id={`installment-due-${index}`} value={stage.dueRule === 'enrollment' ? 'now' : String(stage.daysBefore)} onChange={event => { const value=event.target.value; const stages=[...paymentSchedule.stages]; stages[index]={...stage,dueRule:value==='now'?'enrollment':'course_start',daysBefore:value==='now'?0:Number(value)}; onChange({payment_schedule:{...paymentSchedule,stages}}) }} className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-3 text-body-md"><option value="now">Due now</option><option value="7">1 week before Course starts</option><option value="1">1 day before Course starts</option><option value="0">On first day</option></select>
@@ -369,39 +376,7 @@ export function CourseScheduleFormFields({
           {paymentSchedule.kind === 'percent' && Math.abs(paymentSchedule.stages.reduce((sum, stage) => sum + stage.value, 0) - 100) > 0.001 ? <p role="alert" className="mt-3 text-sm text-error">Installment percentages must total 100%.</p> : null}
           {paymentSchedule.kind === 'fixed' && Math.abs(paymentSchedule.stages.reduce((sum, stage) => sum + stage.value, 0) - courseTotal) > 0.009 ? <p role="alert" className="mt-3 text-sm text-error">Fixed installment amounts must total ${courseTotal.toFixed(2)}.</p> : null}
         </div>
-      </FormSection>
+      </FormSection> : null}
     </>
   )
-}
-
-export function scheduleFormValuesFromInput(
-  schedule: NewCourseScheduleInput,
-  location: string,
-  timezone: string,
-): CourseScheduleFormValues {
-  return {
-    timezone,
-    location,
-    laneDetail: schedule.locationDetail ?? '',
-    daysOfWeek: schedule.daysOfWeek,
-    capacityByDay: schedule.capacityByDay,
-    startTime: schedule.startTime,
-    endTime: schedule.endTime,
-    seasonStart: schedule.seasonStart ?? '',
-    seasonEnd: schedule.seasonEnd ?? '',
-    slotIntervalMinutes: schedule.slotIntervalMinutes ?? null,
-  }
-}
-
-export function scheduleInputFromFormValues(values: CourseScheduleFormValues): NewCourseScheduleInput {
-  return {
-    daysOfWeek: values.daysOfWeek,
-    capacityByDay: values.capacityByDay,
-    startTime: values.startTime,
-    endTime: values.endTime,
-    locationDetail: values.laneDetail || null,
-    seasonStart: values.seasonStart || null,
-    seasonEnd: values.seasonEnd || null,
-    slotIntervalMinutes: parseSlotInterval(values.slotIntervalMinutes),
-  }
 }

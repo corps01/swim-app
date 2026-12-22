@@ -1,3 +1,4 @@
+import { NotificationBell } from '../notifications/Inbox'
 import { useState } from 'react'
 import { ProfileAvatar } from '../ui'
 import { MaterialIcon } from '../ui'
@@ -37,13 +38,15 @@ export function AppNavigationHeader({
 }: AppNavigationHeaderProps) {
   const [profileOpen, setProfileOpen] = useState(false)
   return (
-    <header className={`fixed inset-x-0 top-0 z-50 border-b border-outline-variant/40 bg-white/95 pt-safe backdrop-blur-xl ${fullWidth ? '' : 'md:left-64'}`}>
-      <div className="mx-auto flex h-14 w-full items-center justify-between gap-3 px-3 sm:px-5 lg:px-8">
+    <header className={`fixed inset-x-0 top-0 z-50 border-b border-outline-variant/40 pt-safe ${fullWidth ? '' : 'md:left-64'}`}>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-white/95 backdrop-blur-xl" />
+      <div className="relative mx-auto flex h-14 w-full items-center justify-between gap-3 px-3 sm:px-5 lg:px-8">
         <div className="flex min-w-0 items-center">
           {screenTitle && onBack ? <AppPageHeading title={screenTitle} onBack={onBack} /> : null}
         </div>
         {showProfile ? (
-          <div className="relative">
+          <div className="relative flex shrink-0 items-center">
+            <NotificationBell navigate={onNavigate} closeProfile={() => setProfileOpen(false)} />
             <button
               type="button"
               aria-label={profileLabel}
@@ -54,7 +57,7 @@ export function AppNavigationHeader({
               <ProfileAvatar name={profileName ?? undefined} avatarUrl={profileAvatarUrl} size="sm" />
             </button>
             {profileOpen ? (
-              <div className="absolute right-0 top-14 z-50 w-52 rounded-2xl border border-outline-variant/50 bg-white p-2 shadow-lg" role="menu" aria-label="Profile menu">
+              <div className="absolute right-0 top-14 z-50 max-h-[calc(100dvh-6rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain w-52 rounded-2xl border border-outline-variant/50 bg-white p-2 shadow-lg" role="menu" aria-label="Profile menu">
                 {profileMenuItems.map((item) => (
                   <button key={item.href} type="button" role="menuitem" onClick={() => { setProfileOpen(false); onNavigate(item.href) }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-on-surface hover:bg-surface-container-low">
                     <MaterialIcon name={item.icon} size={20} className="text-primary" />

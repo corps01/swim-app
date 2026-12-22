@@ -1,3 +1,4 @@
+import { validatedUpload, rasterFile } from './validatedUpload'
 import { getSupabaseClient } from '../supabase'
 import { formatAppError } from '../errors'
 import { defaultDocumentSettings, type BillingWorkspace, type DocumentSettings, type PaymentStage, type Receipt, type StagePreview } from '../billing'
@@ -50,9 +51,10 @@ export async function uploadReceiptAsset(accountId: string, kind: 'logo' | 'sign
   if (/<script|<foreignObject|\bon\w+\s*=|(?:href|src)\s*=\s*["']\s*(?:https?:|\/\/|data:)/i.test(svg) || !/<svg[\s>]/i.test(svg)) throw new Error('This SVG contains unsupported or external content.')
   safeFile = new File([svg.replace(/<\?xml[^>]*>/gi,'').replace(/<!DOCTYPE[^>]*>/gi,'')], file.name, { type: file.type })
  }
- const ext = file.type === 'image/svg+xml' ? 'svg' : file.type === 'image/jpeg' ? 'jpg' : 'png'
+ safeFile = await rasterFile(safeFile)
+ const ext = safeFile.type === 'image/jpeg' ? 'jpg' : 'png'
  const path = `${accountId}/receipt-assets/${kind}-${crypto.randomUUID()}.${ext}`
- const { error } = await getSupabaseClient().storage.from('instructor-branding').upload(path, safeFile, { contentType: safeFile.type, upsert: false })
+ const { error } = await validatedUpload('instructor-branding', path, safeFile)
  if (error) throw new Error(formatAppError(error))
  return path
 }
@@ -80,7 +82,7 @@ export async function attachReceipt(enrollmentId: string, obligationId: string, 
  const id = crypto.randomUUID(), ext = file.type === 'application/pdf' ? 'pdf' : file.type === 'image/png' ? 'png' : 'jpg'
  const path = `${enrollmentId}/${id}/receipt.${ext}`
  const bucket = getSupabaseClient().storage.from('payment-receipts')
- const { error } = await bucket.upload(path, file, { contentType: file.type, upsert: false })
+ const { error } = await validatedUpload('payment-receipts', path, file)
  if (error) throw new Error(formatAppError(error))
  try { await rpc<void>('attach_payment_receipt', { oid: obligationId, rid: id, file_path: path, file_name: file.name.slice(0, 200) }) }
  catch (err) {

@@ -1,3 +1,4 @@
+import { AgendaBackdrop } from '../home/AgendaBackdrop'
 import type { AgendaSession } from '../../lib/api/agenda'
 import { greetingForTimeZone } from '../../lib/agendaSessionTiming'
 import { MaterialIcon } from '../ui'
@@ -49,19 +50,9 @@ export function InstructorAgendaHeroCard({
 
   return (
     <div className={`relative overflow-hidden rounded-2xl bg-[#0B2545] text-white ${compact ? 'p-4 sm:p-5' : 'p-card-padding'} shadow-sm`}>
-      <div
-        className="pointer-events-none absolute -right-12 -top-12 size-44 rounded-full bg-[#0284C7]/20 blur-2xl"
-        aria-hidden
-      />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="agenda-wave-box">
-          <div className="agenda-wave" />
-          <div className="agenda-wave agenda-wave-two" />
-          <div className="agenda-wave agenda-wave-three" />
-        </div>
-      </div>
-
-      {compact ? <div className="relative z-10 min-w-0">
+      <AgendaBackdrop />
+      {compact ? <div className="relative z-10 flex min-w-0 flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
           <h2 className="text-lg font-bold tracking-tight text-white">{greeting}, Instructor {firstName}</h2>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-white/75" aria-label="Selected day totals">
           <span className="font-semibold text-[#67E8F9]">{dateLabel}</span>
@@ -69,6 +60,7 @@ export function InstructorAgendaHeroCard({
           <span><strong className="text-white">{loading ? '—' : metrics.swimmerCount}</strong> {branding.studentTermPlural}</span>
           <span className={!loading && metrics.safetyFlags > 0 ? 'font-semibold text-[#FDBA74]' : ''}><strong>{loading ? '—' : metrics.safetyFlags}</strong> {metrics.safetyFlags === 1 ? 'alert' : 'alerts'}</span>
           {facilityLabel !== 'Your schedule' && <span>{facilityLabel}</span>}
+        </div>
         </div>
       </div> : <div className="relative z-10 flex flex-col gap-1">
         <div className="flex items-center justify-between gap-2">

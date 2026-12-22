@@ -203,3 +203,27 @@ After migration 42 apply [43](../../supabase/migrations/20261216000300_43_instru
 ### PayPal sandbox sellers
 
 Apply [45](../../supabase/migrations/20261216000500_45_paypal_sellers.sql) after 44. Deploy paypal-seller, paypal-platform-webhook, paypal-sandbox-webhook, paypal-create-order and paypal-capture-order. Keep the original Merchant credentials and webhook separate. In the new sandbox Platform app register paypal-platform-webhook for capture completed, declined, denied and refunded. Set PAYPAL_PLATFORM_MERCHANT_ID (platform account), PAYPAL_PLATFORM_CLIENT_SECRET, PAYPAL_PLATFORM_WEBHOOK_ID and optional PAYPAL_PLATFORM_BN_CODE. Set PAYPAL_PLATFORM_CLIENT_ID last. This switches new checkout to instructor recipients and blocks checkout for unconnected instructors. Use distinct platform, seller and buyer accounts. Instructors open Payments → Connect PayPal, sign in, then Check connection. Recipient changes require administrative review.
+
+### Notification delivery
+
+After 45, [46](../../supabase/migrations/20261216000600_46_close_competing_booking_requests.sql) closes competing booking requests. Apply [47](../../supabase/migrations/20261216000700_47_notification_delivery.sql) after 46 with preferences (08) and the private schema (34) installed. Follow the [worker setup and event map](../NOTIFICATIONS.md). Existing inbox rows are never resent.
+
+### In-app inbox
+
+Apply [50](../../supabase/migrations/20261217000100_50_private_progress_photos.sql) last after 20 and 49. It makes progress photos private, checks file ownership and limits parent linking to trusted creation RPCs. Deploy the authenticated timeline client together with this change. Never replay 01 or 05 over these policies.
+
+Apply [49](../../supabase/migrations/20261216000900_49_in_app_events.sql) after 47 for additional inbox events and schedule read synchronization. It does not depend on the separate capacity migration 48. No worker is required for in-app delivery. See [in-app review](../NOTIFICATIONS.md#in-app-review).
+
+### Upload and course security · December 17
+
+[51](../../supabase/migrations/20261217194846_51_upload_access.sql) checks upload ownership using the caller's JWT. [52](../../supabase/migrations/20261217195500_52_progress_upload_permits.sql) preserves instructor ownership through a temporary permit. [53](../../supabase/migrations/20261217200000_53_course_lookup_limit.sql) restricts course previews to signed-in users with a shared five-minute window for five misses. [54](../../supabase/migrations/20261217210000_54_require_validated_upload.sql) blocks direct Storage writes. Stage 54 separately after deploying the validated-upload function and updated client to avoid interrupting older uploads. See [verification and rollout](../SECURITY_CHECKLIST_2026-12-17.md).
+
+### Enrollment season preview · December 17
+
+[55](../../supabase/migrations/20261217220000_55_enrollment_season_preview.sql) uses the guarded code lookup from 53 or an exact discoverable rule and start time from 48. It is independent of Storage migration 54. Only signed-in callers can request a preview. Counts use inclusive course-local dates and exclude cancellations. An unassigned preview counts distinct course days. Open-ended rules have no finite total. Run [the synthetic fixture](../../scripts/verification/enrollment-season.mjs) with NODE_PATH pointing to the directory containing @electric-sql/pglite.
+
+[56](../../supabase/migrations/20261217230000_56_booking_decision_feedback.sql) supersedes the approval function in 48. It rechecks the request after acquiring the course lock to distinguish filled places from other stale decisions. See the [concurrency rerun](../BOOKING_RACE_2026-12-17.md#approval-feedback-after-migration-56).
+
+[57](../../supabase/migrations/20261218000100_57_instructor_opening_alerts.sql) adds private, family-level [opening preferences and instructor approval](../INSTRUCTOR_WAITLIST.md). Apply after 48 and 49. Independent of staged 54.
+
+[58](../../supabase/migrations/20261218000200_58_family_today_openings.sql) follows 57 and adds an authenticated family lookup for [Parent Today](../INSTRUCTOR_WAITLIST.md#parent-today).

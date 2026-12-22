@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import type { Booking, Payment } from '../../lib/api/paypal'
-import { PARENT_WAITLIST_PATH } from '../../lib/appNavigation'
+import { parentEnrollPath, PARENT_WAITLIST_PATH } from '../../lib/appNavigation'
 import { useAppPath } from '../../hooks/useAppPath'
 import { money } from '../../lib/billing'
 import { addMinutesToClock, formatTimeRange12h, weekdayLong } from '../../lib/courseSchedule'
 import { formatDateOnlyForDisplay } from '../../lib/dateOnly'
-import { MaterialIcon, ProfileAvatar } from '../ui'
+import { EmptyState, MaterialIcon, ProfileAvatar } from '../ui'
 import { ActionButton as Button } from '../ui/ActionButton'
 
 const usd = (value: number) => money(value, 'USD')
@@ -84,7 +84,7 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
         <div className="grid grid-cols-2 gap-3 tabular-nums">
           <div className="col-span-2 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary p-4 text-white">
             <div className="min-w-0"><h3 className="text-sm font-semibold">Ready to pay</h3>
-              <p className="my-1 text-3xl font-bold tracking-tight sm:text-4xl">{usd(outstanding / 100)}</p>
+              <p className="my-1 [overflow-wrap:anywhere] text-3xl font-bold tracking-tight sm:text-4xl">{usd(outstanding / 100)}</p>
               <p className="text-xs opacity-80">{due.length ? due.length + (due.length === 1 ? ' approved booking' : ' approved bookings') : 'No booking payments due'}</p>
             </div>
             {due.length === 1 ? <Button variant="secondary" onClick={()=>open('booking',due[0].booking.id)}>Pay now</Button> :
@@ -97,7 +97,7 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
             ['In review',rows.filter(r=>r.status==='In review').length,'bg-amber-50 text-amber-950'],
             ['Refunded',usd(refunded / 100),'bg-surface-dim'],
             ['Processing',rows.filter(r=>r.status==='Processing').length,'bg-surface-dim'],
-          ].map(([label,value,style])=><div key={label} className={'min-w-0 rounded-xl p-3 sm:p-4 '+style}>
+          ].map(([label,value,style])=><div key={label} className={'flex min-w-0 flex-col gap-1 rounded-xl p-3 sm:p-4 '+style}>
             <p className="text-sm font-semibold">{label}</p>
             <p className="mt-1 text-lg font-bold tracking-tight sm:text-xl">{value}</p>
           </div>)}
@@ -136,7 +136,7 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
               <p className="font-semibold">{weekdayLong(b.day_of_week)} · {formatTimeRange12h(b.slot_start_time,addMinutesToClock(b.slot_start_time,d.minutes)||b.slot_start_time)}</p>
               <p className="text-xs text-slate-600">{d.timezone}</p>
               <p className="mt-1 text-slate-600">{[d.facility,d.address].filter(Boolean).join(' · ')}</p>
-              <details className="mt-1"><summary className="cursor-pointer py-1 font-semibold text-sky-800">Booking details</summary>
+              <details className="mt-1"><summary className="min-h-11 cursor-pointer py-3 font-semibold text-sky-800">Booking details</summary>
                 <p>{d.start && formatDateOnlyForDisplay(d.start)} – {d.end ? formatDateOnlyForDisplay(d.end) : 'Ongoing'}</p>
                 <p>{d.notes}</p>
                 {status==='In review' && <p>Checkout opens after instructor approval.</p>}
@@ -157,7 +157,12 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
           </article>
         })}
       </div>
-      {!visible.length && <p className="py-4 text-sm text-slate-600">{rows.length?'No bookings match your search.':'Booking requests and PayPal receipts will appear here.'}</p>}
+      {!visible.length && <EmptyState icon="event_available"
+        title={rows.length ? 'No matching bookings' : 'No bookings yet'}
+        description={rows.length ? 'Try another search or booking status.' : 'Your booking requests and PayPal receipts will appear here.'}
+        action={rows.length
+          ? <Button onClick={() => { search(''); setFilter('') }}>Clear filters</Button>
+          : <Button onClick={() => navigate(parentEnrollPath())}>Find a course</Button>} />}
     </section>
   </>
 }

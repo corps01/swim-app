@@ -1,3 +1,4 @@
+import { LoadingSkeleton } from '../ui/LoadingSkeleton'
 import { useEffect, useRef, useState } from 'react'
 import { paypalConfig, paypalOrder, type Payment } from '../../lib/api/paypal'
 
@@ -67,6 +68,6 @@ export function PayPalButton({booking,onPaid}:{booking:string;onPaid:(payment:Pa
     void mount().catch(e=>{if(active){set(e.message || 'PayPal unavailable.')}})
     return ()=>{active=false;void buttons?.close().catch(()=>undefined)}
   },[booking,attempt])
-  return <div><div ref={container} key={attempt}/><p role="status">{message}</p>
+  return <div><div ref={container} key={attempt}/>{message === 'Loading PayPal…' ? <LoadingSkeleton label={message}><div className="h-12 w-full rounded-lg bg-slate-200" /></LoadingSkeleton> : <p role="status">{message}</p>}
     {message && !message.endsWith('…') && <button type="button" className="underline" onClick={()=>retry(x=>x+1)}>Reload checkout</button>}</div>
 }

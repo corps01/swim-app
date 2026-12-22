@@ -134,3 +134,11 @@ export async function setCourseDiscoveryVisibility(input: {
   })
   if (error) throw new Error(formatAppError(error))
 }
+
+export async function fetchPendingBookingCount(instructorId: string): Promise<number> {
+  const { count, error } = await getSupabaseClient().from('booking_requests')
+    .select('id', { count: 'exact', head: true })
+    .eq('instructor_id', instructorId).eq('status', 'pending_review')
+  if (error || count === null) throw new Error(error ? formatAppError(error) : 'Booking count unavailable')
+  return count
+}

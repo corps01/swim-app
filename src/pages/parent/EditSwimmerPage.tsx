@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
+import { useCallback, useMemo, useState, type FormEvent } from 'react'
 import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
 import { useAuth } from '../../hooks/useAuth'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
@@ -108,14 +109,12 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
     [applyFormFields],
   )
 
-  useEffect(() => {
-    if (!swimmer) {
-      applyFormFields(EMPTY_FORM)
-      return
-    }
-    resetFormFromSwimmer(swimmer)
-    setAvatarUrl(swimmer.avatarUrl)
-  }, [swimmer, childId, resetFormFromSwimmer, applyFormFields])
+  const [sourceSwimmer, setSourceSwimmer] = useState<SwimmerRosterEntry>()
+  if (sourceSwimmer !== swimmer) {
+    setSourceSwimmer(swimmer)
+    applyFormFields(swimmer ? formFieldsFromSwimmer(swimmer) : EMPTY_FORM)
+    setAvatarUrl(swimmer?.avatarUrl ?? null)
+  }
 
   const age = ageFromDateOfBirth(dateOfBirth)
   const notesCount = notes.length
@@ -174,7 +173,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
   if (loading && !swimmer) {
     return (
       <RoleFlowLayout title="Edit student" onBack={onBack} onSignOut={onSignOut} variant="flow">
-        <p className="text-body-md text-on-surface-variant">Loading profile…</p>
+        <SkeletonRows count={3} label="Loading profile…" />
       </RoleFlowLayout>
     )
   }
@@ -192,7 +191,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
 
   return (
     <RoleFlowLayout title="Edit student profile" subtitle={displayName} onBack={requestBack} onSignOut={onSignOut} variant="flow">
-      <div className="flex flex-col gap-stack-loose pb-8">
+      <div className="flex flex-col gap-4 pb-8 pt-4">
         {dirty ? (
           <div className="flex items-center justify-between rounded-2xl bg-amber-500/10 px-3.5 py-3">
             <p className="flex items-center gap-2 text-label-md text-on-surface">
@@ -209,7 +208,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
           </div>
         ) : null}
 
-        <div className="flex flex-col items-center rounded-3xl bg-surface-container-lowest p-stack-base text-center shadow-[0_4px_16px_-2px_rgba(8,145,178,0.08)]">
+        <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm">
           <div className="relative mb-3">
             <ProfilePhotoEditor name={`${swimmer.firstName} ${swimmer.lastName}`} avatarUrl={avatarUrl} size="2xl" onChange={handlePhoto} />
           </div>
@@ -220,7 +219,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
         </div>
 
         <form className="flex flex-col gap-stack-loose" onSubmit={(event) => void handleSave(event)}>
-          <section className="flex flex-col gap-4 rounded-3xl bg-surface-container-lowest p-card-padding shadow-sm">
+          <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <h3 className="flex items-center gap-2 text-headline-sm text-on-surface">
               <MaterialIcon name="badge" size={22} className="text-primary" />
               Personal information
@@ -270,7 +269,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
             </div>
           </section>
 
-          <section className="flex flex-col gap-3 rounded-3xl bg-surface-container-lowest p-card-padding shadow-sm">
+          <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <h3 className="flex items-center gap-2 text-headline-sm text-on-surface">
               <MaterialIcon name="health_and_safety" size={22} className="text-tertiary" />
             Additional notes
@@ -296,7 +295,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
 
           {discardOpen ? (
             <section
-              className="rounded-3xl border border-error/30 bg-error-container/30 p-card-padding"
+              className="rounded-2xl border border-error/30 bg-error-container/30 p-card-padding"
               aria-labelledby="discard-edits-title"
             >
               <h4 id="discard-edits-title" className="text-headline-sm text-on-error-container">
@@ -333,7 +332,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
 
       {toast ? (
         <div
-          className="pointer-events-none fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full bg-on-surface px-4 py-2 text-label-sm text-surface-container-lowest shadow-lg"
+          className="pointer-events-none fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] max-w-[90vw] left-1/2 z-50 -translate-x-1/2 rounded-full bg-on-surface px-4 py-2 text-label-sm text-surface-container-lowest shadow-lg"
           role="status"
         >
           {toast}

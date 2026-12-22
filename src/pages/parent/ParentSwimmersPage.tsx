@@ -1,7 +1,8 @@
+import { InstructorSwimmersToolbar as StudentSearch } from '../../components/instructor/InstructorSwimmersToolbar'
 import { parentErrorMessage } from '../../lib/errors'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { useEffect, useState } from 'react'
-import { consumeQuestionnaireSigned } from '../../lib/questionnaireNotice'
+import { consumeQuestionnaireSigned, hasQuestionnaireSignedNotice } from '../../lib/questionnaireNotice'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { ParentHomeSwimmerCard } from '../../components/home/ParentHomeSwimmerCard'
 import { useAuth } from '../../hooks/useAuth'
@@ -22,11 +23,16 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
   const { user } = useAuth()
   const parentId = user?.id
   const { swimmers, loading, error, refresh } = useParentSwimmers(parentId)
-  const [toast, setToast] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+  const query = search.trim().toLowerCase()
+  const matches = swimmers.filter(student =>
+    !query || `${student.firstName} ${student.lastName}`.toLowerCase().includes(query)
+    || student.enrollments.some(row => row.courseName?.toLowerCase().includes(query)),
+  )
+  const [toast, setToast] = useState<string | null>(() => hasQuestionnaireSignedNotice() ? 'Questionnaire signed.' : null)
 
   useEffect(() => {
-    if (!consumeQuestionnaireSigned()) return
-    setToast('Questionnaire signed.')
+    consumeQuestionnaireSigned()
   }, [])
 
   useEffect(() => {
@@ -51,29 +57,34 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
           <div>
             <p className="mt-0.5 text-sm text-slate-600">Open a student for progress, health notes, and forms.</p>
           </div>
-          <button
-            type="button"
+          <Button
+            className="w-full sm:w-auto"
+            leadingIcon={<MaterialIcon name="add" size={18} />}
             onClick={() => onNavigate(parentCreateSwimmerPath(PARENT_SWIMMERS_PATH))}
-            className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 self-start rounded-lg bg-sky-800 px-4 text-sm font-semibold text-white shadow-sm hover:bg-sky-800 sm:self-auto"
           >
-            <MaterialIcon name="add" size={18} />
             Add student
-          </button>
+          </Button>
         </section>
+        {swimmers.length > 0 && <StudentSearch familyView search={search} onSearchChange={setSearch} />}
 
         {error ? <div className="space-y-2"><AlertMessage>{parentErrorMessage(error)}</AlertMessage><Button variant="secondary" onClick={() => void refresh()}>Retry students</Button></div> : null}
 
         {loading ? (
-          <SkeletonCards label="Loading students" layout="studentSummary" gridClassName="grid grid-cols-1 gap-4 lg:grid-cols-2" />
+          <SkeletonCards label="Loading students" layout="student" gridClassName="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4" />
         ) : error ? null : swimmers.length === 0 ? (
           <EmptyState
             title="No students yet"
             description="Create a student profile now. You can join a course later with your instructor’s code."
 
           />
+        ) : matches.length === 0 ? (
+          <div className="grid justify-items-center gap-3">
+            <EmptyState title="No matching students" description="Try another student or course name." />
+            <Button variant="secondary" onClick={() => setSearch('')}>Clear search</Button>
+          </div>
         ) : (
-          <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {swimmers.map((swimmer) => (
+          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
+            {matches.map((swimmer) => (
               <li key={swimmer.id} className="min-w-0">
                 <ParentHomeSwimmerCard swimmer={swimmer} onOpenSwimmer={() => onNavigate(parentSwimmerPath(swimmer.id))} />
               </li>
@@ -84,7 +95,7 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
 
       {toast ? (
         <div
-          className="pointer-events-none fixed bottom-24 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-on-surface/95 px-4 py-2.5 text-label-sm font-semibold text-surface-container-lowest shadow-lg backdrop-blur md:bottom-8"
+          className="pointer-events-none fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] max-w-[90vw] left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-on-surface/95 px-4 py-2.5 text-label-sm font-semibold text-surface-container-lowest shadow-lg backdrop-blur md:bottom-8"
           role="status"
         >
           <MaterialIcon name="check_circle" size={16} className="text-secondary-container" filled />

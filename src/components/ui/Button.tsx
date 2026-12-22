@@ -44,11 +44,13 @@ export function Button({
       disabled={disabled}
       variant={variants[variant]}
       size={sizes[size]}
-      outline={variant === 'secondary'}
+      outline={false}
       rounded={variant === 'icon'}
       square={variant === 'icon'}
       className={cn(
-        'min-h-11 min-w-11 rounded-lg',
+        'min-h-11 min-w-11 max-w-full rounded-lg whitespace-normal',
+        variant === 'primary' && 'bg-primary text-white hover:bg-primary-hover',
+        variant === 'secondary' && 'border border-slate-300 bg-white text-primary hover:bg-slate-50',
         size === 'md' && 'min-h-12',
         size === 'lg' && 'min-h-[52px]',
         variant === 'ghost' && 'h-auto px-3 text-label-md',

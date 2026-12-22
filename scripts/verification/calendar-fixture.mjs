@@ -24,7 +24,8 @@ const control={calendarError:false,agendaError:false,reminderError:false,delay:0
 const requests=[]
 const rows={classes,class_schedule_rules:rules,class_schedule_exceptions:[{id:id(500),class_id:cid,exception_date:'2026-12-10',is_cancelled:true,note:'Location closed'},{id:id(501),class_id:cid2,exception_date:'2026-12-11',is_cancelled:false,override_start_time:'10:00:00',override_end_time:'11:30:00',note:'Later start'}],children,child_instructor_relationships:links,parent_child_relationships:children.map(c=>({parent_id:parent,child_id:c.id})),class_forms:classForms,form_submissions:submissions,question_bank:[{id:question,category:'isr_buds',question_text:'Fever since the last session?',bank_order:1}],form_template_questions:[{template_id:buds,question_id:question,question_bank:{category:'isr_buds'}}],form_templates:[{id:buds,title:'Daily BUDS'},{id:waiver,title:'Participation waiver'}],profiles:[{id:instructor,role:'instructor',full_name:'Cynthia Rivera',created_at:user.created_at},{id:parent,role:'parent',full_name:'Jordan Lane',created_at:user.created_at}],instructor_branding:[{instructor_id:instructor,business_name:'Cynthia Learning Studio',logo_path:null,student_term_singular:'student',student_term_plural:'students'}]}
 function filter(data,url){return data.filter(row=>[...url.searchParams].every(([key,v])=>{if(['select','order','offset','limit','or'].includes(key))return true;const [op,...rest]=v.split('.'),value=rest.join('.');if(op==='eq')return String(row[key])===value;if(op==='in')return value.slice(1,-1).split(',').includes(String(row[key]));if(op==='gte')return row[key]>=value;if(op==='lte')return row[key]<=value;if(op==='is')return value==='null'?row[key]==null:true;return true})).slice(Number(url.searchParams.get('offset')??0),Number(url.searchParams.get('offset')??0)+Number(url.searchParams.get('limit')??10000))}
-http.createServer(async(req,res)=>{
+const attendance=[]
+export const server=http.createServer(async(req,res)=>{
  res.setHeader('Access-Control-Allow-Origin','*');res.setHeader('Access-Control-Allow-Headers','*');res.setHeader('Access-Control-Allow-Methods','GET,POST,PATCH,DELETE,OPTIONS');res.setHeader('Content-Type','application/json')
  if(req.method==='OPTIONS'){res.end('{}');return}
  const url=new URL(req.url,'http://127.0.0.1:54329'),resource=url.pathname.split('/').at(-1)
@@ -59,6 +60,17 @@ http.createServer(async(req,res)=>{
   else if(resource==='assign_class_slot'){
    assignments=assignments.filter(a=>!(a.class_id===body.p_class_id&&a.child_id===body.p_child_id&&a.day_of_week===body.p_day_of_week));if(body.p_slot_start)assignments.push({class_id:body.p_class_id,child_id:body.p_child_id,day_of_week:body.p_day_of_week,slot_start_time:body.p_slot_start});data=null
   } else data=null
+ } else if(resource==='class_schedule_exceptions' && req.method==='POST'){
+  rows.class_schedule_exceptions=rows.class_schedule_exceptions.filter(row=>row.class_id!==body.class_id||row.exception_date!==body.exception_date)
+  rows.class_schedule_exceptions.push(body)
+ } else if(resource==='attendance_logs'){
+  if(req.method==='POST'){
+   const prior=attendance.find(row=>row.child_id===body.child_id&&row.class_id===body.class_id&&row.session_date===body.session_date)
+   if(prior)Object.assign(prior,body)
+   else attendance.push(body)
+  }else if(req.method==='DELETE'){
+   for(const row of filter(attendance,url))attendance.splice(attendance.indexOf(row),1)
+  }else data=filter(attendance,url)
  } else if(resource==='class_slot_assignments')data=filter(assignments,url)
  else if(resource==='notification_preferences')data={user_id:instructor,push_notifications_enabled:false,local_session_alarms_enabled:false}
  else if(rows[resource]){

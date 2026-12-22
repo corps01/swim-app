@@ -8,6 +8,14 @@ export function markQuestionnaireSigned() {
   }
 }
 
+export function hasQuestionnaireSignedNotice(): boolean {
+  try {
+    return sessionStorage.getItem(SIGNED_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
 export function consumeQuestionnaireSigned(): boolean {
   try {
     if (sessionStorage.getItem(SIGNED_KEY) !== '1') return false

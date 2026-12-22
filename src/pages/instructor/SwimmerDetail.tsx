@@ -1,3 +1,5 @@
+import { scheduleRequest } from '../../lib/scheduleRequest'
+import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { fetchInstructorStudent, type InstructorStudentRecord } from '../../lib/api/instructorStudent'
 import { ageFromDateOfBirth, formatDateOfBirth } from '../../lib/swimmers'
@@ -57,9 +59,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
     }
   }, [childId])
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  useEffect(() => scheduleRequest(load), [load])
 
   function selectTab(next: InstructorStudentTab) {
     if (next === tab) return
@@ -74,6 +74,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
   const profile = record?.profile ?? null
   const fullName = profile ? `${profile.firstName} ${profile.lastName}`.trim() : 'Student'
   const age = profile?.dateOfBirth ? ageFromDateOfBirth(profile.dateOfBirth) : null
+  const [smsConsent, setSmsConsent] = useState<string | null>(null)
   const phone = profile?.parentPhone?.replace(/\s/g, '') || null
   const firstCourseId = profile?.courses[0]?.courseId ?? null
 
@@ -88,7 +89,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
     >
       <div className="flex flex-col px-margin-screen">
         {error ? <AlertMessage className="mb-4">{error}</AlertMessage> : null}
-        {loading && !record ? <p className="py-10 text-center text-sm text-slate-500">Loading student…</p> : null}
+        {loading && !record ? <SkeletonCards layout="studentSummary" count={1} label="Loading student…" /> : null}
         {!loading && !profile && !error ? (
           <p className="rounded-2xl border border-slate-100 bg-white p-6 text-sm text-slate-600 shadow-sm">
             This student is not on your roster.
@@ -125,18 +126,20 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
                   <div className="grid grid-cols-2 gap-2">
                     <a
                       href={`tel:${phone}`}
-                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-sky-700 text-sm font-semibold text-white hover:bg-sky-700"
+                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-sky-700 text-sm font-semibold text-white hover:bg-sky-700"
                     >
                       <MaterialIcon name="call" size={18} />
                       Call
                     </a>
-                    <a
-                      href={`sms:${phone}`}
-                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white text-sm font-semibold text-sky-700 hover:bg-slate-100"
-                    >
-                      <MaterialIcon name="chat" size={18} />
-                      Text
-                    </a>
+                    {smsConsent === phone ? (
+                      <a href={`sms:${phone}`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border font-semibold text-primary">
+                        <MaterialIcon name="chat" size={18} /> Text parent
+                      </a>
+                    ) : null}
+                    <label className="col-span-2 flex min-h-11 items-center gap-2 text-sm text-on-surface">
+                      <input type="checkbox" checked={smsConsent === phone} onChange={event => setSmsConsent(event.target.checked ? phone : null)} />
+                      I have this parent’s permission to text this number about Sessions.
+                    </label>
                   </div>
                 ) : null}
               </div>

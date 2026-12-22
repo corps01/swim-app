@@ -1,5 +1,6 @@
+import { validatedUpload } from './validatedUpload'
 import { formatAppError } from '../errors'
-import { getSupabaseUrl } from '../env'
+import { progressPhotoPath } from '../progressPhotoPath'
 import { getSupabaseClient } from '../supabase'
 
 const BUCKET = 'progress-photos'
@@ -51,35 +52,33 @@ export async function compressProgressPhoto(file: File): Promise<Blob> {
   return blob
 }
 
-export async function uploadProgressPhoto(childId: string, file: File): Promise<{ url: string; objectPath: string }> {
+export async function uploadProgressPhoto(childId: string, file: File): Promise<{ objectPath: string }> {
   const compressed = await compressProgressPhoto(file)
-  const objectPath = `${childId}/${crypto.randomUUID()}.jpg`
-  const supabase = getSupabaseClient()
+  const requestedPath = `${childId}/${crypto.randomUUID()}.jpg`
 
-  const { error: uploadError } = await supabase.storage
-    .from(BUCKET)
-    .upload(objectPath, compressed, {
-      contentType: 'image/jpeg',
-      upsert: false,
-    })
+  const { data: uploaded, error: uploadError } = await validatedUpload(BUCKET, requestedPath, compressed)
 
   if (uploadError) {
     throw new Error(formatAppError(uploadError))
   }
 
-  const { data } = supabase.storage.from(BUCKET).getPublicUrl(objectPath)
-  const publicUrl = data.publicUrl
-  if (!publicUrl) {
-    return { url: `${getSupabaseUrl()}/storage/v1/object/public/${BUCKET}/${objectPath}`, objectPath }
-  }
-  return { url: publicUrl, objectPath }
+  const objectPath: string = uploaded?.path
+  if (!objectPath?.startsWith(childId + '/')) throw new Error('Missing progress photo path.')
+  return { objectPath }
+}
+
+export async function downloadProgressPhoto(childId: string, reference: string): Promise<Blob> {
+  const path = progressPhotoPath(childId, reference)
+  const { data, error } = await getSupabaseClient().storage.from(BUCKET).download(path)
+  if (error || !data) throw new Error('Could not load this photo.')
+  return data
 }
 
 export async function uploadProgressPhotos(
   childId: string,
   files: File[],
-): Promise<Array<{ url: string; objectPath: string }>> {
-  const uploaded: Array<{ url: string; objectPath: string }> = []
+): Promise<Array<{ objectPath: string }>> {
+  const uploaded: Array<{ objectPath: string }> = []
   try {
     for (const file of files) uploaded.push(await uploadProgressPhoto(childId, file))
     return uploaded
@@ -93,7 +92,7 @@ export async function uploadProgressPhotos(
 }
 
 
-/** Cleanup is best-effort; the public bucket and its URL contract remain unchanged. */
+/** Only unattached uploads owned by the caller can be removed. */
 export async function removeUploadedProgressPhoto(objectPath: string): Promise<void> {
   const { error } = await getSupabaseClient().storage.from(BUCKET).remove([objectPath])
   if (error) throw new Error(formatAppError(error))

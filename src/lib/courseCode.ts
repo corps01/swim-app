@@ -1,4 +1,4 @@
-import { getStoredPendingInviteCode } from './pendingInvite'
+import { readPendingInvite } from './pendingInvite'
 
 export const COURSE_CODE_LENGTH = 6
 
@@ -24,11 +24,7 @@ export const DUPLICATE_COURSE_ENROLLMENT_MESSAGE = 'Child is already enrolled in
 
 /** Read normalized course code from `?invite=` or session (saved before login). */
 export function readInviteCodeFromLocation(): string {
-  const fromQuery = new URLSearchParams(window.location.search).get('invite')
-  if (fromQuery) {
-    return normalizeCourseCodeInput(fromQuery)
-  }
-  return getStoredPendingInviteCode()
+  return readPendingInvite()?.code ?? ''
 }
 
 /** Remove stale or invalid `invite` query param without a full navigation. */
@@ -36,6 +32,7 @@ export function clearInviteQueryParam(): void {
   const url = new URL(window.location.href)
   if (!url.searchParams.has('invite')) return
   url.searchParams.delete('invite')
+  url.searchParams.delete('slot')
   const next = `${url.pathname}${url.search}${url.hash}`
   window.history.replaceState(window.history.state, '', next)
 }

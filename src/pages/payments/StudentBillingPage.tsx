@@ -18,9 +18,17 @@ export function StudentBillingPage({ id }: { id: string }) {
  const { row, loading, error, reload } = useBillingWorkspace(id), { isInstructor } = useAuth(), { navigate } = useAppPath()
  const [price, setPrice] = useState(''), [currency, setCurrency] = useState('USD'), [note, setNote] = useState(''), [busy, setBusy] = useState(false), [problem, setProblem] = useState(''), [notice, setNotice] = useState('')
  const [links, setLinks] = useState<{ label: string; url: string }[]>([]), [linkError, setLinkError] = useState(''), [linkAttempt, setLinkAttempt] = useState(0)
- useEffect(() => { if (row) { setPrice(row.pricing?.amount?.toString() ?? ''); setCurrency(effectiveCurrency(row)); setNote(row.pricing?.note ?? '') } }, [row])
+ const [sourceRow, setSourceRow] = useState<typeof row>()
+ if (sourceRow !== row) {
+   setSourceRow(row)
+   setLinks([])
+   setLinkError('')
+   setPrice(row?.pricing?.amount?.toString() ?? '')
+   setCurrency(row ? effectiveCurrency(row) : 'USD')
+   setNote(row?.pricing?.note ?? '')
+ }
  useEffect(() => {
- let active = true; setLinks([]); setLinkError('')
+ let active = true
  if (row) void getCoursePaymentMethods(row.courseId).then(methods => { if (active) setLinks(methods.flatMap(m => { const url = checkoutLink(m); return url && m.is_active ? [{ label: paymentProviders[m.provider], url }] : [] })) }).catch(e => { if (active) setLinkError(formatAppError(e)) })
  return () => { active = false }
  }, [row, linkAttempt])
@@ -50,7 +58,7 @@ export function StudentBillingPage({ id }: { id: string }) {
  {isInstructor && <label className="flex flex-col gap-2 text-sm font-semibold">Attach provider receipt (private)<input type="file" disabled={busy} accept="application/pdf,image/png,image/jpeg" onChange={e => { const f = e.target.files?.[0]; if (f) void run(() => attachReceipt(id, o.id, f), 'Private receipt attached. This does not confirm provider payment.'); e.target.value = '' }} className="max-w-full text-sm" /><span className="text-xs font-normal text-slate-500">PDF, PNG or JPG, up to 10 MB. An attachment alone does not verify a payment.</span></label>}
  </div>)}</div></div>)}
  </SectionCard>
- <SectionCard title="External checkout" icon="open_in_new" description="The provider handles payment details. Returning to Deep Goal does not mark a payment as complete.">{linkError ? <><AlertMessage>{isInstructor ? linkError : parentErrorMessage(linkError)}</AlertMessage><Button onClick={() => setLinkAttempt(n => n + 1)}>Retry payment links</Button></> : links.length ? <div className="mt-3 flex flex-wrap gap-3">{links.map(l => <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 font-semibold text-sky-800">Open {l.label} checkout</a>)}</div> : <p className="mt-3 text-sm text-slate-600">No hosted checkout link configured. Contact your instructor for payment instructions.</p>}</SectionCard>
+ <SectionCard title="External checkout" icon="open_in_new" description="The provider handles payment details. Returning to Deep Goal does not mark a payment as complete.">{linkError ? <><AlertMessage>{isInstructor ? linkError : parentErrorMessage(linkError)}</AlertMessage><Button onClick={() => { setLinkError(''); setLinkAttempt(n => n + 1) }}>Retry payment links</Button></> : links.length ? <div className="mt-3 flex flex-wrap gap-3">{links.map(l => <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 font-semibold text-sky-800">Open {l.label} checkout</a>)}</div> : <p className="mt-3 text-sm text-slate-600">No hosted checkout link configured. Contact your instructor for payment instructions.</p>}</SectionCard>
  <SectionCard title="Pricing and plan history" icon="history"><ul className="mt-3 space-y-3 text-sm">{row.history.map(h => <li key={h.id}><strong>{h.action.replaceAll('_',' ')}</strong> · {new Date(h.created_at).toLocaleString()}<p className="break-all text-xs text-slate-500">Actor {h.actor_id}</p></li>)}</ul>{!row.history.length && <p className="mt-3 text-sm text-slate-600">No price or plan changes recorded.</p>}</SectionCard>
  </>} </> : null}
  </PaymentShell>

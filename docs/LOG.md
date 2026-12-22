@@ -12,6 +12,10 @@
 
 - Adapted the instructor layout for family totals, payable bookings, receipt search, Session balances and student documents. TypeScript checked. Manual browser review pending.
 
+## 2026-12-16 — Instructor Payment Center layout
+
+- Used the Stitch instructor profile as a layout reference for Payments. Promoted PayPal KPIs, grouped Session totals beside revenue on wide screens, and consolidated billing tools, course pricing and student plans. Manual review pending per the requested quota.
+
 ## 2026-12-15 — Borderless course discovery grid
 
 - Changed discovery to a course-first grid with an optional map, a filter and family-course rail, and student, code and search controls grouped at the top. Used existing sample data and initials, with borderless cards and controls. Chrome verified the layout, filters, map navigation and enrollment review at 320px and 1280px with synthetic responses.
@@ -535,3 +539,62 @@ At the user's explicit request, added seven open checklist entries to `TODO.md`:
 - 2026-12-16 — Added a searchable PayPal connection row in instructor Settings linking directly to sandbox seller setup. Browser review pending.
 
 - 2026-12-16 — Updated instructor Payment center from the supplied reference. PayPal connection state, net and gross totals, Session plan balances, responsive transaction ledger, course pricing and student actions use existing data. Manual browser review pending.
+
+## 2026-12-16 — Refine instructor booking and receipt views
+
+- Restyled incoming booking requests as highlighted student cards with parent contact details, clear Accept/Decline actions, and a collapsed reviewed-bookings section. The pending count and refresh action now sit beside the instructor greeting.
+- Reworked receipt settings into URL-backed Identity, Business, Branding and Visible Fields tabs with a wide live invoice/receipt preview and sample PDF actions. Added a clear instructor-logo upload/preview and retained a separate receipt-logo override and signature controls.
+- Added PNG signature-image upload alongside drawn signatures. The file uses the existing private receipt asset bucket and its path is saved with receipt settings; the uploaded image is reused in the preview and generated PDFs. The UI is present; upload/save persistence was not exercised.
+- Opened the instructor Calendar and receipt editor in the local browser. The receipt editor and logo controls rendered; no logo was uploaded or settings saved. `npm run build` succeeded. Vite reported existing CSS `@import` ordering warnings.
+
+- 2026-12-16 — Mapped notification producers and added local migration 47, shared routes and event registry, trusted dispatcher, device RPCs and notification-worker adapters. See [Notifications](NOTIFICATIONS.md). No automated checks, server runs or deployment.
+- 2026-12-16 — Added the shared unread bell, URL-filtered notification center, read controls, settings and migration 49 for in-app sources. Email/SMS testing deferred. Manual review pending. No checks, servers or deployment.
+
+## 2026-12-16 — Reshape Course editing workspace
+
+- Split the shared Course form into optional sections so Edit Course can show URL-backed Details & Location, Schedule & Capacity, Enrollment, and Payment tabs while Create Course retains its full form.
+- Replaced the narrow edit form with a two-column workspace, live summary derived from current values, persistent Save action, and Sessions shortcut. Build succeeds; visual browser review was left for the user at their request.
+
+## 2026-12-16 — Refresh the loading screen
+
+- Replaced the full-screen web loading placeholder with the supplied centered brand splash: active instructor identity, soft animated blue/amber/teal ambient blobs, floating logo tile, rotating status copy, indeterminate progress and workspace/course/payment steps.
+- Added reduced-motion handling and updated the static first-paint placeholder in `index.html` to match the React loading state. Inline route loading remains compact.
+- `npm run build` succeeds. Browser review was skipped at the user's request.
+- 2026-12-16 — Applied Supabase migrations 47 (20261216224654) and 49 (20261216224714) and confirmed both in remote history. No worker or client deployment. Manual review pending.
+- 2026-12-16 — Refined the local parent and instructor bell dropdown with Cladd Surface, Chip and Button controls, shorter timestamps and a scrollable list. Visual review pending.
+
+- 2026-12-16 — Simplified instructor Account, separated photo errors and restored saved phone on Cancel.
+- 2026-12-16 — Adapted the supplied notification dropdown design with a frosted white background, no border, category icons and three filters. Moved pending count and refresh into the instructor bell. Calendar retains booking decisions and reviewed history. Manual visual review pending.
+- 2026-12-16 — Shared the Cladd notification panel across the bell and full parent and instructor inboxes. Added Action needed to full history while retaining URL filters, settings and pagination. Manual UI review pending.
+- 2026-12-16 — Matched notification settings to the shared inbox design for both roles. Kept the existing preference API and moved Save below all controls. Manual review pending.
+- 2026-12-16 — Applied Instructor Calendar styling and mobile layout improvements to shared UI and role screens. Added loading placeholders and empty-state actions. See docs/UI_REVIEW_2026-12-16.md. Static review only.
+
+## 2026-12-16 — Parent and instructor layout alignment
+
+Shared Account details and Today backdrop. Aligned family student search, cards, course actions, forms, payment spacing and settings gutters. Parent navigation and family workflows remain role-specific. Static edits only at user request.
+
+- 2026-12-17 — Recorded [security review](SECURITY_CHECKLIST_2026-12-17.md) with local build, Git and simulated PayPal evidence.
+
+- 2026-12-17 — [Cost, legal and UI audit](AUDIT_2026-12-17.md). Added local discovery throttling, policy and permission controls, keyboard signing and disclosure/save feedback. Build and Android sync completed.
+
+- 2026-12-17 — Deployed the upload validator and PayPal request guards, applied 51–53, and recorded [verification and remaining release blockers](SECURITY_CHECKLIST_2026-12-17.md). Storage cutover 54 remains staged.
+
+- 2026-12-17 — Applied migration 50 for private progress photos. Verified live bucket flag, rollback-only role checks on synthetic metadata and browser fixture for legacy and multi-photo preview. Build, lint and Android sync completed. Client release pending.
+
+- 2026-12-17 — Added mandatory production asset scan, same-origin frame protection, safe OAuth error text and scoped attendance fallback. Verified canaries, storage isolation and synthetic roster feedback. No deployment or credential rotation.
+
+- 2026-12-17 — Updated parent course invite handling and weekly enrollment previews. Offline invite checks, production build and 125-file credential scan completed. Lint finished with warnings. Phone and real email confirmation checks remain open.
+
+- 2026-12-17 — Applied only migration 55 for season previews and verified function grants. Added both parent review paths, confirmed 24-session and exception cases with synthetic data and rendered markup, and completed build, 126-file scan and lint. Web deployment and signed-in phone review pending.
+
+- 2026-12-17 — Verified [seven two-family booking races](BOOKING_RACE_2026-12-17.md) in disposable PostgreSQL with 12 observed lock waits. Recorded stale instructor approval error in TODO.md. No hosted changes.
+
+- 2026-12-17 — Applied migration 56, verified deployed source and permissions, and reran all seven [booking races](BOOKING_RACE_2026-12-17.md). Added local instructor feedback for status responses. Build and lint completed. Two-screen signed-in review remains open.
+
+- 2026-12-17 — Applied migration 57 for [instructor waitlists](INSTRUCTOR_WAITLIST.md). Verified grants, disposable PostgreSQL races, synthetic mobile and desktop flows, production build, 129-file scan and lint with warnings. Client release and real sign-in review pending.
+
+- 2026-12-17 — Applied migration 58 and verified permissions. Parent Today now retains multiple enrolled sessions and places matching unread openings last. PostgreSQL and synthetic Chrome checks, build and 129-file scan completed. Lint finished with warnings. [Details](INSTRUCTOR_WAITLIST.md#parent-today).
+
+- 2026-12-17 — Instructor calendar and roster. Fixed full-date schedule editing and cancellation restoration, connected weekly assignment to dated rosters, filtered attendance by calendar membership and added clear attendance. Weekly membership is recalculated for earlier dates too. Saved marks remain keyed by course, student and date. Corrected build errors in the schedule import, unused parent bindings and billing state initialization. Production build, lint with warnings, calendar.mjs and isolated roster-browser.mjs completed. Synthetic phone and desktop Chrome checks covered a saved date shift across reload, new weekly assignment, present/absent/clear, shifted group membership and cancelled access. No live writes or deployment.
+
+- 2026-12-17 — Cleared Oxlint warnings across React loading, form state, exports, dates and utility code. Verified strict lint, build, Android sync, isolated invite, calendar, enrollment season and checkout checks, plus synthetic browser draft and account switching. Existing Vite CSS import warnings remain separate.

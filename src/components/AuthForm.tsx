@@ -1,4 +1,5 @@
-import { INSTRUCTOR_BRANDING_PATH, PASSWORD_RECOVERY_PATH } from '../lib/appNavigation'
+import { readInviteCodeFromLocation } from '../lib/courseCode'
+import { PARENT_WAITLIST_PATH, waitlistInstructor, INSTRUCTOR_BRANDING_PATH, PASSWORD_RECOVERY_PATH } from '../lib/appNavigation'
 import { useAppPath } from '../hooks/useAppPath'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '../hooks/useAuth'
@@ -60,11 +61,15 @@ export function AuthForm() {
   const { navigate } = useAppPath()
   const { signIn, signInWithProvider, signUp } = useAuth()
   const [mode, setMode] = useState<AuthMode>(() => new URLSearchParams(window.location.search).get('auth') === 'sign-up' ? 'sign-up' : 'sign-in')
+  const [accepted, setAccepted] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fullName, setFullName] = useState('')
   const [role, setRole] = useState<UserRole>('parent')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(() =>
+    new URLSearchParams(window.location.hash.slice(1)).get('error_description')
+      ? 'Sign-in could not be completed. Please try again.' : null
+  )
   const [confirmationSent, setConfirmationSent] = useState(false)
   const [loading, setLoading] = useState(false)
   const [providerLoading, setProviderLoading] = useState<'google' | 'facebook' | null>(null)
@@ -72,12 +77,13 @@ export function AuthForm() {
 
   const isParent = role === 'parent'
   const signingUp = mode === 'sign-up'
+  const inviteCode = readInviteCodeFromLocation()
+  const waitlist = window.location.pathname === PARENT_WAITLIST_PATH && waitlistInstructor(window.location.search)
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.hash.replace(/^#/, ''))
     const oauthError = params.get('error_description')
     if (oauthError) {
-      setError(decodeURIComponent(oauthError.replace(/\+/g, ' ')))
       window.history.replaceState({}, document.title, `${window.location.pathname}${window.location.search}`)
     }
   }, [])
@@ -97,6 +103,10 @@ export function AuthForm() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
+    if (signingUp && !accepted) {
+      setError('Review the policies and confirm your agreement to create an account.')
+      return
+    }
     setConfirmationSent(false)
     setLoading(true)
 
@@ -126,6 +136,7 @@ export function AuthForm() {
         if (result.needsEmailConfirmation) {
           if (role === 'instructor') window.localStorage.setItem(INSTRUCTOR_BRANDING_ONBOARDING_KEY, '1')
           setConfirmationSent(true)
+          setAccepted(false)
           setMode('sign-in')
         } else if (role === 'instructor') {
           navigate(INSTRUCTOR_BRANDING_PATH)
@@ -177,7 +188,11 @@ export function AuthForm() {
         <p className="mt-0.5 max-w-xs text-body-md text-on-surface-variant">
           <StableRoleCopy
             isParent={isParent}
-            parent={signingUp
+            parent={waitlist
+              ? `${signingUp ? 'Create a parent account' : 'Sign in'} to join the instructor’s waitlist and choose opening alerts.`
+              : inviteCode
+              ? `${signingUp ? 'Create a parent account' : 'Sign in'} to review course ${inviteCode} before enrolling.`
+              : signingUp
               ? 'Create your account, then add an instructor invite.'
               : 'Sign in to manage pre-session forms.'}
             instructor={signingUp
@@ -288,6 +303,13 @@ export function AuthForm() {
             </p>
           ) : null}
 
+          <a className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline" href="/policies.html" target="_blank" rel="noopener noreferrer">
+            Privacy, terms, cookies and refunds (opens in a new tab)
+          </a>
+          {signingUp && <label className="flex min-h-11 items-center gap-3 text-sm text-on-surface">
+            <input type="checkbox" required checked={accepted} onChange={event => setAccepted(event.target.checked)} />
+            I agree to the terms and the use of my account details as described in the privacy policy.
+          </label>}
           {error ? (
             <p
               role="alert"
@@ -322,13 +344,17 @@ export function AuthForm() {
             <span className="text-center text-label-sm uppercase tracking-wider text-on-surface-variant">Other ways to sign in</span>
             <div className="h-px flex-1 bg-outline-variant/40" />
           </div>
+          <label className="flex min-h-11 items-center gap-3 text-sm text-on-surface">
+            <input type="checkbox" checked={accepted} onChange={event => setAccepted(event.target.checked)} />
+            I agree to the terms and the use of my sign-in details under the privacy policy for social sign-in.
+          </label>
           <Button
             type="button"
             variant="secondary"
             size="md"
             fullWidth
             className="h-auto border border-outline-variant bg-surface-container-lowest py-2 !text-ocean-navy hover:bg-surface-container-low active:bg-surface-container"
-            disabled={loading || providerLoading !== null}
+            disabled={!accepted || loading || providerLoading !== null}
             onClick={() => void handleProviderSignIn('google')}
           >
             <span className="inline-flex min-w-0 items-center gap-3">
@@ -344,7 +370,7 @@ export function AuthForm() {
             size="md"
             fullWidth
             className="h-auto border border-outline-variant bg-surface-container-lowest py-2 !text-ocean-navy hover:bg-surface-container-low active:bg-surface-container"
-            disabled={loading || providerLoading !== null}
+            disabled={!accepted || loading || providerLoading !== null}
             onClick={() => void handleProviderSignIn('facebook')}
           >
             <span className="inline-flex min-w-0 items-center gap-3">
@@ -372,9 +398,10 @@ export function AuthForm() {
           type="button"
           variant={signingUp ? 'ghost' : 'primary'}
           size="sm"
-          className="h-auto max-w-full shrink-0"
+          className="h-auto max-w-full shrink-0 bg-primary! text-white! hover:bg-[#133663]!"
           onClick={() => {
             setError(null)
+            setAccepted(false)
             setMode(signingUp ? 'sign-in' : 'sign-up')
           }}
         >

@@ -1,4 +1,4 @@
-import { wavePhaseFor } from '../graphics/DriftWaves'
+import { wavePhaseFor } from '../graphics/wavePhaseFor'
 import { CourseOverviewCard, type CourseOverviewSwimmer } from '../home/CourseOverviewCard'
 import { accentForCourse } from '../../lib/courseAccent'
 import { formatSeasonRangeLabel } from '../../lib/courseSchedule'

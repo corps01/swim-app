@@ -15,7 +15,7 @@ export function estimateCourseTotal(price: number | string | null | undefined, s
 export function validateCoursePaymentSchedule(schedule: CoursePaymentSchedule | null | undefined, total: number): string | null {
   if (!schedule) return null
   if (schedule.stages.length < 1 || schedule.stages.length > 6) return 'Choose between 1 and 6 installments.'
-  if (schedule.stages.some((stage) => !Number.isFinite(stage.value) || stage.value < 0 || Math.round(stage.value * 100) !== stage.value * 100)) return 'Enter nonnegative installment values with up to two decimal places.'
+  if (schedule.stages.some((stage) => !Number.isFinite(stage.value) || stage.value < 0 || Math.abs(stage.value * 100 - Math.round(stage.value * 100)) > 0.000001)) return 'Enter nonnegative installment values with up to two decimal places.'
   const sum = schedule.stages.reduce((value, stage) => value + stage.value, 0)
   if (schedule.kind === 'percent' && Math.abs(sum - 100) > 0.001) return 'Installment percentages must total 100%.'
   if (schedule.kind === 'fixed' && Math.abs(sum - total) > 0.009) return `Fixed installment amounts must total ${total.toFixed(2)}.`

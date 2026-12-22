@@ -8,12 +8,38 @@ Rules use **MUST** / **NEVER** / **PREFER**. Every rule carries a *why* — a ru
 
 ## Project card
 
-- **Capacity (2026-12-16):** Migration 48 serializes approvals and protects course and Session places for live waitlist offers. Public offers require parent confirmation and instructor approval before expiry. Demo waitlist enabled. Manual two-family race review pending.
+- **Lint (2026-12-17):** Cleared the 82 Oxlint warnings without changing rule configuration. Production build and Android sync completed. Synthetic browser checks covered Course draft restoration and account switching. Full manual review remains open.
+
+- **Instructor roster (2026-12-17)** Local calendar and roster share effective times and weekly assignments. Date changes cover the full Course window. Synthetic Chrome checks covered scheduling, assignment, shifted and cancelled rosters and attendance corrections. Live verification remains in TODO.md.
+
+- **Parent Today (2026-12-17)** All same-day enrolled courses appear before [eligible openings](docs/INSTRUCTOR_WAITLIST.md#parent-today). Migration 58 is live. Synthetic access and responsive checks completed. Client deployment and hosted review remain pending.
+
+- **Instructor waitlist (2026-12-17)** [Opening alerts](docs/INSTRUCTOR_WAITLIST.md) use live migration 57 and a local web client. Synthetic PostgreSQL and Chrome checks completed. Hosted sign-in and delivery review pending.
+
+- **Enrollment schedule (2026-12-17)** Migration 55 is live independently of staged 54. Local course-code and public booking reviews show season dates and totals. Build, lint and synthetic database and rendering checks completed. Web release and signed-in phone review remain open.
+
+- **Parent invites (2026-12-17)** Course discovery accepts codes and pasted enrollment links, sign-in shows the pending code, and weekly choices group open days with time ranges. See [remaining enrollment work](TODO.md#2-make-it-easy-for-families-to-sign-up).
+
+- **Local safeguards (2026-12-17):** Production builds scan browser output for credentials. Synced attendance stays off localStorage. The missing-table fallback isolates instructor records and ignores older unscoped entries. Vercel frame protections await client deployment. See the [security review](docs/SECURITY_CHECKLIST_2026-12-17.md).
+
+- **Private progress photos (2026-12-17):** Migration 50 live. Linked parents and the posting instructor can view photo posts. Empty live bucket, six synthetic access checks and local timeline preview verified. Release updated client before photo use. Prior privileged key rotation remains critical.
+
+- **December 17 audit (2026-12-17):** [35-item report](docs/AUDIT_2026-12-17.md) covers local safeguards, draft policies and interaction changes. Live public tables have RLS enabled. Operator details, billing controls, security follow-up and device review remain open.
+
+- **Security (2026-12-17)** [Release review](docs/SECURITY_CHECKLIST_2026-12-17.md) covers live migrations 51–53, validated-upload and PayPal request validation. Web release, key retirement, Storage cutover 54 and authenticated upload verification remain open.
+
+- **UI polish (2026-12-16):** [Static review](docs/UI_REVIEW_2026-12-16.md) covers shared controls, navigation, Calendar, forms, billing, loading and empty states. Phone and desktop review pending.
+
+- **Account and parent views (2026-12-16)** Both roles share Account details and the Today wave backdrop. Parent student search covers family names and courses. Parent course, student and billing layouts follow instructor styling. Manual review pending.
+
+- **Capacity (2026-12-17):** Migration 48 serializes approvals and protects course and Session places for live waitlist offers. Public offers require parent confirmation and instructor approval before expiry. Demo waitlist enabled. [Local two-family races](docs/BOOKING_RACE_2026-12-17.md) confirmed capacity enforcement. Migration 56 is live. The seven scenarios passed with specific stale approval messages. Two-screen browser refresh remains unverified.
+- **Notifications (2026-12-16):** [In-app inbox](docs/NOTIFICATIONS.md) migrations 47 and 49 are live. The local bell dropdown and full inbox share a Cladd panel for both roles. Full history adds category filters and pagination. Both roles use matching notification settings with Cladd switches and reminder timing pills. Manual UI review, independent timed alerts, external delivery and native registration remain open.
+
 - **Booking decisions (2026-12-16):** Migration 46 is live. Instructor approval closes the same student’s other unpaid pending requests for that course atomically. Manual concurrency review pending.
 - **Parent Payments (2026-12-16):** The family summary separates approved PayPal bookings from Session invoices. Searchable bookings open checkout and receipts. Student rows link to plans and documents. Browser review pending.
 > Pruned by hand. Must only ever say what is true *now*. Full backlog: [TODO.md](TODO.md).
 
-- **Current status (2026-12-16):** Instructor Payments shows seller status, sandbox revenue, separate Session totals, a searchable ledger and course and student pricing. Browser review pending. Instructor Settings includes a searchable PayPal connection shortcut. Public weekly slots open a separate student and policy review. Migration 43 supersedes automatic acceptance for new bookings. Instructors accept requests in Calendar before parent PayPal sandbox checkout. Migration 44 repairs refund recipients. Migrations through 45 and sandbox order, capture, paypal-sandbox-webhook, paypal-seller, paypal-platform-webhook and discovery-photos functions are deployed. Adding PAYPAL_PLATFORM_CLIENT_ID switches sandbox checkout to verified instructor recipients. Browser, merchant configuration and sandbox transaction verification remain open. Rotate previously exposed privileged keys before real use. Course-code enrollment and manual billing remain separate.
+- **Current status (2026-12-16):** Instructor Payments groups PayPal KPIs beside Session totals on wide screens, with a searchable ledger and a Studio billing section for reports, document tools, course pricing and student plans. Manual browser review pending. The receipt editor now has URL-backed sections, a sticky live preview, instructor-logo upload, and PNG signature image upload to private storage; saving receipt settings persists the signature path. The editor and upload control were visually reviewed; save behavior awaits manual check. Instructor Calendar retains booking review cards. The live pending count and refresh action are in the bell dropdown. Course editing now has URL-backed Details, Schedule, Enrollment and Payment tabs with a live summary; build passes and visual review is left for the user. Full-screen loading now follows the supplied branded splash direction with the active instructor logo/name, animated ambient glow, cycling status, progress track and workspace steps; reduced-motion support is included. Production build passes; browser review was skipped at the user's request. Instructor Settings includes a searchable PayPal connection shortcut. Public weekly slots open a separate student and policy review. Migration 43 supersedes automatic acceptance for new bookings. Instructors accept requests in Calendar before parent PayPal sandbox checkout. Migration 44 repairs refund recipients. Migrations through 45 and sandbox order, capture, paypal-sandbox-webhook, paypal-seller, paypal-platform-webhook and discovery-photos functions are deployed. Adding PAYPAL_PLATFORM_CLIENT_ID switches sandbox checkout to verified instructor recipients. Browser, merchant configuration and sandbox transaction verification remain open. Rotate previously exposed privileged keys before real use. Course-code enrollment and manual billing remain separate.
 - **What:** swim-lesson app. Parents enroll by 6-char course code, sign waivers + daily ISR "BUDS" health check, follow progress logs. Instructors build scheduled courses, run a live pool-deck roster.
 - **Ships as:** web SPA on Vercel + Capacitor Android app (`com.swimapp.app`).
 - **Stack:** React 19 · Vite 8 · TypeScript 6 (`strict` **off**, unused locals/params **on**) · Tailwind 3 (Material 3 tokens) · Supabase (Postgres + RLS, Storage, Edge Functions) · Capacitor 8 · OneSignal + local notifications · oxlint · **no tests**.
@@ -93,7 +119,7 @@ Newest first. A reversal gets a new line; the old one stays, marked `superseded`
 
 - **MUST** put every Supabase call in `src/lib/api/*` and use `getSupabaseClient()` + `formatAppError`. *Why: the missing-table/column fallbacks and the `docs/sql/NN-*.sql` hints live in that wrapper; a raw client call loses them.*
 - **MUST** treat Postgres `23505` as a known outcome, not a crash: success for cheers, re-read for enrollments, "already signed" for waivers. *Why: gotcha in Conventions — users double-tap.*
-- **NEVER** touch `progress-photos` bucket assumptions — it is **public**. *Why: anyone with the URL can fetch a photo; a failed log insert leaves an orphaned upload. Keep new buckets private.*
+- **MUST** use authenticated downloads for private `progress-photos` storage. Migration 50 supersedes the public bucket decision because student photos are limited to the posting instructor and linked parents.
 
 ### Migrations (`docs/sql/`)
 

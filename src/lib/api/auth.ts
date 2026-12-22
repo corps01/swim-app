@@ -1,4 +1,4 @@
-import { parentEnrollPath, PASSWORD_PATH } from '../appNavigation'
+import { PARENT_WAITLIST_PATH, familyWaitlistPath, waitlistInstructor, parentEnrollPath, PASSWORD_PATH } from '../appNavigation'
 import { publicAppOrigin } from '../env'
 import { getStoredPendingInviteCode, getStoredPendingSlot } from '../pendingInvite'
 import type { UserRole } from '../../types/database'
@@ -88,6 +88,12 @@ export async function signIn(email: string, password: string): Promise<void> {
   if (error) throw new Error(formatAppError(error))
 }
 
+function waitlistReturn(role: UserRole) {
+  if (role !== 'parent' || window.location.pathname !== PARENT_WAITLIST_PATH) return null
+  const teacher = waitlistInstructor(window.location.search)
+  return teacher ? new URL(familyWaitlistPath(teacher), publicAppOrigin()).href : null
+}
+
 export async function signInWithProvider(provider: Extract<Provider, 'google' | 'facebook'>, role: UserRole): Promise<void> {
   if (typeof window !== 'undefined') {
     window.localStorage.setItem(PENDING_SOCIAL_ROLE_KEY, role)
@@ -96,7 +102,7 @@ export async function signInWithProvider(provider: Extract<Provider, 'google' | 
   const { error } = await getSupabaseClient().auth.signInWithOAuth({
     provider,
     options: {
-      redirectTo: publicAppOrigin(),
+      redirectTo: waitlistReturn(role) ?? publicAppOrigin(),
     },
   })
   if (error) {
@@ -128,7 +134,7 @@ export async function signUp(
     email: trimmedEmail,
     password: signupPassword,
     options: {
-      emailRedirectTo: confirmationUrl,
+      emailRedirectTo: waitlistReturn(role) ?? confirmationUrl,
       data: {
         full_name: trimmedName,
         role,

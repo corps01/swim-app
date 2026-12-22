@@ -6,8 +6,8 @@ import { useInstructorCourses } from '../../hooks/useInstructorCourses'
 import { useInstructorSwimmers } from '../../hooks/useInstructorSwimmers'
 import type { InstructorSwimmerEntry } from '../../lib/api/instructorSwimmers'
 import { fetchCourseSeasonRanges, type CourseSeasonRange } from '../../lib/api/courseSchedule'
-import { instructorCourseDetailPath } from '../../lib/appNavigation'
-import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
+import { INSTRUCTOR_OPENINGS_PATH, instructorCourseDetailPath } from '../../lib/appNavigation'
+import { SkeletonCards, SkeletonLine } from '../../components/ui/LoadingSkeleton'
 import { AlertMessage, MaterialIcon } from '../../components/ui'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
 
@@ -27,10 +27,7 @@ export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCou
   const [seasonByCourseId, setSeasonByCourseId] = useState<Map<string, CourseSeasonRange>>(new Map())
 
   useEffect(() => {
-    if (courses.length === 0) {
-      setSeasonByCourseId(new Map())
-      return
-    }
+    if (courses.length === 0) return
     let cancelled = false
     void fetchCourseSeasonRanges(courses.map((row) => row.id))
       .then((ranges) => {
@@ -69,16 +66,19 @@ export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCou
         <div>
           <p className="text-body-md text-on-surface-variant">
             {coursesLoading
-              ? 'Loading…'
+              ? <SkeletonLine label="Loading…" />
               : courses.length === 0
                 ? 'Add a course to get a code for parents'
                 : 'Open a course to manage its roster and invite parents'}
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+        <Button variant="secondary" className="w-full sm:w-auto" onClick={() => onNavigate(INSTRUCTOR_OPENINGS_PATH)}>Instructor waitlist</Button>
         <Button type="button" className="w-full shrink-0 sm:w-auto" onClick={onNewCourse}>
           <MaterialIcon name="add" size={18} />
           Create course
         </Button>
+        </div>
       </section>
 
       {coursesError ? <div className="space-y-2 px-margin-screen pb-2"><AlertMessage>{coursesError}</AlertMessage><Button variant="secondary" onClick={() => void refreshCourses()}>Retry Courses</Button></div> : null}

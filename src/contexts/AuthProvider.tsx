@@ -1,7 +1,7 @@
+import { scheduleRequest } from '../lib/scheduleRequest'
+import { AuthContext } from './AuthContext'
 import {
-  createContext,
   useCallback,
-  useContext,
   useEffect,
   useMemo,
   useState,
@@ -24,25 +24,7 @@ import type { Provider } from '@supabase/supabase-js'
 const PROFILE_SETUP_MESSAGE =
   'Password sign-in succeeded in Supabase Auth, but Deep Goal could not load your row in Table Editor → profiles (same UUID as Authentication → Users). Run docs/sql/01-core-rls.sql in the SQL editor, or insert that profile row manually, then sign in again.'
 
-type AuthContextValue = {
-  user: AuthUser | null
-  loading: boolean
-  error: string | null
-  signedIn: boolean
-  isInstructor: boolean
-  signIn: (email: string, password: string) => Promise<void>
-  signInWithProvider: (provider: Extract<Provider, 'google' | 'facebook'>, role: UserRole) => Promise<void>
-  signUp: (
-    fullName: string,
-    email: string,
-    password: string,
-    role: UserRole,
-  ) => Promise<{ needsEmailConfirmation: boolean }>
-  signOut: () => Promise<void>
-  refresh: () => Promise<void>
-}
 
-const AuthContext = createContext<AuthContextValue | null>(null)
 
 async function loadAuthUser(): Promise<AuthUser | null> {
   return getAuthUser()
@@ -79,10 +61,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    void refresh()
-    return subscribeToAuthChanges(() => {
-      void refresh()
+    let cancel = scheduleRequest(refresh)
+    const unsubscribe = subscribeToAuthChanges(() => {
+      cancel()
+      cancel = scheduleRequest(refresh)
     })
+    return () => { cancel(); unsubscribe() }
   }, [refresh])
 
   const signIn = useCallback(async (email: string, password: string) => {
@@ -159,12 +143,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-}
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext)
-  if (!ctx) {
-    throw new Error('useAuth must be used within AuthProvider')
-  }
-  return ctx
 }

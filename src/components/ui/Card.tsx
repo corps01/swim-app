@@ -4,9 +4,9 @@ import { cn } from '../../lib/cn'
 type CardVariant = 'elevated' | 'muted' | 'outline'
 
 const variants: Record<CardVariant, string> = {
-  elevated: 'border border-slate-100 bg-white p-card-padding shadow-sm',
+  elevated: 'border border-border bg-white p-card-padding shadow-sm',
   muted: 'bg-surface-container-low p-4 shadow-sm',
-  outline: 'border border-slate-200 bg-white p-card-padding',
+  outline: 'border border-border bg-white p-card-padding',
 }
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
@@ -22,7 +22,7 @@ export function Card({
   return (
     <div
       className={cn(
-        'flex flex-col gap-stack-base rounded-2xl text-on-surface',
+        'flex min-w-0 flex-col gap-stack-base rounded-2xl text-on-surface',
         variants[variant],
         className,
       )}

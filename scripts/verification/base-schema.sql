@@ -1,0 +1,11 @@
+CREATE ROLE anon; CREATE ROLE authenticated; CREATE SCHEMA auth; CREATE SCHEMA storage;
+GRANT USAGE ON SCHEMA auth,storage TO anon,authenticated;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+CREATE TABLE auth.users(id uuid primary key, email text, raw_user_meta_data jsonb);
+CREATE TABLE profiles(id uuid primary key references auth.users, role varchar not null check(role in ('parent','instructor')), full_name text not null, phone text, created_at timestamptz default now());
+CREATE TABLE children(id uuid primary key default gen_random_uuid(),first_name text not null,last_name text not null,date_of_birth date not null,notes text,created_at timestamptz default now());
+CREATE TABLE parent_child_relationships(id uuid primary key default gen_random_uuid(),parent_id uuid references profiles,child_id uuid references children,relationship text,created_at timestamptz default now());
+CREATE TABLE child_instructor_relationships(id uuid primary key default gen_random_uuid(),child_id uuid references children,instructor_id uuid references profiles,status varchar default 'active' check(status in ('active','inactive','pending')),created_at timestamptz default now());
+CREATE TABLE storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+CREATE TABLE storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text);
+CREATE FUNCTION storage.foldername(text) RETURNS text[] LANGUAGE sql AS $$ SELECT string_to_array($1,'/') $$;

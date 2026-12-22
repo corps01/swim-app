@@ -1,3 +1,5 @@
+import { scheduleRequest } from '../../lib/scheduleRequest'
+import { SkeletonCards, SkeletonLine } from '../../components/ui/LoadingSkeleton'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { fetchProgressLogsForChild, type ProgressLog } from '../../lib/api/progressLogs'
 import { fetchCheersForLogs, setProgressCheer, type ProgressCheerState } from '../../lib/api/progressCheers'
@@ -25,7 +27,7 @@ import { ProgressTimeline } from '../../components/progress/ProgressTimeline'
 import { HealthNotesCard } from '../../components/common/HealthNotesCard'
 import { CourseOverviewCard } from '../../components/home/CourseOverviewCard'
 import { ScheduleChangeNotices } from '../../components/parent/ScheduleChangeNotices'
-import { wavePhaseFor } from '../../components/graphics/DriftWaves'
+import { wavePhaseFor } from '../../components/graphics/wavePhaseFor'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { Badge, Button, MaterialIcon, MoreActions, ProfileAvatar, StatusBadge } from '../../components/ui'
 import { cn } from '../../lib/cn'
@@ -80,9 +82,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
     }
   }, [childId, parentId])
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  useEffect(() => scheduleRequest(load), [load])
 
   async function toggleCheer(logId: string) {
     if (!parentId || cheerBusyId) return
@@ -139,13 +139,13 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
       onBack={() => goBack(backTarget)}
     >
       <div className="flex flex-col pb-8 pt-2">
-        <section className="relative overflow-hidden rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08)]">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-1 items-start gap-3.5">
+        <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-1 basis-52 items-start gap-3.5">
               <ProfileAvatar firstName={swimmer?.firstName} lastName={swimmer?.lastName} avatarUrl={swimmer?.avatarUrl} size="xl" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="break-words text-headline-md text-on-surface">{loading ? 'Loading student…' : fullName}</h2>
+                  <h2 className="break-words text-2xl font-bold tracking-tight text-slate-900">{loading ? <SkeletonLine label="Loading student…" /> : fullName}</h2>
                   {!loading && swimmer && <Badge tone={enrolled ? 'success' : 'warning'} size="sm">
                     {enrolled ? 'Enrolled' : 'Not enrolled'}
                   </Badge>}
@@ -207,7 +207,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
           </p>
         ) : null}
 
-        {loading ? <p className="py-8 text-body-md text-on-surface-variant">Loading student…</p> : null}
+        {loading ? <SkeletonCards layout="studentSummary" count={1} label="Loading student…" /> : null}
 
         {!loading && tab === 'activity' ? (
           <section className="mt-3 pb-8" aria-label="Activity and photos">
@@ -256,7 +256,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
           <section className="mt-3 flex flex-col gap-3 pb-8" aria-label="Courses and schedule">
             <ScheduleChangeNotices childId={childId} onNavigate={onNavigate} />
             {courses.length === 0 ? (
-              <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-outline-variant/50 px-4 py-8 text-center">
+              <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-outline-variant/50 px-4 py-8 text-center">
                 <p className="text-body-sm text-on-surface-variant">Not enrolled in a course yet.</p>
                 <Button
                   type="button"

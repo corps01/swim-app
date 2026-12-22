@@ -1,0 +1,55 @@
+import type { useEnrollmentSeason } from '../../hooks/useEnrollmentSeason'
+import type { EnrollmentSeason } from '../../lib/api/enrollmentSeason'
+import { formatDateOnlyForDisplay } from '../../lib/dateOnly'
+import { formatTime12h } from '../../lib/courseSchedule'
+import { ActionButton as Button } from '../ui/ActionButton'
+
+export function EnrollmentSeasonPreview({season, assigned, failed, retry}: ReturnType<typeof useEnrollmentSeason>) {
+  if (failed) return (
+    <div role="alert" className="text-sm text-slate-700">
+      Couldn’t confirm the season schedule.
+      <Button type="button" variant="ghost" onClick={retry}>Retry schedule</Button>
+    </div>
+  )
+  if (season === undefined) return <p role="status" className="text-sm">Checking season dates…</p>
+  if (!season) return <p className="text-sm">Your instructor hasn’t set season dates yet.</p>
+  return <SeasonSummary season={season} assigned={assigned} />
+}
+
+export function SeasonSummary({season, assigned}: {season: EnrollmentSeason; assigned: boolean}) {
+  const {from, until, sessions, cancelled, timezone} = season
+  const remaining = sessions.filter(item => item.upcoming).length
+  const unit = assigned ? 'session' : 'course day'
+  const total = sessions.length
+  return (
+    <section aria-label="Season schedule" className="grid min-w-0 gap-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
+      <div aria-live="polite" className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-semibold text-slate-900">
+          {formatDateOnlyForDisplay(from)} – {until ? formatDateOnlyForDisplay(until) : 'ongoing'}
+        </h3>
+        {until && <strong className="text-sky-900">{total} {unit}{total === 1 ? '' : 's'} this season</strong>}
+      </div>
+      {assigned ? <p className="text-xs">Local times in {timezone}</p>
+        : <p>These are course dates. Your student’s schedule depends on the time assigned.</p>}
+      {!until ? <p>The total will be available once the instructor sets an end date.</p> : (
+        <>
+          {remaining < total && <p>{remaining} remaining this season.</p>}
+          {cancelled > 0 && <p>{cancelled} cancelled {cancelled === 1 ? 'date' : 'dates'} excluded.</p>}
+          {total > 0 && <details>
+            <summary className="min-h-11 cursor-pointer py-3 font-semibold text-sky-900">
+              {assigned ? 'View all session dates and times' : 'View all course dates'}
+            </summary>
+            <ul className="max-h-64 overflow-y-auto divide-y divide-slate-100" tabIndex={0} aria-label="Season dates">
+              {sessions.map(item => (
+                <li key={item.date} className="flex flex-wrap justify-between gap-1 py-2 tabular-nums">
+                  <time dateTime={item.date}>{formatDateOnlyForDisplay(item.date)}</time>
+                  {assigned && <span>{item.changed && 'Updated · '}{formatTime12h(item.start)}</span>}
+                </li>
+              ))}
+            </ul>
+          </details>}
+        </>
+      )}
+    </section>
+  )
+}

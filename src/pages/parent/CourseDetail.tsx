@@ -1,6 +1,7 @@
+import { SkeletonCards, SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { useEffect, useMemo, useState } from 'react'
 import { SectionHeader } from '../../components/common/SectionHeader'
-import { wavePhaseFor } from '../../components/graphics/DriftWaves'
+import { wavePhaseFor } from '../../components/graphics/wavePhaseFor'
 import { CourseContextBanner } from '../../components/home/CourseContextBanner'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { checkoutLink, paymentProviders } from '../../lib/paymentLinks'
@@ -67,10 +68,16 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
     : null
   const signedCount = forms.filter((form) => form.signed).length
 
+  const [paymentCourse, setPaymentCourse] = useState(courseId)
+  if (paymentCourse !== courseId) {
+    setPaymentCourse(courseId)
+    setPaymentLoading(true)
+    setPaymentMethods([])
+    setPaymentError(null)
+  }
+
   useEffect(() => {
     let cancelled = false
-    setPaymentLoading(true)
-    setPaymentError(null)
     void (async () => {
       try {
         const methods = await getCoursePaymentMethods(courseId)
@@ -157,7 +164,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
   return (
     <ParentShell activePath={PARENT_COURSES_PATH} onNavigate={onNavigate} screenTitle="Course details" onBack={onBack}>
       {loading ? (
-        <p className="pb-8 text-body-md text-on-surface-variant">Loading course…</p>
+        <SkeletonCards layout="course" count={1} label="Loading course…" />
       ) : error ? (
         <p role="alert" className="pb-8 text-body-md text-error">{parentErrorMessage(error)}</p>
       ) : !match.enrollment ? (
@@ -168,8 +175,9 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
           </Button>
         </div>
       ) : (
-        <div className="flex flex-col gap-6 px-margin-screen pb-10">
+        <div className="flex flex-col gap-4 pb-10 pt-4">
           <CourseContextBanner
+            driftWaves
             accent={accentForCourse(courseId)}
             title={match.enrollment.courseName ?? 'Course'}
             pill="Course"
@@ -183,7 +191,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
               title="Pay your instructor"
               description={`Pay ${match.enrollment.instructorName || 'your instructor'} directly using their payment details.`}
             />
-            <div className="flex flex-col gap-4 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08)]">
+            <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-low p-4">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-surface-container text-primary">
@@ -204,7 +212,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
               </div>
 
               {paymentLoading ? (
-                <p className="text-body-sm text-on-surface-variant">Loading payment options…</p>
+                <SkeletonRows count={1} label="Loading payment options…" />
               ) : paymentError ? (
                 <p className="text-body-sm text-error">{parentErrorMessage(paymentError)}</p>
               ) : paymentMethods.length === 0 ? (
@@ -268,7 +276,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                 ) : null
               }
             />
-            <div className="flex flex-col gap-3 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08)]">
+            <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               {forms.length === 0 ? (
                 <p className="text-body-sm text-on-surface-variant">No waivers are assigned to this course.</p>
               ) : (
@@ -313,7 +321,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
 
           <section className="flex flex-col gap-3">
             <SectionHeader eyebrow="About" title="Course details" description="Instructor, location, and season." />
-            <div className="flex flex-col gap-4 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08)]">
+            <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="flex items-center gap-3">
                   <ProfileAvatar name={match.enrollment.instructorName ?? 'Instructor'} size="lg" />
                 <div>
@@ -333,7 +341,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
               </div>
             </div>
 
-            <div className="flex items-start gap-3 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08)]">
+            <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-surface-container text-primary">
                 <MaterialIcon name="location_on" size={24} />
               </div>
@@ -343,7 +351,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
               </div>
             </div>
 
-            <div className="flex items-start gap-3 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08)]">
+            <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-secondary-container/50 text-secondary">
                 <MaterialIcon name="date_range" size={24} />
               </div>
@@ -369,7 +377,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
             </div>
 
             {courseCode ? (
-              <div className="flex items-center justify-between gap-3 rounded-3xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08)]">
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-surface-container text-primary">
                     <MaterialIcon name="tag" size={22} />
@@ -394,7 +402,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
       {actionError ? <p role="alert" className="text-body-sm text-error">{parentErrorMessage(actionError)}</p> : null}
 
       {toast ? (
-        <div className="pointer-events-none fixed bottom-8 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-inverse-surface px-4 py-2.5 text-label-md text-inverse-on-surface shadow-lg" role="status">
+        <div className="pointer-events-none fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] max-w-[90vw] left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-inverse-surface px-4 py-2.5 text-label-md text-inverse-on-surface shadow-lg" role="status">
           <MaterialIcon name="check_circle" size={18} className="text-secondary-fixed" />
           {toast}
         </div>

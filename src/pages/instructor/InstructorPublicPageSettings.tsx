@@ -1,3 +1,4 @@
+import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { useEffect, useState, type FormEvent } from 'react'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { AlertMessage, Button, Input, StatusBadge } from '../../components/ui'
@@ -5,7 +6,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
 import { fetchInstructorCourses } from '../../lib/api/courses'
 import { fetchPublicPageSettings, savePublicPageSettings, type PublicPageSettings } from '../../lib/api/publicInstructor'
-import { BUSINESS_SETTINGS_PATH, publicInstructorPath } from '../../lib/appNavigation'
+import { INSTRUCTOR_OPENINGS_PATH, BUSINESS_SETTINGS_PATH, publicInstructorPath } from '../../lib/appNavigation'
 import { publicAppOrigin } from '../../lib/env'
 import { formatAppError } from '../../lib/errors'
 import type { SwimCourse } from '../../types/course'
@@ -68,8 +69,9 @@ export function InstructorPublicPageSettings() {
           <StatusBadge tone={published ? 'positive' : 'neutral'}>{published ? 'Published' : 'Private'}</StatusBadge>
           <p className="mt-2 text-sm text-slate-600">Let families explore your sessions before creating an account. Choose the courses and details you want to share.</p>
         </div>
+        <Button variant="secondary" onClick={() => navigate(INSTRUCTOR_OPENINGS_PATH)}>Share waitlist and review openings</Button>
         {error && <AlertMessage>{error}</AlertMessage>}
-        {!settings && !error && <p role="status">Loading your page settings…</p>}
+        {!settings && !error && <SkeletonRows count={3} label="Loading your page settings…" />}
         {!settings && error && <Button onClick={() => { setError(null); setAttempt(attempt + 1) }}>Try again</Button>}
         {notice && <p role="status" className="text-sm text-sky-800">{notice}</p>}
         {settings && <form onSubmit={save} onChange={() => setNotice('')}>

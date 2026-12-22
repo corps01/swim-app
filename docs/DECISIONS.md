@@ -9,6 +9,10 @@ One entry per decision that someone will later ask "why on earth…" about. Not 
 - Status and open tasks do **not** live here; those are rewritten in place in `AGENTS.md`.
 - Only `user decided` lines are binding. Anything marked `[inferred]` was reconstructed by an agent from code/docs and has not been confirmed — correct or delete it.
 
+## 2026-12-17 — Private student progress photos
+
+**User decided.** Public photo links are superseded by migration 50. Keep object keys in place and resolve old URL references through authenticated storage so only linked parents and the posting instructor can view photo posts.
+
 ## 2026-12-10 — Add manual Course installment guidance
 
 **User decided:** instructors can set one or more percentage or fixed amount installments on a Course, due at enrollment or relative to the Course's first scheduled day. Families see the estimate and each installment before enrollment. The estimate uses the existing per-Session Course price multiplied by scheduled teaching days in the selected date range; if dates are not set, the form estimates one Session and labels that limitation.
@@ -145,7 +149,7 @@ One entry per decision that someone will later ask "why on earth…" about. Not 
 
 ## Open questions (unconfirmed — resolve and promote or delete)
 
-1. Why is `progress-photos` a **public** bucket? It is the one place a parent's photo is fetchable by URL. Was that a deliberate trade for simple `<img>` tags, or has it just never been revisited?
+1. **Superseded 2026-12-17 by private student progress photos.** Why is `progress-photos` a **public** bucket? It is the one place a parent's photo is fetchable by URL. Was that a deliberate trade for simple `<img>` tags, or has it just never been revisited?
 2. Two time zones coexist by design (pool zone for sessions/BUDS, device zone for agenda and class-creation defaults). Was "device zone when creating a class" intended, or fallout — editing a class while travelling overwrites the pool zone?
 3. `docs/sql/` has duplicate numbers (`12-class-pricing`/`12-class-slots`, `13-*`). Was the numbering ever load-bearing for deploys, or is it documentation only? Determines whether they get renumbered or just annotated.
 4. `docs/PROJECT_CONTEXT.md` describes "Today's foundation scope" as auth UI + four models — three weeks out of date. Keep it as the original product intent, or fold it into `CODEBASE_MAP.md` and delete?

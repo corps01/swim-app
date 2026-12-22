@@ -273,7 +273,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
                 <input id="form-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Untitled form" className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-lg font-bold text-slate-900 hover:border-slate-200 focus:border-sky-700 focus:outline-none" />
                 <div className="px-2 text-xs text-slate-500">{selected.length} field{selected.length === 1 ? '' : 's'} · {courseLinks.length} course{courseLinks.length === 1 ? '' : 's'}</div>
               </div>
-              <Badge className="hidden sm:inline-flex h-5 px-2 text-[10px]" tone={isActive ? 'success' : 'neutral'}>{isActive ? 'Active' : 'Inactive'}</Badge>
+              <Badge className="hidden sm:inline-flex h-5 px-2 text-[11px]" tone={isActive ? 'success' : 'neutral'}>{isActive ? 'Active' : 'Inactive'}</Badge>
             </div>
             <div className="flex items-center gap-2">
               <label className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-700">
@@ -295,7 +295,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
                     <div key={item.type} className="rounded-xl border border-slate-100 bg-slate-50 p-2">
                       <div className="flex items-center gap-2 text-sm font-semibold text-slate-800"><MaterialIcon name={item.icon} size={18} className="text-sky-800" />{item.label}</div>
                       {compatible.slice(0, 2).map((question) => (
-                        <button key={question.id} type="button" draggable onDragStart={(event) => { setDragPaletteId(question.id); event.dataTransfer.setData('text/plain', question.id) }} onClick={() => addQuestion(question.id)} className="mt-2 flex min-h-10 w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2 text-left text-xs text-slate-700 hover:border-sky-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-700">
+                        <button key={question.id} type="button" draggable onDragStart={(event) => { setDragPaletteId(question.id); event.dataTransfer.setData('text/plain', question.id) }} onClick={() => addQuestion(question.id)} className="mt-2 flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2 text-left text-xs text-slate-700 hover:border-sky-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-700">
                           <span className="min-w-0 flex-1 whitespace-normal break-words leading-4">{question.questionText}</span><MaterialIcon name="add" size={16} />
                         </button>
                       ))}
@@ -325,7 +325,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
               <details className="mt-3 border-t border-slate-100 pt-3">
                 <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-sky-800"><MaterialIcon name="library_books" size={18} />Browse question bank</summary>
                 <ul className="mt-2 flex max-h-64 flex-col gap-1 overflow-y-auto">
-                  {visibleQuestions.map((question) => <li key={question.id}><button type="button" disabled={selectedIds.has(question.id)} onClick={() => addQuestion(question.id)} className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-2 text-left text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"><span className="truncate">{question.questionText}</span><MaterialIcon name={selectedIds.has(question.id) ? 'check' : 'add'} size={16} /></button></li>)}
+                  {visibleQuestions.map((question) => <li key={question.id}><button type="button" disabled={selectedIds.has(question.id)} onClick={() => addQuestion(question.id)} className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2 text-left text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"><span className="truncate">{question.questionText}</span><MaterialIcon name={selectedIds.has(question.id) ? 'check' : 'add'} size={16} /></button></li>)}
                 </ul>
               </details>
             </aside>
@@ -350,7 +350,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
                   const type = bank?.inputType ?? 'text'
                   const isFocused = selectedId === row.questionId
                   return <li key={row.questionId} onDragOver={(event) => { event.preventDefault(); setDropIndex(index) }} onDrop={(event) => handleCanvasDrop(event, index)} className={cn('mb-2 rounded-xl border p-3 transition-colors', dropIndex === index ? 'border-sky-700 bg-sky-50' : isFocused ? 'border-sky-700 ring-2 ring-sky-50' : 'border-transparent hover:border-slate-200')}>
-                    <button type="button" draggable onDragStart={(event) => { setDragQuestionId(row.questionId); event.dataTransfer.setData('text/plain', row.questionId) }} onClick={() => setSelectedId(row.questionId)} className="mb-2 flex min-h-8 w-full items-center justify-between text-left text-xs text-slate-500"><span className="inline-flex items-center gap-1"><MaterialIcon name="drag_indicator" size={16} />Field {index + 1} · {inputTypeLabel(type)}</span><span>{row.isRequired ? 'Required' : 'Optional'}</span></button>
+                    <button type="button" draggable onDragStart={(event) => { setDragQuestionId(row.questionId); event.dataTransfer.setData('text/plain', row.questionId) }} onClick={() => setSelectedId(row.questionId)} className="mb-2 flex min-h-11 w-full items-center justify-between text-left text-xs text-slate-500"><span className="inline-flex items-center gap-1"><MaterialIcon name="drag_indicator" size={16} />Field {index + 1} · {inputTypeLabel(type)}</span><span>{row.isRequired ? 'Required' : 'Optional'}</span></button>
                     <PreviewQuestion type={type} label={row.displayLabel} placeholder={row.placeholder} rows={row.textareaRows} required={row.isRequired} options={bank?.options ?? []} />
                   </li>
                 })}
@@ -382,7 +382,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
                   </div>
                   <div className="border-t border-slate-100 pt-3">
                     <h3 className="text-sm font-semibold text-slate-800">Assign to courses</h3>
-                    {courses.length ? <ul className="mt-2 flex max-h-60 flex-col gap-1 overflow-y-auto">{courses.map((course) => { const link = courseLinks.find((row) => row.courseId === course.id); return <li key={course.id} className="rounded-lg px-2 py-1"><label className="flex min-h-10 items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={Boolean(link)} onChange={() => toggleCourse(course.id)} className="size-4 accent-sky-700" />{course.name}</label>{link ? <label className="ml-6 flex min-h-9 items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={link.isMandatoryForEnrollment} onChange={(event) => setCourseLinks((current) => current.map((item) => item.courseId === course.id ? { ...item, isMandatoryForEnrollment: event.target.checked } : item))} className="size-4 accent-sky-700" />Required to enroll</label> : null}</li> })}</ul> : <p className="mt-2 text-sm text-slate-500">Create a course to assign this form.</p>}
+                    {courses.length ? <ul className="mt-2 flex max-h-60 flex-col gap-1 overflow-y-auto">{courses.map((course) => { const link = courseLinks.find((row) => row.courseId === course.id); return <li key={course.id} className="rounded-lg px-2 py-1"><label className="flex min-h-11 items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={Boolean(link)} onChange={() => toggleCourse(course.id)} className="size-4 accent-sky-700" />{course.name}</label>{link ? <label className="ml-6 flex min-h-11 items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={link.isMandatoryForEnrollment} onChange={(event) => setCourseLinks((current) => current.map((item) => item.courseId === course.id ? { ...item, isMandatoryForEnrollment: event.target.checked } : item))} className="size-4 accent-sky-700" />Required to enroll</label> : null}</li> })}</ul> : <p className="mt-2 text-sm text-slate-500">Create a course to assign this form.</p>}
                   </div>
                 </div>
               </>}

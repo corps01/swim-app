@@ -44,7 +44,7 @@ export function Badge({
   if (onClick) {
     const ariaLabel = props['aria-label']
     return (
-      <Chip as="button" type="button" size="sm" rounded color={tones[resolvedTone]} className={classes} onClick={onClick} aria-label={typeof ariaLabel === 'string' ? ariaLabel : undefined}>
+      <Chip as="button" type="button" size="sm" rounded color={tones[resolvedTone]} className={cn(classes, 'min-h-11 min-w-11')} onClick={onClick} aria-label={typeof ariaLabel === 'string' ? ariaLabel : undefined}>
         {label}
       </Chip>
     )

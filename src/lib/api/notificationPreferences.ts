@@ -21,6 +21,7 @@ function parsePreferences(userId: string, row: Record<string, unknown>): Notific
     notifyBeforeHours: isNotifyBeforeHours(row.notify_before_hours)
       ? row.notify_before_hours
       : defaults.notifyBeforeHours,
+    inAppEnabled: typeof row.in_app_enabled === 'boolean' ? row.in_app_enabled : undefined,
     pushNotificationsEnabled:
       typeof row.push_notifications_enabled === 'boolean'
         ? row.push_notifications_enabled
@@ -35,9 +36,7 @@ export async function fetchNotificationPreferences(userId: string): Promise<Noti
   const supabase = getSupabaseClient()
   const { data, error } = await supabase
     .from('notification_preferences')
-    .select(
-      'user_id, notify_before_hours, push_notifications_enabled, daily_agenda_summary_enabled, reminder_frequency',
-    )
+    .select('*')
     .eq('user_id', userId)
     .maybeSingle()
 
@@ -56,15 +55,14 @@ export async function saveNotificationPreferences(
       {
         user_id: preferences.userId,
         notify_before_hours: preferences.notifyBeforeHours,
+        in_app_enabled: preferences.inAppEnabled,
         push_notifications_enabled: preferences.pushNotificationsEnabled,
         daily_agenda_summary_enabled: false,
         reminder_frequency: 'per_class',
       },
       { onConflict: 'user_id' },
     )
-    .select(
-      'user_id, notify_before_hours, push_notifications_enabled, daily_agenda_summary_enabled, reminder_frequency',
-    )
+    .select('*')
     .single()
 
   if (error) throw settingsError(error)

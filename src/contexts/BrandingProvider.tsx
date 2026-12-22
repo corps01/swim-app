@@ -1,15 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { scheduleRequest } from '../lib/scheduleRequest'
+import { BrandingContext } from './BrandingContext'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { fetchInstructorBranding, fetchParentBranding } from '../lib/api/branding'
 import { useAuth } from './AuthContext'
 import { defaultBranding, type InstructorBranding } from '../types/branding'
 
-interface BrandingContextValue {
-  branding: InstructorBranding
-  loading: boolean
-  refreshBranding: () => Promise<void>
-}
 
-const BrandingContext = createContext<BrandingContextValue | null>(null)
 
 export function BrandingProvider({ children }: { children: ReactNode }) {
   const { user, loading: authLoading } = useAuth()
@@ -35,15 +31,9 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
   }, [user])
 
   useEffect(() => {
-    if (!authLoading) void refreshBranding()
+    if (!authLoading) return scheduleRequest(refreshBranding)
   }, [authLoading, refreshBranding])
 
   const value = useMemo(() => ({ branding, loading, refreshBranding }), [branding, loading, refreshBranding])
   return <BrandingContext.Provider value={value}>{children}</BrandingContext.Provider>
-}
-
-export function useBranding(): BrandingContextValue {
-  const context = useContext(BrandingContext)
-  if (!context) throw new Error('useBranding must be used within BrandingProvider')
-  return context
 }

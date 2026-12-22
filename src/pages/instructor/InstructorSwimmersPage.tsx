@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { InstructorSwimmersToolbar } from '../../components/instructor/InstructorSwimmersToolbar'
 import { InstructorSwimmerCard } from '../../components/instructor/InstructorSwimmerCard'
@@ -7,6 +7,7 @@ import { useAppPath } from '../../hooks/useAppPath'
 import { useInstructorCourses } from '../../hooks/useInstructorCourses'
 import { useInstructorSwimmers } from '../../hooks/useInstructorSwimmers'
 import {
+  INSTRUCTOR_COURSES_PATH,
   INSTRUCTOR_SWIMMERS_PATH,
   instructorSwimmerPath,
   instructorSwimmersPath,
@@ -36,9 +37,11 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
 
   const [search, setSearch] = useState('')
 
-  useEffect(() => {
+  const [searchCourse, setSearchCourse] = useState(courseIdFromUrl)
+  if (searchCourse !== courseIdFromUrl) {
+    setSearchCourse(courseIdFromUrl)
     setSearch('')
-  }, [courseIdFromUrl])
+  }
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -122,6 +125,7 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
                 ? 'No students in this course yet. Share your course code so parents can enroll.'
                 : 'No students yet. Share a course code so parents can enroll.'}
             </p>
+            <Button className="mt-4" onClick={() => onNavigate(INSTRUCTOR_COURSES_PATH)}>Open Courses</Button>
           </div>
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center py-12 text-center">

@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import type { ChildFormHistoryItem } from '../../lib/api/forms'
-import { MaterialIcon } from '../ui'
+import { Button, EmptyState, MaterialIcon } from '../ui'
 
 interface SignedDocumentHistoryProps {
   records: ChildFormHistoryItem[]
   downloadingId: string | null
   error: string | null
   notice: string | null
+  onForms: () => void
   onDownload: (submissionId: string) => void
 }
 
@@ -17,7 +18,7 @@ function signedDate(value: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
-export function SignedDocumentHistory({ records, downloadingId, error, notice, onDownload }: SignedDocumentHistoryProps) {
+export function SignedDocumentHistory({ records, downloadingId, error, notice, onForms, onDownload }: SignedDocumentHistoryProps) {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const groups = new Map<string, { label: string; records: ChildFormHistoryItem[] }>()
   for (const record of records.slice(0, visibleCount)) {
@@ -43,7 +44,9 @@ export function SignedDocumentHistory({ records, downloadingId, error, notice, o
       {error ? <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p> : null}
       {notice ? <p role="status" className="mt-3 break-words text-sm text-sky-800">{notice}</p> : null}
       {records.length === 0 ? (
-        <p className="mt-4 text-sm text-slate-500">No signed records yet. Course forms and daily check-ins will be added here when signed.</p>
+        <EmptyState icon="description" className="mt-4" title="No signed records yet"
+          description="Signed Course forms and daily check-ins will appear here."
+          action={<Button onClick={onForms}>View forms</Button>} />
       ) : (
         <div className="mt-5 flex flex-col gap-5">
           {[...groups].map(([key, group]) => (

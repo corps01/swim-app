@@ -1,4 +1,4 @@
-import { fetchInstructorCourses } from './courses'
+import { fetchInstructorCourse, fetchInstructorCourses } from './courses'
 import { getSupabaseClient } from '../supabase'
 import { formatAppError, throwIfSupabaseError } from '../errors'
 import { isCalendarDateKey } from '../timeZone/calendar'
@@ -18,9 +18,10 @@ export async function readCalendarRows(query: (from: number, to: number) => Prom
   }
 }
 
-export async function fetchInstructorCalendar(instructorId: string, start: string, end: string): Promise<{ courses: SwimCourse[]; sessions: CalendarSession[] }> {
+export async function fetchInstructorCalendar(instructorId: string, start: string, end: string, courseId?: string): Promise<{ courses: SwimCourse[]; sessions: CalendarSession[] }> {
   calendarDates(start, end)
-  const courses = await fetchInstructorCourses(instructorId)
+  const course = courseId ? await fetchInstructorCourse(courseId) : null
+  const courses = courseId ? (course?.instructor_id === instructorId ? [course] : []) : await fetchInstructorCourses(instructorId)
   if (!courses.length) return { courses, sessions: [] }
   const supabase = getSupabaseClient(), source: InstructorCalendarSource = { courses, rules: [], exceptions: [], enrollments: [], assignments: [] }
   // Keep URL filters bounded even for instructors with a large Course catalog.
