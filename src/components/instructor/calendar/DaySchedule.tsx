@@ -1,3 +1,4 @@
+import { timeZoneLabel } from '../../../lib/timeZone/calendar'
 import { CalendarEmpty } from './CalendarEmpty'
 import { LoadingSkeleton } from '../../ui/LoadingSkeleton'
 import { useId } from 'react'
@@ -39,7 +40,7 @@ export function CalendarDayStrip({ date, sessions, loading = false, onDate }: {
       const active = day === date
       return <button type="button" key={day} onClick={() => onDate(day)} aria-pressed={active}
         aria-label={`${calendarDateLabel(day, { weekday: 'long', month: 'short', day: 'numeric' })}, ${loading ? 'availability pending' : `${open} open places`}`}
-        className={cn('flex min-h-16 !min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-xs transition-colors', active ? 'bg-[#0B2545] text-white shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-slate-100')}>
+        className={cn('flex min-h-16 !min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-xs transition-colors', active ? 'bg-primary text-white shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-slate-100')}>
         <span className="flex flex-col items-center justify-center sm:flex-row sm:gap-1"><span className="text-[11px] sm:text-xs">{calendarDateLabel(day, { weekday: 'short' })}</span><strong className="text-base">{Number(day.slice(8))}</strong></span>
         <span className={cn('text-center text-[11px] font-semibold leading-4 max-[359px]:w-7 min-[360px]:max-sm:px-1 sm:text-xs', !active && (open ? 'text-sky-800' : 'text-slate-500'))}>{!loading && open ? `${open} open` : '—'}</span>
       </button>
@@ -120,21 +121,20 @@ function SessionRow({ session: s, status, onOpen, onAssign, onReview, onChange, 
   const zone = showZone ? calendarSessionZoneLabel(s) : null
   const failed = !status.remindersLoading && !status.reminderError ? status.reminders.filter(r => r.courseId === s.courseId && s.childIds.includes(r.childId) && r.date === s.date).reduce((n, r) => n + r.failed, 0) : 0
   return <article aria-label={`${s.courseName}, ${formatTimeRange12h(s.start, s.end)}${s.cancelled ? ', cancelled' : ''}`}
-    className={cn('relative mx-2 my-2 grid grid-cols-[4.75rem_minmax(0,1fr)] overflow-hidden rounded-2xl border shadow-[0_3px_12px_-6px_rgba(2,132,199,0.35)] sm:mx-3 sm:grid-cols-[5.75rem_minmax(0,1fr)]', s.cancelled ? 'border-slate-200 bg-slate-50' : flagged ? 'border-red-200 bg-red-50/60' : !s.childIds.length && assignable ? 'border-amber-200 bg-amber-50/70' : 'border-sky-100 bg-[#F0F9FF]')}>
-    {!s.cancelled && <span aria-hidden="true" className={cn('absolute bottom-3 left-2 top-3 z-10 w-1 rounded-full', flagged ? 'bg-red-500' : assignable && !s.childIds.length ? 'bg-orange-500' : 'bg-sky-600')} />}
-    <div className="bg-white/35 px-2.5 py-3 pl-4 sm:px-3 sm:pl-5">
+    className={cn('relative mx-2 my-2 grid grid-cols-[4.75rem_minmax(0,1fr)] overflow-hidden rounded-2xl border shadow-sm sm:mx-3 sm:grid-cols-[5.75rem_minmax(0,1fr)]', s.cancelled ? 'border-slate-200 bg-slate-50' : flagged ? 'border-red-200 bg-red-50/60' : !s.childIds.length && assignable ? 'border-amber-200 bg-amber-50/70' : 'border-slate-200 bg-white')}>
+    <div className="px-2.5 py-3 pl-4 sm:px-3 sm:pl-5">
       <p className="whitespace-nowrap text-[11px] font-bold text-slate-900">{formatTime12h(s.start)}</p>
       <p className="whitespace-nowrap text-[11px] text-slate-500">{formatTime12h(s.end)}</p>
       {zone && <p title={s.timezone} className="text-[11px] text-slate-400">{zone}</p>}
     </div>
     <div className="min-w-0 px-3 py-3 sm:px-4">
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <div className="w-full min-w-0 sm:w-auto sm:flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="min-w-0 break-words text-sm font-bold text-slate-900">{s.courseName}</h3>{!s.cancelled && <span className={cn('whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold shadow-sm', full ? 'bg-primary text-on-primary' : 'bg-white text-sky-800')}>{full ? `Full · ${s.childIds.length}/${s.capacity}` : `${s.childIds.length}${s.capacity == null ? '' : `/${s.capacity}`} assigned`}</span>}</div><p className="break-words text-[11px] text-slate-500">{s.location}{s.locationDetail ? ` · ${s.locationDetail}` : ''}</p></div>
-        <div className="flex w-full flex-wrap items-center gap-2 pt-2 sm:w-auto sm:shrink-0 sm:justify-end sm:pt-0">
+        <div className="w-full min-w-0 sm:w-auto sm:flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="min-w-0 break-words text-sm font-bold text-slate-900">{s.courseName}</h3>{!s.cancelled && <span className={cn('whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold', full ? 'bg-slate-100 text-slate-700' : 'bg-emerald-50 text-emerald-800')}>{full ? `Full · ${s.childIds.length}/${s.capacity}` : `${s.childIds.length}${s.capacity == null ? '' : `/${s.capacity}`} assigned`}</span>}</div><p className="break-words text-[11px] text-slate-500">{s.location}{s.locationDetail ? ` · ${s.locationDetail}` : ''}</p></div>
+        <div className="flex w-full flex-wrap items-center gap-1.5 pt-2 sm:w-auto sm:shrink-0 sm:justify-end sm:pt-0">
           {s.cancelled ? <Button size="sm" variant="ghost" onClick={() => onChange ? onChange(s) : onOpen(s)} className="rounded-lg px-3 text-xs text-sky-800">Edit change →</Button> : <>
             {assignable && <Button size="sm" variant="secondary" onClick={() => onAssign(s)} aria-label={`Assign student to ${s.courseName}, ${formatTime12h(s.start)}, ${s.remaining} open places`} className="flex-auto whitespace-nowrap border-amber-200 bg-amber-50 px-3 text-sm text-amber-800 hover:bg-amber-100 sm:flex-none">+{s.remaining} open</Button>}
-            {onChange && <Button size="sm" variant="secondary" onClick={() => onChange(s)} className="flex-auto whitespace-nowrap px-3 text-sm sm:flex-none">Change</Button>}
-            {s.childIds.length > 0 && <Button size="sm" onClick={() => onOpen(s)} aria-label={`Open roster for ${s.courseName}, ${formatTime12h(s.start)}`} trailingIcon={<MaterialIcon name="arrow_forward" size={15}/>} className="flex-auto whitespace-nowrap px-3 text-sm sm:flex-none">Roster</Button>}
+            {onChange && <Button size="sm" variant="secondary" onClick={() => onChange(s)} className="flex-auto whitespace-nowrap px-2 text-sm sm:flex-none sm:px-3">Change</Button>}
+            {s.childIds.length > 0 && <Button size="sm" onClick={() => onOpen(s)} aria-label={`Open roster for ${s.courseName}, ${formatTime12h(s.start)}`} trailingIcon={<span className="inline-flex max-[359px]:hidden"><MaterialIcon name="arrow_forward" size={15}/></span>} className="flex-auto whitespace-nowrap px-2 text-sm sm:flex-none sm:px-3">Roster</Button>}
           </>}
         </div>
       </div>
@@ -148,7 +148,7 @@ function SessionRow({ session: s, status, onOpen, onAssign, onReview, onChange, 
           {s.childIds.length > 0 && !known && <span className="text-slate-500">{status.checking ? 'Checking check-ins…' : 'Check-in status unavailable'}</span>}
         </>}
       </div>
-      {!s.cancelled && known && students.length > 0 && <details open={flagged || undefined} className="group mt-3 border-t border-sky-200/70 pt-1">
+      {!s.cancelled && known && students.length > 0 && <details open={flagged || undefined} className="group mt-3 border-t border-slate-200 pt-1">
         <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-1.5 rounded text-xs text-slate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-800 [&::-webkit-details-marker]:hidden">
           <span className="flex shrink-0 -space-x-1">{students.slice(0, 2).map(student => <ProfileAvatar key={student.childId} firstName={student.firstName} lastName={student.lastName} size="xs"/>)}</span>
           <span className="min-w-28 flex-1 truncate">{students.slice(0, 2).map(student => `${student.firstName} ${student.lastName}`).join(' · ')}{students.length > 2 && ` +${students.length - 2}`}</span>
@@ -184,11 +184,11 @@ function OpenTimesRow({ sessions, onAssign, onChange, showZone }: {
   const first = sessions[0], last = sessions.at(-1)!
   const open = sessions.filter(s => isAssignableCalendarSession(s)).reduce((n, s) => n + (s.remaining ?? 0), 0)
   const zone = showZone ? calendarSessionZoneLabel(first) : null
-  return <article aria-label={`${first.courseName}, ${sessions.length} unassigned times, ${formatTimeRange12h(first.start, last.end)}`} className="grid grid-cols-[4.5rem_minmax(0,1fr)] border-b border-slate-100 bg-sky-50/30 sm:grid-cols-[5.5rem_minmax(0,1fr)]">
-    <div className="px-2 py-2.5 sm:px-3"><p className="whitespace-nowrap text-[11px] font-bold text-slate-900">{formatTime12h(first.start)}</p><p className="whitespace-nowrap text-[11px] text-slate-500">{formatTime12h(last.end)}</p>{zone && <p title={first.timezone} className="text-[11px] text-slate-400">{zone}</p>}</div>
-    <div className="min-w-0 border-l-2 border-l-sky-600 px-2.5 py-2 sm:px-3">
+  return <article aria-label={`${first.courseName}, ${sessions.length} unassigned times, ${formatTimeRange12h(first.start, last.end)}`} className="mx-2 my-2 grid grid-cols-[4.75rem_minmax(0,1fr)] rounded-2xl border border-dashed border-slate-300 bg-white sm:mx-3 sm:grid-cols-[5.75rem_minmax(0,1fr)]">
+    <div className="px-2.5 py-3 pl-4 sm:px-3 sm:pl-5"><p className="whitespace-nowrap text-[11px] font-bold text-slate-900">{formatTime12h(first.start)}</p><p className="whitespace-nowrap text-[11px] text-slate-500">{formatTime12h(last.end)}</p>{zone && <p title={first.timezone} className="text-[11px] text-slate-400">{zone}</p>}</div>
+    <div className="min-w-0 px-3 py-3 pb-1 sm:px-4">
       <h3 className="text-sm font-semibold text-slate-900">{first.courseName}</h3><p className="text-[11px] text-slate-500">{first.location}{first.locationDetail ? ` · ${first.locationDetail}` : ''}{first.changed && ' · Time changed'}</p>
-      <details className="group"><summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 rounded text-xs font-semibold text-sky-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-800 [&::-webkit-details-marker]:hidden"><span>{sessions.length} times{open ? ` · ${open} open places` : ' · No students'}</span><MaterialIcon name="expand_more" size={16} className="transition-transform group-open:rotate-180"/></summary>
+      <details className="group"><summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded text-xs font-semibold text-sky-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-800 [&::-webkit-details-marker]:hidden"><span>{sessions.length} times{open ? ` · ${open} open places` : ' · No students'}</span><MaterialIcon name="expand_more" size={16} className="transition-transform group-open:rotate-180"/></summary>
         <div className="grid grid-cols-2 gap-1 border-t border-sky-50 pt-1">{sessions.map(s => <div key={s.id} className="flex min-h-11 items-center justify-between gap-1 rounded-lg bg-white px-2 py-1 text-[11px] text-sky-800"><span>{formatTime12h(s.start)}</span><span className="flex items-center gap-1"><Button size="sm" variant="ghost" onClick={() => onAssign(s)} aria-label={`Assign student to ${s.courseName}, ${formatTimeRange12h(s.start, s.end)}`} className="min-h-11 rounded-full px-2 text-xs text-sky-800 hover:bg-sky-50">{s.remaining} open</Button>{onChange && <Button size="sm" variant="ghost" onClick={() => onChange(s)} className="min-h-11 rounded-full px-2 text-xs text-sky-800 hover:bg-sky-50">Change</Button>}</span></div>)}</div>
       </details>
       {first.note && <p className="text-[11px] text-slate-500">{first.note}</p>}
@@ -209,13 +209,13 @@ export function DaySchedule({ date, sessions, status, onOpen, onAssign, onReview
     </div>}
     {showSummary && <CalendarStatusBar sessions={sessions} {...status}/>}
     {!sessions.length ? <CalendarEmpty /> : <>
-      <p className="px-3 py-1 text-[11px] text-slate-500 sm:px-4">{zones.length === 1 ? `Times in ${zones[0]}` : 'Location times · time zone shown beside each Session'}</p>
+      <p className="px-3 py-1 text-[11px] text-slate-500 sm:px-4">{zones.length === 1 ? `Times in ${timeZoneLabel(zones[0])}` : 'Location times · time zone shown beside each Session'}</p>
       {SHIFTS.map(shift => {
         const groups = groupCalendarOpenSessions(rows.filter(s => shiftForSession({ startTime: s.start }) === shift.id)).sort((a, b) => calendarSessionInstant(a[0]) - calendarSessionInstant(b[0]) || a[0].courseName.localeCompare(b[0].courseName))
         const count = groups.reduce((n, group) => n + group.length, 0)
         if (!groups.length) return null
         return <section key={shift.id} aria-label={`${shift.title} schedule`}>
-          <header className="flex items-center justify-between gap-2 border-y border-slate-100 bg-white px-3 py-3 sm:px-4"><h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-800"><MaterialIcon name={shift.icon} size={19} className="text-orange-500"/>{shift.title}</h3><span className="text-xs font-semibold text-slate-500">{count} {count === 1 ? 'Session' : 'Sessions'}</span></header>
+          <header className="flex items-center justify-between gap-2 border-y border-slate-100 bg-white px-3 py-3 sm:px-4"><h3 className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-800"><MaterialIcon name={shift.icon} size={19} className="text-slate-500"/>{shift.title}</h3><span className="text-xs font-semibold text-slate-500">{count} {count === 1 ? 'Session' : 'Sessions'}</span></header>
           {groups.map(group => group.length > 1 ? <OpenTimesRow key={group[0].id} sessions={group} showZone={zones.length > 1} onAssign={onAssign} onChange={onChange}/> : <SessionRow key={group[0].id} session={group[0]} showZone={zones.length > 1} status={status} onOpen={onOpen} onAssign={onAssign} onReview={onReview} onChange={onChange} onMoveStudent={onMoveStudent}/>)}
         </section>
       })}

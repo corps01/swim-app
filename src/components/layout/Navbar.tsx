@@ -34,7 +34,7 @@ export function Navbar({ title, subtitle, onBack, backLabel = '← Back', wide =
             <BrandLogo branding={branding} size="sm" />
           )}
           <div className="min-w-0">
-            <p className="text-label-sm text-primary uppercase">{branding.businessName}</p>
+            <p className="text-label-sm text-primary">{branding.businessName}</p>
             <h1 className="text-headline-sm text-on-surface">{title}</h1>
             {subtitle ? (
               <p className="text-body-sm text-on-surface-variant">{subtitle}</p>

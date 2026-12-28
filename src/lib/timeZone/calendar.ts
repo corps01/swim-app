@@ -115,3 +115,14 @@ export function calendarDayHeading(dateKey: string, timeZone: string): string {
   const label = calendarMonthDayLabel(dateKey, timeZone)
   return isDeviceCalendarToday(dateKey) ? `Today, ${label}` : label
 }
+
+/** `America/New_York` → `Eastern Time` for people reading a schedule. */
+export function timeZoneLabel(timeZone: string | null | undefined): string {
+  if (!timeZone) return ''
+  try {
+    return new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longGeneric' })
+      .formatToParts(new Date()).find(part => part.type === 'timeZoneName')?.value ?? timeZone
+  } catch {
+    return timeZone
+  }
+}

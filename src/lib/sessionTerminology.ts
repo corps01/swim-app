@@ -2,8 +2,7 @@
 export function sessionQuestionLabel(text: string): string {
   return text
     .replace(/\bon deck\b/gi, 'in session')
-    .replace(/\bbeen swimming\/in water \(other than bathing\)\b/gi, 'participated in any activity')
-    .replace(/\bbeen swimming or in the water \(other than bathing\)\b/gi, 'participated in any activity')
+    .replace(/\bbeen (?:swimming|activity)\s*(?:\/|or\s)\s*in (?:the )?water \(other than bathing\)/gi, 'been in the water (other than bathing)')
     .replace(/\b(swimmers?|swimming|swam|coaches?|lessons?|pools?)\b/gi, (word) => {
       const lower = word.toLowerCase()
       const replacement = lower === 'swimmers' ? 'students'

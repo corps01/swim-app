@@ -1,3 +1,4 @@
+import { timeZoneLabel } from '../../../lib/timeZone/calendar'
 import { clockToMinutes } from '../../../lib/courseSchedule'
 import { useState } from 'react'
 import { Dialog } from '@cladd-ui/react'
@@ -90,7 +91,7 @@ export function SessionDateChangeDialog({ session, onClose, onSaved }: {
     contentClassName="p-4 sm:p-6"
     variant="solid"
     title={<div className="flex items-start justify-between gap-3"><div className="text-title-lg font-bold text-text-primary">Change schedule for this date</div><button type="button" aria-label="Close" disabled={busy} onClick={requestClose} className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-text-secondary hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><MaterialIcon name="close" size={20}/></button></div>}
-    text={<span>{session.courseName} · {calendarDateLabel(session.date, { weekday: 'long', month: 'long', day: 'numeric' })} · {session.timezone}</span>}
+    text={<span>{session.courseName} · {calendarDateLabel(session.date, { weekday: 'long', month: 'long', day: 'numeric' })} · {timeZoneLabel(session.timezone)}</span>}
     buttons={<div className="flex w-full flex-wrap justify-between gap-2">
       {(session.changed || session.cancelled) && !confirmRestore ? <ActionButton variant="secondary" disabled={busy} onClick={() => setConfirmRestore(true)}>Restore usual schedule</ActionButton> : confirmRestore ? <div className="flex flex-wrap items-center gap-2"><span className="text-sm text-text-secondary">Restore this date’s usual schedule?</span><ActionButton variant="secondary" disabled={busy} onClick={() => setConfirmRestore(false)}>Keep change</ActionButton><ActionButton disabled={busy} onClick={() => void restore()}>{busy ? 'Restoring…' : 'Restore'}</ActionButton></div> : <span/>}
       <div className="ml-auto flex flex-wrap justify-end gap-2"><ActionButton variant="secondary" disabled={busy} onClick={requestClose}>Keep current</ActionButton><ActionButton disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save change'}</ActionButton></div>

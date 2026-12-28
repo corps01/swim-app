@@ -268,14 +268,14 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
                       }),
                     )
                   }
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white/20 px-2 py-1 text-xs font-bold text-white transition hover:bg-white/30"
+                  className="-my-2.5 inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold text-sky-800"
                 >
-                  Course details
+                  <span className="first-letter:uppercase"><span className="max-[359px]:sr-only">Course </span>details</span>
                   <MaterialIcon name="arrow_forward" size={16} />
                 </button>
               )}
             />
-            <div className="p-5">
+            <div className="p-4">
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
               <span className="inline-flex items-center gap-1">
                 <MaterialIcon name="calendar_today" size={16} className="text-sky-700" />

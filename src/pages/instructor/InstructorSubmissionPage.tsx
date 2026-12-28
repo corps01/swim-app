@@ -34,7 +34,7 @@ function AnswerCard({ answer, index }: { answer: AnswerSnapshot; index: number }
   const compact = Boolean(label) && (answer.input_type === 'yes_no' || answer.input_type === 'select' || label.length <= 40)
 
   return (
-    <li className="flex flex-col gap-2.5 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_2px_10px_rgba(11,37,69,0.05)]">
+    <li className="flex flex-col gap-2.5 rounded-2xl bg-surface-container-lowest p-card-padding shadow-sm">
       <div className="flex items-start gap-2.5">
         <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-container text-label-sm text-primary">
           {index + 1}
@@ -137,13 +137,13 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
           <div className="flex items-center justify-end py-2">
             <div className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-secondary-container px-3 text-on-secondary-container shadow-sm">
               <MaterialIcon name="verified" size={16} filled />
-              <span className="text-label-sm uppercase tracking-wider">Form Signed</span>
+              <span className="text-label-sm">Form Signed</span>
             </div>
           </div>
 
           <div className="mb-4 mt-3 flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <span className="block text-label-sm font-bold uppercase tracking-widest text-primary">
+              <span className="block text-label-sm font-bold text-primary">
                 {review.templateTitle}
               </span>
               <h2 className="text-headline-lg-mobile text-on-surface">Form details</h2>
@@ -153,7 +153,7 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
             </div>
           </div>
 
-          <section className="relative mb-stack-loose overflow-hidden rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08),0_2px_6px_-1px_rgba(15,23,42,0.04)]">
+          <section className="relative mb-stack-loose overflow-hidden rounded-2xl bg-surface-container-lowest p-card-padding shadow-sm">
             <div className="pointer-events-none absolute -bottom-6 -right-6 size-24 rounded-full bg-secondary-container/20" />
             <div className="absolute right-0 top-0 flex h-7 items-center gap-1 rounded-bl-xl bg-surface-container px-3 text-label-sm text-on-surface-variant">
               <MaterialIcon name="lock" size={14} />
@@ -238,7 +238,7 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
                 </div>
               ) : null}
               <div className="relative flex h-32 w-full items-center justify-center overflow-hidden rounded-xl bg-surface-bright p-3">
-                <span className="absolute left-3 top-2 text-label-sm uppercase tracking-widest text-on-surface-variant/40">
+                <span className="absolute left-3 top-2 text-label-sm text-on-surface-variant/40">
                   Digital signature
                 </span>
                 {review.signatureDataUrl ? (

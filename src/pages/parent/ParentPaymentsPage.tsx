@@ -19,14 +19,14 @@ export function ParentPaymentDemoPage() {
   return (
     <ParentShell activePath={PARENT_PAYMENTS_PATH} onNavigate={navigate} screenTitle="Payments">
       <div className="flex flex-col gap-5 pb-10 pt-5">
-        <section className="rounded-2xl bg-gradient-to-br from-sky-800 to-sky-700 p-4 sm:p-6 text-white shadow-sm">
+        <section className="rounded-2xl bg-primary p-4 sm:p-6 text-white shadow-sm">
           <Badge tone="primary" className="bg-white/15 text-white">Family account</Badge>
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Your payment center</h2>
+              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Your payment center</h2>
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-sky-50">Review balances, open a hosted checkout, and return when the provider confirms the result. Deep Goal keeps the course status and receipt history together.</p>
             </div>
-            <div className="rounded-xl bg-white/10 p-3 text-sm"><p className="text-xs text-sky-50">Open balance</p><p className="mt-1 text-2xl font-extrabold">$375</p></div>
+            <div className="rounded-xl bg-white/10 p-3 text-sm"><p className="text-xs text-sky-50">Open balance</p><p className="mt-1 text-2xl font-bold">$375</p></div>
           </div>
         </section>
 
@@ -36,11 +36,11 @@ export function ParentPaymentDemoPage() {
             ['Paid this season', '$675', 'check_circle', 'text-emerald-700'],
             ['Receipts', '2', 'receipt_long', 'text-sky-800'],
           ].map(([label, value, icon, color]) => (
-            <Card key={label} variant="outline" className="gap-2 p-4"><MaterialIcon name={icon} size={22} className={color} /><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p><p className="text-2xl font-extrabold tracking-tight text-slate-900">{value}</p></Card>
+            <Card key={label} variant="outline" className="gap-2 p-4"><MaterialIcon name={icon} size={22} className={color} /><p className="text-xs font-semibold text-slate-500">{label}</p><p className="text-2xl font-bold tracking-tight text-slate-900">{value}</p></Card>
           ))}
         </div>
 
-        <Card variant="outline" className="border-amber-200 border-l-4 border-l-amber-400">
+        <Card variant="outline" className="border-amber-200">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-800"><MaterialIcon name="schedule" size={20} /></span><div><p className="font-bold text-slate-900">Your next payment is coming up</p><p className="mt-1 text-sm text-slate-600">Ava’s Foundations balance of $375 is due December 15.</p></div></div>
             <Button size="md" onClick={() => navigate(parentPaymentCheckoutPath('ava-foundations', import.meta.env.DEV))} leadingIcon={<MaterialIcon name="open_in_new" size={17} />}>{import.meta.env.DEV ? 'Preview hosted checkout' : 'Open hosted checkout'}</Button>

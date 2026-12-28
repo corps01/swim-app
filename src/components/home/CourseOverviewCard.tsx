@@ -24,7 +24,6 @@ interface CourseOverviewCardProps {
   scheduleNote?: string
   location: string
   season: string | null
-  wavePhase?: number
   /** The viewer's own students, one row each (parent view). */
   swimmers?: CourseOverviewSwimmer[]
   /** Roster size as a single row (instructor view). */
@@ -47,7 +46,6 @@ export function CourseOverviewCard({
   scheduleNote,
   location,
   season,
-  wavePhase = 0,
   swimmers = [],
   swimmerCount,
   rosterStatus,
@@ -60,14 +58,13 @@ export function CourseOverviewCard({
   const remainingPreviewCount = rosterPreview.length - 2
 
   return (
-    <article className="interactive-card overflow-hidden rounded-xl border border-outline-variant/25 bg-surface-container-lowest shadow-[0_8px_24px_-8px_rgba(8,145,178,0.16)]">
+    <article className="interactive-card overflow-hidden rounded-xl border border-outline-variant/25 bg-surface-container-lowest shadow-sm">
       <button type="button" className="block w-full text-left" onClick={onOpen} aria-label={`Open ${title}`}>
         <CompactCourseHeader
           accent={accent}
           title={title}
-          wavePhase={wavePhase}
           aside={(
-            <span className="shrink-0 rounded-md bg-black/25 px-1.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-white">
+            <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
               {status === 'pending' ? 'Pending' : activeLabel}
             </span>
           )}
@@ -122,7 +119,7 @@ export function CourseOverviewCard({
           ) : null}
           {swimmers.length > 0 ? (
             <div className="mt-4">
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+              <p className="mb-2 text-xs font-semibold text-on-surface-variant">
                 Students
               </p>
               <div className="flex flex-wrap gap-2">
@@ -131,7 +128,7 @@ export function CourseOverviewCard({
                   return (
                     <span
                       key={swimmer.id}
-                      className="inline-flex min-h-9 max-w-full items-center gap-2 rounded-full bg-surface-container-lowest px-3 py-1.5 text-label-sm text-on-surface-variant shadow-[0_2px_8px_rgba(11,37,69,0.06)]"
+                      className="inline-flex min-h-9 max-w-full items-center gap-2 rounded-full bg-surface-container-lowest px-3 py-1.5 text-label-sm text-on-surface-variant shadow-sm"
                     >
                       <ProfileAvatar firstName={firstName} lastName={lastNames.join(' ')} size="xs" />
                       <span className="min-w-0 truncate font-bold text-on-surface">{swimmer.name}</span>

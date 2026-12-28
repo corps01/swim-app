@@ -259,7 +259,7 @@ export function InstructorProgressLogPage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 <MaterialIcon name="group" size={18} className="text-primary" />
-                <span className="text-label-lg font-bold uppercase tracking-wider text-on-surface">
+                <span className="text-label-lg font-bold text-on-surface">
                   {date ? 'Students this day' : 'Course students'}
                 </span>
               </div>
@@ -276,7 +276,7 @@ export function InstructorProgressLogPage() {
                     className={cn(
                       'flex shrink-0 items-center gap-2.5 rounded-full py-1.5 pl-1.5 pr-3.5 transition-all active:scale-95',
                       selected
-                        ? 'bg-primary text-on-primary shadow-[0_4px_16px_-2px_rgba(8,145,178,0.25)]'
+                        ? 'bg-primary text-on-primary shadow-sm'
                         : 'bg-surface-container-lowest text-on-surface shadow-sm',
                     )}
                   >
@@ -386,7 +386,7 @@ export function InstructorProgressLogPage() {
               </div>
             </div>
             <div className="flex flex-col gap-1.5">
-              <span className="text-label-sm font-bold uppercase tracking-wider text-on-surface-variant">
+              <span className="text-label-sm font-bold text-on-surface-variant">
                 Quick notes
               </span>
               <div className="flex flex-wrap gap-2">
@@ -424,7 +424,7 @@ export function InstructorProgressLogPage() {
         <div className="mx-auto flex max-w-lg flex-col gap-2">
           <Button
             type="button"
-            className="min-h-[52px] w-full rounded-lg text-label-lg font-bold shadow-[0_8px_20px_-4px_rgba(8,145,178,0.35)]"
+            className="min-h-[52px] w-full rounded-lg text-label-lg font-bold"
             disabled={!canSubmit}
             onClick={() => void handleSubmit()}
           >

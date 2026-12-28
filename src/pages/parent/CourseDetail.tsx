@@ -193,12 +193,11 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
 
           <section className="flex flex-col gap-3">
             <SectionHeader
-              eyebrow="Payment"
               title={PAYMENTS_DEMO ? 'Price' : 'Pay your instructor'}
               description={PAYMENTS_DEMO ? undefined : `Pay ${match.enrollment.instructorName || 'your instructor'} directly using their payment details.`}
             />
             <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-              <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-low p-4">
+              <div className="flex flex-col gap-3">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-surface-container text-primary">
                     <MaterialIcon name="attach_money" size={22} />
@@ -211,9 +210,7 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
                   </div>
                 </div>
                 {match.enrollment?.paymentTermsNotes ? (
-                  <Badge tone="neutral">
-                    {match.enrollment.paymentTermsNotes}
-                  </Badge>
+                  <p className="whitespace-pre-line break-words text-body-sm text-on-surface-variant">{match.enrollment.paymentTermsNotes}</p>
                 ) : null}
               </div>
 
@@ -273,7 +270,6 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
 
           <section className="flex flex-col gap-3">
             <SectionHeader
-              eyebrow="Paperwork"
               title="Forms & waivers"
               meta={forms?.length ? (
                 <Badge tone={signedCount === forms.length ? 'success' : 'warning'}>{signedCount} of {forms.length} signed</Badge>
@@ -321,7 +317,7 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
           </section>
 
           <section className="flex flex-col gap-3">
-            <SectionHeader eyebrow="About" title="Course details" description="Instructor, location, and season." />
+            <SectionHeader title="Course details" description="Instructor, location, and season." />
             <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="flex items-center gap-3">
                   <ProfileAvatar name={match.enrollment.instructorName ?? 'Instructor'} size="lg" />
@@ -377,7 +373,7 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
                   </div>
                   <div className="min-w-0">
                     <p className="text-body-sm text-on-surface-variant">Course code</p>
-                    <p className="font-mono text-headline-sm tracking-wide text-on-surface">{courseCode}</p>
+                    <p className="font-mono text-headline-sm text-on-surface">{courseCode}</p>
                   </div>
                 </div>
                 <button type="button" className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg bg-primary-fixed px-3.5 text-label-md text-on-primary-fixed-variant" onClick={() => void copyCode()}>

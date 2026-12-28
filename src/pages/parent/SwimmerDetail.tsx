@@ -27,7 +27,6 @@ import { ProgressTimeline } from '../../components/progress/ProgressTimeline'
 import { HealthNotesCard } from '../../components/common/HealthNotesCard'
 import { CourseOverviewCard } from '../../components/home/CourseOverviewCard'
 import { ScheduleChangeNotices } from '../../components/parent/ScheduleChangeNotices'
-import { wavePhaseFor } from '../../components/graphics/wavePhaseFor'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { Badge, Button, MaterialIcon, MoreActions, ProfileAvatar, StatusBadge, Toast } from '../../components/ui'
 import { cn } from '../../lib/cn'
@@ -304,7 +303,6 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
                         scheduleNote={sessionTime === 'Time not assigned yet' ? 'Your instructor will assign a session time.' : undefined}
                         location={enrollment.location?.trim() || 'Location not set'}
                         season={season}
-                        wavePhase={wavePhaseFor(courseId, index)}
                         onOpen={openCourse}
                       />
                     </li>

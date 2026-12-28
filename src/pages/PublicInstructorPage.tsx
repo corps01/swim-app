@@ -1,3 +1,4 @@
+import { timeZoneLabel } from '../lib/timeZone/calendar'
 import { useEffect, useState, type MouseEvent } from 'react'
 import { ParentShell } from '../components/navigation/ParentShell'
 import { InstructorShell } from '../components/navigation/InstructorShell'
@@ -17,7 +18,7 @@ import { directionsUrl } from '../lib/directions'
 import { APP_NAME } from '../lib/brand'
 import { money } from '../lib/billing'
 
-const primaryLink = 'flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#0B2545] px-4 py-3 text-center text-sm font-semibold text-white hover:bg-[#133663]'
+const primaryLink = 'flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-center text-sm font-semibold text-white hover:bg-primary-hover'
 
 function seasonLabel(rule: { from: string; until: string | null }) {
   return formatDateOnlyForDisplay(rule.from) + (rule.until ? ` – ${formatDateOnlyForDisplay(rule.until)}` : ' · Ongoing')
@@ -56,7 +57,7 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
     { label: 'Download for Android', url: env.androidAppUrl },
     { label: 'Download for iPhone', url: env.iosAppUrl },
   ].filter(item => /^https:\/\//.test(item.url))
-  const content = <div className="grid min-w-0 w-full gap-4 overflow-x-hidden sm:gap-6 py-5 text-[#334155]">
+  const content = <div className="grid min-w-0 w-full gap-4 overflow-x-hidden sm:gap-6 py-5 text-slate-700">
     {user?.id === instructorId && <a onClick={followAppLink} href={INSTRUCTOR_PUBLIC_PAGE_PATH} className="flex min-h-11 items-center text-sm font-semibold text-sky-800">← Edit your public page</a>}
     {loading ? <SkeletonCards label="Loading instructor and sessions" count={3} layout="course" />
       : error ? <><AlertMessage>We couldn’t load this instructor’s page. Please try again.</AlertMessage><Button onClick={() => { setLoading(true); setError(null); setAttempt(attempt + 1) }}>Try again</Button></>
@@ -64,48 +65,48 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
         <h1 className="text-2xl font-bold">This page isn’t available</h1>
         <p className="mt-3 text-sm text-slate-600">Ask your instructor for their current public page link or course code.</p>
       </section> : <>
-        <section id="profile" className="scroll-mt-20 rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-6 shadow-xs">
+        <section id="profile" className="scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-xs">
           <div className="flex flex-wrap items-center gap-4">
             <ProfileAvatar name={page.name} size="lg" />
-            <div className="min-w-0 flex-1 basis-48"><h1 className="break-words text-2xl sm:text-3xl font-bold tracking-tight text-[#0B2545]">{page.name}</h1>{page.headline && <p className="mt-1 text-base text-[#334155]">{page.headline}</p>}</div>
+            <div className="min-w-0 flex-1 basis-48"><h1 className="break-words text-2xl sm:text-3xl font-bold tracking-tight text-primary">{page.name}</h1>{page.headline && <p className="mt-1 text-base text-slate-700">{page.headline}</p>}</div>
             <a href="#courses" className={primaryLink}><MaterialIcon name="event" size={20} /> Explore courses</a>
             {user?.role !== 'instructor' && <a href={familyWaitlistPath(instructorId)} onClick={followAppLink}
               className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 px-4 text-sm font-semibold text-sky-900">Join instructor waitlist</a>}
           </div>
-          <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold text-[#0B2545]">
-            {page.facilities.length > 0 && <span className="rounded-full bg-[#EFF8FF] px-3 py-1.5">{page.facilities.length} teaching location{page.facilities.length === 1 ? '' : 's'}</span>}
-            <span className="rounded-full bg-[#EFF8FF] px-3 py-1.5">{page.courses.length} {page.courses.length === 1 ? 'course' : 'courses'}</span>
+          <div className="mt-5 flex flex-wrap gap-2 text-xs font-semibold text-primary">
+            {page.facilities.length > 0 && <span className="rounded-full bg-aqua-mist px-3 py-1.5">{page.facilities.length} teaching location{page.facilities.length === 1 ? '' : 's'}</span>}
+            <span className="rounded-full bg-aqua-mist px-3 py-1.5">{page.courses.length} {page.courses.length === 1 ? 'course' : 'courses'}</span>
           </div>
         </section>
-        {page.bio && <section className="rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-6 shadow-xs"><h2 className="text-xl font-bold text-[#0B2545]">About {page.name}</h2>
-          <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-[#334155]">{page.bio}</p></section>}
+        {page.bio && <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-xs"><h2 className="text-xl font-bold text-primary">About {page.name}</h2>
+          <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">{page.bio}</p></section>}
         <section id="courses" aria-labelledby="courses-title" className="flex scroll-mt-20 flex-col gap-4">
-          <div><h2 id="courses-title" className="text-2xl font-bold text-[#0B2545]">Courses</h2>
-            <p className="mt-1 text-sm text-[#334155]">Compare courses and pick a weekly time.</p></div>
+          <div><h2 id="courses-title" className="text-2xl font-bold text-primary">Courses</h2>
+            <p className="mt-1 text-sm text-slate-700">Compare courses and pick a weekly time.</p></div>
           {page.courses.length === 0 && <p className="rounded-2xl border border-dashed border-slate-300 p-4 sm:p-6 text-sm text-slate-600">New sessions haven’t been published yet. Check back here for courses and times.</p>}
           <div className="grid gap-4 sm:gap-6 xl:grid-cols-2">{page.courses.map((course, index) => {
             const hasSchedule = course.schedule.length > 0
             const openSlots = (course.openSlots ?? []).filter(slot=>slot.remaining_spots>0)
             const available = !course.full && hasSchedule && openSlots.length > 0
-            return <article key={course.id} className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-xs transition-all hover:border-[#0284C7]/40 hover:shadow-md">
+            return <article key={course.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all hover:border-secondary/40 hover:shadow-md">
               <CompactCourseHeader
                 accent={accentForCourse(course.id, index)}
                 title={course.name}
                 aside={(
-                  <span className="shrink-0 rounded-md bg-black/25 px-1.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-white">
+                  <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
                     {available ? `${openSlots.length} ${openSlots.length === 1 ? 'time' : 'times'} open` : course.full || hasSchedule ? 'Full' : 'No times'}
                   </span>
                 )}
               />
-              <div className="flex flex-col gap-4 p-5">
+              <div className="flex flex-col gap-4 p-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-xl bg-sky-50 p-4"><p className="text-xs font-semibold uppercase text-sky-800">Price</p>
+                <div className="rounded-xl bg-sky-50 p-4"><p className="text-xs font-semibold text-sky-800">Price</p>
                   <p className="mt-1 text-lg font-bold">{course.price == null ? 'Ask instructor for pricing' : `${money(course.price, course.currency)} per booking`}</p>
                   {course.slot_minutes && <p className="mt-1 text-sm text-slate-600">{course.slot_minutes}-minute sessions</p>}
                 </div>
-                <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-semibold uppercase text-slate-500">Location</p>
+                <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-semibold text-slate-500">Location</p>
                   <p className="mt-1 break-words text-sm">{course.location || 'Location to be confirmed'}</p>
-                  <p className="mt-1 break-words text-xs text-slate-500">All times in {course.timezone}</p>
+                  <p className="mt-1 break-words text-xs text-slate-500">All times in {timeZoneLabel(course.timezone)}</p>
                 </div>
               </div>
               {course.description && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600">{course.description}</p>}
@@ -142,9 +143,9 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
             </article>
           })}</div>
         </section>
-        {page.facilities.length > 0 && <section className="flex flex-col gap-3"><h2 className="text-xl font-bold text-[#0B2545]">Teaching locations</h2>
-          <div className="grid gap-3 sm:grid-cols-2">{page.facilities.map(facility => <article key={facility.id} className="rounded-xl bg-[#EFF8FF] p-4">
-            <h3 className="font-semibold text-[#0B2545]">{facility.name}</h3>
+        {page.facilities.length > 0 && <section className="flex flex-col gap-3"><h2 className="text-xl font-bold text-primary">Teaching locations</h2>
+          <div className="grid gap-3 sm:grid-cols-2">{page.facilities.map(facility => <article key={facility.id} className="rounded-xl bg-aqua-mist p-4">
+            <h3 className="font-semibold text-primary">{facility.name}</h3>
             <p className="mt-1 text-sm text-slate-600">{[facility.neighborhood, facility.address].filter(Boolean).join(' · ') || 'Location details available after booking'}</p>
             {directionsUrl(facility.address) && <a href={directionsUrl(facility.address)!} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-sky-800 underline"><MaterialIcon name="directions" size={18} />Get directions</a>}
             {(facility.pool_type || facility.access_type) && <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold capitalize">{[facility.pool_type, facility.access_type].filter(Boolean).map(tag => <span key={tag} className="rounded-lg bg-white px-2 py-1">{tag}</span>)}</div>}

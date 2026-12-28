@@ -73,7 +73,7 @@ export function InstructorTimeSlotPage({ courseId, slotStart, onNavigate }: {
           const student = choices.find(s => s.childId === selection)
           const previous = student?.assignments.find(a => a.dayOfWeek === cell.day)
           return <SectionCard key={cell.day} title={weekdayLong(cell.day)} icon="event" description={`${cell.capacity === 1 ? 'One-on-one' : 'Group Session'} · maximum ${cell.capacity}`}>
-          {cell.remaining > 0 ? <StatusBadge tone="attention">{cell.remaining} of {cell.capacity} places open</StatusBadge> : <span className="inline-flex rounded-full bg-primary px-3 py-1 text-xs font-semibold text-on-primary">Full · {cell.capacity} of {cell.capacity}</span>}
+          {cell.remaining > 0 ? <StatusBadge tone="attention">{cell.remaining} of {cell.capacity} places open</StatusBadge> : <span className="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">Full · {cell.capacity} of {cell.capacity}</span>}
           <ul className="mt-3 divide-y divide-slate-100">{cell.swimmers.map(s => <li key={s.childId} className="flex flex-wrap items-center justify-between gap-2 py-3">
             <button type="button" onClick={() => onNavigate(instructorSwimmerPath(s.childId))} className="min-h-11 min-w-0 break-words text-left font-semibold text-sky-800">{s.firstName} {s.lastName}</button>
             {removing?.childId === s.childId && removing.day === cell.day ? <div className="w-full rounded-xl bg-red-50 p-3" role="group" aria-label={`Confirm removing ${s.firstName}’s weekly assignment`}>

@@ -1,3 +1,4 @@
+import { timeZoneLabel } from '../../lib/timeZone/calendar'
 import type { useEnrollmentSeason } from '../../hooks/useEnrollmentSeason'
 import type { EnrollmentSeason } from '../../lib/api/enrollmentSeason'
 import { formatDateOnlyForDisplay } from '../../lib/dateOnly'
@@ -29,7 +30,7 @@ export function SeasonSummary({season, assigned}: {season: EnrollmentSeason; ass
         </h3>
         {until && <strong className="text-sky-900">{total} {unit}{total === 1 ? '' : 's'} this season</strong>}
       </div>
-      {assigned ? <p className="text-xs">Local times in {timezone}</p>
+      {assigned ? <p className="text-xs">Local times in {timeZoneLabel(timezone)}</p>
         : <p>These are course dates. Your student’s schedule depends on the time assigned.</p>}
       {!until ? <p>The total will be available once the instructor sets an end date.</p> : (
         <>

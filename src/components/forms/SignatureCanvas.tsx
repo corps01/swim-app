@@ -209,11 +209,11 @@ export function SignatureCanvas({
       </div>
 
       <div className="flex items-start justify-between gap-3 pt-0.5">
-        <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-bold leading-4 tracking-wide text-sky-800">
+        <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-bold leading-4 text-sky-800">
           <MaterialIcon name="edit" size={16} />
           <span>{signer ? `Signer: ${signer}` : 'Signer'}</span>
         </span>
-        <span className="shrink-0 text-right text-[11px] font-bold leading-4 tracking-wide text-outline">
+        <span className="shrink-0 text-right text-xs font-bold leading-4 text-outline">
           {hasInk ? recordedLabel(recordedAt) : 'Not signed'}
         </span>
       </div>

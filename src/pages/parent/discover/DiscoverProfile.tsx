@@ -1,3 +1,4 @@
+import { timeZoneLabel } from '../../../lib/timeZone/calendar'
 import { useEffect, useRef, useState } from 'react'
 import { Button, EmptyState, ProfileAvatar } from '../../../components/ui'
 import { SkeletonCards } from '../../../components/ui/LoadingSkeleton'
@@ -47,7 +48,7 @@ export function DiscoverProfile({catalog,instructorId,locationId,offering,error,
       if(!locationId || locationId===id) venues.set(id,slot)
     })
   }
-  return <section className="grid min-w-0 gap-5 overflow-x-hidden py-4 text-[#0B2545]">
+  return <section className="grid min-w-0 gap-5 overflow-x-hidden py-4 text-primary">
     <header className="grid min-w-0 gap-3 px-1 py-2">
       <div className="flex min-w-0 items-center gap-4">
         <ProfileAvatar name={instructor.name} avatarUrl={photos?.avatar} size="2xl"/>
@@ -57,18 +58,18 @@ export function DiscoverProfile({catalog,instructorId,locationId,offering,error,
         </div>
       </div>
       <Button type="button" variant="secondary" className="justify-self-start" onClick={() => navigate(familyWaitlistPath(instructor.id))}>Join instructor waitlist</Button>
-      {instructor.about && <p className="whitespace-pre-line break-words text-sm leading-relaxed text-[#334155]">{instructor.about}</p>}
+      {instructor.about && <p className="whitespace-pre-line break-words text-sm leading-relaxed text-slate-700">{instructor.about}</p>}
       {photoFailed && <button type="button" className="justify-self-start text-sm underline" onClick={()=>retryPhotos(n=>n+1)}>Retry photos</button>}
     </header>
     {!venues.size && <p>No open sessions at this location.</p>}
     {[...venues].map(([id,venue])=><section key={id} className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,32%)]">
       <aside className="min-w-0 overflow-hidden rounded-2xl border border-border bg-white shadow-sm lg:col-start-2 lg:row-start-1">
-        {photos?.locations[id] && <img src={photos.locations[id]} alt={venue.venue || 'Teaching location'}
-          className="aspect-[5/3] max-h-60 w-full object-cover" onError={event=>{event.currentTarget.hidden=true;setPhotoFailed(true)}} key={photos.locations[id]}/>}
+        {photos?.locations?.[id] && <img src={photos.locations?.[id]} alt={venue.venue || 'Teaching location'}
+          className="aspect-[5/3] max-h-60 w-full object-cover" onError={event=>{event.currentTarget.hidden=true;setPhotoFailed(true)}} key={photos.locations?.[id]}/>}
         <div className="grid gap-1 break-words p-4">
           <h3 className="text-lg font-bold">{venue.venue || 'Location to confirm'}</h3>
           {venue.address && <p className="text-sm">{venue.address}</p>}
-          {venue.notes && <p className="whitespace-pre-line text-sm text-[#475569]">{venue.notes}</p>}
+          {venue.notes && <p className="whitespace-pre-line text-sm text-slate-600">{venue.notes}</p>}
         </div>
       </aside>
       <div className="grid min-w-0 gap-3 lg:col-start-1 lg:row-start-1">
@@ -101,7 +102,7 @@ function CourseTimes({course,locationId}:{course:DiscoverOffering; locationId:st
         <h4 className="min-w-0 break-words text-lg font-bold">{course.name}</h4>
         <strong className="tabular-nums">${course.price.toFixed(2)} USD</strong>
       </div>
-      <p className="text-sm text-[#475569]">{course.format} · {course.minutes} min · Weekly · {course.timezone}</p>
+      <p className="text-sm text-slate-600">{course.format} · {course.minutes} min · Weekly · {timeZoneLabel(course.timezone)}</p>
       {course.description && <p className="break-words text-sm leading-relaxed">{course.description}</p>}
     </header>
     {[...groups].map(([key, sessions]) => {
@@ -113,7 +114,7 @@ function CourseTimes({course,locationId}:{course:DiscoverOffering; locationId:st
         className="grid min-w-0 gap-2 border-t border-border pt-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <strong className="text-sm">{weekday}</strong>
-          <span className="text-xs text-[#475569]">{dates}</span>
+          <span className="text-xs text-slate-600">{dates}</span>
         </div>
         <div className="flex min-w-0 flex-wrap gap-2">
           {sessions.map(session => {
@@ -122,7 +123,7 @@ function CourseTimes({course,locationId}:{course:DiscoverOffering; locationId:st
             return <button key={session.id + session.start} type="button"
               aria-label={weekday + ', ' + range + ', ' + spots} title={range}
               onClick={() => navigate(bookingReviewPath(course.id, session.id, session.start, childId))}
-              className="grid min-h-11 min-w-24 place-content-center gap-0.5 rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3 py-1.5 text-center tabular-nums hover:border-[#0284C7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] hover:bg-[#EFF8FF]">
+              className="grid min-h-11 min-w-24 place-content-center gap-0.5 rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-center tabular-nums hover:border-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary hover:bg-aqua-mist">
               <span className="text-sm font-bold leading-tight">{formatTime12h(session.start)}</span>
               <span className="text-xs leading-tight">{spots}</span>
             </button>

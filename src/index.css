@@ -119,47 +119,6 @@
 }
 
 /* Login-only legacy SplashPass palette. Keeps the authenticated app tokens independent. */
-.auth-restore {
-  --auth-primary: #00647c;
-  --field-focus-color: var(--auth-primary);
-  --auth-primary-container: #007f9d;
-  --auth-mint: #6cf8bb;
-  --auth-mint-ink: #005236;
-  --auth-surface: #faf8ff;
-  --auth-surface-low: #f2f3ff;
-  color: #131b2e;
-}
-.auth-restore-shell { background-color: #faf8ff; }
-.auth-restore form > div:first-child { padding-bottom: 0; }
-.auth-restore > .auth-credentials-card {
-  gap: 0.75rem;
-  padding: 1rem;
-  border: 1px solid #d6e1ec;
-  background: #ffffff;
-  box-shadow: 0 8px 24px rgba(11, 37, 69, 0.08);
-}
-.auth-restore [role='tablist'] button[aria-selected='true'] {
-  background: #e6f4ff;
-  color: #0b2545;
-}
-.auth-restore input {
-  border: 1px solid #c8d7e5;
-  color: #0b2545;
-}
-.auth-restore .bg-surface-container-low { background-color: var(--auth-surface-low); }
-.auth-restore .bg-surface-container-lowest { background-color: #ffffff; }
-.auth-restore .bg-primary { background-color: var(--auth-primary); }
-.auth-restore .bg-secondary { background-color: #006c49; }
-.auth-restore .bg-secondary-container { background-color: var(--auth-mint); }
-.auth-restore .text-primary { color: var(--auth-primary); }
-.auth-restore .text-on-secondary-container { color: var(--auth-mint-ink); }
-.auth-restore input { background-color: var(--auth-surface-low); }
-.auth-restore input[aria-invalid='true'] { border-color: theme('colors.error'); }
-.auth-restore [role='tablist'] button[aria-selected='true'] { color: var(--auth-primary); }
-.auth-restore button[type='submit'] { background: var(--auth-primary); color: #FFFFFF; }
-.auth-restore button[type='submit']:disabled { opacity: .5; color: #FFFFFF; }
-.auth-restore button[type='submit']:hover { background: #004e61; }
-
 @layer base {
   /* SplashPass solid actions use the product's dark-blue fill with white ink.
      Cladd's default neutral theme otherwise supplies a dark on-primary value. */
@@ -422,10 +381,19 @@ dialog[open] {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Opacity only: moving the page would shift bars and messages fixed inside it. */
+  .page-enter { animation: page-in 180ms ease-out; }
+  .auth-enter > * { animation: rise-in 320ms cubic-bezier(.2, .7, .2, 1) backwards; }
+  .auth-enter > :nth-child(2) { animation-delay: 50ms; }
+  .auth-enter > :nth-child(3) { animation-delay: 100ms; }
+  #root button:not(:disabled), .interactive-card { transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale; transition-duration: 150ms; }
+  #root button:active:not(:disabled) { scale: .98; }
   details[open] > .disclosure-body { animation: reveal-tools 150ms ease-out; }
   .saved-check { animation: confirm-save 340ms ease-out; }
   .saved-check path { stroke-dasharray: 1; animation: draw-check 180ms ease-out; }
 }
+@keyframes page-in { from { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes reveal-tools { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
 @keyframes confirm-save { 65% { transform: scale(1.18); } }
 @keyframes draw-check { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }

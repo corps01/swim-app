@@ -13,7 +13,7 @@ import { courseInstallmentAmounts, normalizePaymentTermsNote } from '../../lib/c
 interface CourseContextBannerProps {
   accent: CourseAccentKey
   title: string
-  /** Small uppercase pill (e.g. course code or “Course”) */
+  /** Small pill (e.g. course code or “Course”) */
   pill?: string
   subtitle?: string
   /** Right-side slot (e.g. stat chip) */
@@ -44,7 +44,7 @@ export function CourseContextBanner({
 
   return (
     <div
-      className={`overflow-hidden rounded-xl shadow-[0_4px_20px_-2px_rgba(15,23,42,0.12)] ${className ?? ''}`}
+      className={`overflow-hidden rounded-xl shadow-sm ${className ?? ''}`}
     >
       <div className={`relative overflow-hidden text-white ${compact ? 'px-3.5 py-2.5' : 'p-4'}`} style={{ background: style.gradient }}>
         <DriftWaves
@@ -57,13 +57,13 @@ export function CourseContextBanner({
           <div className="min-w-0">
             {pill ? (
               <div
-                className="mb-1.5 inline-flex items-center rounded-full border border-white/25 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider"
+                className="mb-1.5 inline-flex items-center rounded-full border border-white/25 px-2.5 py-0.5 text-xs font-semibold"
                 style={{ backgroundColor: style.pillBg, color: style.pillText }}
               >
                 {pill}
               </div>
             ) : null}
-            <h3 className={compact ? 'truncate text-headline-sm font-extrabold leading-tight' : 'text-headline-md font-extrabold leading-tight'}>{title}</h3>
+            <h3 className={compact ? 'truncate text-headline-sm font-bold leading-tight' : 'text-headline-md font-bold leading-tight'}>{title}</h3>
             {subtitle ? <p className="mt-0.5 text-body-sm text-white/85">{subtitle}</p> : null}
           </div>
           {aside ? <div className="shrink-0">{aside}</div> : null}
@@ -166,7 +166,7 @@ export function CoursePaymentScheduleSummary({ paymentSchedule, currency = 'USD'
   const visiblePaymentTermsNotes = normalizePaymentTermsNote(paymentTermsNotes)
   if (!paymentSchedule && !visiblePaymentTermsNotes) return null
   return <div className="border-t border-outline-variant/40 pt-3 text-sm text-on-surface-variant">
-    {visiblePaymentTermsNotes ? <p className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-lg border-l-4 border-sky-600 bg-sky-50 px-3 py-2"><strong className="text-sky-800">Payment notes</strong><span>{visiblePaymentTermsNotes}</span></p> : null}
+    {visiblePaymentTermsNotes ? <p className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 rounded-lg bg-sky-50 px-3 py-2"><strong className="text-sky-800">Payment notes</strong><span>{visiblePaymentTermsNotes}</span></p> : null}
     {paymentSchedule ? <div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="font-semibold text-slate-900">Payment schedule</p>

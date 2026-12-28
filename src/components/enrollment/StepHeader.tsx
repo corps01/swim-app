@@ -8,7 +8,7 @@ interface StepHeaderProps {
 export function StepHeader({ step, total, title, description }: StepHeaderProps) {
   return (
     <header className="mb-6">
-      <p className="text-label-sm uppercase tracking-wider text-primary">
+      <p className="text-label-sm text-primary">
         Step {step} of {total}
       </p>
       <h2 className="mt-1 text-headline-md text-on-surface">{title}</h2>

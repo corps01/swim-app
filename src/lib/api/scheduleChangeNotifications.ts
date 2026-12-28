@@ -48,9 +48,9 @@ export async function fetchParentScheduleChangeNotifications(childId?: string): 
   })
 }
 
-export async function markScheduleChangeNotificationRead(id: string): Promise<void> {
+export async function markScheduleChangeNotificationRead(ids: string[]): Promise<void> {
   const { error } = await getSupabaseClient().from('schedule_change_notifications')
-    .update({ read_at: new Date().toISOString() }).eq('id', id)
+    .update({ read_at: new Date().toISOString() }).in('id', ids)
   throwIfSupabaseError(error)
   window.dispatchEvent(new Event('inbox-updated'))
 }

@@ -50,12 +50,12 @@ export function InstructorAgendaHeroCard({
   const metrics = metricsOverride ?? agendaMetrics(sessions)
 
   return (
-    <div className={`relative overflow-hidden rounded-2xl bg-[#0B2545] text-white ${compact ? 'p-4 sm:p-5' : 'p-card-padding'} shadow-sm`}>
+    <div className={`relative overflow-hidden rounded-2xl bg-primary text-white ${compact ? 'p-4 sm:p-5' : 'p-card-padding'} shadow-sm`}>
       <AgendaBackdrop />
       {compact ? <div className="relative z-10 flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-lg font-bold tracking-tight text-white">{greeting}, {firstName}</h2>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-white/75" aria-label="Selected day totals">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-white/75" aria-label="Selected day totals">
           <span className="font-semibold text-[#67E8F9]">{dateLabel}</span>
           <span><strong className="text-white">{loading ? '—' : metrics.sessionCount}</strong> {metrics.sessionCount === 1 ? 'Session' : 'Sessions'}</span>
           <span><strong className="text-white">{loading ? '—' : metrics.swimmerCount}</strong> {metrics.swimmerCount === 1 ? branding.studentTermSingular : branding.studentTermPlural}</span>
@@ -130,7 +130,7 @@ function MetricCell({
       </div>
       <div className="flex min-w-0 flex-col leading-none">
         <span className={`text-headline-sm ${valueClass}`}>{value}</span>
-        <span className="break-words text-[11px] text-on-surface-variant sm:text-label-sm">{label}</span>
+        <span className="break-words text-xs text-on-surface-variant sm:text-label-sm">{label}</span>
       </div>
     </div>
   )

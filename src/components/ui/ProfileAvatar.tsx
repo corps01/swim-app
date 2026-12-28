@@ -2,21 +2,19 @@ import { profileInitials } from './profileInitials'
 import { useState } from 'react'
 import { cn } from '../../lib/cn'
 
-/** Deep Goal profile avatar colorways. `to-tr` runs bottom-left to upper-right. */
+/** Soft tints with dark initials, so people are told apart without competing with buttons. */
 const PROFILE_COLORS = [
-  'bg-gradient-to-tr from-sky-900 to-emerald-800',
-  'bg-gradient-to-tr from-sky-900 to-blue-700',
-  'bg-gradient-to-tr from-sky-900 via-sky-800 to-sky-900',
-  'bg-gradient-to-tr from-amber-900 to-amber-700',
-  'bg-gradient-to-tr from-rose-900 to-rose-700',
-  'bg-gradient-to-tr from-indigo-900 to-purple-700',
-  'bg-gradient-to-tr from-purple-900 to-fuchsia-700',
-  'bg-gradient-to-tr from-slate-700 to-slate-500',
+  'bg-sky-100 text-sky-900',
+  'bg-emerald-100 text-emerald-900',
+  'bg-amber-100 text-amber-900',
+  'bg-rose-100 text-rose-900',
+  'bg-violet-100 text-violet-900',
+  'bg-slate-200 text-slate-800',
 ] as const
 
 const sizes = {
-  xs: 'size-6 text-[11px]',
-  sm: 'size-8 text-[11px]',
+  xs: 'size-6 text-xs',
+  sm: 'size-8 text-xs',
   md: 'size-12 text-label-lg',
   lg: 'size-14 text-headline-sm',
   xl: 'size-16 text-headline-sm',
@@ -46,7 +44,7 @@ export function ProfileAvatar({ name, firstName, lastName, avatarUrl, size = 'md
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full font-bold tracking-tight text-white shadow-sm',
+        'inline-flex shrink-0 items-center justify-center rounded-full font-bold',
         colorForProfile(seed),
         sizes[size],
         className,

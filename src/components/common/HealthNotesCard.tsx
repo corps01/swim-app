@@ -21,7 +21,7 @@ export function HealthNotesCard({ notes, emptyText, onEdit, variant = 'card', cl
           ? 'border-t border-slate-100 pt-4'
           : cn(
               'rounded-2xl border bg-white p-4 sm:p-5 shadow-sm',
-              text ? 'border-amber-200 border-l-4 border-l-amber-400' : 'border-slate-100',
+              'border-border',
             ),
         className,
       )}

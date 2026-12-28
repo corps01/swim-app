@@ -78,36 +78,36 @@ export default {
       fontFamily: {
         sans: ['Plus Jakarta Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
+      // One scale: 13 caption, 15 text, 17 lead and card titles, 20 section titles, 24 page subject, 30 display.
+      // 11px (`text-[11px]`) is only for the phone tab bar and calendar cells.
       fontSize: {
-        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
-        'label-md': ['13px', { lineHeight: '18px', fontWeight: '600' }],
-        'body-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
-        display: [
-          '36px',
-          { lineHeight: '44px', letterSpacing: '-0.03em', fontWeight: '800' },
-        ],
-        'headline-md': [
-          '20px',
-          { lineHeight: '28px', letterSpacing: '-0.01em', fontWeight: '700' },
-        ],
-        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
-        'body-lg': ['16px', { lineHeight: '24px', fontWeight: '400' }],
-        'headline-lg-mobile': [
-          '24px',
-          { lineHeight: '32px', letterSpacing: '-0.02em', fontWeight: '700' },
-        ],
-        'label-lg': [
-          '15px',
-          { lineHeight: '20px', letterSpacing: '0.01em', fontWeight: '700' },
-        ],
-        'label-sm': [
-          '11px',
-          { lineHeight: '14px', letterSpacing: '0.04em', fontWeight: '700' },
-        ],
-        'headline-lg': [
-          '30px',
-          { lineHeight: '38px', letterSpacing: '-0.02em', fontWeight: '700' },
-        ],
+        xs: ['0.8125rem', { lineHeight: '1.125rem' }],
+        sm: ['0.9375rem', { lineHeight: '1.375rem' }],
+        base: ['1.0625rem', { lineHeight: '1.5rem' }],
+        lg: ['1.25rem', { lineHeight: '1.625rem', letterSpacing: '-0.01em' }],
+        xl: ['1.25rem', { lineHeight: '1.625rem', letterSpacing: '-0.01em' }],
+        '2xl': ['1.5rem', { lineHeight: '1.875rem', letterSpacing: '-0.015em' }],
+        '3xl': ['1.875rem', { lineHeight: '2.25rem', letterSpacing: '-0.02em' }],
+        '4xl': ['1.875rem', { lineHeight: '2.25rem', letterSpacing: '-0.02em' }],
+        'label-sm': ['0.8125rem', { lineHeight: '1.125rem', fontWeight: '600' }],
+        'label-md': ['0.9375rem', { lineHeight: '1.375rem', fontWeight: '600' }],
+        'label-lg': ['1.0625rem', { lineHeight: '1.5rem', fontWeight: '600' }],
+        'body-sm': ['0.8125rem', { lineHeight: '1.125rem' }],
+        'body-md': ['0.9375rem', { lineHeight: '1.375rem' }],
+        'body-lg': ['1.0625rem', { lineHeight: '1.5rem' }],
+        'title-lg': ['1.0625rem', { lineHeight: '1.5rem', fontWeight: '600' }],
+        'headline-sm': ['1.25rem', { lineHeight: '1.625rem', letterSpacing: '-0.01em', fontWeight: '700' }],
+        'headline-md': ['1.25rem', { lineHeight: '1.625rem', letterSpacing: '-0.01em', fontWeight: '700' }],
+        'headline-lg-mobile': ['1.5rem', { lineHeight: '1.875rem', letterSpacing: '-0.015em', fontWeight: '700' }],
+        'headline-lg': ['1.875rem', { lineHeight: '2.25rem', letterSpacing: '-0.02em', fontWeight: '700' }],
+        display: ['1.875rem', { lineHeight: '2.25rem', letterSpacing: '-0.02em', fontWeight: '700' }],
+      },
+      // Two depths: resting cards, and things that float above the page.
+      boxShadow: {
+        sm: '0 1px 2px rgba(15, 23, 42, 0.04)',
+        md: '0 2px 8px rgba(15, 23, 42, 0.07)',
+        lg: '0 12px 32px rgba(15, 23, 42, 0.16)',
+        xl: '0 12px 32px rgba(15, 23, 42, 0.16)',
       },
     },
   },

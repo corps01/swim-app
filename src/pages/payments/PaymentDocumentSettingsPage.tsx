@@ -59,8 +59,8 @@ export function PaymentDocumentSettingsPage() {
   </div>
   <div className="grid items-start gap-5 lg:grid-cols-12">
    <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
-    <div role="tablist" aria-label="Receipt editor sections" className="flex flex-wrap gap-1 rounded-xl bg-white p-2 shadow-sm">
-     {editorTabs.map(tab => <button key={tab.id} type="button" role="tab" id={`receipt-tab-${tab.id}`} aria-selected={activeTab===tab.id} aria-controls={`receipt-panel-${tab.id}`} onClick={()=>selectTab(tab.id)} className={`min-h-11 rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${activeTab===tab.id?'bg-primary text-on-primary':'text-slate-700 hover:bg-sky-50'}`}>{tab.label}</button>)}
+    <div role="tablist" aria-label="Receipt editor sections" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 sm:grid-cols-4">
+     {editorTabs.map(tab => <button key={tab.id} type="button" role="tab" id={`receipt-tab-${tab.id}`} aria-selected={activeTab===tab.id} aria-controls={`receipt-panel-${tab.id}`} onClick={()=>selectTab(tab.id)} className={`min-h-11 rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${activeTab===tab.id?'bg-white text-slate-900 shadow-sm':'text-slate-600 hover:text-slate-900'}`}>{tab.label}</button>)}
     </div>
 
     <section role="tabpanel" id={`receipt-panel-${activeTab}`} aria-labelledby={`receipt-tab-${activeTab}`} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5">

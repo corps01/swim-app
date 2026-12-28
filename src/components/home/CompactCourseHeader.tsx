@@ -1,24 +1,21 @@
 import type { ReactNode } from 'react'
 import { COURSE_ACCENT_STYLES, type CourseAccentKey } from '../../lib/courseAccent'
-import { DriftWaves } from '../graphics/DriftWaves'
 
 interface CompactCourseHeaderProps {
   accent: CourseAccentKey
   title: string
   aside?: ReactNode
-  wavePhase?: number
 }
 
-export function CompactCourseHeader({ accent, title, aside, wavePhase = 0 }: CompactCourseHeaderProps) {
-  const style = COURSE_ACCENT_STYLES[accent]
-
+/** Course name with a small color marker, so color identifies the course without shouting. */
+export function CompactCourseHeader({ accent, title, aside }: CompactCourseHeaderProps) {
   return (
-    <div className="relative overflow-hidden px-4 py-2 text-white" style={{ background: style.gradient }}>
-      <DriftWaves align="end" colors={style.waveLayers} deep phase={wavePhase} />
-      <div className="relative z-10 flex min-h-5 items-center justify-between gap-2">
-        <h3 className="min-w-0 truncate text-sm font-bold" title={title}>{title}</h3>
-        {aside}
+    <div className="flex items-start justify-between gap-3 px-4 pt-4">
+      <div className="flex min-w-0 items-start gap-2.5">
+        <span aria-hidden className="mt-1.5 size-3 shrink-0 rounded" style={{ background: COURSE_ACCENT_STYLES[accent].solid }} />
+        <h3 className="min-w-0 break-words text-base font-bold text-slate-900">{title}</h3>
       </div>
+      {aside}
     </div>
   )
 }

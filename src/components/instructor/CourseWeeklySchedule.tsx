@@ -76,9 +76,9 @@ export function CourseWeeklySchedule({
             <div className={cn('hidden rounded-xl border border-slate-100 bg-white shadow-sm md:block', view === 'week' && 'md:block', view === 'list' && 'md:hidden')}>
               <table className="w-full min-w-[640px] border-collapse text-left">
               <thead className="sticky top-0 z-10"><tr className="border-b border-slate-100 bg-slate-50">
-                <th scope="col" className="w-40 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Session time</th>
-                {days.map(day => <th scope="col" key={day} className="px-3 py-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{weekdayShort(day)}</th>)}
-                <th scope="col" className="w-24 px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500">Open</th>
+                <th scope="col" className="w-40 px-4 py-3 text-xs font-semibold text-slate-500">Session time</th>
+                {days.map(day => <th scope="col" key={day} className="px-3 py-3 text-xs font-semibold text-slate-500">{weekdayShort(day)}</th>)}
+                <th scope="col" className="w-24 px-4 py-3 text-right text-xs font-semibold text-slate-500">Open</th>
               </tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {visibleRows.map(({ slot, cells }) => {
@@ -131,7 +131,7 @@ function ScheduleCellButton({ cell, onClick, showDay = false }: {
       {cell.swimmers.length > 0 ? <>
         <span className="flex shrink-0 -space-x-1.5" aria-hidden="true">
           {cell.swimmers.slice(0, 2).map(swimmer => <ProfileAvatar key={swimmer.childId} firstName={swimmer.firstName} lastName={swimmer.lastName} avatarUrl={swimmer.avatarUrl} size="xs" className="ring-2 ring-white" />)}
-          {cell.swimmers.length > 2 ? <span className="inline-flex size-6 items-center justify-center rounded-full bg-emerald-700 text-[11px] font-bold text-white ring-2 ring-white">+{cell.swimmers.length - 2}</span> : null}
+          {cell.swimmers.length > 2 ? <span className="inline-flex size-6 items-center justify-center rounded-full bg-emerald-700 text-xs font-bold text-white ring-2 ring-white">+{cell.swimmers.length - 2}</span> : null}
         </span>
         <span className="truncate font-medium">{names}</span>
       </> : <span className="inline-flex shrink-0 items-center gap-1 font-semibold"><MaterialIcon name="add" size={16} />Assign</span>}
@@ -139,7 +139,7 @@ function ScheduleCellButton({ cell, onClick, showDay = false }: {
     <span className="flex shrink-0 items-center gap-1.5 tabular-nums">
       {available || cell.capacity > 1 ? <span>{used}/{cell.capacity}</span> : null}
       {names && available ? <span className="inline-flex items-center gap-0.5 font-semibold text-sky-800"><MaterialIcon name="add" size={15} />Add</span> : null}
-      {!available ? <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-on-primary">Full</span> : null}
+      {!available ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">Full</span> : null}
     </span>
   </button>
 }

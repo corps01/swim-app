@@ -44,7 +44,7 @@ const zones: Record<
 > = {
   MISSING: {
     capsule: 'bg-amber-50',
-    dot: 'bg-amber-500 animate-pulse',
+    dot: 'bg-amber-500',
     text: 'text-amber-900',
     marker: 'bg-amber-400 text-amber-950',
     markerIcon: 'priority_high',
@@ -161,7 +161,7 @@ export function TodayChildCard({
         <p className="text-body-sm text-amber-900">Answer a few health questions before the session.</p>
         <button
           type="button"
-          className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-amber-500 px-4 py-2 text-label-lg text-on-surface shadow-sm hover:bg-amber-400 active:bg-amber-600"
+          className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-label-lg text-white hover:bg-primary-hover"
           onClick={(event) => {
             event.stopPropagation()
             onCompleteForm()
@@ -189,7 +189,7 @@ export function TodayChildCard({
       }}
       className={cn(
         'today-session-card flex cursor-pointer flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm',
-        cannotAttend && 'bg-gradient-to-br from-error-container via-surface-container-low to-surface-container-lowest',
+        cannotAttend && 'border-red-200 bg-red-50',
       )}
     >
       <div className="flex items-start gap-3.5">

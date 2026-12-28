@@ -23,7 +23,7 @@ export function CoursePaymentWorkspace({ instructorId, rows, navigate }: { instr
       {courses.map(c=>{
         const season=seasons?.get(c.id)
         const enrolled=rows?.filter(r=>r.courseId===c.id && r.enrollmentStatus!=='inactive').length
-        return <article key={c.id} className="grid min-w-0 items-start gap-3 rounded-xl border-l-4 border-pool-cerulean bg-aqua-mist px-4 py-3 md:grid-cols-[minmax(0,1fr)_auto]">
+        return <article key={c.id} className="grid min-w-0 items-start gap-3 rounded-xl border border-border bg-white px-4 py-3 md:grid-cols-[minmax(0,1fr)_auto]">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h4 className="text-base font-bold">{c.name}</h4>

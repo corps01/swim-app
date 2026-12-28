@@ -187,11 +187,11 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
   return (
     <ParentShell wideContent activePath={PARENT_HOME_PATH} onNavigate={onNavigate}>
       <div className="flex flex-col gap-4 pb-8 pt-5">
-        <section className="relative overflow-hidden rounded-2xl bg-[#0B2545] p-4 text-white shadow-sm sm:p-5">
+        <section className="relative overflow-hidden rounded-2xl bg-primary p-4 text-white shadow-sm sm:p-5">
           <AgendaBackdrop />
           <div className="relative z-10 min-w-0">
             <h2 className="break-words text-lg font-bold tracking-tight text-white">{salutation}, {greeting}</h2>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] tabular-nums text-white/75">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs tabular-nums text-white/75">
               <span className="font-semibold text-[#67E8F9]">{now.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}</span>
               <span><strong className="text-white">{pageLoading || pageError ? '—' : todaySessions.length}</strong> {todaySessions.length === 1 ? 'Session' : 'Sessions'} today</span>
               <span><strong className="text-white">{loading || error ? '—' : courseCount}</strong> {courseCount === 1 ? 'Course' : 'Courses'}</span>

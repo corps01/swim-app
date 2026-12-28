@@ -136,10 +136,10 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
     const initials = r.swimmer_name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'S'
     const outcome = r.status === 'declined' ? 'Declined' : r.payment_status === 'refunded' ? 'Refunded' :
       r.payment_status === 'paid' ? 'Accepted · Paid' : r.payment_status === 'pending_paypal' ? 'Accepted · Payment processing' : 'Accepted · Awaiting payment'
-    return r.status === 'pending_review' ? <article key={r.id} className="min-w-0 rounded-xl border-l-4 border-amber-600 bg-amber-50/70 p-4 sm:p-5">
+    return r.status === 'pending_review' ? <article key={r.id} className="min-w-0 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-1 items-start gap-3">
-          <div aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-on-primary">{initials}</div>
+          <div aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-slate-800">{initials}</div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="min-w-0 break-words text-base font-bold text-slate-900">{r.swimmer_name}</h3>
@@ -160,7 +160,7 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
         </div>}
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-amber-900/10 pt-3 text-sm text-slate-600">
-        <MaterialIcon name="person" size={17} className="text-secondary" />
+        <MaterialIcon name="person" size={17} className="text-slate-500" />
         <span>Parent: <strong className="font-semibold text-slate-900">{r.parent_name}</strong></span>
         <span aria-hidden="true" className="hidden text-slate-400 sm:inline">·</span>
         <a className="break-all text-secondary underline-offset-2 hover:underline" href={`mailto:${r.parent_email}`}>{r.parent_email}</a>
@@ -201,10 +201,10 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
           <Button size="sm" variant="secondary" onClick={() => onNavigate(instructorCourseDetailPath(row.courseId, { tab: 'schedule', from: 'deck', returnTo: currentPath }))}>Choose a time</Button>
         </li>)}</ul>
       </section>}
-      {(requestsLoading || loadError || reviewError || bookingRequests.length > 0) && <section id="incoming-bookings" aria-label="Incoming bookings" className="grid min-w-0 scroll-mt-24 gap-3 rounded-2xl border border-slate-100 bg-white p-4 text-slate-900 shadow-sm sm:p-5">
+      {(requestsLoading || loadError || reviewError || bookingRequests.length > 0) && <section id="incoming-bookings" aria-label="Incoming bookings" className="grid min-w-0 scroll-mt-24 gap-3 text-slate-900">
         {(loadError || reviewError) && <AlertMessage>{loadError || reviewError}</AlertMessage>}
         {requestsLoading && !bookingRequests.length ? <SkeletonCards layout="session" count={1} label="Loading incoming bookings…" /> : incoming.map(bookingRow)}
-        {reviewed.length > 0 && <details className="group overflow-hidden rounded-xl bg-sky-50">
+        {reviewed.length > 0 && <details className="group overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-sm font-semibold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
             <span>Reviewed bookings ({reviewed.length})</span><MaterialIcon name="expand_more" size={20} className="text-secondary transition-transform group-open:rotate-180" />
           </summary>
@@ -245,7 +245,7 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
           <WeeklyCalendar sessions={planned} date={date} onDate={next => change({ date: next })} status={status} onOpen={onOpen} onAssign={onAssign} availableOnly={availableOnly}/>
           <div className="md:hidden"><DaySchedule date={date} sessions={visibleDaily} status={status} showHeading={false} {...actions}/></div>
         </> : <div className="grid items-start lg:grid-cols-2"><MonthlyCalendar date={date} sessions={planned} onDate={next => change({ date: next })}/><DaySchedule date={date} sessions={visibleDaily} status={status} {...actions}/></div>}
-        {!loading && !calendarError && courses.length > 0 && <p className="border-t border-sky-100 px-3 py-3 text-[11px] text-slate-500 sm:px-4">Open places change a recurring weekly placement.</p>}
+        {!loading && !calendarError && courses.length > 0 && <p className="border-t border-sky-100 px-3 py-3 text-xs text-slate-500 sm:px-4">Open places change a recurring weekly placement.</p>}
       </section>
 
     </div>

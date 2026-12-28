@@ -77,7 +77,7 @@ export function Inbox({ userId, navigate, closeProfile, filter = 'all', page = 1
     setWriteError(false)
     setBusy(true)
     try {
-      if (!item?.is_read) await markRead(userId, item?.id)
+      if (!item?.is_read) await markRead(userId, item?.ids ?? item?.id)
       const route = item && follow && destination(item, role)
       if (route) go(route)
       else if (!item && filter === 'unread' && page > 1) go(notificationsPath(filter))

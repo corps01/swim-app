@@ -177,7 +177,7 @@ export function ProgressTimeline({
         <ol className="flex flex-col gap-4">
           {groups.map((group) => (
             <li key={group.key}>
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{group.label}</h3>
+              <h3 className="mb-2 text-xs font-semibold text-slate-500">{group.label}</h3>
               <ol className="ml-2 flex flex-col gap-3 border-l-2 border-slate-200 pl-4">
                 {group.logs.map((log) => {
                   const time = new Date(log.createdAt).toLocaleTimeString(undefined, {

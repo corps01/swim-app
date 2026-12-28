@@ -1,3 +1,4 @@
+import { timeZoneLabel } from '../../lib/timeZone/calendar'
 import { scheduleFormValuesFromInput, scheduleInputFromFormValues } from '../../components/instructor/courseScheduleForm'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -360,13 +361,13 @@ function CourseEditWorkspace({
     <form id="course-edit-form" className="flex flex-col gap-4" onSubmit={onSubmit}>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
         <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{name.trim() || 'Untitled course'}</p><p className="mt-1 text-sm text-slate-600">Review each section, then save your Course changes.</p></div>
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0"><Button type="button" variant="secondary" onClick={onBack}>Back to course</Button><Button type="submit" disabled={submitting}>{submitting ? 'Saving…' : 'Save course'}<MaterialIcon name="check" size={18}/></Button></div>
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0"><Button type="button" variant="secondary" onClick={onBack}>Back</Button><Button type="submit" disabled={submitting}>{submitting ? 'Saving…' : 'Save'}<MaterialIcon name="check" size={18}/></Button></div>
       </div>
 
       <div className="grid items-start gap-5 lg:grid-cols-12">
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
-          <div role="tablist" aria-label="Course editor sections" className="flex flex-wrap gap-1 rounded-xl bg-white p-2 shadow-sm">
-            {courseEditTabs.map(tab => <button key={tab.id} type="button" role="tab" id={`course-edit-tab-${tab.id}`} aria-selected={activeTab===tab.id} aria-controls={`course-edit-panel-${tab.id}`} onClick={()=>onSelectTab(tab.id)} className={`min-h-11 rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${activeTab===tab.id?'bg-primary text-on-primary':'text-slate-700 hover:bg-sky-50'}`}>{tab.label}</button>)}
+          <div role="tablist" aria-label="Course editor sections" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 sm:grid-cols-4">
+            {courseEditTabs.map(tab => <button key={tab.id} type="button" role="tab" id={`course-edit-tab-${tab.id}`} aria-selected={activeTab===tab.id} aria-controls={`course-edit-panel-${tab.id}`} onClick={()=>onSelectTab(tab.id)} className={`min-h-11 rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${activeTab===tab.id?'bg-white text-slate-900 shadow-sm':'text-slate-600 hover:text-slate-900'}`}>{tab.label}</button>)}
           </div>
 
           <div role="tabpanel" id={`course-edit-panel-${activeTab}`} aria-labelledby={`course-edit-tab-${activeTab}`} className="flex min-w-0 flex-col gap-4">
@@ -402,14 +403,14 @@ function CourseEditWorkspace({
                 <SummaryFact label="Weekly schedule" value={weekdayNames.join(' · ') || 'Days not selected'} detail={scheduleLabel}/>
                 <SummaryFact label="Season dates" value={seasonLabel} detail={meetingDays == null ? 'Add dates to estimate totals' : `${meetingDays} teaching days`}/>
               </div>
-              <div className="border-t border-slate-200 pt-4"><SummaryFact label="Location & timezone" value={scheduleValues.location || 'Location not selected'} detail={[location?.address, scheduleValues.timezone].filter(Boolean).join(' · ') || 'Timezone not set'}/></div>
+              <div className="border-t border-slate-200 pt-4"><SummaryFact label="Location & time zone" value={scheduleValues.location || 'Location not selected'} detail={[location?.address, scheduleValues.timezone && timeZoneLabel(scheduleValues.timezone)].filter(Boolean).join(' · ') || 'Timezone not set'}/></div>
               <div className="grid grid-cols-2 gap-4 border-t border-slate-200 pt-4">
                 <SummaryFact label="Session capacity" value={capacitySummary} detail={timeSlotsPerDay == null ? 'No individual time slots' : `${timeSlotsPerDay} time${timeSlotsPerDay===1?'':'s'} per selected day`}/>
                 <SummaryFact label="Enrollment cap" value={scheduleValues.maxCapacity ? `Max ${scheduleValues.maxCapacity} students` : 'No limit set'} detail="Across selected weekly days"/>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sky-50 p-4"><div><p className="text-sm font-semibold text-slate-900">Estimated Course total</p><p className="mt-1 text-xs text-slate-600">{meetingDays == null ? 'Based on one Session until season dates are set' : `${courseTotal.sessionCount} teaching days × per-Session price`}</p></div><p className="text-lg font-bold tabular-nums text-slate-900">${courseTotal.amount.toFixed(2)}</p></div>
               <div className="border-t border-slate-200 pt-4"><SummaryFact label="Payment schedule" value={`${paymentCount} payment${paymentCount===1?'':'s'} · ${paymentMethod}`} detail={scheduleValues.payment_schedule?.stages[0]?.dueRule === 'enrollment' ? 'First payment due at enrollment' : 'Payment timing set in the Payment tab'}/></div>
-              {paymentTermsNotes.trim() && <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs font-semibold uppercase tracking-wide text-slate-600">Payment terms</p><p className="mt-1 break-words text-sm text-slate-700">{paymentTermsNotes}</p></div>}
+              {paymentTermsNotes.trim() && <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs font-semibold text-slate-600">Payment terms</p><p className="mt-1 break-words text-sm text-slate-700">{paymentTermsNotes}</p></div>}
             </div>
           </div>
         </aside>
@@ -419,5 +420,5 @@ function CourseEditWorkspace({
 }
 
 function SummaryFact({ label, value, detail }: { label: string; value: string; detail: string }) {
-  return <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-slate-600">{label}</p><p className="mt-1 break-words text-sm font-semibold text-slate-900">{value}</p>{detail && <p className="mt-1 break-words text-xs text-slate-600">{detail}</p>}</div>
+  return <div className="min-w-0"><p className="text-xs font-semibold text-slate-600">{label}</p><p className="mt-1 break-words text-sm font-semibold text-slate-900">{value}</p>{detail && <p className="mt-1 break-words text-xs text-slate-600">{detail}</p>}</div>
 }

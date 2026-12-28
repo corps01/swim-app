@@ -3,6 +3,8 @@ export type CourseAccentKey = 'primary' | 'secondary' | 'tertiary' | 'blue' | 'y
 
 export interface CourseAccentStyle {
   gradient: string
+  /** Flat marker color for lists and cards. */
+  solid: string
   pillBg: string
   pillText: string
   detailIconClass: string
@@ -13,6 +15,7 @@ export interface CourseAccentStyle {
 export const COURSE_ACCENT_STYLES: Record<CourseAccentKey, CourseAccentStyle> = {
   primary: {
     gradient: 'linear-gradient(135deg, #0B2545 0%, #075985 55%, #0369A1 100%)',
+    solid: '#0369A1',
     pillBg: 'rgba(0, 0, 0, 0.25)',
     pillText: '#ffffff',
     detailIconClass: 'text-[#0284C7]',
@@ -20,6 +23,7 @@ export const COURSE_ACCENT_STYLES: Record<CourseAccentKey, CourseAccentStyle> = 
   },
   secondary: {
     gradient: 'linear-gradient(135deg, #064E3B 0%, #065F46 55%, #047857 100%)',
+    solid: '#047857',
     pillBg: 'rgba(0, 0, 0, 0.25)',
     pillText: '#ffffff',
     detailIconClass: 'text-[#34D399]',
@@ -27,6 +31,7 @@ export const COURSE_ACCENT_STYLES: Record<CourseAccentKey, CourseAccentStyle> = 
   },
   tertiary: {
     gradient: 'linear-gradient(135deg, #881337 0%, #9F1239 55%, #BE123C 100%)',
+    solid: '#BE123C',
     pillBg: 'rgba(0, 0, 0, 0.25)',
     pillText: '#ffffff',
     detailIconClass: 'text-[#F43F5E]',
@@ -34,6 +39,7 @@ export const COURSE_ACCENT_STYLES: Record<CourseAccentKey, CourseAccentStyle> = 
   },
   blue: {
     gradient: 'linear-gradient(135deg, #1E3A8A 0%, #1E40AF 55%, #1D4ED8 100%)',
+    solid: '#1D4ED8',
     pillBg: 'rgba(0, 0, 0, 0.25)',
     pillText: '#ffffff',
     detailIconClass: 'text-[#2563EB]',
@@ -41,6 +47,7 @@ export const COURSE_ACCENT_STYLES: Record<CourseAccentKey, CourseAccentStyle> = 
   },
   yellow: {
     gradient: 'linear-gradient(135deg, #78350F 0%, #92400E 55%, #B45309 100%)',
+    solid: '#B45309',
     pillBg: 'rgba(0, 0, 0, 0.25)',
     pillText: '#ffffff',
     detailIconClass: 'text-[#D97706]',
@@ -48,6 +55,7 @@ export const COURSE_ACCENT_STYLES: Record<CourseAccentKey, CourseAccentStyle> = 
   },
   purple: {
     gradient: 'linear-gradient(135deg, #4C1D95 0%, #5B21B6 55%, #6D28D9 100%)',
+    solid: '#6D28D9',
     pillBg: 'rgba(0, 0, 0, 0.25)',
     pillText: '#ffffff',
     detailIconClass: 'text-[#7C3AED]',

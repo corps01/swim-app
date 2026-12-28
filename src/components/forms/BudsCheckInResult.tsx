@@ -95,7 +95,7 @@ export function BudsCheckInResult({
         icon: 'bedtime',
         title: `${name} should stay home and rest today`,
         body: `Resting helps ${name} return ready for the next session and keeps the group safer for the other ${branding.studentTermPlural}.`,
-        wrap: 'bg-gradient-to-br from-error-container via-surface-container-low to-surface-container-lowest',
+        wrap: 'bg-red-50',
         iconWrap: 'bg-tertiary text-on-tertiary',
       }
     : status === 'HOLD_DIET'
@@ -103,7 +103,7 @@ export function BudsCheckInResult({
           icon: 'restaurant',
           title: clearance ? `${name} can attend at ${clearance}` : `${name} is inside the meal window`,
           body: 'The two-hour meal rule is still running. The instructor will hold attendance until that window closes.',
-          wrap: 'bg-gradient-to-br from-tertiary-fixed via-surface-container-low to-surface-container-lowest',
+          wrap: 'bg-red-50',
           iconWrap: 'bg-tertiary text-on-tertiary',
         }
       : status === 'FLAGGED_CAUTION'
@@ -111,14 +111,14 @@ export function BudsCheckInResult({
             icon: 'bedtime',
           title: `${name} can attend, with a low-sleep note`,
           body: 'Sleep was under 6 hours. The session can still happen. The instructor will see the caution.',
-            wrap: 'bg-gradient-to-br from-primary-fixed via-surface-container-low to-surface-container-lowest',
+            wrap: 'bg-aqua-mist',
             iconWrap: 'bg-primary text-on-primary',
           }
         : {
             icon: 'verified',
           title: `${name} is cleared for the session`,
           body: 'Nothing on today’s check-in blocks attendance. Send it so the instructor can see a clear status.',
-            wrap: 'bg-gradient-to-br from-secondary-container/70 via-surface-container-low to-surface-container-lowest',
+            wrap: 'bg-emerald-50',
             iconWrap: 'bg-secondary text-on-secondary',
           }
 
@@ -223,7 +223,7 @@ export function BudsCheckInResult({
       <button
         type="submit"
         disabled={submitting || !acknowledged}
-        className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary text-label-lg text-on-primary shadow-[0_4px_16px_rgba(11,37,69,0.25)] active:scale-[0.98] disabled:opacity-60"
+        className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary text-label-lg text-on-primary active:scale-[0.98] disabled:opacity-60"
       >
         <MaterialIcon name="check_circle" size={20} />
         {submitting ? 'Sending…' : stayHome ? 'Confirm and send to instructor' : 'Send check-in to instructor'}

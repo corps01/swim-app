@@ -1,3 +1,4 @@
+import { timeZoneLabel } from '../../lib/timeZone/calendar'
 import { BookingLedger } from '../../components/payments/BookingLedger'
 import { AlertMessage, ProfileAvatar } from '../../components/ui'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
@@ -50,7 +51,7 @@ export function ParentPaymentCenter({ rows, totals, loading, error, reload }: Pr
           <div className="flex min-w-0 items-center gap-3">
             <ProfileAvatar name={r.studentName}/>
             <div className="min-w-0"><h3 className="font-bold">{r.studentName}</h3>
-              <p className="text-sm text-slate-600">{r.courseName} · {r.timezone}</p></div>
+              <p className="text-sm text-slate-600">{r.courseName} · {timeZoneLabel(r.timezone)}</p></div>
           </div>
           <div><dl className="grid grid-cols-2 gap-2 text-xs text-slate-600">
             <div><dt>Course / Session</dt><dd className="text-base font-bold text-ocean-navy">{money(r.basePrice,r.baseCurrency)}</dd></div>

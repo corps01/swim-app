@@ -97,7 +97,7 @@ export function BudsReportExportCard({ childId }: BudsReportExportCardProps) {
 
         <div className="flex flex-1 flex-col gap-1 sm:flex-row sm:items-end sm:gap-3">
           <div className="flex flex-1 flex-col gap-1">
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">{selected.dateLabel}</span>
+            <span className="text-xs font-semibold text-slate-500">{selected.dateLabel}</span>
             <DatePicker
               mode="single"
               value={selectedDate}

@@ -262,7 +262,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
             ) : null}
 
             <div className="rounded-2xl bg-surface-container-high/60 p-3.5">
-              <p className="text-label-sm font-bold uppercase tracking-wider text-primary">Enrolled courses</p>
+              <p className="text-label-sm font-bold text-primary">Enrolled courses</p>
               <div className="mt-2">
                 <EnrollmentSummary enrollments={swimmer.enrollments} />
               </div>

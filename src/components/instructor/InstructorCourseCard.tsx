@@ -1,4 +1,3 @@
-import { wavePhaseFor } from '../graphics/wavePhaseFor'
 import { CourseOverviewCard, type CourseOverviewSwimmer } from '../home/CourseOverviewCard'
 import { accentForCourse } from '../../lib/courseAccent'
 import { courseTermStatus, formatSeasonRangeLabel, tidyScheduleDays } from '../../lib/courseSchedule'
@@ -38,7 +37,6 @@ export function InstructorCourseCard({
       scheduleNote={hasScheduleRules ? undefined : 'Not on Today until weekly times are added.'}
       location={courseRow.location?.trim() || 'Location not set'}
       season={formatSeasonRangeLabel(seasonStart, seasonEnd)}
-      wavePhase={wavePhaseFor(courseRow.id, listIndex)}
       swimmerCount={swimmerCount}
       rosterStatus={rosterStatus}
       rosterPreview={rosterPreview}

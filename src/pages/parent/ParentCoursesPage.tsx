@@ -1,7 +1,6 @@
 import { parentErrorMessage } from '../../lib/errors'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { useMemo } from 'react'
-import { wavePhaseFor } from '../../components/graphics/wavePhaseFor'
 import { CourseOverviewCard } from '../../components/home/CourseOverviewCard'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { useAuth } from '../../hooks/useAuth'
@@ -50,8 +49,8 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
     <ParentShell activePath={PARENT_COURSES_PATH} onNavigate={onNavigate}>
       <div className="flex flex-col gap-4 pb-8 pt-5">
         <section className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" className="flex-1 sm:flex-none" onClick={() => onNavigate(PARENT_BOOKINGS_PATH)}>My bookings</Button>
-          <Button variant="secondary" className="flex-1 sm:flex-none" onClick={() => onNavigate(PARENT_WAITLIST_PATH)}>My waitlists</Button>
+          <Button variant="secondary" className="flex-1 whitespace-nowrap px-2 sm:flex-none sm:px-4" onClick={() => onNavigate(PARENT_BOOKINGS_PATH)}>My bookings</Button>
+          <Button variant="secondary" className="flex-1 whitespace-nowrap px-2 sm:flex-none sm:px-4" onClick={() => onNavigate(PARENT_WAITLIST_PATH)}>My waitlists</Button>
           <Button className="w-full sm:ml-auto sm:w-auto" leadingIcon={<MaterialIcon name="search" size={18} />}
             onClick={() => onNavigate(parentEnrollPath({ from: PARENT_COURSES_PATH }))}>
             Find a course
@@ -101,7 +100,6 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
                   scheduleLabel="Session time"
                   location={enrollment.location?.trim() || 'Location not set'}
                   season={formatSeasonRangeLabel(enrollment.seasonStart, enrollment.seasonEnd)}
-                  wavePhase={wavePhaseFor(courseId, index)}
                   onOpen={() => onNavigate(parentSwimmerCoursePath(kids[0].id, courseId))}
                   swimmers={swimmerRows}
                 />

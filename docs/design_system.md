@@ -26,51 +26,36 @@ colors:
   error: '#ef4444'
   success: '#10b981'
 typography:
-  display-lg:
+  display:
     fontFamily: 'Plus Jakarta Sans'
-    fontSize: 48px
+    fontSize: 30px
     fontWeight: 700
-    lineHeight: 1.2
-  display-lg-mobile:
-    fontFamily: 'Plus Jakarta Sans'
-    fontSize: 36px
-    fontWeight: 700
-    lineHeight: 1.25
-  headline-lg:
-    fontFamily: 'Plus Jakarta Sans'
-    fontSize: 32px
-    fontWeight: 700
-    lineHeight: 1.25
-  headline-md:
-    fontFamily: 'Plus Jakarta Sans'
-    fontSize: 28px
-    fontWeight: 600
-    lineHeight: 1.25
-  headline-sm:
+    lineHeight: 36px
+  page-subject:
     fontFamily: 'Plus Jakarta Sans'
     fontSize: 24px
-    fontWeight: 600
-    lineHeight: 1.3
-  title-lg:
+    fontWeight: 700
+    lineHeight: 30px
+  section-title:
     fontFamily: 'Plus Jakarta Sans'
     fontSize: 20px
+    fontWeight: 700
+    lineHeight: 26px
+  card-title:
+    fontFamily: 'Plus Jakarta Sans'
+    fontSize: 17px
     fontWeight: 600
-    lineHeight: 1.3
-  body-md:
+    lineHeight: 24px
+  body:
     fontFamily: 'Plus Jakarta Sans'
-    fontSize: 16px
+    fontSize: 15px
     fontWeight: 400
-    lineHeight: 1.5
-  body-sm:
+    lineHeight: 22px
+  caption:
     fontFamily: 'Plus Jakarta Sans'
-    fontSize: 14px
+    fontSize: 13px
     fontWeight: 400
-    lineHeight: 1.5
-  label-sm:
-    fontFamily: 'Plus Jakarta Sans'
-    fontSize: 12px
-    fontWeight: 500
-    lineHeight: 1.5
+    lineHeight: 18px
 rounded:
   sm: 2px
   DEFAULT: 4px
@@ -100,21 +85,21 @@ motion:
 Migrated visual design tokens and aesthetic guidelines deterministically extracted from legacy Hatter project.
 
 ## Colors
-- **Primary**: #0891b2
-- **On-Primary**: #000000
-- **Secondary**: #006c49
-- **Neutral Surface**: #faf8ff
-- **Accent**: #0891b2
+
+The front matter above and `tailwind.config.js` hold the values. Use them this way:
+
+- **Strong color means action.** Navy `primary` is for the main button, the selected day, unread counts and selected answers. Blue text (`text-sky-800`) means the text can be tapped.
+- **Status is a quiet tint.** Amber needs attention, emerald is positive, red is danger. Use the 50 or 100 shade behind dark text.
+- **Course color is a small marker.** `CompactCourseHeader` shows a 12px square beside the name. One course page may use the full-color hero.
+- **People are soft tints.** Avatars use a 100 shade with dark initials, so they do not compete with buttons.
+- **No colored side stripes, gradient washes or colored glows.** *Why: they add emphasis to everything, so nothing stands out.*
 
 ### Color Palette
 | Role | Token | Hex | Swatch | Luminance | Usage |
 | :--- | :--- | :--- | :---: | :---: | :--- |
-| Primary Brand | `colors.primary` | #0891b2 | ■ | 0.24 | Main action buttons, active navigation links, branding accents |
-| On-Primary | `colors.on-primary` | #000000 | ■ | 0.00 | High-contrast text on primary background |
-| Primary Hover | `colors.primary-hover` | #09a7cd | ■ | 0.32 | Hover states for primary interactive elements |
-| Secondary | `colors.secondary` | #006c49 | ■ | 0.11 | Auxiliary badges, chips, secondary highlights |
-| Neutral Surface | `colors.neutral` | #faf8ff | ■ | 0.95 | Card surfaces, modal backdrops, containers |
-| Accent | `colors.accent` | #0891b2 | ■ | 0.24 | Highlights, focus rings, callouts |
+| Primary | `colors.primary` | #0B2545 | ■ | 0.02 | Main action buttons and selected states |
+| Primary Hover | `colors.primary-hover` | #133663 | ■ | 0.04 | Hover state for primary controls |
+| Secondary | `colors.secondary` | #0284C7 | ■ | 0.20 | Focus rings and small accents |
 | Surface | `colors.surface` | #ffffff | ■ | 1.00 | Card containers, modal backgrounds |
 | Surface Dim | `colors.surface-dim` | #f8fafc | ■ | 0.95 | Table headers, secondary card backgrounds |
 | Surface Container | `colors.surface-container` | #f1f5f9 | ■ | 0.91 | Recessed containers, form input backgrounds |
@@ -128,19 +113,21 @@ Migrated visual design tokens and aesthetic guidelines deterministically extract
 | Success | `colors.success` | #10b981 | ■ | 0.36 | Positive status confirmation |
 
 ## Typography
-- **Display Font**: Plus Jakarta Sans
-- **Body Font**: Plus Jakarta Sans
-- **Base Size**: 16px
-- **Scale**: 1.25 (Major Third)
 
-### Typography Scale
-| Level | Font Family | Size | Weight | Line Height | Tailwind Class | Usage |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Display | Plus Jakarta Sans | 48px | 700 (Bold) | 1.2 | `text-5xl font-bold` | Hero section headlines |
-| Headline | Plus Jakarta Sans | 28px | 600 (Semibold) | 1.25 | `text-2xl font-semibold` | Page section titles, modal headers |
-| Title | Plus Jakarta Sans | 20px | 600 (Semibold) | 1.3 | `text-xl font-semibold` | Card titles, group headers |
-| Body | Plus Jakarta Sans | 16px | 400 (Regular) | 1.5 | `text-base font-normal` | Main paragraph text, list items |
-| Caption | Plus Jakarta Sans | 12px | 500 (Medium) | 1.5 | `text-xs font-medium` | Timestamps, footnotes, tooltips |
+One font, Plus Jakarta Sans, and one scale. Older class names such as `text-body-md` map to the same steps.
+
+| Size | Tailwind Class | Usage |
+| :--- | :--- | :--- |
+| 30px | `text-3xl` | One large figure, such as a payment total |
+| 24px | `text-2xl` | Page subject, such as a student or course name |
+| 20px | `text-lg` | Section titles |
+| 17px | `text-base` | Card titles, text typed into fields, main button text |
+| 15px | `text-sm` | Body text, labels, buttons |
+| 13px | `text-xs` | Captions, badges, timestamps |
+
+- `text-[11px]` is only for the phone tab bar and calendar cells. *Why: seven columns do not fit larger text on a 320px phone.*
+- Use sentence case. **Never** set labels in capitals; course codes are the exception. *Why: capitals are slower to read and make every label look urgent.*
+- Do not add a size between steps. *Why: the app had eleven sizes, many one pixel apart, so headings and body text looked alike.*
 
 ## Layout & Spacing
 - **Base Grid**: 8px
@@ -152,9 +139,9 @@ Migrated visual design tokens and aesthetic guidelines deterministically extract
 - **Border Radius**: 2px (`rounded-sm`), 4px (`rounded`), 6px (`rounded-md`), 8px (`rounded-lg`), 12px (`rounded-xl`), 9999px (`rounded-full`).
 
 ## Elevation & Depth
-- **Flat Surface (`shadow-none`)**: Base page canvas and inline cards.
-- **Raised Surface (`shadow-sm` / `shadow-md`)**: Interactive cards, dropdown menus, and sticky headers.
-- **Overlay Surface (`shadow-xl`)**: Modals, drawers, and floating popovers.
+- **Resting (`shadow-sm`)**: Cards. Barely visible; the border does the work.
+- **Hover (`shadow-md`)**: Tappable cards under a pointer.
+- **Floating (`shadow-lg`, `shadow-xl`)**: Menus, panels and messages above the page.
 
 ## Shapes
 - **Border Radius**: rounded-full (9999px)
@@ -163,6 +150,10 @@ Migrated visual design tokens and aesthetic guidelines deterministically extract
 ## Motion & Micro-interaction
 - **Fast (`150ms ease-out`)**: Button hover states, focus rings, and toggle switches.
 - **Standard (`250ms ease-in-out`)**: Drawer transitions, modal entrances, and tab switches.
+
+- **Page load**: Page content fades in over 180ms. The sign-in page rises 8px in three short steps.
+- **Press**: Buttons shrink to 98%.
+- All of it is off when the device asks for reduced motion.
 
 ## Voice & Content Strategy
 - **Clarity First**: Use concise, action-oriented labels for interactive controls and navigation.

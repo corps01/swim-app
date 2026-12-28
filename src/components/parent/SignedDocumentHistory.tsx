@@ -52,7 +52,7 @@ export function SignedDocumentHistory({ records, downloadingId, error, notice, o
         <div className="mt-5 flex flex-col gap-5">
           {[...groups].map(([key, group]) => (
             <section key={key} aria-label={group.label}>
-              <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">{group.label}</h2>
+              <h2 className="mb-3 text-xs font-semibold text-slate-500">{group.label}</h2>
               <ol className="ml-1 border-l-2 border-slate-200 pl-4">
                 {group.records.map((record) => {
                   const date = signedDate(record.signedAt)
@@ -67,7 +67,7 @@ export function SignedDocumentHistory({ records, downloadingId, error, notice, o
                               <time dateTime={record.signedAt}>{date ? date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Signing date unavailable'}</time>
                             </p>
                             <p className="mt-1 text-xs font-semibold text-sky-800">{record.daily ? 'Daily check-in' : 'Signed course form'}</p>
-                            <h3 className="mt-1 break-words text-sm font-semibold text-slate-900">{record.title}</h3>
+                            {!record.daily && <h3 className="mt-1 break-words text-sm font-semibold text-slate-900">{record.title}</h3>}
                             <p className="mt-1 text-xs text-slate-600">{record.courseName ?? 'Course unavailable'}</p>
                             {record.sessionDate ? <p className="mt-1 text-xs text-slate-600">Session date: {formatDateOnlyForDisplay(record.sessionDate)}</p> : null}
                             {date ? <p className="mt-1 text-xs text-slate-500">Signed at {date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</p> : null}
@@ -76,7 +76,7 @@ export function SignedDocumentHistory({ records, downloadingId, error, notice, o
                         <button
                           type="button"
                           disabled={downloadingId !== null}
-                          aria-label={`Download PDF: ${record.title}, signed ${record.signedAt}`}
+                          aria-label={`Download PDF: ${record.daily ? 'Daily check-in' : record.title}, signed ${record.signedAt}`}
                           onClick={() => onDownload(record.id)}
                           className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-sky-800 hover:bg-slate-100 disabled:opacity-50"
                         >

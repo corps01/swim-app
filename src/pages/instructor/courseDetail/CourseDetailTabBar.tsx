@@ -9,7 +9,7 @@ interface CourseDetailTabBarProps {
 
 export function CourseDetailTabBar({ active, onSelect }: CourseDetailTabBarProps) {
   return (
-    <nav role="tablist" aria-label="Course tools" className="grid grid-cols-2 gap-1 rounded-xl border border-sky-50 bg-sky-50/70 p-1 sm:grid-cols-4">
+    <nav role="tablist" aria-label="Course tools" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 sm:grid-cols-4">
       {COURSE_DETAIL_TABS.map((tab) => {
         const selected = active === tab.id
         return (

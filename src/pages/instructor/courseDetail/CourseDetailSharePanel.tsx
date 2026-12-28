@@ -28,9 +28,9 @@ export function CourseDetailSharePanel({ courseCode, onToast }: CourseDetailShar
 
         <div className="flex min-w-0 flex-col gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Join code</p>
+          <p className="text-xs font-semibold text-slate-500">Join code</p>
           <div className="mt-1 flex min-h-11 items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2">
-            <span className="font-mono text-lg font-bold tracking-[0.16em] text-slate-900 sm:text-xl">
+            <span className="whitespace-nowrap font-mono text-lg font-bold text-slate-900 sm:text-xl">
               {formatCourseCodeDisplay(courseCode)}
             </span>
             <button
@@ -45,7 +45,7 @@ export function CourseDetailSharePanel({ courseCode, onToast }: CourseDetailShar
         </div>
 
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Invite link</p>
+          <p className="text-xs font-semibold text-slate-500">Invite link</p>
           <div className="mt-1 flex flex-col items-stretch gap-2 rounded-lg bg-slate-50 px-3 py-2 sm:flex-row sm:items-center">
             <span className="min-w-0 flex-1 truncate text-sm text-slate-700" title={inviteLink}>
               {inviteLink}

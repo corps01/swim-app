@@ -23,12 +23,8 @@ export function BrandMark({ size = 'lg', className }: BrandMarkProps) {
   return (
     <div className={cn('relative shrink-0', className)}>
       <div
-        className="absolute inset-0 scale-110 rounded-full bg-primary-container/20 blur-md"
-        aria-hidden
-      />
-      <div
         className={cn(
-          'relative flex items-center justify-center rounded-full bg-surface-container-lowest p-1.5 shadow-md',
+          'relative flex items-center justify-center rounded-full bg-surface-container-lowest border border-border p-1.5',
           style.shell,
         )}
       >

@@ -51,11 +51,11 @@ export function InstructorPaymentProviderPage() {
       onBack={() => goBack(INSTRUCTOR_PAYMENTS_PATH)}
     >
       <div className="flex flex-col gap-4 px-margin-screen pb-10 pt-5">
-        <section className="rounded-2xl bg-gradient-to-br from-sky-800 to-sky-700 p-4 sm:p-6 text-white shadow-sm">
+        <section className="rounded-2xl bg-primary p-4 sm:p-6 text-white shadow-sm">
           <Badge tone="primary" className="bg-white/15 text-white">Sandbox preview</Badge>
           <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="max-w-2xl">
-              <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Connect {provider.label} for hosted checkout.</h2>
+              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Connect {provider.label} for hosted checkout.</h2>
               <p className="mt-2 text-sm leading-relaxed text-sky-50">Families will leave Deep Goal to pay through {provider.label}. Deep Goal will receive the provider’s status through a webhook when the integration is live.</p>
             </div>
             <span className={`flex size-14 shrink-0 items-center justify-center rounded-2xl ${provider.accent}`}>
@@ -80,7 +80,7 @@ export function InstructorPaymentProviderPage() {
               ['3', 'Confirm by webhook', 'Waiting for live API', false],
             ].map(([number, title, detail, complete]) => (
               <div key={String(title)} className="rounded-xl bg-slate-50 p-4">
-                <div className="flex items-center justify-between gap-3"><span className="flex size-8 items-center justify-center rounded-full bg-white text-sm font-extrabold text-sky-800">{number}</span><MaterialIcon name={complete ? 'check_circle' : 'schedule'} size={20} className={complete ? 'text-emerald-700' : 'text-slate-400'} /></div>
+                <div className="flex items-center justify-between gap-3"><span className="flex size-8 items-center justify-center rounded-full bg-white text-sm font-bold text-sky-800">{number}</span><MaterialIcon name={complete ? 'check_circle' : 'schedule'} size={20} className={complete ? 'text-emerald-700' : 'text-slate-400'} /></div>
                 <p className="mt-3 text-sm font-bold text-slate-900">{title}</p>
                 <p className="mt-1 text-xs text-slate-500">{detail}</p>
               </div>
@@ -162,13 +162,13 @@ function PayPalSellerPanel() {
   return (
     <div className="mx-auto w-full max-w-2xl px-margin-screen py-5 sm:py-8">
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-surface shadow-sm">
-        <header className="flex items-center gap-3 bg-gradient-to-r from-sky-50 to-white p-5 sm:p-6">
+        <header className="flex items-center gap-3 bg-slate-50 p-5 sm:p-6">
           <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary text-white">
             <MaterialIcon name="account_balance_wallet" size={25} />
           </span>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-xl font-extrabold tracking-tight text-primary">PayPal</h2>
+              <h2 className="text-xl font-bold tracking-tight text-primary">PayPal</h2>
               <span className="rounded-full bg-sky-100 px-2.5 py-1 text-xs font-bold text-sky-900">Test only</span>
             </div>
             <p className="mt-1 text-sm text-slate-600">Test payments only. No real money moves.</p>

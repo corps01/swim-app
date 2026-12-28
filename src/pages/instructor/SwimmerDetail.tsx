@@ -116,7 +116,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
 
               <div className="flex flex-col gap-3 rounded-xl bg-slate-50 p-4 md:min-w-72">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Parent contact</p>
+                  <p className="text-xs font-semibold text-slate-500">Parent contact</p>
                   <p className="mt-1 flex items-center gap-1.5 font-semibold text-slate-900">
                     <MaterialIcon name="family_restroom" size={18} className="text-sky-700" />
                     {profile.parentName}
@@ -160,7 +160,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
                           className="interactive-card w-full overflow-hidden rounded-xl border border-slate-100 bg-white text-left shadow-sm"
                         >
                           <CompactCourseHeader accent={accentForCourse(swimCourse.courseId, index)} title={swimCourse.name} />
-                          <span className="flex items-center justify-between gap-3 px-3 py-2.5">
+                          <span className="flex items-center justify-between gap-3 px-4 pb-4 pt-2">
                             <span className="min-w-0 break-words text-sm text-slate-600">
                               {swimCourse.schedule?.trim() || 'Schedule not set'}
                               {swimCourse.location?.trim() ? ` · ${swimCourse.location}` : ''}

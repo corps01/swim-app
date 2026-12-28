@@ -1,3 +1,4 @@
+import { timeZoneLabel } from '../../lib/timeZone/calendar'
 import { useEffect, useState } from 'react'
 import { fetchTodayOpenings, type TodayOpening } from '../../lib/api/openingAlerts'
 import { markRead } from '../../lib/api/inbox'
@@ -58,7 +59,7 @@ export function TodayOpenings({parentId, students, focusedId, navigate}: Props) 
         <article key={item.notice} className="grid min-w-0 gap-2 break-words rounded-2xl border border-slate-200 bg-white p-4 text-sm">
           <h4 className="text-base font-bold text-on-surface">{item.name}</h4>
           <p>{[item.teacher, item.venue].filter(Boolean).join(' · ')}</p>
-          <p>{weekdayLong(item.day)} · {formatTimeRange12h(item.starts,item.ends)} · {item.timezone}</p>
+          <p>{weekdayLong(item.day)} · {formatTimeRange12h(item.starts,item.ends)} · {timeZoneLabel(item.timezone)}</p>
           <p className="text-on-surface-variant">Season starts {formatDateOnlyForDisplay(item.season)}</p>
           <div className="flex flex-wrap gap-2">
             {eligible.map(student => (

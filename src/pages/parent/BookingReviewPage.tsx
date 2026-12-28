@@ -1,3 +1,4 @@
+import { timeZoneLabel } from '../../lib/timeZone/calendar'
 import { PAYMENTS_DEMO } from '../../lib/paymentMode'
 import { useEnrollmentSeason } from '../../hooks/useEnrollmentSeason'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
@@ -83,7 +84,7 @@ export default function BookingReviewPage() {
   }
 
   return <ParentShell activePath={PARENT_COURSES_PATH} onNavigate={navigate} screenTitle="Review booking" onBack={back}>
-    <div className="mx-auto grid w-full min-w-0 max-w-xl gap-4 py-5 text-[#0B2545]">
+    <div className="mx-auto grid w-full min-w-0 max-w-xl gap-4 py-5 text-primary">
       {loadError || error ? <>
         <AlertMessage>{loadError || error}</AlertMessage>
         <Button onClick={() => { setLoadError(''); retry(v => v + 1); void refresh() }}>Retry</Button>
@@ -99,14 +100,14 @@ export default function BookingReviewPage() {
             <div className="min-w-0"><h2 className="text-lg font-bold">{course.name}</h2>
               <p className="text-sm">{teacher.name} · {course.format}</p></div>
           </div>
-          <div className="rounded-lg bg-[#EFF8FF] p-3">
+          <div className="rounded-lg bg-aqua-mist p-3">
             <strong>Every {weekdayLong(slot.day)} · {formatTimeRange12h(slot.start, slot.end)}</strong>
-            <p className="text-sm">{course.minutes} minutes · {course.timezone}</p>
+            <p className="text-sm">{course.minutes} minutes · {timeZoneLabel(course.timezone)}</p>
           </div>
           <EnrollmentSeasonPreview {...preview} />
           <div><strong>{slot.venue || 'Location to confirm'}</strong><p>{placeLabel(slot.address)}</p>
             {directionsUrl(slot.address) && <a href={directionsUrl(slot.address)!} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold text-sky-800 underline">Get directions</a>}
-            {slot.notes && <p className="text-sm text-[#475569]">{slot.notes}</p>}</div>
+            {slot.notes && <p className="text-sm text-slate-600">{slot.notes}</p>}</div>
           <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-3 font-bold">
             <span>Booking price</span><span>{course.price > 0 ? money(course.price, 'USD') : 'Free'}</span>
           </div>
@@ -134,7 +135,7 @@ export default function BookingReviewPage() {
               <Input label="Date of birth" type="date" required value={newStudent.dateOfBirth} onChange={e => setNewStudent({ ...newStudent, dateOfBirth: e.target.value })}/>
             </>}
             <BookingPolicy accepted={accepted} onChange={accept}/>
-            <p className="text-sm text-[#475569]"> {waiting ? 'This time is full. Join the waitlist for this weekly Session. If a place opens, we’ll ask if you still want it.' :
+            <p className="text-sm text-slate-600"> {waiting ? 'This time is full. Join the waitlist for this weekly Session. If a place opens, we’ll ask if you still want it.' :
               'Your instructor must accept this request to reserve the spot.'}
               {!waiting && slot.waitlist && ' If another student gets the last spot first, we’ll add you to the waitlist.'}
               {course.price > 0 && (PAYMENTS_DEMO ? ' After acceptance you can try a test payment. No real money moves.' : ' PayPal checkout opens after acceptance. Nothing is charged now.')}</p>

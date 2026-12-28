@@ -19,12 +19,12 @@ interface DeckSwimmerCardProps {
   onLogProgress: () => void
 }
 
-const STATUS_STYLES: Record<DeckClearanceStatus, { tone: StatusTone; rail: string; text: string }> = {
-  UNKNOWN: { tone: 'neutral', rail: 'border-l-slate-300', text: 'text-slate-600' },
-  CLEARED: { tone: 'positive', rail: 'border-l-emerald-600', text: 'text-emerald-700' },
-  BARRED: { tone: 'danger', rail: 'border-l-red-500', text: 'text-red-700' },
-  FORM_PENDING: { tone: 'attention', rail: 'border-l-amber-400', text: 'text-amber-800' },
-  CAUTION: { tone: 'attention', rail: 'border-l-amber-400', text: 'text-amber-800' },
+const STATUS_STYLES: Record<DeckClearanceStatus, { tone: StatusTone; text: string }> = {
+  UNKNOWN: { tone: 'neutral', text: 'text-slate-600' },
+  CLEARED: { tone: 'positive', text: 'text-emerald-700' },
+  BARRED: { tone: 'danger', text: 'text-red-700' },
+  FORM_PENDING: { tone: 'attention', text: 'text-amber-800' },
+  CAUTION: { tone: 'attention', text: 'text-amber-800' },
 }
 
 export function DeckSwimmerCard({
@@ -53,8 +53,7 @@ export function DeckSwimmerCard({
     <article
       aria-label={`${fullName}, ${clearance.label}`}
       className={cn(
-        'flex flex-col gap-4 rounded-2xl border border-l-4 border-slate-100 bg-white p-4 sm:p-5 shadow-sm',
-        status.rail,
+        'flex flex-col gap-4 rounded-2xl border border-border bg-white p-4 sm:p-5 shadow-sm',
       )}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -127,8 +126,8 @@ export function DeckSwimmerCard({
       <div role="group" aria-label={`Attendance for ${fullName}`} className="grid grid-cols-2 gap-2">
         {(
           [
-            { value: 'present', label: 'Present', icon: 'check', color: 'bg-sky-700 hover:bg-sky-700', ring: 'ring-sky-700' },
-            { value: 'absent', label: 'Absent', icon: 'close', color: 'bg-red-600 hover:bg-red-700', ring: 'ring-red-300' },
+            { value: 'present', label: 'Present', icon: 'check', selectedClass: 'border-emerald-700 bg-emerald-700 text-white', iconClass: 'text-emerald-700' },
+            { value: 'absent', label: 'Absent', icon: 'close', selectedClass: 'border-red-600 bg-red-600 text-white', iconClass: 'text-red-600' },
           ] as const
         ).map((option) => {
           const selected = mark === option.value
@@ -140,13 +139,12 @@ export function DeckSwimmerCard({
               aria-pressed={selected}
               onClick={() => onMarkAttendance(option.value)}
               className={cn(
-                'flex h-14 items-center justify-center gap-1.5 rounded-lg text-base font-bold text-white shadow-sm transition-all active:scale-[0.98]',
-                option.color,
-                selected && `ring-4 ${option.ring}`,
+                'flex h-14 items-center justify-center gap-1.5 rounded-lg border text-base font-semibold transition-colors',
+                selected ? option.selectedClass : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50',
               )}
             >
-              <MaterialIcon name={selected ? 'check_circle' : option.icon} size={22} filled={selected} />
-              {selected && savingAttendance ? 'Saving…' : selected ? `Marked ${option.label.toLowerCase()}` : option.label}
+              <MaterialIcon name={selected ? 'check_circle' : option.icon} size={22} filled={selected} className={selected ? undefined : option.iconClass} />
+              {selected && savingAttendance ? 'Saving…' : option.label}
             </button>
           )
         })}

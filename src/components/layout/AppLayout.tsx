@@ -27,7 +27,7 @@ export function AppLayout({
     <div
       className={
         variant === 'auth'
-          ? 'relative mx-auto my-auto w-full max-w-lg py-3 sm:py-5'
+          ? 'relative mx-auto my-auto w-full max-w-md py-8'
           : `mx-auto w-full py-6 ${wide ? 'max-w-4xl' : 'max-w-md'}`
       }
     >
@@ -37,7 +37,7 @@ export function AppLayout({
 
   if (variant === 'auth') {
     return (
-      <div className="auth-restore-shell flex min-h-svh w-full flex-col overflow-x-hidden bg-surface px-margin-screen pt-safe pb-safe text-on-surface">
+      <div className="flex min-h-svh w-full flex-col overflow-x-hidden bg-surface px-margin-screen pt-safe pb-safe text-on-surface">
         {content}
       </div>
     )

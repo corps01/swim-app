@@ -44,27 +44,27 @@ const heroes: Record<ParentClearanceStatus, { icon: string; iconClass: string; w
   CLEARED: {
     icon: 'health_and_safety',
     iconClass: 'bg-secondary text-on-secondary',
-    wash: 'bg-gradient-to-br from-secondary-container via-surface-container-low to-surface-container-lowest',
+    wash: 'bg-emerald-50',
   },
   NOT_FIT: {
     icon: 'bedtime',
     iconClass: 'bg-tertiary text-on-tertiary',
-    wash: 'bg-gradient-to-br from-error-container via-surface-container-low to-surface-container-lowest',
+    wash: 'bg-red-50',
   },
   HOLD_DIET: {
     icon: 'restaurant',
     iconClass: 'bg-amber-600 text-white',
-    wash: 'bg-gradient-to-br from-amber-100 via-surface-container-low to-surface-container-lowest',
+    wash: 'bg-amber-50',
   },
   FLAGGED_CAUTION: {
     icon: 'bedtime',
     iconClass: 'bg-orange-700 text-white',
-    wash: 'bg-gradient-to-br from-orange-100 via-surface-container-low to-surface-container-lowest',
+    wash: 'bg-orange-50',
   },
   MISSING: {
     icon: 'fact_check',
     iconClass: 'bg-primary text-on-primary',
-    wash: 'bg-gradient-to-br from-primary-fixed via-surface-container-low to-surface-container-lowest',
+    wash: 'bg-aqua-mist',
   },
 }
 
@@ -257,7 +257,7 @@ function NotFitFollowUp({
               <MaterialIcon name="token" size={20} filled />
             </div>
             <div>
-                <span className="block text-label-sm uppercase tracking-wider text-secondary">No penalty for resting</span>
+                <span className="block text-label-sm text-secondary">No penalty for resting</span>
                 <h3 className="text-headline-sm text-on-surface">Stay home and recover</h3>
             </div>
           </div>

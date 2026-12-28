@@ -29,7 +29,7 @@ When building or redesigning a view, copy the patterns below rather than inventi
 9. **Every empty state says what to do next.** "No progress logged yet — Use Log progress after a session…", not just "Nothing here".
 10. **Confirm in place.** Destructive actions turn into an inline **Keep / Remove** pair on the same card. No confirmation dialogs.
 11. **Mobile first, then widen.** Single column on phones; grids and table columns appear from `sm`/`md` up. Hide affordances that are redundant on small screens (e.g. a "View" label when the whole row is tappable).
-12. **Keep the brand moments.** Progress photos use `WavyImageFrame`, and courses use the colorful `CourseContextBanner` (accent gradient, drift waves, course-code badge) as their hero. Those stay playful; everything around them stays calm.
+12. **Keep the brand moments.** Progress photos use `WavyImageFrame`, and one course's own page uses the colorful `CourseContextBanner` (accent gradient, drift waves, course-code badge) as their hero. Those stay playful; everything around them stays calm.
 
 ---
 
@@ -56,8 +56,7 @@ Use the [Discover instructor profile](../src/pages/parent/discover/DiscoverProfi
 | `gap-stack-base` | 16px | Items within a section. |
 | `p-card-padding` | 20px | Inset for a tinted surface. |
 | `gap-stack-loose`, `gap-gutter-desktop` | 24px | Separate major sections and desktop columns. |
-| `text-headline-lg`, `text-headline-md` | 30px, 20px | Main identity and section headings. |
-| `text-body-lg`, `text-body-md`, `text-label-md` | 16px, 14px, 13px | Lead text, supporting copy, and labels. |
+| Text sizes | See [design_system.md](design_system.md#typography) | One scale for the whole app. |
 
 ### Applying it to another screen
 
@@ -91,7 +90,7 @@ Use the [Discover instructor profile](../src/pages/parent/discover/DiscoverProfi
 | Inner block / row | `bg-slate-50` (hover `bg-slate-100`) |
 | Primary action | `bg-primary hover:bg-primary-hover text-white`, `rounded-lg`, at least 44px tall |
 | Text field | `controlClass` from `src/components/ui/styles.ts` (white, outlined) |
-| Links, active tab, accent text | `text-teal-800` (icons `text-teal-700`, icon chips `bg-teal-50`) |
+| Links, active tab, accent text | `text-sky-800` (icons `text-slate-500`, icon chips `bg-sky-50`) |
 | Body / secondary / tertiary text | `text-slate-900` / `text-slate-600` / `text-slate-500` |
 | Positive | `emerald` (banner `bg-emerald-600`, badge `bg-emerald-100 text-emerald-800`) |
 | Needs attention | `amber` (banner `bg-amber-400 text-amber-950`, badge `bg-amber-100 text-amber-900`, highlight `bg-amber-50`, `border-amber-200`) |
@@ -107,10 +106,9 @@ Use the [Discover instructor profile](../src/pages/parent/discover/DiscoverProfi
 | Page subject (hero name) | `text-2xl font-bold tracking-tight text-slate-900` |
 | Section / tab heading | `text-lg font-bold text-slate-900` |
 | Card heading | `font-bold text-slate-900` with a 20px icon |
-| Row title | `font-semibold text-slate-900` (or `text-teal-800` when it links) |
+| Row title | `font-semibold text-slate-900` (or `text-sky-800` when it links) |
 | Body | `text-sm text-slate-600` |
 | Meta / timestamps | `text-xs text-slate-500` |
-| Eyebrow labels | `text-xs font-semibold uppercase tracking-wide text-slate-500` |
 
 **Product terms:** a course is the enrolled offering; its scheduled meetings are sessions. Use “session” / “sessions” for meeting times, duration, attendance, daily check-ins, reminders and makeup sessions. Keep “course” for enrollment, codes, pricing and course-level settings.
 
@@ -198,7 +196,7 @@ Use `<SectionCard title icon count description action>`. It renders:
 <section aria-labelledby="x-title" className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
   <div className="flex items-center justify-between gap-2">
     <h2 id="x-title" className="flex items-center gap-1.5 font-bold text-slate-900">
-      <MaterialIcon name="pool" size={20} className="text-teal-700" /> Active courses
+      <MaterialIcon name="pool" size={20} className="text-slate-500" /> Active courses
     </h2>
     <span className="text-sm text-slate-500">{count}</span>
   </div>
@@ -213,13 +211,13 @@ The parent swimmer card is the model for any "list of things" screen (swimmers, 
 - Card shell without inner dividers: `flex h-full flex-col rounded-2xl border border-slate-100 bg-white shadow-sm`.
 - Header (`p-5 pb-4`): avatar or icon, `text-lg font-bold` name, one `text-sm text-slate-600` meta line; a `StatusBadge` on the right.
 - Body (`px-5 pb-5`): one eyebrow for the whole group (`Courses · 2`), never one per item; then navigational rows (course rows are `rounded-lg`).
-- Each row shows at most three lines: name (`font-semibold text-teal-800`), the key detail (`text-sm text-slate-700`), and one combined meta line (`text-xs text-slate-500`, joined with ` · `). Secondary facts (season dates, IDs) live on the detail page.
-- Footer: a full-width text link (`border-t border-slate-100 px-5 py-3.5 text-sm font-semibold text-teal-800`, trailing `arrow_forward`) instead of a big filled button — the screen's primary action stays in the top bar.
+- Each row shows at most three lines: name (`font-semibold text-sky-800`), the key detail (`text-sm text-slate-700`), and one combined meta line (`text-xs text-slate-500`, joined with ` · `). Secondary facts (season dates, IDs) live on the detail page.
+- Footer: a full-width text link (`border-t border-slate-100 px-5 py-3.5 text-sm font-semibold text-sky-800`, trailing `arrow_forward`) instead of a big filled button — the screen's primary action stays in the top bar.
 - Grid: `grid grid-cols-1 gap-4 lg:grid-cols-2`.
 
 ### Navigational rows
 
-A full-width button inside the card: `flex w-full items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3 text-left hover:bg-slate-100` (`rounded-lg` when the row is a course), with up to three lines (title `font-semibold text-teal-800`, detail `text-sm text-slate-600`, meta `text-xs text-slate-500`) and a trailing `chevron_right` in `text-slate-400`.
+A full-width button inside the card: `flex w-full items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3 text-left hover:bg-slate-100` (`rounded-lg` when the row is a course), with up to three lines (title `font-semibold text-sky-800`, detail `text-sm text-slate-600`, meta `text-xs text-slate-500`) and a trailing `chevron_right` in `text-slate-400`.
 
 ### Highlighted card
 
@@ -231,7 +229,7 @@ For information that needs attention but isn't an error (health notes): add `bor
 <div role="tablist" className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
   <button role="tab" aria-selected={active}
     className={cn('flex h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold',
-      active ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
+      active ? 'bg-white text-sky-800 shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
     Activity
   </button>
 </div>
@@ -249,8 +247,8 @@ Solid color, white or dark text, icon + eyebrow + big label + one-line reason:
 <section className="flex items-start gap-4 rounded-2xl bg-emerald-600 p-5 text-white shadow-sm">
   <MaterialIcon name="verified" size={32} />
   <div>
-    <p className="text-xs font-semibold uppercase tracking-wider opacity-80">Today</p>
-    <p className="text-xl font-extrabold uppercase tracking-wide">Cleared</p>
+    <p className="text-xs font-semibold opacity-80">Today</p>
+    <p className="text-xl font-bold">Cleared</p>
     <p className="mt-1 text-sm opacity-90">Checks passed for today.</p>
   </div>
 </section>
@@ -260,18 +258,18 @@ Green = good, red = blocked, amber = needs action, slate = nothing applies / unk
 
 ### Status badge (history, lists)
 
-Use `<StatusBadge tone="positive | attention | danger | neutral">`. Rectangular, not a pill: `inline-flex h-6 items-center rounded-md px-2 text-[11px] font-extrabold uppercase tracking-wide` with `bg-emerald-100 text-emerald-800` (Cleared / Signed) or `bg-amber-100 text-amber-900` (Flagged / Pending). Put the reason next to it in `text-xs` of the same hue.
+Use `<StatusBadge tone="positive | attention | danger | neutral">`. Rectangular, not a pill: `inline-flex h-6 items-center rounded-md px-2 text-[11px] font-bold` with `bg-emerald-100 text-emerald-800` (Cleared / Signed) or `bg-amber-100 text-amber-900` (Flagged / Pending). Put the reason next to it in `text-xs` of the same hue.
 
 ### Data rows (table on wide screens, stacked on phones)
 
-- Container: card with `divide-y divide-slate-100`; header row `hidden sm:grid … bg-slate-50 border-y border-slate-100 text-xs font-semibold uppercase tracking-wide text-slate-500`.
+- Container: card with `divide-y divide-slate-100`; header row `hidden sm:grid … bg-slate-50 border-y border-slate-100 text-xs font-semibold text-slate-500`.
 - Each row is one `button` with `grid grid-cols-2 sm:grid-cols-[…]`, `px-5 py-3 hover:bg-slate-50`, opening the full record.
 - On phones, prefix values with small inline labels (`<span className="text-xs text-slate-500 sm:hidden">Sleep </span>`).
 - Missing values show `—`, never blank.
 
 ### Timeline
 
-Use `<ProgressTimeline>` (`src/components/progress/`), shared by the instructor and parent swimmer views; pass `footerFor` for role-specific actions (cheer, remove) and `contextFor` / `badgeFor` for extra header details. Group by day with an eyebrow header (`Today · Monday, Nov 1`, `Yesterday · …`, then dates). Items sit on a rail: `ol.ml-2.border-l-2.border-slate-200.pl-4` with a `size-3 rounded-full bg-teal-600` dot per card. Each card: icon chip (`size-8 rounded-lg bg-teal-50 text-teal-700`) + author + time in the header, content, then a footer separated by `border-t border-slate-100 pt-2`. The feed is capped at `max-w-xl`; cards use `p-3 sm:p-4`. Single photos cap at `max-w-xs`, and multi-photo posts use a two-column gallery capped at `max-w-md`.
+Use `<ProgressTimeline>` (`src/components/progress/`), shared by the instructor and parent swimmer views; pass `footerFor` for role-specific actions (cheer, remove) and `contextFor` / `badgeFor` for extra header details. Group by day with an eyebrow header (`Today · Monday, Nov 1`, `Yesterday · …`, then dates). Items sit on a rail: `ol.ml-2.border-l-2.border-slate-200.pl-4` with a `size-3 rounded-full bg-teal-600` dot per card. Each card: icon chip (`size-8 rounded-lg bg-sky-50 text-slate-500`) + author + time in the header, content, then a footer separated by `border-t border-slate-100 pt-2`. The feed is capped at `max-w-xl`; cards use `p-3 sm:p-4`. Single photos cap at `max-w-xs`, and multi-photo posts use a two-column gallery capped at `max-w-md`.
 
 ### Status card (one person, one status, quick actions)
 
@@ -293,7 +291,7 @@ Elsewhere in the app, prefer the calm segmented control (`rounded-xl bg-slate-10
 
 ### Inline form row
 
-Label above (`text-xs font-semibold uppercase tracking-wide text-slate-500`), controls on one line from `sm` up:
+Label above (`text-xs font-semibold text-slate-500`), controls on one line from `sm` up:
 
 - Input: `h-11 rounded-lg border border-slate-200 bg-white px-3 text-sm focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 aria-invalid:border-red-400`
 - Button next to it: same height, primary styling.

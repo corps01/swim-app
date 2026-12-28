@@ -146,11 +146,8 @@ export function BudsDailyCheckIn({
             <span className="absolute bottom-0 right-0 size-3.5 rounded-full bg-secondary ring-2 ring-surface-container-low" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex items-baseline gap-1.5">
-              <h2 className="truncate text-headline-sm font-bold text-on-surface">{swimmerName}</h2>
-              {courseName ? <span className="truncate text-label-sm font-semibold text-primary">{courseName}</span> : null}
-            </div>
-            <p className="truncate text-body-sm text-on-surface-variant">{sessionBits.join(' · ')}</p>
+            <h2 className="break-words text-headline-sm font-bold text-on-surface">{swimmerName}</h2>
+            <p className="text-body-sm text-on-surface-variant">{sessionBits.join(' · ')}</p>
           </div>
         </div>
       </section>
@@ -193,7 +190,7 @@ export function BudsDailyCheckIn({
               <div className="flex items-start gap-2.5">
                 <MaterialIcon name={questionIcon(question.questionText)} size={22} className="mt-0.5 text-primary" />
                 <div className="min-w-0">
-                  <h3 id={`question-label-${question.questionId}`} className="text-headline-sm font-semibold text-on-surface">
+                  <h3 id={`question-label-${question.questionId}`} className="text-sm font-semibold text-on-surface">
                     {sessionQuestionLabel(question.displayLabel ?? question.questionText)}
                   </h3>
                   {question.isRequired ? <p className="mt-0.5 text-body-sm text-on-surface-variant">Required</p> : null}
@@ -202,8 +199,6 @@ export function BudsDailyCheckIn({
               <div className="grid grid-cols-2 gap-3 pt-1">
                 {(['yes', 'no'] as const).map((choice) => {
                   const selected = answers[question.questionId] === choice
-                  const yesSelected = selected && choice === 'yes'
-                  const noSelected = selected && choice === 'no'
                   return (
                     <button
                       key={choice}
@@ -212,15 +207,13 @@ export function BudsDailyCheckIn({
                       onClick={() => onAnswer(question.questionId, choice)}
                       className={cn(
                         'flex h-14 items-center justify-center gap-2 rounded-lg border border-slate-300 text-label-lg active:scale-95',
-                        yesSelected && 'bg-tertiary-container text-on-tertiary-container shadow-[0_4px_12px_rgba(220,44,79,0.22)]',
-                        noSelected && 'bg-secondary-fixed text-on-secondary-fixed shadow-[0_4px_12px_rgba(0,108,73,0.18)]',
-                        !selected && 'bg-surface-container-low text-on-surface-variant',
+                        selected ? 'border-primary bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface-variant',
                       )}
                     >
                       <MaterialIcon
-                        name={choice === 'yes' ? 'warning' : 'check_circle'}
-                        size={choice === 'yes' ? 20 : 22}
-                        filled={noSelected}
+                        name={choice === 'yes' ? 'check_circle' : 'cancel'}
+                        size={22}
+                        filled={selected}
                       />
                       {choice === 'yes' ? 'Yes' : 'No'}
                     </button>
@@ -246,7 +239,7 @@ export function BudsDailyCheckIn({
                     id={`answer-${question.questionId}`}
                     value={answers[question.questionId] ?? ''}
                     rows={question.textareaRows ?? 4}
-                    placeholder={question.placeholder ?? undefined}
+                    placeholder={question.placeholder || (/^(explanation for any|please list any)/i.test(question.questionText) ? 'Write “None” if there’s nothing to report' : undefined)}
                     aria-invalid={Boolean(fieldErrors[question.questionId])}
                     onChange={(event) => onAnswer(question.questionId, event.target.value)}
                     className={cn(controlClass, 'h-auto min-h-28 py-3')}
@@ -297,7 +290,7 @@ export function BudsDailyCheckIn({
 
       <button
         type="submit"
-        className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary text-headline-sm text-on-primary shadow-[0_8px_20px_-4px_rgba(11,37,69,0.35)] active:scale-[0.98]"
+        className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary text-label-lg text-on-primary active:scale-[0.98]"
       >
         <span>See today’s result</span>
         <MaterialIcon name="arrow_forward" size={22} />

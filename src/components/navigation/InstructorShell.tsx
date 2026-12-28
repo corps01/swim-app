@@ -109,7 +109,7 @@ export function InstructorShell({
       <DesktopSidebar {...navProps} settingsHref={SETTINGS_PATH} brandName={branding.businessName || APP_NAME} accountRole="instructor" accountName={instructorName} branding={branding} />
 
       <main
-        className={`mx-auto flex w-full max-w-2xl flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-8 ${wideContent ? 'md:max-w-[1600px]' : 'md:max-w-4xl'}`}
+        className={`page-enter mx-auto flex w-full max-w-2xl flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-8 ${wideContent ? 'md:max-w-[1600px]' : 'md:max-w-4xl'}`}
       >
         {children}
       </main>

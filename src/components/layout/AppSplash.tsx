@@ -54,7 +54,7 @@ function SplashBrand({ businessName, logoUrl }: { businessName: string; logoUrl:
       <div className="flex size-24 items-center justify-center rounded-full bg-white/20">
         <img src={logoUrl || brandLogo} alt="" className="logo-loader-mark rounded-full p-2" />
       </div>
-      <p className="text-3xl font-extrabold tracking-tight">{businessName}</p>
+      <p className="text-3xl font-bold tracking-tight">{businessName}</p>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { timeZoneLabel } from '../../lib/timeZone/calendar'
 import { scheduleRequest } from '../../lib/scheduleRequest'
 import { useMinuteClock } from '../../hooks/useMinuteClock'
 import { MyInstructorLists } from './FamilyOpeningPreferences'
@@ -76,7 +77,7 @@ export function ParentWaitlistsPage({onNavigate}:{onNavigate:(path:string)=>void
           return <li key={row.id}><Card variant="outline" className="gap-3 break-words">
             <div><h2 className="font-bold">{row.course_name} · {row.child_name}</h2>
               <p className="text-sm text-slate-600">{[row.instructor_name,row.location].filter(Boolean).join(' · ')}</p>
-              {row.day_of_week && row.slot_start_time && <p className="font-semibold">{weekdayLong(row.day_of_week)} · {formatTime12h(row.slot_start_time)} · {row.timezone}</p>}
+              {row.day_of_week && row.slot_start_time && <p className="font-semibold">{weekdayLong(row.day_of_week)} · {formatTime12h(row.slot_start_time)} · {timeZoneLabel(row.timezone)}</p>}
             </div>
             {!offered ? <p>Queue position {row.position ?? '—'}</p> : expired ? <p>This offer expired. Refresh to update the queue.</p> : <>
               <p className="font-bold text-sky-800">Reserved until {expires?.toLocaleString()}</p>

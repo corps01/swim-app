@@ -4,7 +4,6 @@ import { formatTime12h, formatTimeRange12h } from '../../lib/courseSchedule'
 import { MaterialIcon, ProfileAvatar } from '../ui'
 import { cn } from '../../lib/cn'
 import { accentForCourse } from '../../lib/courseAccent'
-import { wavePhaseFor } from '../graphics/wavePhaseFor'
 import { CompactCourseHeader } from '../home/CompactCourseHeader'
 import { useBranding } from '../../contexts/BrandingContext'
 
@@ -20,7 +19,7 @@ function TimingPill({ badge }: { badge: SessionTimingBadge }) {
     : badge === 'morning' ? 'Morning'
     : badge === 'evening' ? 'Evening' : 'Later'
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-black/25 px-1.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-white">
+    <span className="inline-flex items-center gap-1 shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
       <MaterialIcon name={badge === 'in_session' ? 'play_circle' : 'schedule'} size={14} />
       {label}
     </span>
@@ -86,7 +85,6 @@ export function AgendaSessionCard({
         <CompactCourseHeader
           accent={accent}
           title={session.courseName}
-          wavePhase={wavePhaseFor(session.courseId)}
           aside={<TimingPill badge={timingBadge} />}
         />
 

@@ -310,7 +310,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
                       <div className="flex items-center gap-2 text-sm font-semibold text-slate-800"><MaterialIcon name={item.icon} size={18} className="text-sky-800" />{item.label}</div>
                       {compatible.slice(0, 2).map((question) => (
                         <button key={question.id} type="button" draggable onDragStart={(event) => { setDragPaletteId(question.id); event.dataTransfer.setData('text/plain', question.id) }} onClick={() => addQuestion(question.id)} className="mt-2 flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2 text-left text-xs text-slate-700 hover:border-sky-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-700">
-                          <span className="min-w-0 flex-1 whitespace-normal break-words leading-4">{question.questionText}</span><MaterialIcon name="add" size={16} />
+                          <span className="min-w-0 flex-1 whitespace-normal break-words leading-4">{question.questionText.replace(/\//g, '/\u200b')}</span><MaterialIcon name="add" size={16} />
                         </button>
                       ))}
                       {compatible.length === 0 ? <p className="px-1 pt-2 text-xs text-slate-500">No unused {item.label.toLowerCase()} fields</p> : null}
@@ -375,7 +375,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
 
             <aside aria-label="Form and field settings" className="rounded-2xl border border-slate-100 bg-white p-3 shadow-sm xl:h-full xl:min-h-0 xl:overflow-y-auto">
               {selectedQuestion ? <>
-                <div className="flex items-start justify-between gap-2"><div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Field settings</p><h2 className="mt-1 font-bold text-slate-900">{inputTypeLabel(questionById.get(selectedQuestion.questionId)?.inputType ?? 'text')}</h2></div><button type="button" aria-label="Form settings" onClick={() => setSelectedId(null)} className="grid size-11 place-items-center rounded-lg text-slate-500 hover:bg-slate-50"><MaterialIcon name="tune" size={20} /></button></div>
+                <div className="flex items-start justify-between gap-2"><div><p className="text-xs font-semibold text-slate-500">Field settings</p><h2 className="mt-1 font-bold text-slate-900">{inputTypeLabel(questionById.get(selectedQuestion.questionId)?.inputType ?? 'text')}</h2></div><button type="button" aria-label="Form settings" onClick={() => setSelectedId(null)} className="grid size-11 place-items-center rounded-lg text-slate-500 hover:bg-slate-50"><MaterialIcon name="tune" size={20} /></button></div>
                 <div className="mt-4 flex flex-col gap-3">
                   <Field id="field-label" label="Label"><input id="field-label" value={selectedQuestion.displayLabel} onChange={(event) => updateSelected(selectedQuestion.questionId, { displayLabel: event.target.value })} maxLength={200} className={controlClass} /></Field>
                   {['text', 'textarea', 'select'].includes(questionById.get(selectedQuestion.questionId)?.inputType ?? '') ? <Field id="field-placeholder" label="Placeholder"><input id="field-placeholder" value={selectedQuestion.placeholder} onChange={(event) => updateSelected(selectedQuestion.questionId, { placeholder: event.target.value })} maxLength={500} className={controlClass} /></Field> : null}
@@ -384,7 +384,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
                   <div className="flex items-center justify-between border-t border-slate-100 pt-3"><button type="button" onClick={() => { const index = selected.findIndex((row) => row.questionId === selectedQuestion.questionId); moveQuestion(selectedQuestion.questionId, Math.max(0, index - 1)) }} className="min-h-11 rounded-lg px-3 text-sm font-semibold text-sky-800 hover:bg-slate-50">Move up</button><button type="button" onClick={() => removeQuestion(selectedQuestion.questionId)} className="min-h-11 rounded-lg px-3 text-sm font-semibold text-red-700 hover:bg-red-50">Remove</button><button type="button" onClick={() => { const index = selected.findIndex((row) => row.questionId === selectedQuestion.questionId); moveQuestion(selectedQuestion.questionId, Math.min(selected.length - 1, index + 1)) }} className="min-h-11 rounded-lg px-3 text-sm font-semibold text-sky-800 hover:bg-slate-50">Move down</button></div>
                 </div>
               </> : <>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Form settings</p>
+                <p className="text-xs font-semibold text-slate-500">Form settings</p>
                 <h2 className="mt-1 font-bold text-slate-900">Header & assignment</h2>
                 <div className="mt-4 flex flex-col gap-3">
                   <Field id="form-description" label="Description"><textarea id="form-description" rows={4} value={description} onChange={(event) => setDescription(event.target.value)} className={cn(controlClass, 'h-auto py-2')} maxLength={1000} /></Field>

@@ -23,7 +23,7 @@ export function BrandLogo({ branding, size = 'sm', className }: BrandLogoProps) 
         )}
       </div>
       <span className={cn(
-        'truncate font-extrabold tracking-tight text-on-surface',
+        'truncate font-bold tracking-tight text-on-surface',
         compact ? 'max-w-[11rem] text-sm' : 'max-w-[18rem] text-3xl',
       )}>
         {branding.businessName}

@@ -41,7 +41,7 @@ function SettingRow({ icon, title, description, onClick }: { icon: string; title
 }
 
 function GroupHeading({ title, description }: { title: string; description: string }) {
-  return <div className="mb-2 px-1"><h2 className="text-label-sm uppercase tracking-wide text-on-surface-variant">{title}</h2><p className="mt-1 text-body-sm text-on-surface-variant">{description}</p></div>
+  return <div className="mb-2 px-1"><h2 className="text-label-sm text-on-surface-variant">{title}</h2><p className="mt-1 text-body-sm text-on-surface-variant">{description}</p></div>
 }
 
 function NotificationsDetails() {

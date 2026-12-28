@@ -92,11 +92,11 @@ export function NotificationPanel({
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-1">
           <div className="flex items-center gap-2">
             <h2 className="text-base font-semibold text-primary">{compact ? 'Notifications' : 'Inbox'}</h2>
-            {data && <span className="rounded-full bg-aqua-mist px-2 py-1 text-[11px] font-semibold tabular-nums text-sky-800">{data.unread} unread</span>}
+            {data && <span className="rounded-full bg-aqua-mist px-2 py-1 text-xs font-semibold tabular-nums text-sky-800">{data.unread} unread</span>}
           </div>
           <div className="ml-auto flex items-center gap-1">
             <button type="button" disabled={busy || !data?.unread} onClick={() => read()}
-              className="flex min-h-11 items-center gap-1 rounded-lg px-1 text-[11px] font-semibold text-sky-800 hover:bg-aqua-mist disabled:opacity-50">
+              className="flex min-h-11 items-center gap-1 rounded-lg px-1 text-xs font-semibold text-sky-800 hover:bg-aqua-mist disabled:opacity-50">
               <MaterialIcon name="done_all" size={16} /> Mark all read
             </button>
             {!compact && <Button size="sm" variant="icon" aria-label="Notification settings" onClick={settings}>
@@ -106,7 +106,7 @@ export function NotificationPanel({
         </div>
         <div role="group" aria-label="Filter notifications" className="-mx-3 flex gap-x-1 overflow-x-auto px-3 pb-2 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
           {(compact ? previewFilters : pageFilters).map(key => <button type="button" key={key} aria-pressed={filter === key}
-            onClick={() => select(key)} className="group flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full text-[11px] font-semibold">
+            onClick={() => select(key)} className="group flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full text-xs font-semibold">
             <span className={`rounded-full px-3 py-1.5 transition-colors ${filter === key ? 'bg-primary text-white' : 'bg-aqua-mist text-primary group-hover:bg-secondary-fixed'}`}>{filters[key]}</span>
           </button>)}
         </div>
@@ -139,8 +139,9 @@ export function NotificationPanel({
                 <span className="flex min-w-0 flex-1 flex-col gap-1 break-words">
                   <span className="flex flex-wrap items-center gap-x-3 text-xs text-on-surface-variant">
                     {unread && <span className="size-2 rounded-full bg-secondary"><span className="sr-only">Unread</span></span>}
-                    <span className={`text-[11px] font-semibold ${color}`}>{category}</span>
+                    <span className={`text-xs font-semibold ${color}`}>{category}</span>
                     <time className="tabular-nums" dateTime={item.created_at} title={fullDate.format(new Date(item.created_at))}>{compact ? age(item.created_at) : fullDate.format(new Date(item.created_at))}</time>
+                    {item.ids && <span className="text-xs">{item.ids.length} alerts</span>}
                   </span>
                   <span className={`text-sm font-semibold leading-5 text-primary ${compact ? 'line-clamp-2' : ''}`}>{item.title}</span>
                   <span className={`text-pretty text-on-surface-variant ${compact ? 'line-clamp-2 text-xs leading-[1.125rem]' : 'text-sm leading-5'}`}>{item.body}</span>

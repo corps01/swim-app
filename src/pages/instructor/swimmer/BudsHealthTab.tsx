@@ -62,8 +62,8 @@ export function BudsHealthTab({ childId, todayFitness, healthDays, onOpenSubmiss
       >
         <MaterialIcon name={clearance?.icon ?? 'event_available'} size={32} className="shrink-0" />
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider opacity-80">Today</p>
-          <p className="text-xl font-extrabold uppercase tracking-wide">
+          <p className="text-xs font-semibold opacity-80">Today</p>
+          <p className="text-xl font-bold">
             {clearance?.label ?? 'No check-in due'}
           </p>
           <p className="mt-1 text-sm opacity-90">
@@ -88,7 +88,7 @@ export function BudsHealthTab({ childId, todayFitness, healthDays, onOpenSubmiss
           <>
             <div
               aria-hidden
-              className="mt-4 hidden grid-cols-[minmax(0,1.6fr)_1fr_1fr_minmax(0,1.4fr)_auto] gap-3 border-y border-slate-100 bg-slate-50 px-5 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 sm:grid"
+              className="mt-4 hidden grid-cols-[minmax(0,1.6fr)_1fr_1fr_minmax(0,1.4fr)_auto] gap-3 border-y border-slate-100 bg-slate-50 px-5 py-2 text-xs font-semibold text-slate-500 sm:grid"
             >
               <span>Date</span>
               <span>Sleep</span>

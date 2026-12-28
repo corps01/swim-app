@@ -93,7 +93,7 @@ export function ParentShell({
 
       {!publicPreview ? <DesktopSidebar {...navProps} accountRole="parent" accountName={user?.fullName} settingsHref={SETTINGS_PATH} branding={branding} /> : null}
 
-      <main className={`mx-auto w-full flex-1 ${contentHasPadding ? '' : 'px-margin-screen'} pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-8 ${wideContent ? 'md:max-w-[1600px] md:px-gutter-desktop' : 'max-w-md md:max-w-4xl'}`}>
+      <main className={`page-enter mx-auto w-full flex-1 ${contentHasPadding ? '' : 'px-margin-screen'} pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-8 ${wideContent ? 'md:max-w-[1600px] md:px-gutter-desktop' : 'max-w-md md:max-w-4xl'}`}>
         {children}
       </main>
 

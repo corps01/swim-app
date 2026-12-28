@@ -16,6 +16,7 @@ const twMerge = extendTailwindMerge({
         'label-lg',
         'label-md',
         'label-sm',
+        'title-lg',
       ],
       spacing: [
         'touch-action',

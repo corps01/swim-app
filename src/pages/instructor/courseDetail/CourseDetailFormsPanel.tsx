@@ -89,7 +89,7 @@ function BudsRow({
               ) : (
                 entry.groups.map((group) => (
                   <section key={group.sectionId}>
-                    <h4 className="text-xs font-semibold uppercase tracking-wide text-sky-700">{group.label}</h4>
+                    <h4 className="text-xs font-semibold text-sky-700">{group.label}</h4>
                     <dl className="mt-2 flex flex-col gap-2">
                       {group.answers.map((answer, index) => (
                         <div key={`${sessionQuestionLabel(answer.question_text)}-${index}`}>

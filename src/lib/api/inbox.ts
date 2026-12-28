@@ -16,6 +16,8 @@ export interface Notice {
   body: string
   is_read: boolean
   created_at: string
+  /** Every alert this row stands for when identical alerts arrived together. */
+  ids?: string[]
   metadata: {
     rule_id?: string; start?: string; opening?: string; child_id?: string; class_id?: string; submission_id?: string; enrollment_id?: string
     template_id?: string; delivery?: string; date?: string; mark?: string
@@ -49,6 +51,23 @@ export function destination(item: Notice, role: Role) {
   return spec?.route
 }
 
+/** Folds back-to-back identical alerts, such as one per weekday, into a single row. */
+function foldRepeats(rows: Notice[]): Notice[] {
+  const folded: Notice[] = []
+  for (const row of rows) {
+    const last = folded.at(-1)
+    const same = last && last.type === row.type && last.title === row.title && last.body === row.body
+      && last.is_read === row.is_read && last.metadata?.child_id === row.metadata?.child_id
+      && last.metadata?.class_id === row.metadata?.class_id
+      && last.metadata?.submission_id === row.metadata?.submission_id
+      && last.metadata?.enrollment_id === row.metadata?.enrollment_id
+      && last.created_at.slice(0, 16) === row.created_at.slice(0, 16)
+    if (same) last.ids = [...(last.ids ?? [last.id]), row.id]
+    else folded.push({ ...row })
+  }
+  return folded
+}
+
 export async function fetchInbox(userId: string, pageRole: Role, filter: Filter, offset: number, limit: number) {
   const db = getSupabaseClient()
   const unread = db.from('notifications').select('id', { count: 'exact', head: true })
@@ -80,13 +99,13 @@ export async function fetchInbox(userId: string, pageRole: Role, filter: Filter,
     const context = [item.body, item.metadata.date && formatDateOnlyForDisplay(item.metadata.date), item.metadata.mark?.replaceAll('_', ' '), item.metadata.opening].filter(Boolean).join(' · ')
     return { ...item, title: spec.title, body: [context, spec.body].filter(Boolean).join(' — ') }
   })
-  return { rows: rows.slice(0, limit), more: rows.length > limit, unread: count.count ?? 0 }
+  return { rows: foldRepeats(rows.slice(0, limit)), more: rows.length > limit, unread: count.count ?? 0 }
 }
 
-export async function markRead(userId: string, id?: string) {
+export async function markRead(userId: string, id?: string | string[]) {
   let query = getSupabaseClient().from('notifications').update({ is_read: true })
     .eq('user_id', userId).eq('is_read', false)
-  if (id) query = query.eq('id', id)
+  if (id) query = query.in('id', Array.isArray(id) ? id : [id])
   const { error } = await query
   if (error) throw new Error(formatAppError(error))
   window.dispatchEvent(new Event('inbox-updated'))

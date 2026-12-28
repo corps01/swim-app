@@ -396,8 +396,8 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
                           className={cn(
                             'flex h-14 items-center justify-center gap-2 rounded-lg border border-slate-300 text-label-lg active:scale-95',
                             selected
-                              ? 'bg-secondary-container text-on-secondary-container shadow-[0_4px_12px_rgba(0,108,73,0.18)]'
-                              : 'bg-surface-container-low text-on-surface-variant',
+                              ? 'border-primary bg-primary text-white'
+                              : 'bg-white text-on-surface',
                           )}
                         >
                           <MaterialIcon
@@ -456,7 +456,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
 
           {error ? <p className="text-body-sm text-error">{parentErrorMessage(error)}</p> : null}
 
-          <Button type="submit" fullWidth className="h-14 rounded-lg text-headline-sm shadow-[0_8px_20px_-4px_rgba(11,37,69,0.35)]" disabled={submitting}>
+          <Button type="submit" fullWidth className="h-14 rounded-lg text-headline-sm" disabled={submitting}>
             {submitting ? 'Saving…' : 'I agree & sign'}
             <MaterialIcon name="arrow_forward" size={22} />
           </Button>

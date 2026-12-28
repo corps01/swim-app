@@ -59,7 +59,7 @@ export const events = {
   student_time_unassigned: event('schedule',course,'Time removed','Review the weekly schedule.',transactional,'action'),
   waiver_required: event('schedule',parent(students),'Signature required','Open student forms to review and sign.',transactional,'action'),
   waiver_completed: event('schedule',students,'Form signed','The signed document is available.'),
-  buds_due: event('schedule',parent(agenda),'Check-in due','Complete today’s BUDS check-in.',urgent,'action'),
+  buds_due: event('schedule',parent(agenda),'Check-in due','Complete today’s check-in.',urgent,'action'),
   buds_completed: event('schedule',instructor(agenda),'Check-in updated','Review today’s roster.'),
   attendance: event('schedule',parent(course),'Attendance updated','Review the Session record.'),
   progress: event('schedule',parent(students),'Progress update','Open student activity to view the update.'),

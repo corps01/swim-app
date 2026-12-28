@@ -8,7 +8,7 @@ import { cn } from '../lib/cn'
 import type { UserRole } from '../types/database'
 import { BrandMark } from './layout'
 import { TestPaymentNotice } from './payments/TestPaymentNotice'
-import { Button, Card, Input, MaterialIcon } from './ui'
+import { Button, Input } from './ui'
 
 // Google and Facebook are off in Supabase Auth. Enable both there before turning this on.
 const SOCIAL_SIGN_IN_READY: boolean = false
@@ -34,12 +34,10 @@ function StableRoleCopy({ isParent, parent, instructor }: {
   )
 }
 
-function roleTabClass(selected: boolean, tone: 'parent' | 'instructor') {
+function roleTabClass(selected: boolean) {
   return cn(
-    'flex flex-1 items-center justify-center gap-2 rounded px-3 py-3 text-label-lg transition-all',
-    selected && tone === 'parent' && 'bg-surface-container-lowest text-primary shadow-sm',
-    selected && tone === 'instructor' && 'bg-secondary-container text-on-secondary-container shadow-sm',
-    !selected && 'text-on-surface-variant hover:text-on-surface',
+    'flex min-h-11 flex-1 items-center justify-center rounded-lg px-3 text-sm font-semibold transition-colors',
+    selected ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900',
   )
 }
 
@@ -181,98 +179,45 @@ export function AuthForm() {
     }
   }
 
-  const blobs = isParent
-    ? [
-        'bg-[#b7eaff]/45',
-        'bg-[#007f9d]/30',
-        'bg-[#b7eaff]/35',
-        'bg-[#00647c]/15',
-        'bg-[#6cd3f7]/40',
-      ]
-    : [
-        'bg-[#6cf8bb]/80',
-        'bg-[#6ffbbe]/55',
-        'bg-[#6cf8bb]/50',
-        'bg-[#4edea3]/45',
-        'bg-[#6cf8bb]/40',
-      ]
+  const showRole = signingUp || SOCIAL_SIGN_IN_READY
 
   return (
-    <>
-    <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden>
-      <div className={cn('-left-16 -top-24 h-64 w-64 rounded-full blur-3xl transition-colors', blobs[0], 'absolute')} />
-      <div className={cn('-right-10 top-16 h-52 w-52 rounded-full blur-3xl transition-colors', blobs[1], 'absolute')} />
-      <div className={cn('left-1/3 top-1/2 h-40 w-40 rounded-full blur-2xl transition-colors', blobs[2], 'absolute')} />
-      <div className={cn('-bottom-16 left-8 h-56 w-56 rounded-full blur-3xl transition-colors', blobs[3], 'absolute')} />
-      <div className={cn('-right-8 bottom-24 h-48 w-48 rounded-full blur-3xl transition-colors', blobs[4], 'absolute')} />
-    </div>
-    <div className="auth-restore relative z-10 flex min-w-0 flex-col pb-3">
-      <div className="mt-1 mb-3 flex flex-col items-center text-center">
-        <BrandMark size="sm" className="mb-1" />
-        <h1 className="text-headline-lg-mobile tracking-tight text-on-surface">Deep Goal</h1>
-        <p className="mt-0.5 max-w-xs text-body-md text-on-surface-variant">
-          <StableRoleCopy
-            isParent={isParent}
-            parent={waitlist
-              ? `${signingUp ? 'Create a parent account' : 'Sign in'} to join the instructor’s waitlist and choose opening alerts.`
-              : booking
-              ? `${signingUp ? 'Create a parent account' : 'Sign in'} to request this time. We’ll bring you straight back to it.`
-              : inviteCode
-              ? `${signingUp ? 'Create a parent account' : 'Sign in'} to review course ${inviteCode} before enrolling.`
-              : signingUp
-              ? 'Create your account, then find a course or use your instructor’s code.'
-              : 'Sign in to see your family’s courses, forms and updates.'}
-            instructor={signingUp
-              ? 'Create your instructor account, then add a course and share it with families.'
-              : 'Sign in to see your calendar, courses and students.'}
-          />
-        </p>
-      </div>
+    <div className="auth-enter flex min-w-0 flex-col gap-6 pb-6">
+      <header className="flex flex-col items-center gap-4 text-center">
+        <BrandMark size="sm" />
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">{signingUp ? 'Create your account' : 'Sign in to Deep Goal'}</h1>
+          <p className="mx-auto mt-2 max-w-sm text-sm text-slate-600">
+            {!signingUp ? (
+              waitlist ? 'Sign in to join the instructor’s waitlist and choose opening alerts.'
+                : booking ? 'Sign in to request this time. We’ll bring you straight back to it.'
+                  : inviteCode ? `Sign in to review course ${inviteCode} before enrolling.`
+                    : 'Courses, check-ins and updates in one place.'
+            ) : (
+              <StableRoleCopy
+                isParent={isParent}
+                parent={waitlist ? 'Join the instructor’s waitlist and choose opening alerts.'
+                  : booking ? 'Request this time. We’ll bring you straight back to it.'
+                    : inviteCode ? `Review course ${inviteCode} before enrolling.`
+                      : 'Find a course or use your instructor’s code.'}
+                instructor="Add a course and share it with families."
+              />
+            )}
+          </p>
+        </div>
+      </header>
 
-      <div className="mb-3 flex items-center rounded-lg bg-surface-container-low p-1 shadow-sm" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={isParent}
-          className={roleTabClass(isParent, 'parent')}
-          onClick={() => setRole('parent')}
-        >
-          <MaterialIcon name="diversity_1" filled size={19} />
-          Parent
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={!isParent}
-          className={roleTabClass(!isParent, 'instructor')}
-          onClick={() => setRole('instructor')}
-        >
-          <MaterialIcon name="sports" size={19} />
-          Instructor
-        </button>
-      </div>
-
-      <Card
-        className={cn(
-          'auth-credentials-card gap-4 p-4 transition-colors sm:p-5',
-          !isParent && 'bg-secondary-container',
-        )}
-      >
-        <form className="flex min-w-0 flex-col gap-4" onSubmit={handleSubmit} noValidate>
-          <div className="flex items-start gap-3">
-            <span
-              className={cn('mt-1.5 size-2.5 shrink-0 rounded-full', isParent ? 'bg-primary' : 'bg-secondary')}
-              aria-hidden
-            />
-            <div className="min-w-0">
-              <h2 className="text-title-lg text-on-surface">
-                {isParent ? 'Family access' : 'Instructor access'}
-              </h2>
-              <p className="mt-0.5 text-body-sm text-on-surface-variant">
-                {signingUp ? 'Create your account to get started.' : 'Sign in with your email and password.'}
-              </p>
+        <form className="flex min-w-0 flex-col gap-4 sm:rounded-2xl sm:border sm:border-border sm:bg-white sm:p-6" onSubmit={handleSubmit} noValidate>
+          {showRole ? (
+            <div className="flex items-center rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Account type">
+              <button type="button" role="tab" aria-selected={isParent} className={roleTabClass(isParent)} onClick={() => setRole('parent')}>
+                Parent
+              </button>
+              <button type="button" role="tab" aria-selected={!isParent} className={roleTabClass(!isParent)} onClick={() => setRole('instructor')}>
+                Instructor
+              </button>
             </div>
-          </div>
+          ) : null}
 
           {signingUp ? (
             <TestPaymentNotice title="This is a demo">
@@ -283,18 +228,15 @@ export function AuthForm() {
           {signingUp ? (
             <Input
               label="Your name"
-              hint="Required"
               autoComplete="name"
               value={fullName}
               onChange={(event) => setFullName(event.target.value)}
-              leadingIcon={<MaterialIcon name="person" size={20} />}
               required
             />
           ) : null}
 
           <Input
             label="Email"
-            hint="Required"
             type="email"
             inputMode="email"
             autoComplete="email"
@@ -305,7 +247,6 @@ export function AuthForm() {
               setEmail(event.target.value.replace(/\s/g, ''))
               setFieldErrors((current) => ({ ...current, email: undefined }))
             }}
-            leadingIcon={<MaterialIcon name="alternate_email" size={20} />}
             required
           />
 
@@ -315,14 +256,13 @@ export function AuthForm() {
             revealable
             minLength={signingUp ? 8 : undefined}
             autoComplete={signingUp ? 'new-password' : 'current-password'}
-            placeholder={signingUp ? 'At least 8 characters' : 'Your password'}
+            placeholder={signingUp ? 'At least 8 characters' : undefined}
             error={fieldErrors.password}
             value={password}
             onChange={(event) => {
               setPassword(event.target.value)
               setFieldErrors((current) => ({ ...current, password: undefined }))
             }}
-            leadingIcon={<MaterialIcon name="lock" size={20} />}
             required
           />
 
@@ -335,17 +275,14 @@ export function AuthForm() {
             </div>
           ) : null}
 
-          <a className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline" href="/policies.html" target="_blank" rel="noopener noreferrer">
-            Privacy, terms, cookies and refunds (opens in a new tab)
-          </a>
           {signingUp && <label className="flex min-h-11 items-center gap-3 text-sm text-on-surface">
             <input type="checkbox" className="size-5 shrink-0 accent-primary" required checked={accepted} onChange={event => setAccepted(event.target.checked)} />
-            I agree to the terms and the use of my account details as described in the privacy policy.
+            <span>I agree to the <a className="font-semibold text-primary underline" href="/policies.html" target="_blank" rel="noopener noreferrer">terms and privacy policy</a>.</span>
           </label>}
           {error ? (
             <p
               role="alert"
-              className="rounded bg-error-container px-3 py-2 text-body-sm text-on-error-container"
+              className="rounded-lg bg-error-container px-3 py-2 text-body-sm text-on-error-container"
             >
               {error}
             </p>
@@ -354,11 +291,10 @@ export function AuthForm() {
           <Button
             type="submit"
             fullWidth
-            className={cn('!text-white', !isParent && '!from-secondary !to-on-secondary-fixed-variant')}
+            size="md"
             disabled={loading}
-            trailingIcon={<MaterialIcon name="arrow_forward" size={18} />}
           >
-            {loading ? 'Please wait…' : signingUp ? 'Create account' : 'Sign in to Deep Goal'}
+            {loading ? 'Please wait…' : signingUp ? 'Create account' : 'Sign in'}
           </Button>
 
           {!signingUp ? (
@@ -367,13 +303,12 @@ export function AuthForm() {
             </Button>
           ) : null}
         </form>
-      </Card>
 
       {!signingUp && SOCIAL_SIGN_IN_READY ? (
         <div className="mt-4 flex flex-col gap-3">
           <div className="flex w-full items-center gap-3 px-4">
             <div className="h-px flex-1 bg-outline-variant/40" />
-            <span className="text-center text-label-sm uppercase tracking-wider text-on-surface-variant">Other ways to sign in</span>
+            <span className="text-center text-sm text-slate-600">Or continue with</span>
             <div className="h-px flex-1 bg-outline-variant/40" />
           </div>
           <label className="flex min-h-11 items-center gap-3 text-sm text-on-surface">
@@ -415,32 +350,25 @@ export function AuthForm() {
         </div>
       ) : null}
 
-      <Card variant="muted" className="mt-4 flex-row flex-wrap items-center gap-x-4 gap-y-2 p-3">
-        <div className="min-w-0 flex-1 basis-36">
-          <h2 className="text-label-lg text-on-surface">
-            {signingUp ? 'Already have an account?' : 'New here?'}
-          </h2>
-          {!signingUp ? (
-            <p className="text-body-sm text-on-surface-variant">
-              {isParent ? 'Enroll a student.' : 'Set up your courses.'}
-            </p>
-          ) : null}
-        </div>
-        <Button
-          type="button"
-          variant={signingUp ? 'ghost' : 'primary'}
-          size="sm"
-          className="h-auto max-w-full shrink-0 bg-primary! text-white! hover:bg-[#133663]!"
-          onClick={() => {
-            setError(null)
-            setAccepted(false)
-            setMode(signingUp ? 'sign-in' : 'sign-up')
-          }}
-        >
-          {signingUp ? 'Sign in' : 'Create an account'}
-        </Button>
-      </Card>
+      <footer className="flex flex-col items-center text-center text-sm text-slate-600">
+        <p className="flex flex-wrap items-center justify-center gap-x-1.5">
+          {signingUp ? 'Already have an account?' : 'New to Deep Goal?'}
+          <button
+            type="button"
+            className="min-h-11 font-semibold text-primary underline underline-offset-4"
+            onClick={() => {
+              setError(null)
+              setAccepted(false)
+              setMode(signingUp ? 'sign-in' : 'sign-up')
+            }}
+          >
+            {signingUp ? 'Sign in' : 'Create an account'}
+          </button>
+        </p>
+        <a className="inline-flex min-h-11 items-center text-xs underline-offset-4 hover:underline" href="/policies.html" target="_blank" rel="noopener noreferrer">
+          Privacy, terms, cookies and refunds
+        </a>
+      </footer>
     </div>
-    </>
   )
 }

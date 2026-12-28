@@ -1,5 +1,23 @@
 # LOG — what happened
 
+## 2026-12-28 — Calmer look across the app
+
+- Method from a design video the user shared: one text scale, strong color only for actions, simpler layouts, light motion.
+- Text: eleven sizes became six (13, 15, 17, 20, 24, 30px) plus 11px for the tab bar and calendar cells. Labels in capitals are now sentence case.
+- Color: course cards use a white header with a small color marker. Avatars are soft tints. Side stripes, gradient washes and colored glows are gone. Tabs and view switches share one white-on-gray style.
+- Attendance buttons stay outlined until one is chosen, so a marked student is easy to spot.
+- Sign-in and sign-up use the app's own colors, one main button and a text link for the other. Sign-in no longer asks for a role, because the account already has one.
+- Layouts: booking requests lost their outer box, Find a course lost its duplicate “All courses” filter, and calendar times read “Central Time”.
+- Checked with synthetic data at 320, 390 and 1280px. Pushed December 28.
+
+## 2026-12-28 — Live parent review
+
+- Walked the live parent screens at phone width, looking only. Fixes are checked locally with synthetic data and pushed December 28.
+- A weekly time change is stored as one row per weekday. Today, Student details and the inbox now show matching rows as one item, and one tap marks them all read.
+- The payment note no longer squeezes the price on Course details, and a missing photo list no longer blanks the course times page.
+- Check-in answers use neutral Yes and No styling because Yes is the healthy answer to some questions. Explanation boxes suggest writing “None”.
+- Time zones read as “Eastern Time”, course card titles wrap, and the last visible “BUDS” wording for parents is gone.
+
 ## 2026-12-28 — Phone spacing
 
 - Every screen in both roles was checked at 320, 390 and 1280 pixels with synthetic data. Page edges are 20px, cards are 16px apart and card padding is 16px on phones (20px from 640px) through `--card-padding`.
