@@ -49,7 +49,7 @@ function NotificationsDetails() {
   const { preferences, loading, saving, error, saved, update, save } = useNotificationPreferences(user?.id)
   return (
     <Surface as="section" variant="transparent" outline={false} aria-labelledby="notification-preferences"
-      className="w-full rounded-2xl bg-white/95 text-primary shadow-sm"
+      className="w-full rounded-2xl border border-slate-200 bg-white text-primary"
       contentClassName="h-auto p-2 sm:p-4">
       <h2 id="notification-preferences" className="px-3 py-3 text-base font-semibold text-primary">
         How you get notified
@@ -141,7 +141,7 @@ export function Settings({ onBack }: SettingsProps) {
   }
   const visibleItems = (group: { id: SettingsGroup; description: string }) => groupItems(group.id).filter(item => matchesQuery(query, group.id, group.description, item.title, item.description, item.keywords))
 
-  const content = <div className="mx-auto flex w-full max-w-3xl flex-col gap-7 px-margin-screen pb-10 pt-5">
+  const content = <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-margin-screen pb-10 pt-5">
     {!tab ? <>
       {instructor ? <header><div className="relative"><MaterialIcon name="search" size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant" /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search settings" aria-label="Search settings" className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-11 pr-12 text-body-md text-on-surface outline-none placeholder:text-on-surface-variant focus:border-primary" />{query ? <button type="button" onClick={() => setQuery('')} aria-label="Clear settings search" className="absolute right-1.5 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><MaterialIcon name="close" size={18} /></button> : null}</div></header> : null}
       {visibleGroups.map(group => {

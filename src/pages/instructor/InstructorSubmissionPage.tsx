@@ -229,7 +229,7 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
                 Read-only
               </div>
             </div>
-            <div className="flex flex-col gap-3 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08)]">
+            <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-surface-container-lowest p-card-padding">
               {review.legalTextSnapshot ? (
                 <div className="rounded-xl bg-surface-container-low p-3">
                   <p className="whitespace-pre-wrap break-words text-body-sm italic leading-relaxed text-on-surface-variant">

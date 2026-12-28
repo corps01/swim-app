@@ -110,7 +110,7 @@ export function Inbox({ userId, navigate, closeProfile, filter = 'all', page = 1
     data={data} busy={busy} error={error} writeError={writeError}
     retry={() => refresh(v => v + 1)} read={read} />
 
-  if (!compact) return <div className="w-full px-2 pb-4 sm:px-4">{panel}</div>
+  if (!compact) return <div className={isInstructor ? 'w-full px-margin-screen pb-4' : 'w-full pb-4'}>{panel}</div>
   return <div ref={root}>
     <button ref={bell} type="button" aria-expanded={open}
       className={action + ' relative !rounded-full focus-visible:outline-2 focus-visible:outline-primary aria-expanded:bg-surface-container'}

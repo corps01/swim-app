@@ -209,7 +209,7 @@ export function InstructorProgressLogPage() {
       screenTitle="Log student progress"
       onBack={requestLeave}
     >
-      <div className="mx-auto w-full max-w-lg flex-1 px-margin-screen pb-44 pt-4">
+      <div className="mx-auto w-full max-w-lg flex-1 px-margin-screen pb-44 pt-5">
         {pendingLeave ? <DiscardChangesPrompt
           title={pendingLeave.childId ? 'Discard this draft and switch?' : 'Discard this draft?'}
           description={`Your note${photoFiles.length ? ' and photos' : ''} for ${displayName} have not been posted.`}
@@ -217,8 +217,8 @@ export function InstructorProgressLogPage() {
           onKeep={() => setPendingLeave(null)}
           onDiscard={() => pendingLeave.childId ? selectSwimmer(pendingLeave.childId) : leaveLog()}
         /> : null}
-        <section className="pb-2 pt-3">
-          <div className="flex flex-col gap-3 rounded-2xl bg-surface-container-low p-card-padding shadow-[0_4px_16px_-2px_rgba(8,145,178,0.08)]">
+        <section className="pb-4">
+          <div className="flex flex-col gap-3 rounded-2xl bg-surface-container-low p-card-padding">
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
                 <div className="relative shrink-0">
@@ -309,7 +309,7 @@ export function InstructorProgressLogPage() {
         ) : null}
 
         <section className="mt-4">
-          <div className="flex flex-col gap-3 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(8,145,178,0.08)]">
+          <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-surface-container-lowest p-card-padding">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <MaterialIcon name="photo_camera" size={20} className="text-primary" />
@@ -367,7 +367,7 @@ export function InstructorProgressLogPage() {
         </section>
 
         <section className="mt-4">
-          <div className="flex flex-col gap-3 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(8,145,178,0.08)]">
+          <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-surface-container-lowest p-card-padding">
             <div className="flex items-center gap-2">
               <MaterialIcon name="edit_note" size={20} className="text-primary" />
               <h3 className="text-headline-sm text-on-surface">Progress note</h3>

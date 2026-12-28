@@ -19,7 +19,7 @@ export function ParentPaymentDemoPage() {
   return (
     <ParentShell activePath={PARENT_PAYMENTS_PATH} onNavigate={navigate} screenTitle="Payments">
       <div className="flex flex-col gap-5 pb-10 pt-5">
-        <section className="rounded-2xl bg-gradient-to-br from-sky-800 to-sky-700 p-6 text-white shadow-sm">
+        <section className="rounded-2xl bg-gradient-to-br from-sky-800 to-sky-700 p-4 sm:p-6 text-white shadow-sm">
           <Badge tone="primary" className="bg-white/15 text-white">Family account</Badge>
           <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>

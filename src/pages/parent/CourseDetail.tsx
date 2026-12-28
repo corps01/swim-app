@@ -170,7 +170,7 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
           </Button>
         </div>
       ) : (
-        <div className="flex flex-col gap-4 pb-10 pt-4">
+        <div className="flex flex-col gap-5 pb-10 pt-5">
           {match.kids.length > 1 ? (
             <nav aria-label="Students in this course" className="flex flex-wrap gap-2">
               {match.kids.map(kid => (
@@ -370,14 +370,14 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
             </div>
 
             {courseCode ? (
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-surface-container text-primary">
                     <MaterialIcon name="tag" size={22} />
                   </div>
                   <div className="min-w-0">
                     <p className="text-body-sm text-on-surface-variant">Course code</p>
-                    <p className="truncate font-mono text-headline-sm tracking-wide text-on-surface">{courseCode}</p>
+                    <p className="font-mono text-headline-sm tracking-wide text-on-surface">{courseCode}</p>
                   </div>
                 </div>
                 <button type="button" className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg bg-primary-fixed px-3.5 text-label-md text-on-primary-fixed-variant" onClick={() => void copyCode()}>

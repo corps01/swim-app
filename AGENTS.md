@@ -8,7 +8,7 @@ Rules use **MUST** / **NEVER** / **PREFER**. Every rule carries a *why* — a ru
 
 ## Project card
 
-- **Interface pass (2026-12-28):** Both roles were checked on every screen at phone and desktop width with synthetic data, then corrected for one font, outlined fields, navy `rounded-lg` buttons, shared spacing and sticky headers. Migration 60 is live. The client was pushed to `main` December 28. Shared helpers: `tidyScheduleDays`, `courseTermStatus`, `placeLabel`. The live instructor review and its six fixes were pushed December 28.
+- **Interface pass (2026-12-28):** Both roles were checked on every screen at phone and desktop width with synthetic data, then corrected for one font, outlined fields, navy `rounded-lg` buttons, shared spacing and sticky headers. Migration 60 is live. The client was pushed to `main` December 28. Shared helpers: `tidyScheduleDays`, `courseTermStatus`, `placeLabel`. The live instructor review and its six fixes were pushed December 28. Phone spacing pass was pushed December 28: 20px page edges, 16px card padding (20px from 640px) through `--card-padding`, 16px between cards, one padding per button, a drawn arrow on every dropdown and visible switches.
 
 - **Feature audit (2026-12-28):** [FEATURES.md](docs/FEATURES.md) lists every feature with its status and the requests not built. The completion pass and migration 59 are live. Shared instructor links work for signed-out visitors. Signed-in live review remains open.
 

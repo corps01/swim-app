@@ -53,7 +53,7 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
       activePath={PARENT_SWIMMERS_PATH}
       onNavigate={onNavigate}
     >
-      <div className="flex flex-col gap-4 pb-10 pt-3">
+      <div className="flex flex-col gap-4 pb-10 pt-5">
         <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="mt-0.5 text-sm text-slate-600">Open a student for progress, health notes, and forms.</p>

@@ -62,7 +62,7 @@ export function BudsReportExportCard({ childId }: BudsReportExportCardProps) {
   return (
     <section
       aria-labelledby="buds-export-title"
-      className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm"
+      className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-4 sm:p-5 shadow-sm"
     >
       <div className="flex items-center gap-3">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-sky-700">

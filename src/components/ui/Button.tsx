@@ -48,11 +48,13 @@ export function Button({
       rounded={variant === 'icon'}
       square={variant === 'icon'}
       className={cn(
-        'min-h-11 min-w-11 max-w-full rounded-lg whitespace-normal',
+        'min-h-11 min-w-11 max-w-full rounded-lg whitespace-normal text-center',
+        // Cladd pads an inner span too; keep one padding so labels line up and fit narrow phones.
+        variant !== 'icon' && 'px-4 [&>span]:!px-0',
         variant === 'primary' && 'bg-primary text-white hover:bg-primary-hover',
         variant === 'secondary' && 'border border-slate-300 bg-white text-primary hover:bg-slate-50',
         size === 'md' && 'min-h-12',
-        size === 'lg' && 'min-h-[52px]',
+        size === 'lg' && 'min-h-[52px] px-5',
         variant === 'ghost' && 'h-auto px-3 text-label-md',
         variant === 'icon' && 'size-11 rounded-full p-0',
         fullWidth && 'w-full',

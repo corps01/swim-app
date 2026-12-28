@@ -24,7 +24,7 @@ export function InstructorPaymentSettingsPage() {
       screenTitle="Payment setup"
       onBack={() => goBack(INSTRUCTOR_PAYMENTS_PATH)}
     >
-      <div className="flex flex-col gap-5 px-margin-screen pb-10 pt-5">
+      <div className="flex flex-col gap-4 px-margin-screen pb-10 pt-5">
         <Card variant="outline"><InstructorPaymentSettings /></Card>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {providerOptions.filter(provider => !PAYMENTS_DEMO || provider.id === 'paypal').map(provider => (

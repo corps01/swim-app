@@ -50,8 +50,8 @@ export function InstructorPaymentProviderPage() {
       screenTitle={`Connect ${provider.label}`}
       onBack={() => goBack(INSTRUCTOR_PAYMENTS_PATH)}
     >
-      <div className="flex flex-col gap-5 px-margin-screen pb-10 pt-5">
-        <section className="rounded-2xl bg-gradient-to-br from-sky-800 to-sky-700 p-6 text-white shadow-sm">
+      <div className="flex flex-col gap-4 px-margin-screen pb-10 pt-5">
+        <section className="rounded-2xl bg-gradient-to-br from-sky-800 to-sky-700 p-4 sm:p-6 text-white shadow-sm">
           <Badge tone="primary" className="bg-white/15 text-white">Sandbox preview</Badge>
           <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="max-w-2xl">

@@ -75,7 +75,7 @@ export function ParentDocumentHistoryPage({ childId, onNavigate }: ParentDocumen
       screenTitle="Document history"
       onBack={() => goBack(parentSwimmerPath(childId, { tab: 'waivers' }))}
     >
-      <div className="pb-8 pt-4">
+      <div className="pb-8 pt-5">
         {loading ? <SkeletonRows label="Loading document history" count={5} className="py-4" /> : error ? (
           <div className="flex flex-col gap-3">
             <AlertMessage>{parentErrorMessage(error)}</AlertMessage>

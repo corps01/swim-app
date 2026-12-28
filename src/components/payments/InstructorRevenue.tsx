@@ -42,10 +42,10 @@ export function InstructorRevenue({ payments, bookings, open, plans, refresh, up
   return <div className="grid min-w-0 grid-cols-1 gap-8 sm:gap-10">
     <div className={plans ? 'grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}>
       <section className="flex min-w-0 flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div><h2 className="text-xl font-bold tracking-tight sm:text-2xl">{PAYMENTS_DEMO ? 'PayPal test payments (USD)' : <>PayPal revenue &amp; payouts (USD)</>}</h2>
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0"><h2 className="text-xl font-bold tracking-tight sm:text-2xl">{PAYMENTS_DEMO ? 'PayPal test payments (USD)' : <>PayPal revenue &amp; payouts (USD)</>}</h2>
             <p className="text-sm text-slate-600">All bookings across your courses</p></div>
-          <button disabled={refreshing} onClick={refresh} className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-bold text-sky-800 hover:bg-sky-50">
+          <button disabled={refreshing} onClick={refresh} className="-mr-2 flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-sm font-bold text-sky-800 hover:bg-sky-50">
             <MaterialIcon name="refresh" size={18}/>{refreshing ? 'Refreshing…' : 'Refresh'}
           </button>
         </div>

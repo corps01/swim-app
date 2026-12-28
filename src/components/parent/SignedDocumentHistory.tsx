@@ -34,7 +34,7 @@ export function SignedDocumentHistory({ records, downloadingId, error, notice, o
   }
 
   return (
-    <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm" aria-labelledby="document-history-title">
+    <section className="rounded-2xl border border-slate-100 bg-white p-4 sm:p-5 shadow-sm" aria-labelledby="document-history-title">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 id="document-history-title" className="flex items-center gap-1.5 text-xl font-bold text-slate-900">
           <MaterialIcon name="history" size={20} className="text-sky-800" /> Document history

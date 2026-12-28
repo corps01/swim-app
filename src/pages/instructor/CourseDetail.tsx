@@ -196,7 +196,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
         ) : !meta ? (
           <EmptyState title="Course not found" description="It may have been deleted, or it belongs to another instructor." />
         ) : (
-          <div className="flex flex-col gap-2.5 pb-10">
+          <div className="flex flex-col gap-4 pb-10">
             <section aria-label="Course overview" className="relative isolate overflow-hidden rounded-2xl border border-outline-variant/50 bg-surface-container-lowest p-4 shadow-sm sm:p-5">
               <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
                 <div className="course-overview-wave-box">
@@ -211,7 +211,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                     {status === 'cancelled' || status === 'completed' || status === 'draft' ? <span className={`inline-flex min-h-8 items-center rounded-full px-2.5 text-xs font-semibold ${status === 'cancelled' ? 'bg-error-container text-on-error-container' : 'bg-slate-100 text-slate-700'}`}>{status === 'cancelled' ? 'Cancelled' : status === 'completed' ? 'Completed' : 'Draft'}</span> : termStatus ? <span className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold ${termStatus === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}><span aria-hidden="true" className={`size-1.5 rounded-full ${termStatus === 'Active' ? 'bg-emerald-700' : 'bg-slate-500'}`} />{termStatus}</span> : null}
                     {seasonDates ? <span className="text-sm text-slate-600">{seasonDates}</span> : null}
                   </div>
-                  <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
+                  <div className="grid gap-2 min-[360px]:grid-cols-2 sm:flex sm:shrink-0">
                     <ActionButton className="whitespace-nowrap px-2 sm:px-4" disabled={!meta} onClick={openDeck}><MaterialIcon name="fact_check" size={18} />Attendance</ActionButton>
                     <ActionButton variant="secondary" className="whitespace-nowrap px-2 sm:px-4" disabled={!meta} onClick={openEditCourse}><MaterialIcon name="edit" size={18} />Edit course</ActionButton>
                   </div>
@@ -233,7 +233,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                       <span className="min-w-0"><span className="block text-xs font-semibold uppercase tracking-wide text-slate-600">Price &amp; terms</span><span className="mt-0.5 block break-words text-sm font-medium text-slate-900">{meta.price == null ? 'Price not set' : `${money(meta.price, meta.currency)} / Session`}{meta.paymentTermsNotes?.trim() ? ` · ${meta.paymentTermsNotes.trim()}` : ''}</span></span>
                     </li>
                   </ul>
-                  {meta.paymentSchedule ? <Disclosure title="Payment schedule" icon="receipt_long"><CoursePaymentScheduleSummary paymentSchedule={meta.paymentSchedule} currency={meta.currency} /></Disclosure> : null}
+                  {meta.paymentSchedule ? <div className="mt-4"><Disclosure title="Payment schedule" icon="receipt_long"><CoursePaymentScheduleSummary paymentSchedule={meta.paymentSchedule} currency={meta.currency} /></Disclosure></div> : null}
                 </div>
               </div>
             </section>

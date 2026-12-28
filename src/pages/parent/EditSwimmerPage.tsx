@@ -221,7 +221,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
           </p>
         </div>
 
-        <form className="flex flex-col gap-stack-loose" onSubmit={(event) => void handleSave(event)}>
+        <form className="flex flex-col gap-4" onSubmit={(event) => void handleSave(event)}>
           <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <h3 className="flex items-center gap-2 text-headline-sm text-on-surface">
               <MaterialIcon name="badge" size={22} className="text-primary" />
@@ -287,7 +287,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
                   setDirty(true)
                   setNotes(event.target.value)
                 }}
-                className="resize-none rounded-2xl border border-outline-variant/40 bg-surface p-3 text-body-md text-on-surface outline-none"
+                className="resize-none rounded-lg border border-slate-300 bg-surface p-3 text-body-md text-on-surface outline-none"
                 placeholder="Allergies, goggles, accommodations…"
               />
               <span className="text-label-sm text-on-surface-variant">{notesCount} / {NOTES_MAX} characters</span>

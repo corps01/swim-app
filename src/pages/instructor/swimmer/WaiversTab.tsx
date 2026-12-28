@@ -21,10 +21,10 @@ export function WaiversTab({ waivers, onOpenSubmission }: WaiversTabProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+      <section className="rounded-2xl border border-slate-100 bg-white p-4 sm:p-5 shadow-sm">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-lg font-bold text-slate-900">Seasonal forms & waivers</h2>
-          <p className="text-sm text-slate-600">
+          <p className="shrink-0 whitespace-nowrap text-sm text-slate-600">
             <span className="font-semibold text-slate-900">{signedCount}</span> of {waivers.length} signed
           </p>
         </div>

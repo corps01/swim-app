@@ -52,7 +52,7 @@ export default function FamilyOpeningPreferences({teacher}: {teacher: string}) {
   const {lists,status} = useLists(teacher)
   return <ParentShell activePath={PARENT_COURSES_PATH} onNavigate={navigate}
     screenTitle="Instructor waitlist" onBack={() => navigate(PARENT_WAITLIST_PATH)}>
-    <div className="mx-auto grid max-w-2xl gap-4 py-4 text-ocean-navy">
+    <div className="mx-auto grid max-w-2xl gap-4 py-5 text-ocean-navy">
       {status ?? (lists?.[0] ? <PreferenceForm list={lists[0]} /> :
         <AlertMessage>This waitlist isn’t available. Ask your instructor for their current link.</AlertMessage>)}
     </div>
@@ -96,7 +96,7 @@ function PreferenceForm({list}: {list: FamilyList}) {
     <Button onClick={() => navigate(PARENT_WAITLIST_PATH)}>My waitlists</Button>
   </section>
   return <form className="grid gap-4" onSubmit={event => { event.preventDefault(); void submit(false) }}>
-    <header className="rounded-2xl bg-sky-50 p-5">
+    <header className="rounded-2xl bg-sky-50 p-4 sm:p-5">
       <h2 className="text-xl font-bold">{list.name}</h2>
       <p className="mt-2 text-sm">Choose when and where your family can attend. Your instructor will see your name and preferences and can send matching openings to your inbox. An alert doesn’t reserve a place.</p>
     </header>

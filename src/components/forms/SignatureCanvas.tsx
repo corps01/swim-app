@@ -146,7 +146,7 @@ export function SignatureCanvas({
   const signer = signerName?.trim()
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.06)]">
+    <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-surface-container-lowest p-card-padding">
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <MaterialIcon name="draw" size={20} className="shrink-0 text-primary" />

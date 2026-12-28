@@ -86,7 +86,7 @@ export function NotificationPanel({
   return (
     <Surface as="section" variant="transparent" outline={false} aria-label={compact ? 'Recent notifications' : 'Notification history'}
       className={compact ? 'absolute right-0 top-[calc(100%+0.75rem)] z-50 w-[min(25rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl bg-white/95 text-primary shadow-xl backdrop-blur-2xl'
-        : 'mx-auto my-4 w-full max-w-3xl rounded-2xl bg-white/95 text-primary shadow-sm'}
+        : 'mx-auto my-5 w-full max-w-3xl border border-slate-200 rounded-2xl bg-white/95 text-primary shadow-sm'}
       contentClassName={compact ? 'flex h-auto max-h-[min(40rem,calc(100dvh-6rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)))] flex-col' : 'h-auto sm:p-2'}>
       <div className="shrink-0 px-3 pt-2 sm:px-4">
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-1">
@@ -104,9 +104,9 @@ export function NotificationPanel({
             </Button>}
           </div>
         </div>
-        <div role="group" aria-label="Filter notifications" className="flex flex-wrap gap-x-1 pb-1">
+        <div role="group" aria-label="Filter notifications" className="-mx-3 flex gap-x-1 overflow-x-auto px-3 pb-2 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
           {(compact ? previewFilters : pageFilters).map(key => <button type="button" key={key} aria-pressed={filter === key}
-            onClick={() => select(key)} className="group flex min-h-11 items-center rounded-full text-[11px] font-semibold">
+            onClick={() => select(key)} className="group flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full text-[11px] font-semibold">
             <span className={`rounded-full px-3 py-1.5 transition-colors ${filter === key ? 'bg-primary text-white' : 'bg-aqua-mist text-primary group-hover:bg-secondary-fixed'}`}>{filters[key]}</span>
           </button>)}
         </div>
@@ -124,7 +124,7 @@ export function NotificationPanel({
           action={page > 1 ? undefined : filter !== 'all'
             ? <Button size="sm" onClick={() => select('all')}>Show all</Button>
             : <Button size="sm" onClick={settings}>Notification settings</Button>} />}
-        <ul className="space-y-1">
+        <ul className="space-y-2">
           {data?.rows.map(item => {
             const spec = resolveEvent(item.type, role)
             const [icon, category, background, color] = categories[spec?.category ?? 'other']

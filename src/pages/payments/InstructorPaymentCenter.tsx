@@ -50,7 +50,7 @@ function Connection() {
 }
 
 function SessionPlans({ totals, loading, error, reload }: Pick<Props,'totals'|'loading'|'error'|'reload'>) {
-  return <section className="grid min-w-0 content-start gap-4 rounded-2xl bg-aqua-mist p-5 text-sm">
+  return <section className="grid min-w-0 content-start gap-4 rounded-2xl bg-aqua-mist p-4 sm:p-5 text-sm">
     <h2 className="text-xl font-bold tracking-tight">Issued Session plans</h2>
     {loading ? <SkeletonRows count={3} label="Loading Session totals"/> : error ?
       <><AlertMessage>{error}</AlertMessage><Button variant="secondary" onClick={reload}>Retry billing</Button></> :

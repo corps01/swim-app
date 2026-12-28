@@ -33,7 +33,7 @@ export function CalendarDayStrip({ date, sessions, loading = false, onDate }: {
 }) {
   const range = calendarRange('week', date)
   return <nav className="overflow-x-auto border-b border-slate-200 bg-white px-1.5 py-3 sm:px-3" aria-label="Select calendar date">
-    <div className="grid min-w-[308px] grid-cols-7 gap-0.5 sm:gap-1">
+    <div className="grid grid-cols-7 gap-0.5 sm:gap-1">
     {calendarDates(range.start, range.end).map(day => {
       const open = sessions.filter(s => s.date === day && isAssignableCalendarSession(s)).reduce((total, s) => total + (s.remaining ?? 0), 0)
       const active = day === date
@@ -41,7 +41,7 @@ export function CalendarDayStrip({ date, sessions, loading = false, onDate }: {
         aria-label={`${calendarDateLabel(day, { weekday: 'long', month: 'short', day: 'numeric' })}, ${loading ? 'availability pending' : `${open} open places`}`}
         className={cn('flex min-h-16 !min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-xs transition-colors', active ? 'bg-[#0B2545] text-white shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-slate-100')}>
         <span className="flex flex-col items-center justify-center sm:flex-row sm:gap-1"><span className="text-[11px] sm:text-xs">{calendarDateLabel(day, { weekday: 'short' })}</span><strong className="text-base">{Number(day.slice(8))}</strong></span>
-        <span className={cn('text-[11px] font-semibold sm:text-xs', !active && (open ? 'text-sky-800' : 'text-slate-500'))}>{!loading && open ? `${open} open` : '—'}</span>
+        <span className={cn('text-center text-[11px] font-semibold leading-4 max-[359px]:w-7 sm:text-xs', !active && (open ? 'text-sky-800' : 'text-slate-500'))}>{!loading && open ? `${open} open` : '—'}</span>
       </button>
     })}
     </div>
@@ -138,7 +138,7 @@ function SessionRow({ session: s, status, onOpen, onAssign, onReview, onChange, 
           </>}
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-1 text-[11px] leading-4">
+      <div className="mt-2 flex flex-wrap items-center gap-1 text-[11px] leading-4 empty:hidden">
         {s.cancelled ? <span className="rounded bg-slate-200/60 px-1.5 text-slate-600">Cancelled</span> : <>
           {s.changed && <span className="rounded bg-slate-100 px-1.5 text-slate-600">Time changed</span>}
           {known && ready.flagged.length > 0 && <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-red-200 bg-red-50 px-2 py-0.5 font-semibold text-red-700"><MaterialIcon name="priority_high" size={12}/>{ready.flagged.length} to review</span>}

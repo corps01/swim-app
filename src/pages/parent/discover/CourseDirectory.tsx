@@ -263,13 +263,13 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
         <div className="mt-6 grid min-w-0 items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
           <aside className="grid min-w-0 gap-4" aria-label="Course filters and family courses">
             {catalog && (
-              <section className="rounded-2xl bg-surface-container-low p-4 lg:gap-3 lg:p-3" aria-label="Filters">
+              <section className="rounded-2xl bg-surface-container-low px-4 py-2 lg:gap-3 lg:p-3" aria-label="Filters">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="hidden text-title-lg font-semibold lg:block">Filters</h2>
-                  <Button variant="ghost" size="sm" className="lg:hidden" aria-expanded={showFilters} aria-controls="course-directory-filters"
+                  <Button variant="ghost" size="sm" className="-ml-3 lg:hidden" aria-expanded={showFilters} aria-controls="course-directory-filters"
                     trailingIcon={<ChevronDown size={16} aria-hidden="true" />}
                     onClick={() => setShowFilters(!showFilters)}>Filters</Button>
-                  <Button variant="ghost" size="sm" onClick={resetFilters}>Reset</Button>
+                  <Button variant="ghost" size="sm" className="-mr-3" onClick={resetFilters}>Reset</Button>
                 </div>
                 <div id="course-directory-filters" className={showFilters ? 'grid gap-3 lg:gap-2' : 'hidden gap-3 lg:grid lg:gap-2'}>
                   <fieldset className="grid gap-1 lg:gap-0.5">
@@ -331,7 +331,7 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
                     pins={mapPins} contextLabel={`${listings.length} courses`}
                     onSelectPin={openLocation} headerLabel="Approximate map" />
                   <div className="flex flex-wrap gap-2">
-                    {areaChanged && <Button variant="ghost" onClick={() => { setSearchedBounds(bounds); resetSelection() }}>Search this area</Button>}
+                    {areaChanged && <Button variant="secondary" size="sm" onClick={() => { setSearchedBounds(bounds); resetSelection() }}>Search this area</Button>}
                   </div>
                 </div>
               ) : listings.length === 0 ? (

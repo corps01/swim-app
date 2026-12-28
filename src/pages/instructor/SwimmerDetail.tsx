@@ -92,7 +92,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
         {error ? <AlertMessage className="mb-4">{error}</AlertMessage> : null}
         {loading && !record ? <SkeletonCards layout="studentSummary" count={1} label="Loading student…" /> : null}
         {!loading && !profile && !error ? (
-          <p className="rounded-2xl border border-slate-100 bg-white p-6 text-sm text-slate-600 shadow-sm">
+          <p className="rounded-2xl border border-slate-100 bg-white p-4 sm:p-6 text-sm text-slate-600 shadow-sm">
             This student is not on your roster.
           </p>
         ) : null}
@@ -101,7 +101,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
           <div className="flex flex-col gap-4 pb-10">
             <section
               aria-label="Student profile"
-              className="flex flex-col gap-5 rounded-2xl border border-slate-100 bg-white p-6 shadow-sm md:flex-row md:items-center md:justify-between"
+              className="flex flex-col gap-5 rounded-2xl border border-slate-100 bg-white p-4 sm:p-6 shadow-sm md:flex-row md:items-center md:justify-between"
             >
               <div className="flex min-w-0 items-center gap-4">
                 <ProfileAvatar firstName={profile.firstName} lastName={profile.lastName} avatarUrl={profile.avatarUrl} size="xl" />

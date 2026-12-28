@@ -56,15 +56,15 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
     { label: 'Download for Android', url: env.androidAppUrl },
     { label: 'Download for iPhone', url: env.iosAppUrl },
   ].filter(item => /^https:\/\//.test(item.url))
-  const content = <div className="grid min-w-0 w-full gap-6 overflow-x-hidden py-5 text-[#334155]">
+  const content = <div className="grid min-w-0 w-full gap-4 overflow-x-hidden sm:gap-6 py-5 text-[#334155]">
     {user?.id === instructorId && <a onClick={followAppLink} href={INSTRUCTOR_PUBLIC_PAGE_PATH} className="flex min-h-11 items-center text-sm font-semibold text-sky-800">← Edit your public page</a>}
     {loading ? <SkeletonCards label="Loading instructor and sessions" count={3} layout="course" />
       : error ? <><AlertMessage>We couldn’t load this instructor’s page. Please try again.</AlertMessage><Button onClick={() => { setLoading(true); setError(null); setAttempt(attempt + 1) }}>Try again</Button></>
-      : !page ? <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-sm">
+      : !page ? <section className="rounded-2xl border border-slate-100 bg-white p-4 sm:p-6 shadow-sm">
         <h1 className="text-2xl font-bold">This page isn’t available</h1>
         <p className="mt-3 text-sm text-slate-600">Ask your instructor for their current public page link or course code.</p>
       </section> : <>
-        <section id="profile" className="scroll-mt-20 rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs">
+        <section id="profile" className="scroll-mt-20 rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-6 shadow-xs">
           <div className="flex flex-wrap items-center gap-4">
             <ProfileAvatar name={page.name} size="lg" />
             <div className="min-w-0 flex-1 basis-48"><h1 className="break-words text-2xl sm:text-3xl font-bold tracking-tight text-[#0B2545]">{page.name}</h1>{page.headline && <p className="mt-1 text-base text-[#334155]">{page.headline}</p>}</div>
@@ -77,13 +77,13 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
             <span className="rounded-full bg-[#EFF8FF] px-3 py-1.5">{page.courses.length} {page.courses.length === 1 ? 'course' : 'courses'}</span>
           </div>
         </section>
-        {page.bio && <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-xs"><h2 className="text-xl font-bold text-[#0B2545]">About {page.name}</h2>
+        {page.bio && <section className="rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:p-6 shadow-xs"><h2 className="text-xl font-bold text-[#0B2545]">About {page.name}</h2>
           <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-[#334155]">{page.bio}</p></section>}
         <section id="courses" aria-labelledby="courses-title" className="flex scroll-mt-20 flex-col gap-4">
           <div><h2 id="courses-title" className="text-2xl font-bold text-[#0B2545]">Courses</h2>
             <p className="mt-1 text-sm text-[#334155]">Compare courses and pick a weekly time.</p></div>
-          {page.courses.length === 0 && <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-sm text-slate-600">New sessions haven’t been published yet. Check back here for courses and times.</p>}
-          <div className="grid gap-6 xl:grid-cols-2">{page.courses.map((course, index) => {
+          {page.courses.length === 0 && <p className="rounded-2xl border border-dashed border-slate-300 p-4 sm:p-6 text-sm text-slate-600">New sessions haven’t been published yet. Check back here for courses and times.</p>}
+          <div className="grid gap-4 sm:gap-6 xl:grid-cols-2">{page.courses.map((course, index) => {
             const hasSchedule = course.schedule.length > 0
             const openSlots = (course.openSlots ?? []).filter(slot=>slot.remaining_spots>0)
             const available = !course.full && hasSchedule && openSlots.length > 0
@@ -149,7 +149,7 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
             {directionsUrl(facility.address) && <a href={directionsUrl(facility.address)!} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-sky-800 underline"><MaterialIcon name="directions" size={18} />Get directions</a>}
             {(facility.pool_type || facility.access_type) && <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold capitalize">{[facility.pool_type, facility.access_type].filter(Boolean).map(tag => <span key={tag} className="rounded-lg bg-white px-2 py-1">{tag}</span>)}</div>}
           </article>)}</div></section>}
-        <section id="registration" className="flex scroll-mt-20 flex-col gap-3 rounded-2xl border border-sky-50 bg-sky-50 p-5">
+        <section id="registration" className="flex scroll-mt-20 flex-col gap-3 rounded-2xl border border-sky-50 bg-sky-50 p-4 sm:p-5">
           <h2 className="text-xl font-bold">Ready to join a course?</h2>
           <p className="text-sm text-slate-600">Pick a time above, create your account and add the student. Your instructor confirms the place.</p>
           {downloads.map(item => <a key={item.label} href={item.url} target="_blank" rel="noopener noreferrer" className={primaryLink}>{item.label}<MaterialIcon name="open_in_new" size={18} /></a>)}

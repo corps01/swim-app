@@ -186,7 +186,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
 
   return (
     <ParentShell wideContent activePath={PARENT_HOME_PATH} onNavigate={onNavigate}>
-      <div className="flex flex-col gap-3 pb-8 pt-3">
+      <div className="flex flex-col gap-4 pb-8 pt-5">
         <section className="relative overflow-hidden rounded-2xl bg-[#0B2545] p-4 text-white shadow-sm sm:p-5">
           <AgendaBackdrop />
           <div className="relative z-10 min-w-0">

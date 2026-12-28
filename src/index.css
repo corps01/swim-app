@@ -382,7 +382,8 @@ html:not(.fonts-ready) .material-symbols-outlined {
   *, ::before, ::after { border-color: theme('colors.slate.200'); }
   body { font-variant-numeric: tabular-nums; }
   :where(main, section, article, form, fieldset, .flex > *, .grid > *) { min-inline-size: 0; }
-  :where(h1,h2,h3,h4,p,dd,td,th,button) { overflow-wrap: anywhere; }
+  :where(h1,h2,h3,h4,p,dd,td,th) { overflow-wrap: anywhere; }
+  :where(button) { overflow-wrap: break-word; }
   :where(button, summary, [role="button"], a[href], input, select, textarea) {
     scroll-margin-block: calc(5rem + env(safe-area-inset-top)) calc(6rem + env(safe-area-inset-bottom));
   }
@@ -428,3 +429,18 @@ dialog[open] {
 @keyframes reveal-tools { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
 @keyframes confirm-save { 65% { transform: scale(1.18); } }
 @keyframes draw-check { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+/* One dropdown arrow for every select. Browsers pin their own to the edge and ignore padding. */
+select:not([multiple]) {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 7.5 5 5 5-5'/%3E%3C/svg%3E");
+  background-position: right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 1.25rem;
+  padding-right: 2.75rem;
+  text-overflow: ellipsis;
+}
+
+/* Cards use 16px inside on phones and 20px from tablet width up. */
+:root { --card-padding: 1rem; }
+@media (min-width: 640px) { :root { --card-padding: 1.25rem; } }

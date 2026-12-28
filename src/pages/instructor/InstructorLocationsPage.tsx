@@ -136,7 +136,7 @@ export function InstructorLocationsPage() {
     try { await deleteInstructorLocation(location.id, user.id); if (editing?.id === location.id) start(); await load() } catch (err) { setError(formatAppError(err)) } finally { setBusy(false) }
   }
   return <InstructorShell activeTab="account" instructorName={user?.fullName ?? 'Instructor'} onNavigate={navigate} screenTitle="Locations" onBack={() => returnTo ? goBack(returnTo) : goBack(TEACHING_SETTINGS_PATH)}>
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-margin-screen pb-10 pt-4">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-margin-screen pb-10 pt-5">
       <div className="max-w-3xl"><h2 className="text-xl font-bold text-on-surface">Your locations</h2><p className="mt-1 text-sm text-on-surface-variant">Create reusable places for your Courses. Add access notes and a photo to help families find the right location.</p></div>
       {error ? <AlertMessage>{error}</AlertMessage> : null}
       <section aria-label={editing ? 'Edit location' : 'Add location'} className="min-w-0">

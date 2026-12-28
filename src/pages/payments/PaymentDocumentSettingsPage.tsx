@@ -55,7 +55,7 @@ export function PaymentDocumentSettingsPage() {
  {loading ? <SkeletonRows count={3} label="Loading document settings…" /> : !branding ? <Button onClick={() => { setLoading(true); setError(''); setAttempt(n=>n+1) }}>Retry loading settings</Button> : <form onSubmit={e => { e.preventDefault(); void save() }}>
   <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
    <div className="min-w-0"><p className="text-sm font-semibold text-slate-900">Receipt and invoice designer</p><p className="mt-1 text-sm text-slate-600">Changes update the sample preview before you save.</p></div>
-   <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={()=>setSettings({...defaultDocumentSettings,displayName:branding.businessName})}>Reset to default</Button><Button disabled={busy} type="submit">{busy ? 'Saving…' : 'Save receipt settings'}</Button></div>
+   <div className="grid w-full gap-2 sm:flex sm:w-auto"><Button type="button" variant="secondary" disabled={busy} onClick={()=>setSettings({...defaultDocumentSettings,displayName:branding.businessName})}>Reset to default</Button><Button disabled={busy} type="submit">{busy ? 'Saving…' : 'Save receipt settings'}</Button></div>
   </div>
   <div className="grid items-start gap-5 lg:grid-cols-12">
    <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">

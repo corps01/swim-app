@@ -36,7 +36,7 @@ export function PrivateNoteCard({ instructorId, childId }: { instructorId: strin
 
   if (saved === null || (saved === undefined && !error)) return null
   return (
-    <section aria-label="Private notes" className="grid gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+    <section aria-label="Private notes" className="grid gap-3 rounded-2xl border border-slate-100 bg-white p-4 sm:p-5 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 font-bold"><MaterialIcon name="lock" size={18} className="text-sky-800" />Private notes</h2>

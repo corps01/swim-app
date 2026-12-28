@@ -58,7 +58,7 @@ export function BudsHealthTab({ childId, todayFitness, healthDays, onOpenSubmiss
     <div className="flex flex-col gap-4">
       <section
         aria-label="Today's status"
-        className={cn('flex items-start gap-4 rounded-2xl p-5 shadow-sm', bannerStyle)}
+        className={cn('flex items-start gap-4 rounded-2xl p-4 sm:p-5 shadow-sm', bannerStyle)}
       >
         <MaterialIcon name={clearance?.icon ?? 'event_available'} size={32} className="shrink-0" />
         <div className="min-w-0">

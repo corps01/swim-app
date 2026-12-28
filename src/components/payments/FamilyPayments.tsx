@@ -83,7 +83,7 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div><h2 className={heading}>Family payments</h2>
             <p className="text-sm text-slate-600">Test amounts in USD</p></div>
-          <button disabled={refreshing} onClick={refresh} className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-bold text-sky-800 hover:bg-sky-50">
+          <button disabled={refreshing} onClick={refresh} className="-mr-2 flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-sm font-bold text-sky-800 hover:bg-sky-50">
             <MaterialIcon name="refresh" size={18}/>{refreshing ? 'Refreshing…' : 'Refresh'}
           </button>
         </div>

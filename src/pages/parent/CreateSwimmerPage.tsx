@@ -78,15 +78,13 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
       onSignOut={onSignOut}
       wide
     >
-      <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4 pb-8 pt-4">
-        <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
-          <div className="flex items-center gap-3">
-            <ProfilePhotoEditor name={displayName || 'Student'} size="lg" onChange={setPhotoFile} />
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">Student details</h2>
-              <p className="text-sm text-slate-600">Name and date of birth are required.</p>
-            </div>
+      <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4 pb-8">
+        <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-6">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Student details</h2>
+            <p className="text-sm text-slate-600">Name and date of birth are required.</p>
           </div>
+          <ProfilePhotoEditor name={displayName || 'Student'} size="lg" onChange={setPhotoFile} />
           <div role="group" aria-label="Who is the student?" className="grid grid-cols-2 gap-1 rounded-xl bg-surface-container-low p-1">
             {[false, true].map(self => (
               <button key={String(self)} type="button" aria-pressed={forSelf === self} onClick={() => chooseSelf(self)}
@@ -118,7 +116,7 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
           />
         </section>
 
-        <section className="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+        <section className="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-6">
           <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
             <MaterialIcon name="health_and_safety" size={20} className="text-amber-600" />
             Additional notes

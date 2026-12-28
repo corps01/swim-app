@@ -53,7 +53,7 @@ export function DeckSwimmerCard({
     <article
       aria-label={`${fullName}, ${clearance.label}`}
       className={cn(
-        'flex flex-col gap-4 rounded-2xl border border-l-4 border-slate-100 bg-white p-5 shadow-sm',
+        'flex flex-col gap-4 rounded-2xl border border-l-4 border-slate-100 bg-white p-4 sm:p-5 shadow-sm',
         status.rail,
       )}
     >

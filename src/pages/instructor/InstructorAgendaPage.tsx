@@ -187,7 +187,7 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
   }
 
   return <InstructorShell activeTab="agenda" onNavigate={onNavigate} instructorName={user?.fullName ?? 'Instructor'} screenTitle="Calendar" wideContent>
-    <div className="space-y-3 px-1 pb-6 pt-4 min-[350px]:px-margin-screen">
+    <div className="space-y-4 px-margin-screen pb-6 pt-5">
       <InstructorAgendaHeroCard compact instructorName={user?.fullName ?? 'Instructor'} timeZone={deviceZone}
         sessions={knownAgenda?.sessions ?? []} loading={loading || !statsKnown}
         facilityLabel={location || (locations.length === 1 ? locations[0] : 'Your schedule')}

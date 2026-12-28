@@ -83,14 +83,14 @@ export function WeeklyCalendar({ sessions, date, onDate, onOpen, onAssign, statu
 export function MonthlyCalendar({ date, sessions, onDate }: { date: string; sessions: CalendarSession[]; onDate: (date: string) => void }) {
   const range = calendarRange('month', date), dates = calendarDates(range.start, range.end)
   return <section className="border-b border-slate-100 overflow-x-auto bg-white p-1 sm:p-3 lg:border-b-0 lg:border-r" aria-label="Month calendar">
-    <div className="grid min-w-[320px] grid-cols-7 gap-0.5 sm:gap-2 border-b border-slate-200/80">{dates.slice(0, 7).map(d => <span key={d} className="py-1 text-center text-[11px] font-semibold uppercase text-slate-500">{calendarDateLabel(d, { weekday: 'narrow' })}</span>)}</div>
-    <div className="grid min-w-[320px] grid-cols-7 gap-0.5 sm:gap-2">{dates.map(d => {
+    <div className="grid grid-cols-7 gap-0.5 sm:gap-2 border-b border-slate-200/80">{dates.slice(0, 7).map(d => <span key={d} className="py-1 text-center text-[11px] font-semibold uppercase text-slate-500">{calendarDateLabel(d, { weekday: 'narrow' })}</span>)}</div>
+    <div className="grid grid-cols-7 gap-0.5 sm:gap-2">{dates.map(d => {
       const scheduled = sessions.filter(s => s.date === d && !s.cancelled && s.childIds.length > 0)
       const remaining = sessions.filter(s => s.date === d && isAssignableCalendarSession(s)).reduce((n, s) => n + (s.remaining ?? 0), 0)
       const cancelled = sessions.some(s => s.date === d && s.cancelled)
       const adjacent = d.slice(0, 7) !== date.slice(0, 7), weekend = [0, 6].includes(new Date(`${d}T12:00:00`).getDay())
       return <button type="button" key={d} aria-pressed={date === d} onClick={() => onDate(d)} aria-label={`${calendarDateLabel(d, { weekday: 'long', month: 'long', day: 'numeric' })}, ${scheduled.length} assigned Sessions, ${remaining} open places${cancelled ? ', cancellation' : ''}`}
-        className={cn('flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-xs transition-colors', adjacent ? 'bg-slate-50 text-slate-400' : 'bg-sky-50 text-slate-800', date === d && 'bg-[#0B2545] text-white shadow-sm', !date || 'hover:shadow-sm')}>
+        className={cn('flex min-h-20 !min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-xs transition-colors', adjacent ? 'bg-slate-50 text-slate-400' : 'bg-sky-50 text-slate-800', date === d && 'bg-[#0B2545] text-white shadow-sm', !date || 'hover:shadow-sm')}>
         <strong className="text-sm">{Number(d.slice(8))}</strong>
         {remaining > 0 ? <span className={cn('rounded-full px-0.5 sm:px-2 py-0.5 text-[11px] font-semibold leading-4', date === d ? 'bg-[#FFFDF9] text-[#0B2545]' : 'text-sky-800')}>{remaining} open</span> : scheduled.length > 0 ? <span className={cn('text-[11px] font-semibold leading-4', date === d ? 'text-sky-100' : weekend ? 'text-sky-800' : 'text-sky-700')}>{scheduled.length}</span> : <span className={cn('text-[11px] leading-4', date === d ? 'text-white/60' : 'text-slate-400')}>—</span>}
         {cancelled && <span className="text-[11px] leading-3"><span className="sm:hidden" aria-label="Cancelled">×</span><span className="hidden sm:inline">Cancelled</span></span>}

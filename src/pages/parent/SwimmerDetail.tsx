@@ -150,7 +150,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
       <div className="flex flex-col pb-8 pt-5">
         <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-1 basis-52 items-start gap-3.5">
+            <div className="flex min-w-0 flex-1 basis-36 items-start gap-3.5">
               <ProfileAvatar firstName={swimmer?.firstName} lastName={swimmer?.lastName} avatarUrl={swimmer?.avatarUrl} size="xl" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
@@ -172,7 +172,6 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
                   type="button"
                   variant="secondary"
                   size="sm"
-                  className="rounded-full"
                   onClick={() => onNavigate(parentEnrollPath({ childId, from: parentSwimmerPath(childId) }))}
                 >
                   Find a course
@@ -274,7 +273,6 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
                   type="button"
                   variant="secondary"
                   size="sm"
-                  className="rounded-full"
                   onClick={() => onNavigate(parentEnrollPath({ childId, from: parentSwimmerPath(childId) }))}
                 >
                   Find a course
@@ -317,7 +315,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
             <Button
               type="button"
               fullWidth
-              className="h-11 rounded-full"
+              className="h-11"
               onClick={() => onNavigate(parentEnrollPath({ childId, from: parentSwimmerPath(childId) }))}
             >
               <MaterialIcon name="add" size={18} />
@@ -332,7 +330,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
               <h2 className="text-lg font-bold text-slate-900">Forms &amp; waivers</h2>
               <p className="mt-1 text-sm text-slate-600">Sign pending course forms or open Document history for previous records.</p>
             </div>
-            <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm" aria-labelledby="pending-forms-title">
+            <section className="rounded-2xl border border-slate-100 bg-white p-4 sm:p-5 shadow-sm" aria-labelledby="pending-forms-title">
               <div className="flex items-center justify-between gap-2">
                 <h3 id="pending-forms-title" className="flex items-center gap-1.5 font-bold text-slate-900">
                   <MaterialIcon name="draw" size={20} className="text-sky-800" /> Forms to sign
@@ -375,7 +373,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
             <button
               type="button"
               onClick={() => onNavigate(parentDocumentHistoryPath(childId))}
-              className="interactive-card flex w-full items-center gap-3 rounded-2xl border border-slate-100 bg-white p-5 text-left shadow-sm hover:bg-slate-50"
+              className="interactive-card flex w-full items-center gap-3 rounded-2xl border border-slate-100 bg-white p-4 sm:p-5 text-left shadow-sm hover:bg-slate-50"
             >
               <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-800"><MaterialIcon name="history" size={22} /></span>
               <span className="min-w-0 flex-1">

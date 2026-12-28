@@ -298,7 +298,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
             </div>
           </header>
 
-          <div className="grid min-h-0 grid-cols-1 gap-3 xl:h-[calc(100svh-190px)] xl:grid-cols-[minmax(200px,250px)_minmax(0,1fr)_minmax(230px,300px)]">
+          <div className="grid min-h-0 grid-cols-1 gap-4 xl:h-[calc(100svh-190px)] xl:grid-cols-[minmax(200px,250px)_minmax(0,1fr)_minmax(230px,300px)]">
             <aside aria-label="Field palette" className="rounded-2xl border border-slate-100 bg-white p-3 shadow-sm xl:h-full xl:min-h-0 xl:overflow-y-auto">
               <h2 className="font-bold text-slate-900">Add fields</h2>
               <p className="mt-1 text-sm text-slate-600">Click to add or drag onto the form.</p>
@@ -349,7 +349,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
                 <div><h2 className="font-bold text-slate-900">Live preview</h2><p className="text-xs text-slate-500">Select a field to edit it. Drag fields to reorder.</p></div>
                 <Badge tone="neutral">Parent view</Badge>
               </div>
-              <ol onDragOver={(event) => event.preventDefault()} onDrop={(event) => handleCanvasDrop(event, selected.length)} className="mx-auto min-h-0 w-full max-w-[680px] flex-1 overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+              <ol onDragOver={(event) => event.preventDefault()} onDrop={(event) => handleCanvasDrop(event, selected.length)} className="mx-auto min-h-0 w-full max-w-[680px] flex-1 overflow-y-auto rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-7">
                 <li className="mb-5 border-b border-slate-100 pb-5">
                   <button type="button" onClick={() => setSelectedId(null)} className="group flex min-h-12 w-full items-center justify-between gap-3 rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-700">
                     {logoUrl ? <img src={logoUrl} alt={`${title || 'Form'} logo`} className="max-h-20 max-w-48 object-contain object-left" /> : <span className="flex min-h-14 items-center gap-2 rounded-lg border border-dashed border-slate-300 px-3 text-sm text-slate-500"><MaterialIcon name="add_photo_alternate" size={20} />Add a form logo</span>}
@@ -363,7 +363,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
                   const bank = questionById.get(row.questionId)
                   const type = bank?.inputType ?? 'text'
                   const isFocused = selectedId === row.questionId
-                  return <li key={row.questionId} onDragOver={(event) => { event.preventDefault(); setDropIndex(index) }} onDrop={(event) => handleCanvasDrop(event, index)} className={cn('mb-2 rounded-xl border p-3 transition-colors', dropIndex === index ? 'border-sky-700 bg-sky-50' : isFocused ? 'border-sky-700 ring-2 ring-sky-50' : 'border-transparent hover:border-slate-200')}>
+                  return <li key={row.questionId} onDragOver={(event) => { event.preventDefault(); setDropIndex(index) }} onDrop={(event) => handleCanvasDrop(event, index)} className={cn('-mx-2 mb-2 rounded-xl border p-2 transition-colors sm:mx-0 sm:p-3', dropIndex === index ? 'border-sky-700 bg-sky-50' : isFocused ? 'border-sky-700 ring-2 ring-sky-50' : 'border-transparent hover:border-slate-200')}>
                     <button type="button" draggable onDragStart={(event) => { setDragQuestionId(row.questionId); event.dataTransfer.setData('text/plain', row.questionId) }} onClick={() => setSelectedId(row.questionId)} className="mb-2 flex min-h-11 w-full items-center justify-between text-left text-xs text-slate-500"><span className="inline-flex items-center gap-1"><MaterialIcon name="drag_indicator" size={16} />Field {index + 1} · {inputTypeLabel(type)}</span><span>{row.isRequired ? 'Required' : 'Optional'}</span></button>
                     <PreviewQuestion type={type} label={row.displayLabel} placeholder={row.placeholder} rows={row.textareaRows} required={row.isRequired} options={bank?.options ?? []} />
                   </li>

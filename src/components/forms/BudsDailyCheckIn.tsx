@@ -128,7 +128,7 @@ export function BudsDailyCheckIn({
         window.scrollTo({ top: 0, behavior: 'smooth' })
       }}
     >
-      <section className="relative overflow-hidden rounded-2xl bg-surface-container-low p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.08)]">
+      <section className="relative overflow-hidden rounded-2xl bg-surface-container-low p-card-padding">
         <div className="pointer-events-none absolute -bottom-6 -right-6 size-24 rounded-full bg-primary-fixed/30 blur-xl" />
         <div className="relative flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-fixed px-3 py-1 text-label-sm text-on-primary-fixed">
@@ -188,7 +188,7 @@ export function BudsDailyCheckIn({
             <div
               role="group"
               aria-labelledby={`question-label-${question.questionId}`}
-              className="flex flex-col gap-3 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.06)]"
+              className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-surface-container-lowest p-card-padding"
             >
               <div className="flex items-start gap-2.5">
                 <MaterialIcon name={questionIcon(question.questionText)} size={22} className="mt-0.5 text-primary" />
@@ -234,7 +234,7 @@ export function BudsDailyCheckIn({
               ) : null}
             </div>
           ) : (
-            <div className="rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(11,37,69,0.06)]">
+            <div className="rounded-2xl border border-slate-200 bg-surface-container-lowest p-card-padding">
               <Field
                 id={`answer-${question.questionId}`}
                 label={sessionQuestionLabel(question.displayLabel ?? question.questionText)}

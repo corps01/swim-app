@@ -90,7 +90,7 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
         </div>
       ) : null}
 
-      <section className="px-margin-screen pb-stack-tight pt-stack-base">
+      <section className="px-margin-screen pb-3 pt-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="text-body-md text-on-surface-variant">{subheading}</p>
@@ -124,7 +124,7 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
         </div>
       ) : null}
 
-      <section className="flex flex-col gap-3 px-margin-screen pt-stack-tight">
+      <section className="flex flex-col gap-3 px-margin-screen pt-4">
         {loading ? (
           <SkeletonCards label="Loading students" layout="student" gridClassName="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4" />
         ) : error ? null : swimmers.length === 0 ? (

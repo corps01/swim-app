@@ -79,7 +79,7 @@ export function InstructorBrandingPage() {
         {error ? <AlertMessage>{error}</AlertMessage> : null}
         {!branding && error ? <Button type="button" variant="secondary" className="self-start" onClick={() => { setError(null); setLoadAttempt(value => value + 1) }}>Retry</Button> : !branding ? <SkeletonRows count={3} label="Loading branding…" /> : (
           <form onSubmit={(event) => void save(event)} className="flex flex-col gap-4">
-            <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+            <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-4 sm:p-5 shadow-sm">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">Business identity</h2>
                 <p className="mt-1 text-sm text-slate-600">This identity replaces Deep Goal after an instructor or parent signs in.</p>
@@ -104,7 +104,7 @@ export function InstructorBrandingPage() {
                 <span className="text-xs font-normal text-slate-500">PNG, JPG or WebP up to 2 MB.</span>
               </div>
             </section>
-            <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+            <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-4 sm:p-5 shadow-sm">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">Student terminology</h2>
                 <p className="mt-1 text-sm text-slate-600">Use the terms your organization uses in navigation, screens and PDFs.</p>

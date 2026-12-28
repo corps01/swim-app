@@ -19,7 +19,7 @@ export function ParentPaymentCheckoutPage() {
   return (
     <ParentShell activePath={PARENT_PAYMENTS_PATH} onNavigate={navigate} screenTitle="Payment handoff" onBack={() => goBack(PARENT_PAYMENTS_PATH)}>
       <div className="flex flex-col gap-5 pb-10 pt-5">
-        <section className="rounded-2xl bg-gradient-to-br from-sky-800 to-sky-700 p-6 text-white shadow-sm">
+        <section className="rounded-2xl bg-gradient-to-br from-sky-800 to-sky-700 p-4 sm:p-6 text-white shadow-sm">
           <Badge tone="primary" className="bg-white/15 text-white">{demo ? 'Sandbox preview' : 'Hosted checkout'}</Badge>
           <h2 className="mt-4 text-2xl font-extrabold tracking-tight sm:text-3xl">Continue with {record.provider}</h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-sky-50">You’ll finish payment on {record.provider} and return to Deep Goal after the provider sends confirmation.</p>

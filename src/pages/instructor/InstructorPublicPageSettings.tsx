@@ -65,7 +65,7 @@ export function InstructorPublicPageSettings() {
       onBack={() => goBack(BUSINESS_SETTINGS_PATH)}
     >
       <div className="flex flex-col gap-4 px-margin-screen pb-10 pt-5">
-        <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-slate-100 bg-white p-4 sm:p-5 shadow-sm">
           <StatusBadge tone={published ? 'positive' : 'neutral'}>{published ? 'Published' : 'Private'}</StatusBadge>
           <p className="mt-2 text-sm text-slate-600">Let families explore your sessions before creating an account. Choose the courses and details you want to share.</p>
         </div>
@@ -76,7 +76,7 @@ export function InstructorPublicPageSettings() {
         {notice && <p role="status" className="text-sm text-sky-800">{notice}</p>}
         {settings && <form onSubmit={save} onChange={() => setNotice('')}>
           <fieldset disabled={saving} className="flex min-w-0 flex-col gap-4">
-            <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+            <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-4 sm:p-5 shadow-sm">
               <h2 className="text-lg font-bold">Instructor profile</h2>
               <p className="text-sm text-slate-600">Your name appears as {user?.fullName}.</p>
               <Input label="Headline" value={settings.headline} maxLength={120} placeholder="Courses for confident, happy students"
@@ -87,7 +87,7 @@ export function InstructorPublicPageSettings() {
                   onChange={event => setSettings({ ...settings, bio: event.target.value })} />
               </label>
             </section>
-            <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+            <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-4 sm:p-5 shadow-sm">
               <h2 className="text-lg font-bold">Courses to show</h2>
               <p className="text-sm text-slate-600">Selected courses share their location, session price, schedule and enrollment link. Availability updates from your courses.</p>
               {!courses.length && <p className="text-sm text-slate-600">Create a course from the Courses tab, then return here to include it.</p>}
@@ -116,7 +116,7 @@ export function InstructorPublicPageSettings() {
             <Button type="submit" className="rounded-lg bg-none bg-primary hover:bg-primary-hover text-white">{saving ? 'Saving…' : 'Save public page'}</Button>
           </fieldset>
         </form>}
-        {published && <section className="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
+        {published && <section className="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white p-4 sm:p-5 shadow-sm">
           <h2 className="text-lg font-bold">Share with families</h2>
           {localLink && <p className="text-sm text-amber-800">This is a local preview address. A public website address is needed before families can open it on another device.</p>}
           <Input readOnly label="Public page link" value={link} onFocus={event => event.target.select()} />

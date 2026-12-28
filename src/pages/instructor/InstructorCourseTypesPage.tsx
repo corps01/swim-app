@@ -82,7 +82,7 @@ export function InstructorCourseTypesPage() {
   }
 
   return <InstructorShell activeTab="account" instructorName={user?.fullName ?? 'Instructor'} onNavigate={navigate} screenTitle="Course types" onBack={() => returnTo ? goBack(returnTo) : goBack(TEACHING_SETTINGS_PATH)}>
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-margin-screen pb-10 pt-4">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-margin-screen pb-10 pt-5">
       <div><h2 className="text-xl font-bold text-on-surface">Course types</h2><p className="mt-1 text-sm text-on-surface-variant">Create reusable labels such as Full Session / ISR, Refresher, or Maintenance. A type can suggest a default Session length.</p></div>
       {error ? <AlertMessage>{error}</AlertMessage> : null}
       <Card variant="outline" className="gap-4 p-4 sm:p-5">

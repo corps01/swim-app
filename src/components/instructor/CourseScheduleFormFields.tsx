@@ -268,7 +268,7 @@ export function CourseScheduleFormFields({
         </div>
         {values.slotIntervalMinutes && values.daysOfWeek.length > 0 ? <div className="rounded-xl border border-slate-200 bg-white p-4"><h3 className="font-semibold text-slate-900">Capacity per Session</h3><p className="mt-1 text-sm text-slate-600">1 = one-on-one. Use a larger number for group Sessions. Each day shares the availability window and duration above.</p><div className="mt-3 grid gap-3 sm:grid-cols-2">{values.daysOfWeek.map(day => <Input key={day} label={`${ISO_WEEKDAYS.find(d => d.value === day)?.label} maximum per Session`} type="number" min="1" max="100" step="1" required value={values.capacityByDay?.[day] ?? 1} onChange={e => onChange({ capacityByDay: { ...values.capacityByDay, [day]: Number(e.target.value) } })} />)}</div></div> : null}
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3 min-[360px]:grid-cols-2">
           <Field id="season-start" label="Season start (optional)">
             <input
               id="season-start"

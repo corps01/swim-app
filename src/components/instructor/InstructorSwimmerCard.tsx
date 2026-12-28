@@ -16,7 +16,7 @@ export function InstructorSwimmerCard({ entry, onOpen }: InstructorSwimmerCardPr
       className="interactive-card group flex w-full flex-col overflow-hidden rounded-2xl border border-outline-variant/30 bg-surface-container-lowest text-left shadow-[0_12px_28px_-16px_rgba(15,23,42,0.18)] active:scale-[0.99]"
       data-name={fullName.toLowerCase()}
     >
-      <div className="flex items-start justify-between gap-3 border-b border-outline-variant/20 px-4 py-3.5">
+      <div className="flex items-center justify-between gap-3 border-b border-outline-variant/20 px-4 py-3.5">
         <div className="flex min-w-0 items-center gap-3">
           <ProfileAvatar firstName={entry.firstName} lastName={entry.lastName} avatarUrl={entry.avatarUrl} />
           <h3 className="truncate text-headline-sm text-on-surface group-hover:text-primary">{fullName}</h3>

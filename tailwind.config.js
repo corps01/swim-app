@@ -72,7 +72,7 @@ export default {
         'touch-min': '3rem',
         'stack-loose': '1.5rem',
         'stack-base': '1rem',
-        'card-padding': '1.25rem',
+        'card-padding': 'var(--card-padding)',
         'gutter-mobile': '1rem',
       },
       fontFamily: {

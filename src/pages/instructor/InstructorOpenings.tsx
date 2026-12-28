@@ -55,7 +55,7 @@ export default function InstructorOpenings() {
   return <InstructorShell activeTab="courses" onNavigate={navigate} instructorName={user?.fullName ?? ''}
     screenTitle="Instructor waitlist" onBack={() => goBack(INSTRUCTOR_PUBLIC_PAGE_PATH)}>
     <div className="mx-auto grid max-w-3xl gap-4 px-margin-screen py-5 text-ocean-navy">
-      <section className="grid min-w-0 gap-3 rounded-2xl bg-sky-50 p-5">
+      <section className="grid min-w-0 gap-3 rounded-2xl bg-sky-50 p-4 sm:p-5">
         <h2 className="text-lg font-bold">Share your waitlist</h2>
         <p className="text-sm">Families can choose locations and times for future openings. You decide which matches receive an alert. Course waitlist positions stay unchanged.</p>
         {review?.published ? <>

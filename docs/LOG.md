@@ -1,5 +1,12 @@
 # LOG — what happened
 
+## 2026-12-28 — Phone spacing
+
+- Every screen in both roles was checked at 320, 390 and 1280 pixels with synthetic data. Page edges are 20px, cards are 16px apart and card padding is 16px on phones (20px from 640px) through `--card-padding`.
+- Every dropdown draws its own arrow, inset from the edge. Notification switches were invisible because Cladd's switch sizes are missing from the Tailwind build, so `Switch` is now drawn in the app.
+- Buttons had two layers of padding, which split labels on narrow phones. They now have one.
+- Pushed to `main` December 28.
+
 ## 2026-12-28 — Live instructor review
 
 - Read every instructor screen on the live site without changing data. The camera button now sits on the profile photo.

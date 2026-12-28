@@ -61,7 +61,7 @@ export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) 
 
   return (
     <ParentShell activePath={PARENT_COURSES_PATH} onNavigate={onNavigate} screenTitle="My bookings" onBack={() => onNavigate(PARENT_COURSES_PATH)}>
-      <div className="flex flex-col gap-5 pb-10 pt-4">
+      <div className="flex flex-col gap-5 pb-10 pt-5">
         <BookingLedger openOnly />
         {error && <div className="grid justify-items-start gap-2">
           <AlertMessage>{parentErrorMessage(error)}</AlertMessage>
@@ -95,8 +95,8 @@ export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) 
                         <Button variant="secondary" disabled={Boolean(busy)} onClick={() => setConfirm('')}>Keep my place</Button>
                       </div>
                     </div> : <div className="flex flex-wrap gap-2">
-                      <Button variant="secondary" className="flex-1 whitespace-nowrap px-3" onClick={() => onNavigate(parentSwimmerCoursePath(row.child_id, row.class_id, { from: PARENT_BOOKINGS_PATH }))}>View course</Button>
-                      <Button variant="ghost" className="flex-1 whitespace-nowrap px-3" onClick={() => { setError(''); setTooLate(insideCutoff(row)); setConfirm(row.enrollment_id) }}>Cancel enrollment</Button>
+                      <Button variant="secondary" className="flex-auto whitespace-nowrap px-3" onClick={() => onNavigate(parentSwimmerCoursePath(row.child_id, row.class_id, { from: PARENT_BOOKINGS_PATH }))}>View course</Button>
+                      <Button variant="ghost" className="flex-auto whitespace-nowrap px-3" onClick={() => { setError(''); setTooLate(insideCutoff(row)); setConfirm(row.enrollment_id) }}>Cancel enrollment</Button>
                     </div>}
                   </Card>
                 </li>)}</ul>}
@@ -108,7 +108,7 @@ export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) 
                 <p className="text-sm text-on-surface-variant">{row.child_name} · {row.course_status === 'cancelled' ? 'Course cancelled' : 'Enrollment ended'}</p>
               </li>)}</ul>
             </section>}
-            <Button variant="ghost" className="self-start !px-0" onClick={() => onNavigate(PARENT_PAYMENTS_PATH)}>Receipts and past requests</Button>
+            <Button variant="ghost" className="-ml-3 self-start" onClick={() => onNavigate(PARENT_PAYMENTS_PATH)}>Receipts and past requests</Button>
           </>}
       </div>
     </ParentShell>

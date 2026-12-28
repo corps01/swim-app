@@ -62,9 +62,9 @@ export function ParentWaitlistsPage({onNavigate}:{onNavigate:(path:string)=>void
     <div className="grid min-w-0 gap-4 py-5 text-ocean-navy">
       <MyInstructorLists />
       <div className="flex items-start justify-between gap-2">
-        <div><h2 className="font-bold">Course waitlists</h2>
+        <div className="min-w-0"><h2 className="font-bold">Course waitlists</h2>
           <p className="mt-1 text-sm text-slate-600">Respond before your offer expires. No payment is taken here.</p></div>
-        <Button variant="ghost" leadingIcon={<MaterialIcon name="refresh" size={18}/>} disabled={loading || !!busy} onClick={()=>void load()}>Refresh</Button>
+        <Button variant="ghost" className="-mr-3 shrink-0" leadingIcon={<MaterialIcon name="refresh" size={18}/>} disabled={loading || !!busy} onClick={()=>void load()}>Refresh</Button>
       </div>
       {error && <AlertMessage>{parentErrorMessage(error)}</AlertMessage>}
       {loading && !rows.length ? <SkeletonRows label="Loading waitlists" count={3}/> :

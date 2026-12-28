@@ -48,7 +48,7 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
 
   return (
     <ParentShell activePath={PARENT_COURSES_PATH} onNavigate={onNavigate}>
-      <div className="flex flex-col gap-3 pb-8 pt-stack-base">
+      <div className="flex flex-col gap-4 pb-8 pt-5">
         <section className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" className="flex-1 sm:flex-none" onClick={() => onNavigate(PARENT_BOOKINGS_PATH)}>My bookings</Button>
           <Button variant="secondary" className="flex-1 sm:flex-none" onClick={() => onNavigate(PARENT_WAITLIST_PATH)}>My waitlists</Button>
