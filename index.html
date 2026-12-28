@@ -9,6 +9,29 @@
       body { margin: 0; min-height: 100svh; background-color: #faf8ff; color: #131b2e; font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
       #root { min-height: 100svh; }
     </style>
+    <!-- A file requested while a new version is going live can be wrong or missing, and browsers keep it. Fetch it again and reload, once a minute at most. -->
+    <script>
+      (function () {
+        function recover(url) {
+          try {
+            if (Date.now() - Number(sessionStorage.getItem('asset-retry') || 0) < 60000) return
+            sessionStorage.setItem('asset-retry', String(Date.now()))
+          } catch (error) { return }
+          var urls = url ? [url] : []
+          document.querySelectorAll('link[href*="/assets/"], script[src*="/assets/"]').forEach(function (tag) { urls.push(tag.href || tag.src) })
+          Promise.all(urls.map(function (item) { return fetch(item, { cache: 'reload' }).catch(function () {}) })).then(function () { location.reload() })
+        }
+        window.addEventListener('error', function (event) {
+          var tag = event.target
+          var url = tag && (tag.tagName === 'LINK' ? tag.href : tag.tagName === 'SCRIPT' ? tag.src : '')
+          if (url && url.indexOf(location.origin + '/assets/') === 0) recover(url)
+        }, true)
+        window.addEventListener('vite:preloadError', function (event) {
+          var match = /https?:\/\/\S+/.exec((event.payload && event.payload.message) || '')
+          recover(match && match[0])
+        })
+      })()
+    </script>
     <link rel="stylesheet" href="/src/index.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

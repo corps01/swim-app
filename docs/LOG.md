@@ -1,5 +1,10 @@
 # LOG — what happened
 
+## 2026-12-28 — Unstyled pages after a release
+
+- Right after a push, one browser showed the live site without styling. A missing file under `/assets/` returned the home page with a one-year cache, so a stylesheet requested during the switchover was saved as HTML.
+- `vercel.json` no longer rewrites `/assets/`. `index.html` fetches a broken file again and reloads, at most once a minute. Pushed December 28.
+
 ## 2026-12-28 — Colored-outline cards removed
 
 - The user disliked cards with a colored outline over a pale tint. Notices, errors and health notes are now neutral gray with a colored icon. Booking requests, check-in cards and calendar rows are plain white cards. Calendar badges lost their outlines. Pushed December 28.
