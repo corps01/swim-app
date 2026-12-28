@@ -37,6 +37,11 @@ interface TodaySession {
   instructorName: string | null
 }
 
+/** A missing check-in only matters until its session ends. */
+function needsCheckIn({ outlook }: TodaySession, now: Date): boolean {
+  return outlook.status === 'MISSING' && !(outlook.sessionEndsAt && now.getTime() >= new Date(outlook.sessionEndsAt).getTime())
+}
+
 export function TodayHome({ onNavigate }: TodayHomeProps) {
   const { user } = useAuth()
   const { search, replace } = useAppPath()
@@ -105,6 +110,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
 
   const greeting = useMemo(() => (user?.fullName || 'there').split(' ')[0] || 'there', [user?.fullName])
 
+  const now = useMinuteClock()
   const todaySessions = useMemo(() => {
     const sessions: TodaySession[] = []
     for (const swimmer of swimmers) {
@@ -121,13 +127,13 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
       }
     }
     sessions.sort((a, b) => {
-      const aMissing = a.outlook.status === 'MISSING' ? 0 : 1
-      const bMissing = b.outlook.status === 'MISSING' ? 0 : 1
+      const aMissing = needsCheckIn(a, now) ? 0 : 1
+      const bMissing = needsCheckIn(b, now) ? 0 : 1
       if (aMissing !== bMissing) return aMissing - bMissing
       return (a.outlook.sessionStartsAt ?? '').localeCompare(b.outlook.sessionStartsAt ?? '')
     })
     return sessions
-  }, [outlook, swimmers])
+  }, [now, outlook, swimmers])
 
   const otherChildren = useMemo(() => {
     const todayIds = new Set(todaySessions.map((session) => session.swimmer.id))
@@ -147,7 +153,6 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
       .sort((a,b) => (a.nextStartsAt ?? '9999').localeCompare(b.nextStartsAt ?? '9999'))
   }, [outlook, swimmers, todaySessions])
 
-  const now = useMinuteClock()
   const day = now.toDateString()
   const [loadedDay, setLoadedDay] = useState(day)
   useEffect(() => {
@@ -179,7 +184,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
   const visibleOthers = focusedChildId
     ? otherChildren.filter(({ swimmer }) => swimmer.id === focusedChildId)
     : otherChildren
-  const pendingForms = todaySessions.filter((session) => session.outlook.status === 'MISSING').length
+  const pendingForms = todaySessions.filter((session) => needsCheckIn(session, now)).length
 
   const pageLoading = loading || (!error && outlookSwimmers === null)
   const pageError = error ?? outlookError
@@ -219,7 +224,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
             {swimmers.map((swimmer) => {
               const selected = focusedChildId === swimmer.id
               const session = todaySessions.find((row) => row.swimmer.id === swimmer.id)
-              const needsForm = !pageLoading && !pageError && session?.outlook.status === 'MISSING'
+              const needsForm = !pageLoading && !pageError && session != null && needsCheckIn(session, now)
               return (
                 <button
                   key={swimmer.id}

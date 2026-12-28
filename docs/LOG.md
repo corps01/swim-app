@@ -1,5 +1,9 @@
 # LOG — what happened
 
+## 2026-12-28 — Finished sessions left out of the check-in count
+
+- The parent Today banner, student dots and card order no longer count a missing check-in once its session has ended. Pushed December 28.
+
 ## 2026-12-28 — Unstyled pages after a release
 
 - Right after a push, one browser showed the live site without styling. A missing file under `/assets/` returned the home page with a one-year cache, so a stylesheet requested during the switchover was saved as HTML.
