@@ -16,6 +16,6 @@ export function ProfilePhotoEditor({ name, avatarUrl, size = 'lg', compact, onCh
       </label>
       {avatarUrl ? <button type="button" className="inline-flex size-11 items-center justify-center rounded-full bg-white text-slate-500 shadow-sm" aria-label="Remove photo" onClick={() => onChange(null)}><MaterialIcon name="close" size={14} /></button> : null}
     </div>
-    {!compact && <div><p className="text-sm font-semibold text-slate-900">Profile picture</p><p className="text-xs text-slate-500">PNG, JPG, or WebP · max 2 MB</p></div>}
+    {!compact && <div className="min-w-0"><p className="text-sm font-semibold text-slate-900">Profile picture</p><p className="text-xs text-slate-500">PNG, JPG, or WebP · max 2 MB</p></div>}
   </div>
 }

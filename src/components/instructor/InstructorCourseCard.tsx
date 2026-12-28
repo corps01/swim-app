@@ -1,7 +1,7 @@
 import { wavePhaseFor } from '../graphics/wavePhaseFor'
 import { CourseOverviewCard, type CourseOverviewSwimmer } from '../home/CourseOverviewCard'
 import { accentForCourse } from '../../lib/courseAccent'
-import { formatSeasonRangeLabel } from '../../lib/courseSchedule'
+import { courseTermStatus, formatSeasonRangeLabel, tidyScheduleDays } from '../../lib/courseSchedule'
 import type { InstructorCourse } from '../../lib/api/courses'
 
 interface InstructorCourseCardProps {
@@ -31,10 +31,10 @@ export function InstructorCourseCard({
     <CourseOverviewCard
       accent={accentForCourse(courseRow.id, listIndex)}
       title={courseRow.name}
-      activeLabel={courseRow.status === 'cancelled' ? 'Cancelled' : courseRow.status === 'completed' ? 'Completed' : courseRow.status === 'draft' ? 'Draft' : 'Active'}
+      activeLabel={courseRow.status === 'cancelled' ? 'Cancelled' : courseRow.status === 'completed' ? 'Completed' : courseRow.status === 'draft' ? 'Draft' : courseTermStatus(seasonStart, seasonEnd, courseRow.timezone)}
       courseType={courseRow.course_type_name}
       scheduleLabel="Schedule"
-      schedule={courseRow.schedule_details?.trim() || 'Schedule not set'}
+      schedule={tidyScheduleDays(courseRow.schedule_details) || 'Schedule not set'}
       scheduleNote={hasScheduleRules ? undefined : 'Not on Today until weekly times are added.'}
       location={courseRow.location?.trim() || 'Location not set'}
       season={formatSeasonRangeLabel(seasonStart, seasonEnd)}

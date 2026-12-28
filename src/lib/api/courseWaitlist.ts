@@ -13,7 +13,7 @@ export type InstructorWaitlistEntry = SlotPreference & {
  id:string; parent_id:string; child_id:string; child_name:string; parent_name:string; status:'waiting'|'offered'; position:number|null;
  offered_at:string|null; offer_expires_at:string|null; created_at:string
 }
-export type ParentCourseBooking = { enrollment_id:string;class_id:string;child_id:string;child_name:string;course_name:string;instructor_name:string;location:string|null;schedule_details:string|null;enrollment_status:'active'|'pending'|'inactive';course_status:string;cancellation_cutoff_hours:number;next_session:string|null }
+export type ParentCourseBooking = { enrollment_id:string;class_id:string;child_id:string;child_name:string;course_name:string;instructor_name:string;location:string|null;schedule_details:string|null;enrollment_status:'active'|'pending'|'inactive';course_status:string;cancellation_cutoff_hours:number;next_session:string|null;timezone?:string }
 export type CourseWaitlistSettings = { waitlist_enabled:boolean;course_status:string;booked_count:number;capacity:number|null;booking_opens_at:string|null;booking_closes_at:string|null;cancellation_cutoff_hours:number;age_min:number|null;age_max:number|null }
 async function rpc<T>(name:string,args:Record<string,unknown>={}) {
  const {data,error}=await getSupabaseClient().rpc(name,args)

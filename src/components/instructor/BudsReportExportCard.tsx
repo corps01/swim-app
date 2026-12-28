@@ -113,7 +113,7 @@ export function BudsReportExportCard({ childId }: BudsReportExportCardProps) {
             type="button"
             disabled={!validDate || exporting}
             onClick={() => void exportPdf()}
-            className="mt-2 inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-sky-700 px-5 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-50 sm:mt-0"
+            className="mt-2 inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-5 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50 sm:mt-0"
           >
             <MaterialIcon name="download" size={18} />
             {exporting ? 'Preparing PDF…' : 'Download PDF'}

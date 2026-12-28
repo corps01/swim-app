@@ -3,6 +3,7 @@ import { SkeletonRows } from '../ui/LoadingSkeleton'
 import { useCallback, useEffect, useState } from 'react'
 import { Card, MaterialIcon } from '../ui'
 import { fetchParentScheduleChangeNotifications, markScheduleChangeNotificationRead, type ParentScheduleChangeNotification } from '../../lib/api/scheduleChangeNotifications'
+import { formatDeviceCalendarDateKey } from '../../lib/timeZone/calendar'
 import { formatAppError } from '../../lib/errors'
 import { calendarDateLabel } from '../../lib/instructorCalendar'
 import { formatTime12h, weekdayLong } from '../../lib/courseSchedule'
@@ -55,9 +56,10 @@ export function ScheduleChangeNotices({ onNavigate, childId, unreadOnly = false 
   }
 
   if (loading && items.length === 0) return <SkeletonRows count={1} label="Loading schedule updates" />
-  if (!loading && !error && items.length === 0) return null
-  const visibleItems = (unreadOnly ? items.filter(item => !item.readAt) : items).slice(0, 6)
-  if (!loading && !error && visibleItems.length === 0) return null
+  const today = formatDeviceCalendarDateKey()
+  // A change to a day that has passed is no longer news.
+  const visibleItems = items.filter(item => (!item.sessionDate || item.sessionDate >= today) && !(unreadOnly && item.readAt)).slice(0, 6)
+  if (!error && visibleItems.length === 0) return null
 
   return <section aria-label="Schedule updates" className="mb-4">
     <div className="mb-2 flex items-center justify-between gap-2"><h2 className="text-headline-sm text-on-surface">Schedule updates</h2>{error && <button type="button" onClick={() => void load()} className="min-h-11 rounded-lg px-3 text-sm font-semibold text-primary underline">Retry</button>}</div>

@@ -64,7 +64,7 @@ export function InstructorPublicPageSettings() {
       screenTitle="Public instructor page"
       onBack={() => goBack(BUSINESS_SETTINGS_PATH)}
     >
-      <div className="flex flex-col gap-4 px-margin-screen pb-10">
+      <div className="flex flex-col gap-4 px-margin-screen pb-10 pt-5">
         <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
           <StatusBadge tone={published ? 'positive' : 'neutral'}>{published ? 'Published' : 'Private'}</StatusBadge>
           <p className="mt-2 text-sm text-slate-600">Let families explore your sessions before creating an account. Choose the courses and details you want to share.</p>
@@ -113,7 +113,7 @@ export function InstructorPublicPageSettings() {
               <input type="checkbox" className="size-5" checked={settings.published} onChange={event => setSettings({ ...settings, published: event.target.checked })} />
               Make my page publicly accessible
             </label>
-            <Button type="submit" className="rounded-lg bg-none bg-sky-800 text-white">{saving ? 'Saving…' : 'Save public page'}</Button>
+            <Button type="submit" className="rounded-lg bg-none bg-primary hover:bg-primary-hover text-white">{saving ? 'Saving…' : 'Save public page'}</Button>
           </fieldset>
         </form>}
         {published && <section className="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">

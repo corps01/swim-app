@@ -31,7 +31,7 @@ import {
     setStoredPendingSlot,
 } from '../../lib/pendingInvite'
 import { fetchSlotOpenDays } from '../../lib/api/courseSlots'
-import { formatTime12h, weekdayListLabel } from '../../lib/courseSchedule'
+import { formatTime12h, parentEnrollmentTimeLabel, tidyScheduleDays, weekdayListLabel } from '../../lib/courseSchedule'
 import type { ChildEnrollmentDraft, EnrollChildResult } from '../../types/enrollment'
 import type { ResolvedCourseInvite } from '../../types/course'
 import { Button, Card, MaterialIcon, MoreActions, ProfileAvatar, StatusBadge } from '../../components/ui'
@@ -507,7 +507,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
           )
           const pending = course.status === 'pending'
           const studentId = students.find(student => student.id === selectedChildId)?.id ?? students[0].id
-          const courseDetails = [course.instructorName, course.scheduleDetails].filter(Boolean).join(' · ')
+          const courseDetails = [course.instructorName, students.length === 1 && course.slotAssignments?.length ? parentEnrollmentTimeLabel(course) : tidyScheduleDays(course.scheduleDetails)].filter(Boolean).join(' · ')
           return (
             <li key={`${courseId}:${course.status}`}>
               <button
@@ -669,7 +669,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
               <CourseDetailRows
                 accent={accentForCourse(resolvedCourse.courseId)}
                 schedule={
-                  resolvedCourse.scheduleDetails || 'Ask your instructor for session times'
+                  tidyScheduleDays(resolvedCourse.scheduleDetails) || 'Ask your instructor for session times'
                 }
                 location={resolvedCourse.location || 'Ask your instructor for the location'}
                 courseTypeName={resolvedCourse.courseTypeName}
@@ -749,7 +749,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
             <Button
               type="submit"
               fullWidth
-              className="rounded-lg bg-sky-800 bg-none text-sm !text-white shadow-sm hover:bg-sky-800 disabled:!text-white"
+              className="rounded-lg bg-primary bg-none text-sm !text-white shadow-sm hover:bg-primary-hover disabled:!text-white"
               disabled={submitting || swimmersLoading || Boolean(swimmersError) || resolvingCourse || !childIsValid() || !courseReady || slotBlocked || !preview.ready}
             >
               {submitButtonLabel}
@@ -814,7 +814,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
                 <div>
                   <dt className="text-label-sm text-on-surface-variant">Schedule</dt>
                   <dd className="text-body-md font-medium text-on-surface">
-                    {successResult.scheduleDetails || 'Ask your instructor for session times'}
+                    {tidyScheduleDays(successResult.scheduleDetails) || 'Ask your instructor for session times'}
                   </dd>
                 </div>
               </div>

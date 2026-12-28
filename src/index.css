@@ -69,7 +69,9 @@
 .loading-brand__steps i { width: .42rem; height: .42rem; border-radius: 50%; background: #cbd5e1; transition: background .35s ease, box-shadow .35s ease; }
 .loading-brand__steps .is-active { color: #0369a1; }
 .loading-brand__steps .is-active i { background: #0284c7; box-shadow: 0 0 0 4px rgba(2,132,199,.12), 0 0 12px rgba(2,132,199,.38); }
-.logo-loader--inline { min-height: 16rem; }
+.logo-loader { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; color: #475569; font-size: .875rem; }
+.logo-loader-mark { width: 3.5rem; height: 3.5rem; object-fit: contain; }
+.logo-loader--inline { min-height: 60svh; }
 @keyframes loading-blob-drift {
   0%, 100% { transform: translate3d(0,0,0) scale(1) rotate(0deg); }
   25% { transform: translate3d(7vw,5vh,0) scale(1.08) rotate(8deg); }

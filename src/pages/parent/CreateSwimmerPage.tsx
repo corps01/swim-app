@@ -139,7 +139,7 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
         </section>
 
         {error ? <AlertMessage>{parentErrorMessage(error)}</AlertMessage> : null}
-        <Button type="submit" className="h-12 rounded-full" disabled={saving}>
+        <Button type="submit" className="h-12 rounded-lg" disabled={saving}>
           <MaterialIcon name="person_add" size={18} />
           {saving ? 'Saving…' : 'Add student'}
         </Button>

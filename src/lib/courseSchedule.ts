@@ -1,3 +1,4 @@
+import { formatCalendarDateKey } from './timeZone/calendar'
 import { formatDateOnlyForDisplay } from './dateOnly'
 
 /** ISO weekday: 1 = Monday … 7 = Sunday */
@@ -181,6 +182,21 @@ export function weekdayListLabel(days: number[]): string {
   const names = days.map(weekdayShort)
   if (names.length <= 1) return names.join('')
   return `${names.slice(0, -1).join(', ')} & ${names[names.length - 1]}`
+}
+
+/** One label for where today falls in a course's dates, shared by the course list and course page. */
+export function courseTermStatus(start: string | null | undefined, end: string | null | undefined, timeZone: string): 'Upcoming' | 'Active' | 'Ended' {
+  const today = formatCalendarDateKey(new Date(), timeZone)
+  if (start && today < start) return 'Upcoming'
+  return end && today > end ? 'Ended' : 'Active'
+}
+
+/** Rewrites the saved "Mon & Tue & Wed & Thu · 4:00 PM" text the way the rest of the app writes days. */
+export function tidyScheduleDays(text: string | null | undefined): string {
+  return (text ?? '').trim().replace(
+    /\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?: & (?:Mon|Tue|Wed|Thu|Fri|Sat|Sun))+\b/g,
+    (list) => formatDaySpanLabel(list.split(' & ').map((name) => ISO_WEEKDAYS.find((day) => day.short === name)?.value ?? 0)),
+  )
 }
 
 /** `16:00` → `1600` for URLs. */

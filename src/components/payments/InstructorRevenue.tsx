@@ -52,7 +52,7 @@ export function InstructorRevenue({ payments, bookings, open, plans, refresh, up
         <dl className="grid grid-cols-2 gap-3">
           {[
             [PAYMENTS_DEMO ? 'Test net earnings' : 'Net earnings', net, 'After fees and refunds', 'col-span-2 bg-primary text-white'],
-            ['Total gross volume', amount(cents('gross_amount') / 100), captured.length + (captured.length === 1 ? ' capture' : ' captures'), 'bg-aqua-mist'],
+            ['Total gross volume', amount(cents('gross_amount') / 100), captured.length + (captured.length === 1 ? ' payment' : ' payments'), 'bg-aqua-mist'],
             ['Pending / unpaid', pending + unpaid, pending + ' in review · ' + unpaid + ' unpaid', 'bg-amber-50 text-amber-950'],
             ['PayPal fees', fees, null, 'bg-surface-dim'],
             ['Refunded', amount(refunds / 100), null, 'bg-surface-dim'],
@@ -62,7 +62,7 @@ export function InstructorRevenue({ payments, bookings, open, plans, refresh, up
             {hint && <dd className="text-xs opacity-80">{hint}</dd>}
           </div>)}
         </dl>
-        <p className="text-xs text-slate-600" role="status">{updated && 'Updated ' + updated.toLocaleTimeString()}</p>
+        <p className="text-xs text-slate-600" role="status">{updated && 'Updated ' + updated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>
       </section>
       {plans}
     </div>
@@ -83,7 +83,7 @@ export function InstructorRevenue({ payments, bookings, open, plans, refresh, up
       <div className="min-w-0 max-w-full overflow-x-auto rounded-xl">
         <table className="block w-full text-left text-sm md:table md:min-w-[48rem] md:text-xs xl:text-sm">
           <thead className="hidden bg-aqua-mist text-xs text-slate-600 md:table-header-group">
-            <tr>{['Receipt #','Date & time','Parent / student','Course & time','Gross','Fee','Net','Refunded','PayPal capture','Status'].map(h=><th className="px-2 py-3" scope="col" key={h}>{h}</th>)}</tr>
+            <tr>{['Receipt #','Date & time','Parent / student','Course & time','Gross','Fee','Net','Refunded','PayPal ID','Status'].map(h=><th className="px-2 py-3" scope="col" key={h}>{h}</th>)}</tr>
           </thead>
           <tbody className="block divide-y divide-slate-200 md:table-row-group">
             {rows.map(p => <tr key={p.id} className="grid grid-cols-2 items-start gap-3 border-slate-200 py-4 [overflow-wrap:anywhere] md:table-row md:[overflow-wrap:normal] md:[&>td]:px-2 md:[&>td]:py-4">

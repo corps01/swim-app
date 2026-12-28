@@ -8,7 +8,7 @@ import type { InstructorSwimmerEntry } from '../../lib/api/instructorSwimmers'
 import { fetchCourseSeasonRanges, type CourseSeasonRange } from '../../lib/api/courseSchedule'
 import { INSTRUCTOR_OPENINGS_PATH, instructorCourseDetailPath } from '../../lib/appNavigation'
 import { SkeletonCards, SkeletonLine } from '../../components/ui/LoadingSkeleton'
-import { AlertMessage, MaterialIcon } from '../../components/ui'
+import { AlertMessage, EmptyState, MaterialIcon } from '../../components/ui'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
 
 
@@ -62,7 +62,7 @@ export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCou
       instructorName={instructorName || 'Instructor'}
       wideContent
     >
-      <section className="flex flex-col gap-3 px-margin-screen pb-stack-tight pt-stack-base sm:flex-row sm:items-end sm:justify-between">
+      <section className="flex flex-col gap-3 px-margin-screen pb-4 pt-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-body-md text-on-surface-variant">
             {coursesLoading
@@ -88,15 +88,7 @@ export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCou
         {coursesLoading ? (
           <SkeletonCards label="Loading courses" layout="course" className="col-span-full" gridClassName={gridClassName} />
         ) : coursesError ? null : courses.length === 0 ? (
-          <div className="col-span-full rounded-3xl border border-dashed border-outline-variant/50 bg-surface-container-lowest p-8 text-center">
-            <div className="mx-auto mb-3 flex size-16 items-center justify-center rounded-full bg-surface-container text-primary">
-              <MaterialIcon name="menu_book" size={32} />
-            </div>
-            <p className="text-body-md text-on-surface-variant">
-              No courses yet. Create a course to generate an invite code for parents.
-            </p>
-
-          </div>
+          <EmptyState className="col-span-full" icon="menu_book" title="No courses yet" description="Create a course to get an invite code for parents." />
         ) : (
           courses.map((courseRow, index) => {
             const roster = swimmersByCourse.get(courseRow.id) ?? []

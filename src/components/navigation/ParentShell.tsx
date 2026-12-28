@@ -76,7 +76,7 @@ export function ParentShell({
   }
 
   return (
-    <div className={`flex min-h-svh w-full max-w-full flex-col overflow-x-hidden pt-[calc(3.5rem+env(safe-area-inset-top))] text-on-surface bg-surface ${publicPreview ? '' : 'md:pl-64'}`}>
+    <div className={`flex min-h-svh w-full max-w-full flex-col overflow-x-clip pt-[calc(3.5rem+env(safe-area-inset-top))] text-on-surface bg-surface ${publicPreview ? '' : 'md:pl-64'}`}>
       <AppNavigationHeader
         {...navProps}
         profileHref={PARENT_ACCOUNT_PATH}
@@ -103,7 +103,7 @@ export function ParentShell({
           <a href="#courses" className="flex min-h-14 items-center px-3 text-sm font-semibold text-sky-800">Courses</a>
           <a href="#registration" className="flex min-h-14 items-center px-3 text-sm font-semibold text-sky-800">Get started</a>
         </nav>
-      ) : <MobileTabNav {...navProps} />}
+      ) : <MobileTabNav {...navProps} activeHref={pathname === SETTINGS_PATH ? PARENT_ACCOUNT_PATH : activePath} />}
     </div>
   )
 }

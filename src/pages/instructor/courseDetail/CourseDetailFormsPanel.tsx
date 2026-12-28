@@ -200,14 +200,14 @@ export function CourseDetailFormsPanel({
   return (
     <div className="flex flex-col gap-4">
       <SectionCard
-        title="Questionnaires for this course"
+        title="Forms for this course"
         icon="assignment"
         description="Manage the forms assigned to this course."
         action={
           <button
             type="button"
             onClick={() => onNavigate(instructorCourseFormPath(courseId))}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-sky-700 px-3 text-sm font-semibold text-white hover:bg-sky-700"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-white hover:bg-primary-hover"
           >
             <MaterialIcon name="add" size={18} />
             Create form

@@ -3,6 +3,7 @@ import type { Booking, Payment } from '../../lib/api/paypal'
 import { parentEnrollPath, PARENT_WAITLIST_PATH } from '../../lib/appNavigation'
 import { useAppPath } from '../../hooks/useAppPath'
 import { money } from '../../lib/billing'
+import { placeLabel } from '../../lib/directions'
 import { addMinutesToClock, formatTimeRange12h, weekdayLong } from '../../lib/courseSchedule'
 import { formatDateOnlyForDisplay } from '../../lib/dateOnly'
 import { PAYMENTS_DEMO } from '../../lib/paymentMode'
@@ -107,7 +108,7 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
             <p className="mt-1 text-lg font-bold tracking-tight sm:text-xl">{value}</p>
           </div>)}
         </div>
-        <p className="text-xs text-slate-600" role="status">{updated && 'Updated '+updated.toLocaleTimeString()}</p>
+        <p className="text-xs text-slate-600" role="status">{updated && 'Updated '+updated.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</p>
       </section>
       {plans}
     </div>
@@ -140,7 +141,7 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
             <div className="min-w-0 text-sm">
               <p className="font-semibold">{weekdayLong(b.day_of_week)} · {formatTimeRange12h(b.slot_start_time,addMinutesToClock(b.slot_start_time,d.minutes)||b.slot_start_time)}</p>
               <p className="text-xs text-slate-600">{d.timezone}</p>
-              <p className="mt-1 text-slate-600">{[d.facility,d.address].filter(Boolean).join(' · ')}</p>
+              <p className="mt-1 text-slate-600">{placeLabel(d.facility,d.address)}</p>
               <details className="mt-1"><summary className="min-h-11 cursor-pointer py-3 font-semibold text-sky-800">Booking details</summary>
                 <p>{d.start && formatDateOnlyForDisplay(d.start)} – {d.end ? formatDateOnlyForDisplay(d.end) : 'Ongoing'}</p>
                 <p>{d.notes}</p>

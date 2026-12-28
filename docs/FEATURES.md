@@ -8,7 +8,7 @@ Audited December 28, 2026 against the code and the client requests from November
 | Feature | Status | Notes |
 | --- | --- | --- |
 | Sign up, sign in, stay signed in | Checked | Confirmation and reset emails not tested live. A dropped connection no longer signs people out. |
-| Shared instructor link | Fixed, checked | Visitors who were not signed in got an error. Needs migration 59. |
+| Shared instructor link | Fixed, checked | Visitors who were not signed in got an error. Checked live December 28. |
 | Find a course by search, list or map | Checked | Map uses saved coordinates only. |
 | Join by course code or invite link | Checked | Joins immediately, without instructor approval. |
 | Request a weekly time | Checked | Add a student, family member or yourself on the same screen. |
@@ -32,7 +32,7 @@ Audited December 28, 2026 against the code and the client requests from November
 | Weekly time assignment | Checked | Open another time from a full one. |
 | Attendance and roster | Screen checked | Days without a Session lead to the next one. |
 | Students | Checked | One card per student across courses. |
-| Private notes | Checked | Only the author can read them. Needs migration 59. |
+| Private notes | Checked | Only the author can read them. |
 | Forms and daily check | Checked | One tap adds the daily check. |
 | Progress logs | Built | Unsent text is protected. |
 | Booking rules, waitlist, cancel, reopen | Rules checked | Times no longer shift when saved. |

@@ -80,9 +80,9 @@ export function InstructorShell({
                   : /^\/instructor\/courses\/[^/]+\/edit\/?$/.test(pathname) ? 'Edit course'
                     : pathname === '/instructor/account/public-page' ? 'Public instructor page'
               : pathname === INSTRUCTOR_PROGRESS_LOG_PATH ? 'Log student progress'
-                : pathname === INSTRUCTOR_FORMS_PATH || pathname === `${INSTRUCTOR_FORMS_PATH}/new` ? 'Create questionnaire'
+                : pathname === INSTRUCTOR_FORMS_PATH || pathname === `${INSTRUCTOR_FORMS_PATH}/new` ? 'Create form'
                   : /\/submissions\/[^/]+\/?$/.test(pathname) ? 'Form details'
-                    : /\/edit\/?$/.test(pathname) ? 'Edit questionnaire'
+                    : /\/edit\/?$/.test(pathname) ? 'Edit form'
                       : matchInstructorDeckPath(pathname) ? 'Session roster'
                         : /\/slots\/[^/]+\/?$/.test(pathname) ? 'Session time'
                           : matchInstructorSwimmerPath(pathname) ? 'Student details'
@@ -93,7 +93,7 @@ export function InstructorShell({
   )
 
   return (
-    <div className="flex min-h-svh w-full max-w-full flex-col overflow-x-hidden bg-surface pt-[calc(3.5rem+env(safe-area-inset-top))] text-on-surface md:pl-64">
+    <div className="flex min-h-svh w-full max-w-full flex-col overflow-x-clip bg-surface pt-[calc(3.5rem+env(safe-area-inset-top))] text-on-surface md:pl-64">
       <AppNavigationHeader
         {...navProps}
         profileHref={INSTRUCTOR_ACCOUNT_PATH}
@@ -109,12 +109,12 @@ export function InstructorShell({
       <DesktopSidebar {...navProps} settingsHref={SETTINGS_PATH} brandName={branding.businessName || APP_NAME} accountRole="instructor" accountName={instructorName} branding={branding} />
 
       <main
-        className={`mx-auto flex w-full max-w-md flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-8 ${wideContent ? 'md:max-w-[1600px]' : 'md:max-w-4xl'}`}
+        className={`mx-auto flex w-full max-w-2xl flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-8 ${wideContent ? 'md:max-w-[1600px]' : 'md:max-w-4xl'}`}
       >
         {children}
       </main>
 
-      <MobileTabNav {...navProps} />
+      <MobileTabNav {...navProps} activeHref={pathname === SETTINGS_PATH ? INSTRUCTOR_ACCOUNT_PATH : activePath} />
     </div>
   )
 }

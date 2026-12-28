@@ -4,6 +4,9 @@ import { bookingSettings } from '../../lib/api/paypal'
 import { setCourseDiscoveryVisibility, setFacilityDiscoveryVisibility } from '../../lib/api/bookingRequests'
 import { fetchInstructorLocations, type InstructorLocation } from '../../lib/api/instructorLocations'
 import { formatAppError } from '../../lib/errors'
+import { AlertMessage, Disclosure, Field } from '../ui'
+import { ActionButton as Button } from '../ui/ActionButton'
+import { controlClass } from '../ui/styles'
 
 export function BookingControls({course}:{course:string}){
   const {user}=useAuth()
@@ -31,18 +34,20 @@ export function BookingControls({course}:{course:string}){
     }catch(e){fail(formatAppError(e))}
     finally{wait(false)}
   }
-  return <details>
-    <summary className="cursor-pointer font-semibold">Booking settings {settings?.is_public?'· Public':''}</summary>
-    {settings && <fieldset disabled={busy} className="grid gap-2 py-2">
-      <p>Accept new requests on your calendar before families can pay.</p>
-      <p>Publish your instructor profile and list this course first. Publishing sessions makes the selected facility, address and notes public.</p>
-      <select aria-label="Booking facility" value={facility} onChange={e=>select(e.target.value)} className="border p-2">
-        <option value="">Use course location</option>
-        {locations.map(l=><option value={l.id} key={l.id}>{l.name} · {l.address}</option>)}
-      </select>
-      <button type="button" className="rounded-lg bg-primary p-3 text-white" onClick={()=>void update('publish')}>Publish facility and sessions</button>
-      {settings.is_public && <button type="button" onClick={()=>void update('hide')}>Hide course from discovery</button>}
+  return <Disclosure title={settings?.is_public ? 'Public booking · On' : 'Public booking'} icon="public">
+    {settings && <fieldset disabled={busy} className="grid gap-4">
+      <p className="text-sm text-slate-600">Families send a request and you accept it on your calendar before they can pay. Your instructor profile must be published first. The location, address and access notes become public.</p>
+      <Field id="booking-facility" label="Booking location">
+        <select id="booking-facility" value={facility} onChange={e=>select(e.target.value)} className={controlClass}>
+          <option value="">Use course location</option>
+          {locations.map(l=><option value={l.id} key={l.id}>{[l.name,l.address].filter(Boolean).join(' · ')}</option>)}
+        </select>
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" disabled={busy} onClick={()=>void update('publish')}>{settings.is_public?'Update public booking':'Open to public booking'}</Button>
+        {settings.is_public && <Button type="button" variant="secondary" disabled={busy} onClick={()=>void update('hide')}>Hide from discovery</Button>}
+      </div>
     </fieldset>}
-    {error && <p role="alert">{error}</p>}
-  </details>
+    {error && <AlertMessage>{error}</AlertMessage>}
+  </Disclosure>
 }

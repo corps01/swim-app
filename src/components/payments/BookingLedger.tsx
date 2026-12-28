@@ -12,6 +12,7 @@ import { useAppPath } from '../../hooks/useAppPath'
 import { watchBookings } from '../../lib/api/bookingRequests'
 import { BookingPolicy } from './BookingPolicy'
 import { acceptBookingPolicy, bookingLedger, type Booking, type Payment } from '../../lib/api/paypal'
+import { placeLabel } from '../../lib/directions'
 import { addMinutesToClock, formatTimeRange12h, weekdayLong } from '../../lib/courseSchedule'
 import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import { PAYMENTS_DEMO } from '../../lib/paymentMode'
@@ -36,7 +37,7 @@ function Receipt({payment:p}:{payment:Payment}){
     ['Course',s.course],
     ['Weekly time',time(s.day,s.time,s.minutes)],
     ['Season',season(s.start,s.end)],
-    ['Location',[s.facility,s.address].filter(Boolean).join(', ')],
+    ['Location',placeLabel(s.facility,s.address)],
     ['PayPal account',p.payer_email],
     ['Reference',p.paypal_capture_id],
     ['Refunded',p.refunded_amount>0 && usd(p.refunded_amount)],
@@ -159,7 +160,7 @@ export function BookingLedger({course,plans,openOnly=false,onRefresh}:{course?:s
           <dl className="grid gap-2 text-sm">
             <div><dt className="text-on-surface-variant">Weekly time</dt><dd className="font-semibold">{time(b.day_of_week,b.slot_start_time,b.details.minutes)}</dd></div>
             {b.details.start && <div><dt className="text-on-surface-variant">Season</dt><dd className="font-semibold">{season(b.details.start,b.details.end)}</dd></div>}
-            {(b.details.facility || b.details.address) && <div><dt className="text-on-surface-variant">Location</dt><dd className="font-semibold">{[b.details.facility,b.details.address].filter(Boolean).join(', ')}</dd>
+            {(b.details.facility || b.details.address) && <div><dt className="text-on-surface-variant">Location</dt><dd className="font-semibold">{placeLabel(b.details.facility,b.details.address)}</dd>
               {b.details.notes && <dd>{b.details.notes}</dd>}</div>}
             {b.details.price>0 && <div><dt className="text-on-surface-variant">Booking price</dt><dd className="font-semibold tabular-nums">{usd(b.details.price)}</dd></div>}
           </dl>

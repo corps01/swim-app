@@ -229,3 +229,5 @@ Apply [49](../../supabase/migrations/20261216000900_49_in_app_events.sql) after 
 [58](../../supabase/migrations/20261218000200_58_family_today_openings.sql) follows 57 and adds an authenticated family lookup for [Parent Today](../INSTRUCTOR_WAITLIST.md#parent-today).
 
 [59](../../supabase/migrations/20261228000100_59_public_page_and_private_notes.sql) requires 53. It restores the public instructor page for signed-out visitors, removes course codes from that page and adds instructor-only student notes. Safe to replay. Replaying 24 afterwards undoes the page repair, so run 59 again.
+
+[60](../../supabase/migrations/20261228000200_60_student_next_session.sql) requires 33 and the private schema from 34. A booking's next Session and its cancellation cutoff now follow the student's own weekly time, with cancelled and shifted days applied. `get_my_course_bookings` also returns the course time zone. Live December 28. Safe to replay. Replaying 33 afterwards undoes it, so run 60 again.

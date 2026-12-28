@@ -31,7 +31,7 @@ export function Field({
           )}
           {error ? (
             <div className="min-w-0 break-words text-label-sm text-error" role="status" title={error}>{error}</div>
-          ) : hint ? <div className="text-label-sm text-primary">{hint}</div> : null}
+          ) : hint ? <div className="text-xs text-slate-600">{hint}</div> : null}
         </div>
       ) : null}
       {children}

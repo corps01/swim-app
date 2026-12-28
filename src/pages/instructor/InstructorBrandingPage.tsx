@@ -75,7 +75,7 @@ export function InstructorBrandingPage() {
       screenTitle="Branding"
       onBack={() => goBack(BUSINESS_SETTINGS_PATH)}
     >
-      <div className="flex flex-col gap-4 px-margin-screen pb-10">
+      <div className="flex flex-col gap-4 px-margin-screen pb-10 pt-5">
         {error ? <AlertMessage>{error}</AlertMessage> : null}
         {!branding && error ? <Button type="button" variant="secondary" className="self-start" onClick={() => { setError(null); setLoadAttempt(value => value + 1) }}>Retry</Button> : !branding ? <SkeletonRows count={3} label="Loading branding…" /> : (
           <form onSubmit={(event) => void save(event)} className="flex flex-col gap-4">
@@ -113,7 +113,7 @@ export function InstructorBrandingPage() {
               <Input label="Plural" maxLength={40} value={branding.studentTermPlural} onChange={(event) => setBranding({ ...branding, studentTermPlural: event.target.value })} />
             </section>
             {notice ? <p role="status" className="text-sm text-sky-800">{notice}</p> : null}
-            <Button type="submit" disabled={saving} className="rounded-lg bg-sky-800 text-white">{saving ? 'Saving…' : 'Save branding'}</Button>
+            <Button type="submit" disabled={saving} className="rounded-lg bg-primary hover:bg-primary-hover text-white">{saving ? 'Saving…' : 'Save branding'}</Button>
           </form>
         )}
       </div>

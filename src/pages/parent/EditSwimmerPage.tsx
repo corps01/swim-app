@@ -193,8 +193,8 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
   const displayName = `${swimmer.firstName} ${swimmer.lastName}`
 
   return (
-    <RoleFlowLayout title="Edit student profile" subtitle={displayName} onBack={requestBack} onSignOut={onSignOut} variant="flow">
-      <div className="flex flex-col gap-4 pb-8 pt-4">
+    <RoleFlowLayout title="Edit student profile" onBack={requestBack} onSignOut={onSignOut} variant="flow">
+      <div className="flex flex-col gap-4 pb-8">
         {dirty ? (
           <div className="flex items-center justify-between rounded-2xl bg-amber-500/10 px-3.5 py-3">
             <p className="flex items-center gap-2 text-label-md text-on-surface">
@@ -211,8 +211,8 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
           </div>
         ) : null}
 
-        <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm">
-          <div className="relative mb-3">
+        <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+          <div>
             <ProfilePhotoEditor name={`${swimmer.firstName} ${swimmer.lastName}`} avatarUrl={avatarUrl} size="2xl" onChange={handlePhoto} />
           </div>
           <h2 className="text-headline-md text-on-surface">{displayName}</h2>
@@ -262,12 +262,12 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
             ) : null}
 
             <div className="rounded-2xl bg-surface-container-high/60 p-3.5">
-              <p className="text-label-sm font-bold uppercase tracking-wider text-primary">Enrolled programs</p>
+              <p className="text-label-sm font-bold uppercase tracking-wider text-primary">Enrolled courses</p>
               <div className="mt-2">
                 <EnrollmentSummary enrollments={swimmer.enrollments} />
               </div>
               <p className="mt-2 text-body-sm italic text-on-surface-variant">
-                To change course or level, contact your instructor.
+                To change a course, contact your instructor.
               </p>
             </div>
           </section>
@@ -317,17 +317,17 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
                 >
                   Discard edits
                 </Button>
-                <Button type="button" fullWidth className="rounded-full" onClick={() => setDiscardOpen(false)}>
+                <Button type="button" fullWidth className="rounded-lg" onClick={() => setDiscardOpen(false)}>
                   Keep editing
                 </Button>
               </div>
             </section>
           ) : null}
 
-          <Button type="submit" fullWidth className="h-14 rounded-full" disabled={saving}>
+          <Button type="submit" fullWidth className="h-14 rounded-lg" disabled={saving}>
             {saving ? 'Saving…' : 'Save changes'}
           </Button>
-          <Button type="button" variant="secondary" fullWidth className="rounded-full" onClick={requestBack}>
+          <Button type="button" variant="secondary" fullWidth className="rounded-lg" onClick={requestBack}>
             Cancel
           </Button>
         </form>

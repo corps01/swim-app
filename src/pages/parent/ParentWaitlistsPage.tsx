@@ -3,7 +3,7 @@ import { useMinuteClock } from '../../hooks/useMinuteClock'
 import { MyInstructorLists } from './FamilyOpeningPreferences'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
-import { AlertMessage, Card, EmptyState } from '../../components/ui'
+import { AlertMessage, Card, EmptyState, MaterialIcon } from '../../components/ui'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { acceptCourseWaitlistOffer, declineCourseWaitlistOffer, fetchMyCourseWaitlist, leaveCourseWaitlist, type ParentWaitlistEntry } from '../../lib/api/courseWaitlist'
 import { bookingPaymentPath, parentSwimmerCoursePath, PARENT_COURSES_PATH, parentEnrollPath } from '../../lib/appNavigation'
@@ -61,14 +61,14 @@ export function ParentWaitlistsPage({onNavigate}:{onNavigate:(path:string)=>void
   return <ParentShell activePath={PARENT_COURSES_PATH} onNavigate={onNavigate} screenTitle="My waitlists" onBack={()=>onNavigate(PARENT_COURSES_PATH)}>
     <div className="grid min-w-0 gap-4 py-5 text-ocean-navy">
       <MyInstructorLists />
-      <h2 className="font-bold">Course waitlists</h2>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-slate-600">Respond before your offer expires. No payment is taken here.</p>
-        <Button variant="secondary" disabled={loading || !!busy} onClick={()=>void load()}>Refresh</Button>
+      <div className="flex items-start justify-between gap-2">
+        <div><h2 className="font-bold">Course waitlists</h2>
+          <p className="mt-1 text-sm text-slate-600">Respond before your offer expires. No payment is taken here.</p></div>
+        <Button variant="ghost" leadingIcon={<MaterialIcon name="refresh" size={18}/>} disabled={loading || !!busy} onClick={()=>void load()}>Refresh</Button>
       </div>
       {error && <AlertMessage>{parentErrorMessage(error)}</AlertMessage>}
       {loading && !rows.length ? <SkeletonRows label="Loading waitlists" count={3}/> :
-        !rows.length && !error ? <EmptyState title="No active course waitlists" description="Choose a full Session marked Join waitlist to request a place." icon="event_available" action={<Button onClick={() => onNavigate(parentEnrollPath({ from: PARENT_COURSES_PATH }))}>Find a course</Button>} /> :
+        !rows.length && !error ? <EmptyState title="No active course waitlists" description="When a session time is full, choose Join waitlist on it and it appears here." icon="event_available" action={<Button onClick={() => onNavigate(parentEnrollPath({ from: PARENT_COURSES_PATH }))}>Find a course</Button>} /> :
         <ul className="grid gap-3">{rows.map(row=>{
           const offered = row.status==='offered'
           const expires = row.offer_expires_at ? new Date(row.offer_expires_at) : null

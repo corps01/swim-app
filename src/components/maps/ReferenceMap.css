@@ -234,19 +234,6 @@
 .reference-map-popup button[aria-pressed='true'] {
   background: var(--map-avatar);
 }
-
-@media (prefers-color-scheme: dark) {
-  .reference-map-frame {
-    --map-controls: theme('colors.zinc.900');
-    --map-land: theme('colors.zinc.950');
-    --map-ink: theme('colors.zinc.100');
-    --map-muted: theme('colors.zinc.300');
-    --map-divider: theme('colors.zinc.700');
-    --map-accent: theme('colors.emerald.200');
-    --map-avatar: theme('colors.emerald.950');
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .reference-map-frame { --map-motion: 0ms; }
 }

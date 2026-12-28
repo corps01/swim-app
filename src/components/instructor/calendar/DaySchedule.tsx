@@ -32,15 +32,15 @@ export function CalendarDayStrip({ date, sessions, loading = false, onDate }: {
   date: string; sessions: CalendarSession[]; loading?: boolean; onDate: (date: string) => void
 }) {
   const range = calendarRange('week', date)
-  return <nav className="overflow-x-auto border-b border-slate-200 bg-white px-0 py-3 sm:px-3" aria-label="Select calendar date">
-    <div className="grid min-w-[308px] grid-cols-7 sm:gap-1">
+  return <nav className="overflow-x-auto border-b border-slate-200 bg-white px-1.5 py-3 sm:px-3" aria-label="Select calendar date">
+    <div className="grid min-w-[308px] grid-cols-7 gap-0.5 sm:gap-1">
     {calendarDates(range.start, range.end).map(day => {
       const open = sessions.filter(s => s.date === day && isAssignableCalendarSession(s)).reduce((total, s) => total + (s.remaining ?? 0), 0)
       const active = day === date
       return <button type="button" key={day} onClick={() => onDate(day)} aria-pressed={active}
         aria-label={`${calendarDateLabel(day, { weekday: 'long', month: 'short', day: 'numeric' })}, ${loading ? 'availability pending' : `${open} open places`}`}
-        className={cn('flex min-h-16 min-w-11 flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-xs transition-colors', active ? 'bg-[#0B2545] text-white shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-slate-100')}>
-        <span className="flex flex-wrap items-center justify-center gap-1"><span className="text-[11px] sm:text-xs">{calendarDateLabel(day, { weekday: 'short' })}</span><strong className="text-base">{Number(day.slice(8))}</strong></span>
+        className={cn('flex min-h-16 !min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-xs transition-colors', active ? 'bg-[#0B2545] text-white shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-slate-100')}>
+        <span className="flex flex-col items-center justify-center sm:flex-row sm:gap-1"><span className="text-[11px] sm:text-xs">{calendarDateLabel(day, { weekday: 'short' })}</span><strong className="text-base">{Number(day.slice(8))}</strong></span>
         <span className={cn('text-[11px] font-semibold sm:text-xs', !active && (open ? 'text-sky-800' : 'text-slate-500'))}>{!loading && open ? `${open} open` : '—'}</span>
       </button>
     })}
@@ -131,10 +131,10 @@ function SessionRow({ session: s, status, onOpen, onAssign, onReview, onChange, 
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <div className="w-full min-w-0 sm:w-auto sm:flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="min-w-0 break-words text-sm font-bold text-slate-900">{s.courseName}</h3>{!s.cancelled && <span className={cn('whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold shadow-sm', full ? 'bg-primary text-on-primary' : 'bg-white text-sky-800')}>{full ? `Full · ${s.childIds.length}/${s.capacity}` : `${s.childIds.length}${s.capacity == null ? '' : `/${s.capacity}`} assigned`}</span>}</div><p className="break-words text-[11px] text-slate-500">{s.location}{s.locationDetail ? ` · ${s.locationDetail}` : ''}</p></div>
         <div className="flex w-full flex-wrap items-center gap-1.5 pt-1 sm:w-auto sm:shrink-0 sm:justify-end sm:pt-0">
-          {s.cancelled ? <Button size="sm" variant="ghost" onClick={() => onChange ? onChange(s) : onOpen(s)} className="rounded-full px-3 text-xs text-sky-800">Edit change →</Button> : <>
-            {assignable && <Button size="sm" variant="secondary" onClick={() => onAssign(s)} aria-label={`Assign student to ${s.courseName}, ${formatTime12h(s.start)}, ${s.remaining} open places`} className="rounded-full border-amber-200 bg-amber-50 px-3 text-label-sm text-amber-800 hover:bg-amber-100">+{s.remaining} open</Button>}
-            {onChange && <Button size="sm" variant="ghost" onClick={() => onChange(s)} className="rounded-full px-3 text-label-sm text-sky-800 hover:bg-white">Change</Button>}
-            {s.childIds.length > 0 && <Button size="sm" onClick={() => onOpen(s)} aria-label={`Open roster for ${s.courseName}, ${formatTime12h(s.start)}`} trailingIcon={<MaterialIcon name="arrow_forward" size={15}/>} className="rounded-full bg-primary px-3 text-label-sm text-on-primary hover:bg-primary">Roster</Button>}
+          {s.cancelled ? <Button size="sm" variant="ghost" onClick={() => onChange ? onChange(s) : onOpen(s)} className="rounded-lg px-3 text-xs text-sky-800">Edit change →</Button> : <>
+            {assignable && <Button size="sm" variant="secondary" onClick={() => onAssign(s)} aria-label={`Assign student to ${s.courseName}, ${formatTime12h(s.start)}, ${s.remaining} open places`} className="rounded-lg border-amber-200 bg-amber-50 px-3 text-label-sm text-amber-800 hover:bg-amber-100">+{s.remaining} open</Button>}
+            {onChange && <Button size="sm" variant="ghost" onClick={() => onChange(s)} className="rounded-lg px-3 text-label-sm text-sky-800 hover:bg-white">Change</Button>}
+            {s.childIds.length > 0 && <Button size="sm" onClick={() => onOpen(s)} aria-label={`Open roster for ${s.courseName}, ${formatTime12h(s.start)}`} trailingIcon={<MaterialIcon name="arrow_forward" size={15}/>} className="rounded-lg bg-primary px-3 text-label-sm text-on-primary hover:bg-primary">Roster</Button>}
           </>}
         </div>
       </div>
@@ -152,7 +152,7 @@ function SessionRow({ session: s, status, onOpen, onAssign, onReview, onChange, 
         <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-1.5 rounded text-xs text-slate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-800 [&::-webkit-details-marker]:hidden">
           <span className="flex shrink-0 -space-x-1">{students.slice(0, 2).map(student => <ProfileAvatar key={student.childId} firstName={student.firstName} lastName={student.lastName} size="xs"/>)}</span>
           <span className="min-w-28 flex-1 truncate">{students.slice(0, 2).map(student => `${student.firstName} ${student.lastName}`).join(' · ')}{students.length > 2 && ` +${students.length - 2}`}</span>
-          {students.some(student => student.budsRequired) && ready.due && <span className="flex shrink-0 items-center gap-1 text-[11px] font-semibold"><span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-emerald-700"><MaterialIcon name="check" size={11}/>{budsClearedCount} clear</span>{budsMissingCount > 0 && <span className="whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-amber-800">{budsMissingCount} missing</span>}{budsReviewCount > 0 && <span className="whitespace-nowrap rounded-full border border-red-200 bg-red-50 px-1.5 py-0.5 text-red-700">{budsReviewCount} review</span>}</span>}
+          {students.some(student => student.budsRequired) && ready.due && <span className="flex shrink-0 items-center gap-1 text-[11px] font-semibold"><span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-emerald-700"><MaterialIcon name="check" size={11}/>{budsClearedCount} cleared</span>{budsMissingCount > 0 && <span className="whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-amber-800">{budsMissingCount} missing</span>}{budsReviewCount > 0 && <span className="whitespace-nowrap rounded-full border border-red-200 bg-red-50 px-1.5 py-0.5 text-red-700">{budsReviewCount} review</span>}</span>}
           {students.some(student => student.hasMedicalFlag) && <span aria-label="Medical note on file" title="Medical note on file"><MaterialIcon name="health_and_safety" size={14} className="text-amber-800"/></span>}
           <MaterialIcon name="expand_more" size={16} className="shrink-0 transition-transform group-open:rotate-180"/>
         </summary>

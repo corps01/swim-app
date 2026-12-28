@@ -137,10 +137,10 @@ export function NotificationPanel({
                   <MaterialIcon name={item.type === 'cheer' ? 'celebration' : icon} size={18} />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-1 break-words">
-                  <span className="flex flex-wrap items-center gap-x-2 text-xs text-on-surface-variant">
+                  <span className="flex flex-wrap items-center gap-x-3 text-xs text-on-surface-variant">
                     {unread && <span className="size-2 rounded-full bg-secondary"><span className="sr-only">Unread</span></span>}
                     <span className={`text-[11px] font-semibold ${color}`}>{category}</span>
-                    <time className="tabular-nums" dateTime={item.created_at} title={fullDate.format(new Date(item.created_at))}>· {compact ? age(item.created_at) : fullDate.format(new Date(item.created_at))}</time>
+                    <time className="tabular-nums" dateTime={item.created_at} title={fullDate.format(new Date(item.created_at))}>{compact ? age(item.created_at) : fullDate.format(new Date(item.created_at))}</time>
                   </span>
                   <span className={`text-sm font-semibold leading-5 text-primary ${compact ? 'line-clamp-2' : ''}`}>{item.title}</span>
                   <span className={`text-pretty text-on-surface-variant ${compact ? 'line-clamp-2 text-xs leading-[1.125rem]' : 'text-sm leading-5'}`}>{item.body}</span>

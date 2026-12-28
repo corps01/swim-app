@@ -278,28 +278,27 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
       {loading ? <SkeletonRows label="Loading form builder" count={5} /> : loadError ? (
         <div className="flex flex-col items-start gap-3"><AlertMessage>{loadError}</AlertMessage><Button type="button" variant="secondary" onClick={() => setLoadAttempt((n) => n + 1)}>Retry</Button></div>
       ) : (
-        <form onSubmit={(event) => void handleSave(event)} className="-mt-3 flex flex-col gap-3 pb-6">
+        <form onSubmit={(event) => void handleSave(event)} className="flex flex-col gap-4 pb-6">
           {discardOpen ? <DiscardChangesPrompt description="Your changes to this form have not been saved." onKeep={() => setDiscardOpen(false)} onDiscard={onBack} /> : null}
           {error ? <AlertMessage>{error}</AlertMessage> : null}
-          <header className="sticky top-[calc(4rem+3.5rem+env(safe-area-inset-top))] z-30 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-white p-3 shadow-sm">
+          <header className="z-30 flex flex-col gap-2 sm:sticky sm:top-[calc(4rem+env(safe-area-inset-top))] sm:flex-row sm:items-center rounded-2xl border border-slate-100 bg-white p-3 shadow-sm sm:justify-between">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <div className="min-w-0 flex-1">
                 <label htmlFor="form-title" className="sr-only">Form title</label>
                 <input id="form-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Untitled form" className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-lg font-bold text-slate-900 hover:border-slate-200 focus:border-sky-700 focus:outline-none" />
                 <div className="px-2 text-xs text-slate-500">{selected.length} field{selected.length === 1 ? '' : 's'} · {courseLinks.length} course{courseLinks.length === 1 ? '' : 's'}</div>
               </div>
-              <Badge className="hidden sm:inline-flex h-5 px-2 text-[11px]" tone={isActive ? 'success' : 'neutral'}>{isActive ? 'Active' : 'Inactive'}</Badge>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between gap-2">
               <label className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-700">
                 <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} className="size-4 accent-sky-700" />
                 Active
               </label>
-              <Button type="submit" disabled={saving || uploadingLogo} className="min-h-11 rounded-lg bg-sky-800 px-4 text-white hover:bg-sky-800">{saving ? 'Saving…' : 'Save form'}</Button>
+              <Button type="submit" disabled={saving || uploadingLogo} className="min-h-11 rounded-lg bg-primary px-4 text-white hover:bg-primary-hover">{saving ? 'Saving…' : 'Save form'}</Button>
             </div>
           </header>
 
-          <div className="grid min-h-0 grid-cols-1 gap-3 xl:h-[calc(100svh-190px)] xl:grid-cols-[290px_minmax(480px,1fr)_310px]">
+          <div className="grid min-h-0 grid-cols-1 gap-3 xl:h-[calc(100svh-190px)] xl:grid-cols-[minmax(200px,250px)_minmax(0,1fr)_minmax(230px,300px)]">
             <aside aria-label="Field palette" className="rounded-2xl border border-slate-100 bg-white p-3 shadow-sm xl:h-full xl:min-h-0 xl:overflow-y-auto">
               <h2 className="font-bold text-slate-900">Add fields</h2>
               <p className="mt-1 text-sm text-slate-600">Click to add or drag onto the form.</p>

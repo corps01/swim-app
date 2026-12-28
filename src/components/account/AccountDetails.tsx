@@ -99,7 +99,7 @@ export function AccountDetails({ role, onNavigate, onSignOut }: AccountPageProps
                   <button
                     type="submit"
                     disabled={savingPhone}
-                    className="inline-flex min-h-11 items-center justify-center rounded-lg bg-sky-800 px-4 text-sm font-semibold text-white shadow-xs hover:bg-sky-800 disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-xs hover:bg-primary-hover disabled:opacity-50"
                   >
                     {savingPhone ? 'Saving…' : 'Save phone'}
                   </button>

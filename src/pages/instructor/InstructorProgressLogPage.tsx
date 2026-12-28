@@ -10,6 +10,7 @@ import {
   fetchSwimmerDateOfBirth,
   type SessionDeckSwimmer,
 } from '../../lib/api/sessionDeck'
+import { tidyScheduleDays } from '../../lib/courseSchedule'
 import { fetchInstructorSwimmers } from '../../lib/api/instructorSwimmers'
 import {
   instructorProgressLogPath,
@@ -177,7 +178,7 @@ export function InstructorProgressLogPage() {
   }
 
   const courseSubtitle = courseMeta?.name ?? (courseId ? 'Course session' : '')
-  const scheduleLine = courseMeta?.scheduleDetails?.trim() || courseMeta?.location?.trim() || ''
+  const scheduleLine = tidyScheduleDays(courseMeta?.scheduleDetails) || courseMeta?.location?.trim() || ''
 
   const canSubmit = Boolean(note.trim() || photoFiles.length > 0) && !submitting && (!photoFiles.length || photoConsent)
 
@@ -192,7 +193,7 @@ export function InstructorProgressLogPage() {
       >
         <div className="flex min-h-64 flex-col items-center justify-center gap-3 px-margin-screen">
           <p className="text-body-md text-on-surface-variant">Choose a student to log progress.</p>
-          <Button type="button" variant="secondary" className="rounded-full" onClick={leaveLog}>
+          <Button type="button" variant="secondary" className="rounded-lg" onClick={leaveLog}>
             Go to students
           </Button>
         </div>
@@ -330,7 +331,7 @@ export function InstructorProgressLogPage() {
                     <figcaption className="truncate px-2 py-1 text-label-sm text-on-surface-variant">{photoFiles[index]?.name}</figcaption>
                   </figure>
                 ))}
-                <button type="button" className="min-h-11 rounded-full border border-outline-variant px-3 text-label-md text-on-surface" onClick={clearPhoto}>
+                <button type="button" className="min-h-11 rounded-lg border border-outline-variant px-3 text-label-md text-on-surface" onClick={clearPhoto}>
                   Remove all photos
                 </button>
               </div>
@@ -423,7 +424,7 @@ export function InstructorProgressLogPage() {
         <div className="mx-auto flex max-w-lg flex-col gap-2">
           <Button
             type="button"
-            className="min-h-[52px] w-full rounded-full text-label-lg font-bold shadow-[0_8px_20px_-4px_rgba(8,145,178,0.35)]"
+            className="min-h-[52px] w-full rounded-lg text-label-lg font-bold shadow-[0_8px_20px_-4px_rgba(8,145,178,0.35)]"
             disabled={!canSubmit}
             onClick={() => void handleSubmit()}
           >

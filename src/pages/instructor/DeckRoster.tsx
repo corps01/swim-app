@@ -75,7 +75,7 @@ export function DeckRoster({
           <button
             type="button"
             onClick={onShare}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-sky-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-sky-700"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm hover:bg-primary-hover"
           >
             <MaterialIcon name="ios_share" size={18} />
             Share invite

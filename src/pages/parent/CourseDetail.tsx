@@ -165,7 +165,7 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
       ) : !match.enrollment ? (
         <div className="flex flex-col items-start gap-3 pb-8">
           <p className="text-body-md text-on-surface-variant">None of your students are in this course.</p>
-          <Button type="button" variant="secondary" className="rounded-full" onClick={() => onNavigate(PARENT_COURSES_PATH)}>
+          <Button type="button" variant="secondary" className="rounded-lg" onClick={() => onNavigate(PARENT_COURSES_PATH)}>
             Back to courses
           </Button>
         </div>
@@ -380,7 +380,7 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
                     <p className="truncate font-mono text-headline-sm tracking-wide text-on-surface">{courseCode}</p>
                   </div>
                 </div>
-                <button type="button" className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-primary-fixed px-3.5 text-label-md text-on-primary-fixed-variant" onClick={() => void copyCode()}>
+                <button type="button" className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg bg-primary-fixed px-3.5 text-label-md text-on-primary-fixed-variant" onClick={() => void copyCode()}>
                   <MaterialIcon name="content_copy" size={18} />
                   Copy code
                 </button>

@@ -209,7 +209,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
 
         {(loading || swimmers.length > 0) ? (
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto py-1" role="group" aria-label="Filter by student">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter by student">
             {loading && swimmers.length === 0 && <LoadingSkeleton label="Loading students">
               <div className="flex gap-2">
                 <div className="h-9 w-20 rounded-lg bg-aqua-mist" />
@@ -267,11 +267,11 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                 Add yourself or a family member, then pick a course and time. You can also look around first.
               </p>
             </div>
-            <Button type="button" className="rounded-full" onClick={() => onNavigate(parentCreateSwimmerPath(PARENT_HOME_PATH))}>
+            <Button type="button" className="rounded-lg" onClick={() => onNavigate(parentCreateSwimmerPath(PARENT_HOME_PATH))}>
               <MaterialIcon name="add_circle" size={18} />
               Add a student
             </Button>
-            <Button type="button" variant="secondary" className="rounded-full" onClick={() => onNavigate(parentEnrollPath({ from: PARENT_HOME_PATH }))}>
+            <Button type="button" variant="secondary" className="rounded-lg" onClick={() => onNavigate(parentEnrollPath({ from: PARENT_HOME_PATH }))}>
               <MaterialIcon name="search" size={18} />
               Find a course or enter a code
             </Button>

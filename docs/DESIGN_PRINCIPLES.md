@@ -89,7 +89,8 @@ Use the [Discover instructor profile](../src/pages/parent/discover/DiscoverProfi
 | Page background | `bg-surface text-slate-900` (#faf8ff, the app's original background, shared by every screen). Don't set `bg-slate-50` on page roots; `bg-slate-50` is for blocks inside cards. |
 | Card surface | `bg-white border border-slate-100 shadow-sm` |
 | Inner block / row | `bg-slate-50` (hover `bg-slate-100`) |
-| Primary action | `bg-teal-700 hover:bg-teal-800 text-white` |
+| Primary action | `bg-primary hover:bg-primary-hover text-white`, `rounded-lg`, at least 44px tall |
+| Text field | `controlClass` from `src/components/ui/styles.ts` (white, outlined) |
 | Links, active tab, accent text | `text-teal-800` (icons `text-teal-700`, icon chips `bg-teal-50`) |
 | Body / secondary / tertiary text | `text-slate-900` / `text-slate-600` / `text-slate-500` |
 | Positive | `emerald` (banner `bg-emerald-600`, badge `bg-emerald-100 text-emerald-800`) |

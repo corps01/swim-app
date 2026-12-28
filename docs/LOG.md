@@ -1,5 +1,17 @@
 # LOG — what happened
 
+## 2026-12-28 — Interface pass and migration 60
+
+- Checked every family and instructor screen at 390px and 1280px with synthetic data, for full and new accounts. Fixed missing field outlines, sticky headers, mixed fonts, button shapes and colors, uneven spacing, empty states, a dark map and an overlapping form builder.
+- Cancel course moved away from Save, with its own confirmation. Decline now asks first. Cancelling inside the notice period says so before the attempt.
+- My bookings uses the student's own weekly time and the course time zone. Migration 60 applied live after confirming the live functions matched migration 33.
+- Siblings at different times now both show on a course card. Schedule updates drops days that have passed.
+- Ran waiver, check-in, progress, decline, course type, cancel and reopen, and enrollment cancellation in a local copy. Viewed the family account on the live site without changing data. Instructor live review, phones and email remain open.
+
+## 2026-12-28 — Demo release and migration 59
+
+- Pushed the completion pass to `main` and confirmed the new client on Vercel. Ran migration 59 in the Supabase SQL editor, so it has no row in the migration history table. Three published instructor pages load signed out with no course codes; signed-out note reads are refused.
+
 ## 2026-12-28 — Feature audit and completion pass
 
 - Audited every family and instructor feature. See [FEATURES.md](FEATURES.md). Fixed broken steps across booking, waitlists, check-ins, forms, courses, calendar, rosters, payments and notifications.

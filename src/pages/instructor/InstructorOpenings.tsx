@@ -71,7 +71,7 @@ export default function InstructorOpenings() {
               catch(e) { if ((e as Error).name !== 'AbortError') setMessage('Copy the link to share it.') }
             }}>Share</Button>}
           </div>
-        </> : review && <Button onClick={() => navigate(INSTRUCTOR_PUBLIC_PAGE_PATH)}>Publish your instructor page to share</Button>}
+        </> : review && <Button className="text-center" onClick={() => navigate(INSTRUCTOR_PUBLIC_PAGE_PATH)}>Publish your page to share</Button>}
       </section>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-bold">Families{review && ` (${review.families.length})`}</h2>

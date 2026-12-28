@@ -100,6 +100,7 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
     return () => { current = false }
   }, [instructorId, requestVersion])
 
+  const [decliningId, setDecliningId] = useState<string | null>(null)
   async function reviewRequest(request: InstructorBookingRequest, action: 'approve' | 'decline') {
     if (bookingRequestBusy) return
     setReviewError('')
@@ -146,10 +147,16 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
             <p className="mt-1 text-sm text-slate-700">{weekdayLong(r.day_of_week)} · {formatTime12h(r.slot_start_time)} · {r.duration_minutes} min · {r.facility_name || 'Location to confirm'}</p>
           </div>
         </div>
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0">
-          <Button variant="secondary" disabled={!!bookingRequestBusy} onClick={() => void reviewRequest(r, 'decline')}>Decline</Button>
+        {decliningId === r.id ? <div className="grid w-full gap-2 sm:w-auto sm:shrink-0">
+          <p className="text-sm font-semibold text-slate-900">Decline this request? The family is told right away.</p>
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
+            <Button variant="secondary" className="whitespace-nowrap px-3" disabled={!!bookingRequestBusy} onClick={() => setDecliningId(null)}>Keep request</Button>
+            <Button className="whitespace-nowrap bg-red-600 px-3 hover:bg-red-700" disabled={!!bookingRequestBusy} onClick={() => { setDecliningId(null); void reviewRequest(r, 'decline') }}>Yes, decline</Button>
+          </div>
+        </div> : <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0">
+          <Button variant="secondary" disabled={!!bookingRequestBusy} onClick={() => setDecliningId(r.id)}>Decline</Button>
           <Button disabled={!r.swimmer_id || !!bookingRequestBusy} onClick={() => void reviewRequest(r, 'approve')}>Accept</Button>
-        </div>
+        </div>}
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-amber-900/10 pt-3 text-sm text-slate-600">
         <MaterialIcon name="person" size={17} className="text-secondary" />
@@ -179,7 +186,7 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
   }
 
   return <InstructorShell activeTab="agenda" onNavigate={onNavigate} instructorName={user?.fullName ?? 'Instructor'} screenTitle="Calendar" wideContent>
-    <div className="space-y-3 px-1 pb-6 pt-3 min-[350px]:px-3 sm:px-margin-screen">
+    <div className="space-y-3 px-1 pb-6 pt-4 min-[350px]:px-margin-screen">
       <InstructorAgendaHeroCard compact instructorName={user?.fullName ?? 'Instructor'} timeZone={deviceZone}
         sessions={knownAgenda?.sessions ?? []} loading={loading || !statsKnown}
         facilityLabel={location || (locations.length === 1 ? locations[0] : 'Your schedule')}
@@ -222,7 +229,7 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
         <div className={view === 'month' ? 'hidden' : view === 'week' ? 'md:hidden' : undefined}>
           <CalendarDayStrip date={date} sessions={scoped} loading={loading || Boolean(calendarError)} onDate={next => change({ date: next })}/>
         </div>
-        {loading ? <PlannerSkeleton view={view} date={date} /> : calendarError ? <div className="space-y-2 p-5"><AlertMessage>{calendarError}</AlertMessage><Button variant="secondary" onClick={() => calendar.invalidate(key => key === rangeKey)}>Retry calendar</Button></div> : !courses.length ? <div className="p-5"><EmptyState title="Create your first Course" description="Add a schedule to see Sessions, BUDS and available places here." action={<Button onClick={onNewCourse}>Create Course</Button>}/></div> : view === 'day' ? <>
+        {loading ? <PlannerSkeleton view={view} date={date} /> : calendarError ? <div className="space-y-2 p-5"><AlertMessage>{calendarError}</AlertMessage><Button variant="secondary" onClick={() => calendar.invalidate(key => key === rangeKey)}>Retry calendar</Button></div> : !courses.length ? <div className="p-5"><EmptyState title="Create your first Course" description="Add a schedule to see Sessions, daily check-ins and available places here." action={<Button onClick={onNewCourse}>Create Course</Button>}/></div> : view === 'day' ? <>
           <DaySchedule date={date} sessions={daily} status={status} showHeading={false} {...actions}/>
         </> : view === 'week' ? <>
           <div className="hidden md:block"><CalendarStatusBar sessions={daily} {...status}/></div>

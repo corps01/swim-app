@@ -53,7 +53,7 @@ export function CourseDetailSharePanel({ courseCode, onToast }: CourseDetailShar
             <button
               type="button"
               onClick={() => void copy(inviteLink, 'Invite link copied.')}
-              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-sky-800 px-3 text-sm font-semibold text-white hover:bg-sky-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-800 focus-visible:ring-offset-2"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-white hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-800 focus-visible:ring-offset-2"
             >
               <MaterialIcon name="link" size={16} />
               Copy link

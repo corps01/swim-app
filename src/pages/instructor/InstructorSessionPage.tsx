@@ -8,7 +8,7 @@ import { fetchInstructorCalendar } from '../../lib/api/instructorCalendar'
 import { shiftCalendarDate, type CalendarSession } from '../../lib/instructorCalendar'
 import { directionsUrl } from '../../lib/directions'
 import { fetchSessionDeckCourse, fetchSessionDeckSwimmers, type SessionDeckSwimmer } from '../../lib/api/sessionDeck'
-import { formatTimeRange12h, normalizeClock } from '../../lib/courseSchedule'
+import { formatTimeRange12h, normalizeClock, tidyScheduleDays } from '../../lib/courseSchedule'
 import { formatAppError } from '../../lib/errors'
 import {
   INSTRUCTOR_HOME_PATH,
@@ -208,7 +208,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
   const rosterPath = instructorSessionPath(courseId, dateKey ?? undefined, { slotStart: slotStart ?? undefined, from: calendarReturn })
   const timeLabel = sessionSlot
     ? formatTimeRange12h(sessionSlot.start, sessionSlot.end)
-    : courseMeta?.scheduleDetails?.trim() || 'Session time TBD'
+    : tidyScheduleDays(courseMeta?.scheduleDetails) || 'Session time TBD'
 
   const locationLabel =
     sessionSlot?.location?.trim() ||
@@ -236,7 +236,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
         )
       }
     >
-      <div className="flex flex-col gap-4 px-margin-screen">
+      <div className="flex flex-col gap-4 px-margin-screen pb-10 pt-5">
         {loading ? (
           <SkeletonCards label="Loading Session roster" count={4} className="py-4" />
         ) : unscheduled ? (

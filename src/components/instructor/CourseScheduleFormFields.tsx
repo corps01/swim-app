@@ -208,7 +208,7 @@ export function CourseScheduleFormFields({
           </div>
         </Field>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 items-end gap-3">
           <Field id="session-start" label="Session start" hint="Required">
             <input
               id="session-start"

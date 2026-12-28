@@ -6,7 +6,7 @@ import { ParentShell } from '../../components/navigation/ParentShell'
 import { BookingPolicy } from '../../components/payments/BookingPolicy'
 import { AlertMessage, Button, Input, ProfileAvatar } from '../../components/ui'
 import { money } from '../../lib/billing'
-import { directionsUrl } from '../../lib/directions'
+import { directionsUrl, placeLabel } from '../../lib/directions'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
@@ -104,7 +104,7 @@ export default function BookingReviewPage() {
             <p className="text-sm">{course.minutes} minutes · {course.timezone}</p>
           </div>
           <EnrollmentSeasonPreview {...preview} />
-          <div><strong>{slot.venue || 'Location to confirm'}</strong><p>{slot.address}</p>
+          <div><strong>{slot.venue || 'Location to confirm'}</strong><p>{placeLabel(slot.address)}</p>
             {directionsUrl(slot.address) && <a href={directionsUrl(slot.address)!} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold text-sky-800 underline">Get directions</a>}
             {slot.notes && <p className="text-sm text-[#475569]">{slot.notes}</p>}</div>
           <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-3 font-bold">

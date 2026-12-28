@@ -82,7 +82,7 @@ export function CourseOverviewCard({
                 <p className="flex items-center gap-1.5 font-semibold text-slate-600">
                   <MaterialIcon name="schedule" size={16} /> {scheduleLabel}
                 </p>
-                <p className="mt-1 text-slate-900">{schedule}</p>
+                <p className="mt-1 whitespace-pre-line text-slate-900">{schedule}</p>
                 {scheduleNote ? <p className="mt-1 text-xs text-slate-500">{scheduleNote}</p> : null}
               </div>
             ) : null}

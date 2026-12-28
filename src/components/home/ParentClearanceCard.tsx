@@ -199,7 +199,7 @@ export function ParentClearanceCard({
       ) : null}
 
       {clearance.status === 'MISSING' ? (
-        <Button type="button" fullWidth className="h-touch-action rounded-full" onClick={onCompleteForm}>
+        <Button type="button" fullWidth className="h-touch-action rounded-lg" onClick={onCompleteForm}>
           <MaterialIcon name="fact_check" size={20} />
           Complete daily check-in
         </Button>

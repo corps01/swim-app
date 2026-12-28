@@ -72,7 +72,7 @@ export function DeckSwimmerCard({
             ) : (
               <h3 className="truncate text-lg font-bold text-slate-900">{fullName}</h3>
             )}
-            <p className="truncate text-sm text-slate-600">{meta}</p>
+            <p className="break-words text-sm text-slate-600">{meta}</p>
           </div>
         </div>
         <StatusBadge tone={status.tone}>{clearance.label}</StatusBadge>
@@ -97,7 +97,7 @@ export function DeckSwimmerCard({
         <button
           type="button"
           onClick={onLogProgress}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-sky-800 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-sky-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-800 focus-visible:ring-offset-2 sm:w-auto"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-800 focus-visible:ring-offset-2 sm:w-auto"
         >
           <MaterialIcon name="photo_camera" size={20} />
           Log progress

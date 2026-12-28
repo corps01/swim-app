@@ -4,8 +4,8 @@ This is the canonical backlog. Track active work here.
 
 ## 1. Get the app ready to launch
 
-- [ ] Apply [migration 59](supabase/migrations/20261228000100_59_public_page_and_private_notes.sql). Until then shared instructor links fail for visitors who are not signed in.
-- [ ] Release the December 28 [completion pass](docs/FEATURES.md) and repeat the main journeys on the live site.
+- [x] Apply [migration 59](supabase/migrations/20261228000100_59_public_page_and_private_notes.sql). Checked live as a signed-out visitor on December 28.
+- [ ] Repeat the main journeys on the live site, signed in. The December 28 [completion pass](docs/FEATURES.md) is released.
 - [ ] Decide which [requested but unbuilt features](docs/FEATURES.md#requested-but-not-built) come next.
 - [x] Ship the client security fix. [Live files scanned December 28](docs/SECURITY_CHECKLIST_2026-12-17.md).
 - [ ] Confirm the old keys show as disabled in Supabase (user reports they were replaced) and that server functions still work.

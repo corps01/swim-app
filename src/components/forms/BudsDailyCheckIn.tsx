@@ -211,7 +211,7 @@ export function BudsDailyCheckIn({
                       aria-pressed={selected}
                       onClick={() => onAnswer(question.questionId, choice)}
                       className={cn(
-                        'flex h-14 items-center justify-center gap-2 rounded-full text-label-lg active:scale-95',
+                        'flex h-14 items-center justify-center gap-2 rounded-lg border border-slate-300 text-label-lg active:scale-95',
                         yesSelected && 'bg-tertiary-container text-on-tertiary-container shadow-[0_4px_12px_rgba(220,44,79,0.22)]',
                         noSelected && 'bg-secondary-fixed text-on-secondary-fixed shadow-[0_4px_12px_rgba(0,108,73,0.18)]',
                         !selected && 'bg-surface-container-low text-on-surface-variant',
@@ -297,7 +297,7 @@ export function BudsDailyCheckIn({
 
       <button
         type="submit"
-        className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary text-headline-sm text-on-primary shadow-[0_8px_20px_-4px_rgba(11,37,69,0.35)] active:scale-[0.98]"
+        className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary text-headline-sm text-on-primary shadow-[0_8px_20px_-4px_rgba(11,37,69,0.35)] active:scale-[0.98]"
       >
         <span>See today’s result</span>
         <MaterialIcon name="arrow_forward" size={22} />

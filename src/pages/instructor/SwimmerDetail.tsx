@@ -88,7 +88,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
       screenTitle="Student details"
       onBack={() => goBack(backTarget)}
     >
-      <div className="flex flex-col px-margin-screen">
+      <div className="flex flex-col px-margin-screen pt-5">
         {error ? <AlertMessage className="mb-4">{error}</AlertMessage> : null}
         {loading && !record ? <SkeletonCards layout="studentSummary" count={1} label="Loading student…" /> : null}
         {!loading && !profile && !error ? (
@@ -127,7 +127,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
                   <div className="grid grid-cols-2 gap-2">
                     <a
                       href={`tel:${phone}`}
-                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-sky-700 text-sm font-semibold text-white hover:bg-sky-700"
+                      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-primary text-sm font-semibold text-white hover:bg-primary-hover"
                     >
                       <MaterialIcon name="call" size={18} />
                       Call
@@ -161,7 +161,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
                         >
                           <CompactCourseHeader accent={accentForCourse(swimCourse.courseId, index)} title={swimCourse.name} />
                           <span className="flex items-center justify-between gap-3 px-3 py-2.5">
-                            <span className="min-w-0 truncate text-sm text-slate-600">
+                            <span className="min-w-0 break-words text-sm text-slate-600">
                               {swimCourse.schedule?.trim() || 'Schedule not set'}
                               {swimCourse.location?.trim() ? ` · ${swimCourse.location}` : ''}
                             </span>
@@ -214,7 +214,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
                     type="button"
                     disabled={!profile}
                     onClick={() => onNavigate(instructorProgressLogPath({ childId, courseId: firstCourseId, from: 'student' }))}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-sky-700 px-4 text-sm font-semibold text-white shadow-sm hover:bg-sky-700 disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-4 text-sm font-semibold text-white shadow-sm hover:bg-primary-hover disabled:opacity-50"
                   >
                     <MaterialIcon name="photo_camera" size={18} />
                     Log progress

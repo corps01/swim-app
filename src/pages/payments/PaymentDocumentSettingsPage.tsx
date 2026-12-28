@@ -136,9 +136,9 @@ export function PaymentDocumentSettingsPage() {
    <aside className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-20 lg:col-span-5">
     <section className="rounded-2xl bg-sky-50 p-4 sm:p-5">
      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold text-slate-900">Live document preview</h2>
-      <div role="group" aria-label="Preview document type" className="inline-flex rounded-full bg-white p-1">
-       <Button type="button" variant={previewKind==='invoice'?'primary':'ghost'} className="min-h-11 rounded-full px-3 text-xs" onClick={()=>setPreviewKind('invoice')}>Invoice</Button>
-       <Button type="button" variant={previewKind==='receipt'?'primary':'ghost'} className="min-h-11 rounded-full px-3 text-xs" onClick={()=>setPreviewKind('receipt')}>Payment record</Button>
+      <div role="group" aria-label="Preview document type" className="inline-flex rounded-xl bg-white p-1">
+       <Button type="button" variant={previewKind==='invoice'?'primary':'ghost'} className="min-h-11 rounded-lg px-3 text-xs" onClick={()=>setPreviewKind('invoice')}>Invoice</Button>
+       <Button type="button" variant={previewKind==='receipt'?'primary':'ghost'} className="min-h-11 rounded-lg px-3 text-xs" onClick={()=>setPreviewKind('receipt')}>Payment record</Button>
       </div>
      </div>
      <p className="mt-1 text-sm text-slate-600">Updates as you edit. This uses the same document model as PDF export.</p>

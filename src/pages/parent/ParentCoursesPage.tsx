@@ -11,7 +11,7 @@ import { accentForCourse } from '../../lib/courseAccent'
 import { formatSeasonRangeLabel, parentEnrollmentTimeLabel } from '../../lib/courseSchedule'
 import type { SwimmerCourseEnrollment, SwimmerRosterEntry } from '../../lib/swimmers'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
-import { Card, MaterialIcon } from '../../components/ui'
+import { EmptyState, MaterialIcon } from '../../components/ui'
 import { OpenBookingCards } from '../../components/parent/OpenBookingCards'
 
 interface ParentCoursesPageProps {
@@ -70,10 +70,7 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
         {loading ? (
           <SkeletonCards label="Loading courses" layout="course" gridClassName="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4" />
         ) : error ? null : courses.length === 0 ? (
-          <Card variant="outline" className="items-center gap-2 rounded-2xl border-dashed py-8 text-center">
-            <MaterialIcon name="menu_book" size={28} className="text-primary" />
-            <p className="text-body-sm text-on-surface-variant">No courses yet. Use Find a course to browse or enter a code.</p>
-          </Card>
+          <EmptyState icon="menu_book" title="No courses yet" description="Use Find a course to browse courses or enter a code." />
         ) : (
           <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
             {courses.map(({ courseId, enrollment, swimmers: kids }, index) => {
@@ -83,10 +80,11 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
                   name: `${swimmer.firstName} ${swimmer.lastName}`.trim(),
                 }
               })
-              const soloEnrollment =
-                kids.length === 1
-                  ? (kids[0].enrollments.find((row) => row.courseId === courseId) ?? enrollment)
-                  : null
+              const times = kids.map((kid) => ({
+                name: kid.firstName,
+                time: parentEnrollmentTimeLabel(kid.enrollments.find((row) => row.courseId === courseId && row.status !== 'inactive') ?? enrollment),
+              }))
+              const sameTime = times.every((row) => row.time === times[0].time)
 
               return (
               <li key={courseId}>
@@ -98,7 +96,7 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
                   activeLabel="Enrolled"
                   instructor={enrollment.instructorName?.trim() || 'Instructor not set'}
                   schedule={
-                    soloEnrollment ? parentEnrollmentTimeLabel(soloEnrollment) : undefined
+                    sameTime ? times[0].time : times.map((row) => `${row.name}: ${row.time}`).join('\n')
                   }
                   scheduleLabel="Session time"
                   location={enrollment.location?.trim() || 'Location not set'}

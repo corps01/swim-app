@@ -15,7 +15,7 @@ import {
 } from '../../lib/appNavigation'
 import type { InstructorSwimmerEntry } from '../../lib/api/instructorSwimmers'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
-import { Button, MaterialIcon } from '../../components/ui'
+import { Button, EmptyState, MaterialIcon } from '../../components/ui'
 
 interface InstructorSwimmersPageProps {
   onNavigate: (path: string) => void
@@ -128,15 +128,8 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
         {loading ? (
           <SkeletonCards label="Loading students" layout="student" gridClassName="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4" />
         ) : error ? null : swimmers.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-outline-variant/50 bg-surface-container-lowest p-8 text-center">
-            <MaterialIcon name="groups" size={32} className="mx-auto mb-3 text-primary" />
-            <p className="text-body-md text-on-surface-variant">
-              {filteredCourse
-                ? 'No students in this course yet. Share your course code so parents can enroll.'
-                : 'No students yet. Share a course code so parents can enroll.'}
-            </p>
-            <Button className="mt-4" onClick={() => onNavigate(INSTRUCTOR_COURSES_PATH)}>Open Courses</Button>
-          </div>
+          <EmptyState icon="groups" title={filteredCourse ? 'No students in this course yet' : 'No students yet'} description="Share a course code so parents can enroll."
+            action={<Button onClick={() => onNavigate(INSTRUCTOR_COURSES_PATH)}>Open courses</Button>} />
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center py-12 text-center">
             <MaterialIcon name="search_off" size={32} className="mb-3 text-primary" />
@@ -144,7 +137,7 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
             <p className="mt-1 max-w-xs text-body-sm text-on-surface-variant">
               Clear your search to see all {swimmers.length} students.
             </p>
-            <Button type="button" variant="secondary" className="mt-4 rounded-full" onClick={() => setSearch('')}>
+            <Button type="button" variant="secondary" className="mt-4 rounded-lg" onClick={() => setSearch('')}>
               Clear search
             </Button>
           </div>

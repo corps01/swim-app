@@ -29,7 +29,7 @@ import {
   parseCourseDetailTab,
 } from '../../lib/appNavigation'
 import { money } from '../../lib/billing'
-import { formatSeasonRangeLabel } from '../../lib/courseSchedule'
+import { courseTermStatus, formatSeasonRangeLabel, tidyScheduleDays } from '../../lib/courseSchedule'
 import { formatAppError } from '../../lib/errors'
 import { formatCalendarDateKey, isCalendarDateKey } from '../../lib/timeZone/calendar'
 import type { CourseBudsDay, FormTemplateSummary } from '../../types/questionnaire'
@@ -176,14 +176,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
   }
 
   const seasonDates = formatSeasonRangeLabel(season?.seasonStart, season?.seasonEnd)
-  const todayInCourseZone = timeZone ? formatCalendarDateKey(now, timeZone) : null
-  const termStatus = season && todayInCourseZone
-    ? todayInCourseZone < season.seasonStart
-      ? 'Upcoming Term'
-      : season.seasonEnd && todayInCourseZone > season.seasonEnd
-        ? 'Past Term'
-        : 'Active Term'
-    : null
+  const termStatus = season && timeZone ? courseTermStatus(season.seasonStart, season.seasonEnd, timeZone) : null
 
   return (
     <InstructorShell
@@ -194,7 +187,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
       screenTitle={activeTab === 'forms' ? 'Course forms' : activeTab === 'schedule' ? 'Course schedule' : 'Course details'}
       onBack={onBack}
     >
-      <div className="flex flex-col px-margin-screen">
+      <div className="flex flex-col px-margin-screen pt-5">
         {loading ? (
           <SkeletonCards label="Loading course" count={1} className="py-4" />
         ) : error ? (
@@ -214,7 +207,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
               <div className="relative z-10 flex flex-col gap-3.5">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                    {status === 'cancelled' || status === 'completed' || status === 'draft' ? <span className={`inline-flex min-h-8 items-center rounded-full px-2.5 text-xs font-semibold ${status === 'cancelled' ? 'bg-error-container text-on-error-container' : 'bg-slate-100 text-slate-700'}`}>{status === 'cancelled' ? 'Cancelled' : status === 'completed' ? 'Completed' : 'Draft'}</span> : termStatus ? <span className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold ${termStatus === 'Active Term' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}><span aria-hidden="true" className={`size-1.5 rounded-full ${termStatus === 'Active Term' ? 'bg-emerald-700' : 'bg-slate-500'}`} />{termStatus}</span> : null}
+                    {status === 'cancelled' || status === 'completed' || status === 'draft' ? <span className={`inline-flex min-h-8 items-center rounded-full px-2.5 text-xs font-semibold ${status === 'cancelled' ? 'bg-error-container text-on-error-container' : 'bg-slate-100 text-slate-700'}`}>{status === 'cancelled' ? 'Cancelled' : status === 'completed' ? 'Completed' : 'Draft'}</span> : termStatus ? <span className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold ${termStatus === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}><span aria-hidden="true" className={`size-1.5 rounded-full ${termStatus === 'Active' ? 'bg-emerald-700' : 'bg-slate-500'}`} />{termStatus}</span> : null}
                     {seasonDates ? <span className="text-sm text-slate-600">{seasonDates}</span> : null}
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
@@ -228,7 +221,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                   <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-5">
                     <li className="flex min-w-0 items-start gap-2.5">
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-800"><MaterialIcon name="schedule" size={20} /></span>
-                      <span className="min-w-0"><span className="block text-xs font-semibold uppercase tracking-wide text-slate-600">Schedule</span><span className="mt-0.5 block break-words text-sm font-medium text-slate-900">{meta.scheduleDetails?.trim() || 'Schedule not set'}</span></span>
+                      <span className="min-w-0"><span className="block text-xs font-semibold uppercase tracking-wide text-slate-600">Schedule</span><span className="mt-0.5 block break-words text-sm font-medium text-slate-900">{tidyScheduleDays(meta.scheduleDetails) || 'Schedule not set'}</span></span>
                     </li>
                     <li className="flex min-w-0 items-start gap-2.5">
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-800"><MaterialIcon name="location_on" size={20} /></span>

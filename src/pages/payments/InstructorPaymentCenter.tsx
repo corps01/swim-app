@@ -54,8 +54,8 @@ function SessionPlans({ totals, loading, error, reload }: Pick<Props,'totals'|'l
     <h2 className="text-xl font-bold tracking-tight">Issued Session plans</h2>
     {loading ? <SkeletonRows count={3} label="Loading Session totals"/> : error ?
       <><AlertMessage>{error}</AlertMessage><Button variant="secondary" onClick={reload}>Retry billing</Button></> :
-      !totals.size ? <EmptyState icon="receipt_long" title="No Session plans yet" description="Choose a student in Studio billing to set up a plan."
-        action={<Button onClick={() => document.getElementById('studio-billing-heading')?.scrollIntoView()}>Open Studio billing</Button>} /> :
+      !totals.size ? <EmptyState icon="receipt_long" title="No Session plans yet" description="Choose a student in Student billing to set up a plan."
+        action={<Button onClick={() => document.getElementById('studio-billing-heading')?.scrollIntoView()}>Open Student billing</Button>} /> :
       [...totals].map(([currency,t])=><div key={currency}>
         <p className="mb-2 text-xs font-semibold text-slate-600">{currency} · Session invoices only</p>
         <dl className="grid gap-3 tabular-nums">
@@ -77,7 +77,7 @@ export function InstructorPaymentCenter({instructorId, rows, totals, loading, er
     <BookingLedger onRefresh={reload} plans={<SessionPlans totals={totals} loading={loading} error={error} reload={reload}/>}/>
     <section className="grid min-w-0 gap-6" aria-labelledby="studio-billing-heading">
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-3 border-t border-border pt-6">
-        <h2 id="studio-billing-heading" className="scroll-mt-24 text-2xl font-bold tracking-tight">Studio billing</h2>
+        <h2 id="studio-billing-heading" className="scroll-mt-24 text-2xl font-bold tracking-tight">Student billing</h2>
         <div className="flex min-w-0 flex-wrap items-start gap-2">
           <Button variant="secondary" leadingIcon={<MaterialIcon name="assessment" size={18}/>} onClick={()=>navigate(INSTRUCTOR_PAYMENT_REPORTS_PATH)}>Payment reports</Button>
           <Button className="whitespace-normal" variant="secondary" leadingIcon={<MaterialIcon name="receipt_long" size={18}/>} onClick={()=>navigate(INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH)}>Edit invoice &amp; receipt design</Button>

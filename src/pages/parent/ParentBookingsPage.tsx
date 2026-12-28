@@ -6,17 +6,25 @@ import { ParentShell } from '../../components/navigation/ParentShell'
 import { useAuth } from '../../hooks/useAuth'
 import { cancelCourseBooking, fetchMyCourseBookings, type ParentCourseBooking } from '../../lib/api/courseWaitlist'
 import { PARENT_BOOKINGS_PATH, PARENT_COURSES_PATH, PARENT_PAYMENTS_PATH, parentEnrollPath, parentSwimmerCoursePath } from '../../lib/appNavigation'
+import { useParentSwimmers } from '../../hooks/useParentSwimmers'
+import { parentEnrollmentTimeLabel, tidyScheduleDays } from '../../lib/courseSchedule'
 import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 
 const ended = (row: ParentCourseBooking) => row.enrollment_status === 'inactive' || row.course_status === 'completed' || row.course_status === 'cancelled'
 
+/** The server refuses these too. Saying so first saves the parent a failed try. */
+const insideCutoff = (row: ParentCourseBooking) => Boolean(row.next_session) && row.cancellation_cutoff_hours > 0
+  && new Date(row.next_session!).getTime() - Date.now() < row.cancellation_cutoff_hours * 3600_000
+
 export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) => void }) {
   const { user } = useAuth()
+  const { swimmers } = useParentSwimmers(user?.id)
   const [rows, setRows] = useState<ParentCourseBooking[]>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState('')
   const [confirm, setConfirm] = useState('')
+  const [tooLate, setTooLate] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -42,6 +50,12 @@ export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) 
     }
   }
 
+  /** The student's own weekly time. The course schedule covers every student's times. */
+  function ownTime(row: ParentCourseBooking) {
+    const enrollment = swimmers.find(swimmer => swimmer.id === row.child_id)?.enrollments.find(item => item.courseId === row.class_id && item.status !== 'inactive')
+    return enrollment?.slotAssignments?.length || enrollment?.slotStartTime ? parentEnrollmentTimeLabel(enrollment) : null
+  }
+
   const current = rows?.filter(row => !ended(row)) ?? []
   const past = rows?.filter(ended) ?? []
 
@@ -64,14 +78,17 @@ export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) 
                     <div className="grid gap-1">
                       <h3 className="text-lg font-bold">{row.course_name}</h3>
                       <p className="text-sm text-on-surface-variant">{row.child_name} with {row.instructor_name}</p>
-                      <p className="text-sm">{row.schedule_details || 'Schedule to be confirmed'}</p>
+                      <p className="text-sm">{ownTime(row) || tidyScheduleDays(row.schedule_details) || 'Schedule to be confirmed'}</p>
                       <p className="text-sm">{row.location || 'Location to be confirmed'}</p>
                       <p className="flex items-center gap-1.5 text-sm font-semibold">
                         <MaterialIcon name="event_available" size={18} className="text-sky-800" />
-                        {row.next_session ? `Next Session ${new Date(row.next_session).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : 'No upcoming Session'}
+                        {row.next_session ? `Next Session ${new Date(row.next_session).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: row.timezone })}` : 'No upcoming Session'}
                       </p>
                     </div>
-                    {confirm === row.enrollment_id ? <div className="rounded-xl bg-amber-50 p-3">
+                    {confirm === row.enrollment_id && tooLate ? <div className="rounded-xl bg-amber-50 p-3">
+                      <p className="text-sm text-amber-950">It’s too late to cancel before the next Session. {row.instructor_name} asks for {row.cancellation_cutoff_hours} hours’ notice. Contact them, or try again after that Session.</p>
+                      <Button variant="secondary" className="mt-3" onClick={() => setConfirm('')}>OK</Button>
+                    </div> : confirm === row.enrollment_id ? <div className="rounded-xl bg-amber-50 p-3">
                       <p className="text-sm text-amber-950">This removes {row.child_name} from the whole course. {row.cancellation_cutoff_hours > 0 ? `You can cancel up to ${row.cancellation_cutoff_hours} hours before the next Session. ` : ''}Payments aren’t refunded automatically, so ask your instructor about a refund.</p>
                       <div className="mt-3 flex flex-wrap gap-2">
                         <Button disabled={busy === row.enrollment_id} onClick={() => void cancel(row)}>{busy === row.enrollment_id ? 'Cancelling…' : 'Yes, cancel'}</Button>
@@ -79,7 +96,7 @@ export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) 
                       </div>
                     </div> : <div className="flex flex-wrap gap-2">
                       <Button variant="secondary" className="flex-1 whitespace-nowrap px-3" onClick={() => onNavigate(parentSwimmerCoursePath(row.child_id, row.class_id, { from: PARENT_BOOKINGS_PATH }))}>View course</Button>
-                      <Button variant="ghost" className="flex-1 whitespace-nowrap px-3" onClick={() => setConfirm(row.enrollment_id)}>Cancel enrollment</Button>
+                      <Button variant="ghost" className="flex-1 whitespace-nowrap px-3" onClick={() => { setError(''); setTooLate(insideCutoff(row)); setConfirm(row.enrollment_id) }}>Cancel enrollment</Button>
                     </div>}
                   </Card>
                 </li>)}</ul>}
@@ -91,7 +108,7 @@ export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) 
                 <p className="text-sm text-on-surface-variant">{row.child_name} · {row.course_status === 'cancelled' ? 'Course cancelled' : 'Enrollment ended'}</p>
               </li>)}</ul>
             </section>}
-            <Button variant="ghost" className="self-start" onClick={() => onNavigate(PARENT_PAYMENTS_PATH)}>Receipts and past requests</Button>
+            <Button variant="ghost" className="self-start !px-0" onClick={() => onNavigate(PARENT_PAYMENTS_PATH)}>Receipts and past requests</Button>
           </>}
       </div>
     </ParentShell>

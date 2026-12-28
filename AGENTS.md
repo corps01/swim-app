@@ -8,9 +8,11 @@ Rules use **MUST** / **NEVER** / **PREFER**. Every rule carries a *why* — a ru
 
 ## Project card
 
-- **Feature audit (2026-12-28):** [FEATURES.md](docs/FEATURES.md) lists every feature with its status and the requests not built. The completion pass is local only. Migration 59 is written and locally tested but not live; shared instructor links fail for signed-out visitors until it is applied.
+- **Interface pass (2026-12-28):** Both roles were checked on every screen at phone and desktop width with synthetic data, then corrected for one font, outlined fields, navy `rounded-lg` buttons, shared spacing and sticky headers. Migration 60 is live. The client was pushed to `main` December 28. Shared helpers: `tidyScheduleDays`, `courseTermStatus`, `placeLabel`. Instructor live review remains open.
 
-- **Demo launch (2026-12-28):** The first release is a [free demo](docs/DECISIONS.md) with open signup and PayPal sandbox payments. `PAYMENTS_DEMO` in `src/lib/paymentMode.ts` controls the notices and hides instructor payment links from families. Google and Facebook sign-in are hidden until enabled in Supabase Auth. Demo changes are local only. The December 22 client is live and free of admin keys. The user reports the leaked keys were replaced. Confirming the old keys are disabled, migration 54 and a hosted walkthrough remain open.
+- **Feature audit (2026-12-28):** [FEATURES.md](docs/FEATURES.md) lists every feature with its status and the requests not built. The completion pass and migration 59 are live. Shared instructor links work for signed-out visitors. Signed-in live review remains open.
+
+- **Demo launch (2026-12-28):** The first release is a [free demo](docs/DECISIONS.md) with open signup and PayPal sandbox payments. `PAYMENTS_DEMO` in `src/lib/paymentMode.ts` controls the notices and hides instructor payment links from families. Google and Facebook sign-in are hidden until enabled in Supabase Auth. The demo client went live December 28 and is free of admin keys. The user reports the leaked keys were replaced. Confirming the old keys are disabled, migration 54 and a hosted walkthrough remain open.
 
 - **Lint (2026-12-17):** Cleared the 82 Oxlint warnings without changing rule configuration. Production build and Android sync completed. Synthetic browser checks covered Course draft restoration and account switching. Full manual review remains open.
 
