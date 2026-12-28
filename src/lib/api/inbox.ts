@@ -2,10 +2,11 @@ import { events, resolveEvent, type Role } from '../../../supabase/functions/_sh
 import { bookingReviewPath, billingEnrollmentPath, instructorSubmissionPath, instructorSwimmerPath, instructorCourseWaitlistPath, parentSwimmerCoursePath, parentSwimmerPath, parentWaiverPath } from '../appNavigation'
 import { getSupabaseClient } from '../supabase'
 import { formatAppError } from '../errors'
+import { formatDateOnlyForDisplay } from '../dateOnly'
 
 export const filters = {
   all: 'All', unread: 'Unread', action: 'Action needed', bookings: 'Bookings', payments: 'Payments',
-  schedule: 'Schedule/BUDS', account: 'Account',
+  schedule: 'Schedule', account: 'Account',
 }
 export type Filter = keyof typeof filters
 export interface Notice {
@@ -33,7 +34,7 @@ export function destination(item: Notice, role: Role) {
   if (role === 'instructor' && submission && uuid.test(submission)) return instructorSubmissionPath(submission)
   if (role === 'instructor' && child && uuid.test(child)) return instructorSwimmerPath(child)
   if (role === 'parent' && enrollment && uuid.test(enrollment))
-    return billingEnrollmentPath(enrollment, false, item.type === 'plan_changed' ? 'plan' : 'documents')
+    return billingEnrollmentPath(enrollment, false, 'pricing')
   if (item.type === 'buds_due') return spec?.route
   if (role === 'instructor' && course && uuid.test(course) && item.type === 'waitlist_joined')
     return instructorCourseWaitlistPath(course)
@@ -76,7 +77,7 @@ export async function fetchInbox(userId: string, pageRole: Role, filter: Filter,
     if (item.metadata?.delivery !== 'in_app') return item
     const spec = resolveEvent(item.type, pageRole)
     if (!spec) return item
-    const context = [item.body, item.metadata.date, item.metadata.mark, item.metadata.opening].filter(Boolean).join(' · ')
+    const context = [item.body, item.metadata.date && formatDateOnlyForDisplay(item.metadata.date), item.metadata.mark?.replaceAll('_', ' '), item.metadata.opening].filter(Boolean).join(' · ')
     return { ...item, title: spec.title, body: [context, spec.body].filter(Boolean).join(' — ') }
   })
   return { rows: rows.slice(0, limit), more: rows.length > limit, unread: count.count ?? 0 }

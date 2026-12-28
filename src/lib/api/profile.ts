@@ -1,3 +1,4 @@
+import { PAYMENTS_DEMO } from '../paymentMode'
 import { validatedUpload, rasterFile } from './validatedUpload'
 import type { PaymentMethod, Profile, UserRole } from '../../types/database'
 import { formatAppError } from '../errors'
@@ -159,6 +160,7 @@ export async function updateProfilePaymentMethods(userId: string, paymentMethods
 }
 
 export async function getCoursePaymentMethods(courseId: string): Promise<PaymentMethod[]> {
+  if (PAYMENTS_DEMO) return []
   const { data, error } = await getSupabaseClient().from('classes')
     .select('instructor_id').eq('id', courseId).maybeSingle()
   if (error) throw new Error(formatAppError(error))

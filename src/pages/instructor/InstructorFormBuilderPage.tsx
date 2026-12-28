@@ -14,6 +14,8 @@ import {
   uploadFormLogo,
 } from '../../lib/api/forms'
 import { formatAppError } from '../../lib/errors'
+import { DiscardChangesPrompt } from '../../components/instructor/DiscardChangesPrompt'
+import { useUnsavedWarning } from '../../components/instructor/useUnsavedWarning'
 import { cn } from '../../lib/cn'
 import {
   categoryLabel,
@@ -75,6 +77,11 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
   const [saving, setSaving] = useState(false)
   const [uploadingLogo, setUploadingLogo] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [baseline, setBaseline] = useState<string | null>(null)
+  const [discardOpen, setDiscardOpen] = useState(false)
+  const snapshot = JSON.stringify([title, description, isActive, logoPath, selected, courseLinks])
+  const dirty = !loading && baseline !== null && snapshot !== baseline
+  useUnsavedWarning(dirty)
   const [dragPaletteId, setDragPaletteId] = useState<string | null>(null)
   const [dragQuestionId, setDragQuestionId] = useState<string | null>(null)
   const [dropIndex, setDropIndex] = useState<number | null>(null)
@@ -103,7 +110,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
           setIsActive(template.isActive)
           setLogoPath(template.logoPath ?? null)
           setLogoUrl(template.logoUrl ?? null)
-          setSelected(template.questions.map((row) => {
+          const loadedQuestions = template.questions.map((row) => {
             const bankQuestion = bank.find((item) => item.id === row.questionId)
             return {
               questionId: row.questionId,
@@ -112,10 +119,15 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
               placeholder: row.placeholder ?? '',
               textareaRows: row.textareaRows ?? 4,
             }
-          }))
+          })
+          setSelected(loadedQuestions)
           setCourseLinks(template.courseLinks)
-        } else if (initialCourseId && courseRows.some((course) => course.id === initialCourseId)) {
-          setCourseLinks([{ courseId: initialCourseId, isMandatoryForEnrollment: false }])
+          setBaseline(JSON.stringify([template.title, template.description ?? '', template.isActive, template.logoPath ?? null, loadedQuestions, template.courseLinks]))
+        } else {
+          const links = initialCourseId && courseRows.some((course) => course.id === initialCourseId)
+            ? [{ courseId: initialCourseId, isMandatoryForEnrollment: false }] : []
+          setCourseLinks(links)
+          setBaseline(JSON.stringify(['', '', true, null, [], links]))
         }
       } catch (err) {
         if (!cancelled) setLoadError(formatAppError(err))
@@ -240,6 +252,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
     event.preventDefault()
     setError(null)
     if (!title.trim()) return setError('Enter a form title before saving.')
+    if (selected.length === 0) return setError('Add at least one question before saving.')
     if (selected.some((question) => !question.displayLabel.trim())) return setError('Every field needs a label.')
     setSaving(true)
     try {
@@ -261,11 +274,13 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
   }
 
   return (
-    <RoleFlowLayout title={editing ? 'Edit form' : 'Form builder'} onBack={onBack} wide wideContent>
+    <RoleFlowLayout title={editing ? 'Edit form' : 'Form builder'} onBack={() => dirty ? setDiscardOpen(true) : onBack()} wide wideContent>
       {loading ? <SkeletonRows label="Loading form builder" count={5} /> : loadError ? (
         <div className="flex flex-col items-start gap-3"><AlertMessage>{loadError}</AlertMessage><Button type="button" variant="secondary" onClick={() => setLoadAttempt((n) => n + 1)}>Retry</Button></div>
       ) : (
         <form onSubmit={(event) => void handleSave(event)} className="-mt-3 flex flex-col gap-3 pb-6">
+          {discardOpen ? <DiscardChangesPrompt description="Your changes to this form have not been saved." onKeep={() => setDiscardOpen(false)} onDiscard={onBack} /> : null}
+          {error ? <AlertMessage>{error}</AlertMessage> : null}
           <header className="sticky top-[calc(4rem+3.5rem+env(safe-area-inset-top))] z-30 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-white p-3 shadow-sm">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <div className="min-w-0 flex-1">
@@ -388,7 +403,6 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
               </>}
             </aside>
           </div>
-          {error ? <AlertMessage>{error}</AlertMessage> : null}
         </form>
       )}
     </RoleFlowLayout>

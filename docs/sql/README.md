@@ -227,3 +227,5 @@ Apply [49](../../supabase/migrations/20261216000900_49_in_app_events.sql) after 
 [57](../../supabase/migrations/20261218000100_57_instructor_opening_alerts.sql) adds private, family-level [opening preferences and instructor approval](../INSTRUCTOR_WAITLIST.md). Apply after 48 and 49. Independent of staged 54.
 
 [58](../../supabase/migrations/20261218000200_58_family_today_openings.sql) follows 57 and adds an authenticated family lookup for [Parent Today](../INSTRUCTOR_WAITLIST.md#parent-today).
+
+[59](../../supabase/migrations/20261228000100_59_public_page_and_private_notes.sql) requires 53. It restores the public instructor page for signed-out visitors, removes course codes from that page and adds instructor-only student notes. Safe to replay. Replaying 24 afterwards undoes the page repair, so run 59 again.

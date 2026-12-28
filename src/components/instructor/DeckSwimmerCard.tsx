@@ -2,7 +2,7 @@ import type { SessionDeckSwimmer } from '../../lib/api/sessionDeck'
 import type { DeckFitness } from '../../lib/api/budsClearance'
 import type { AttendanceMark } from '../../lib/sessionAttendance'
 import { getDeckClearanceState, type DeckClearanceStatus } from '../../utils/healthClearance'
-import { assignedSlotLabel, formatSlotAssignments } from '../../lib/courseSchedule'
+import { assignedSlotLabel, formatSlotAssignmentsCondensed } from '../../lib/courseSchedule'
 import { MaterialIcon, ProfileAvatar, StatusBadge, type StatusTone } from '../ui'
 import { cn } from '../../lib/cn'
 
@@ -46,7 +46,7 @@ export function DeckSwimmerCard({
   const hasNotes = swimmer.notes.trim().length > 0
   const slotLabel =
     assignedSlotLabel(swimmer.slotStartTime, swimmer.slotIntervalMinutes) ??
-    formatSlotAssignments(swimmer.slotAssignments, swimmer.slotIntervalMinutes)
+    formatSlotAssignmentsCondensed(swimmer.slotAssignments, swimmer.slotIntervalMinutes)
   const meta = [slotLabel, `Parent: ${swimmer.parentName}`, phone ? null : 'No phone on file'].filter(Boolean).join(' · ')
 
   return (

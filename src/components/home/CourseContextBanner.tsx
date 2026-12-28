@@ -1,3 +1,4 @@
+import { money } from '../../lib/billing'
 import type { ReactNode } from 'react'
 import {
   COURSE_ACCENT_STYLES,
@@ -146,7 +147,7 @@ export function CourseDetailRows({
       {price != null ? (
         <li className="flex items-start gap-2 text-body-sm text-on-surface-variant">
           <MaterialIcon name="attach_money" size={18} className={`mt-0.5 shrink-0 ${iconClass}`} />
-          <span>{`${price.toFixed(2)} ${currency} per Session`}</span>
+          <span>{`${money(price, currency ?? 'USD')} per Session`}</span>
         </li>
       ) : null}
       {visiblePaymentTermsNotes ? <li className="flex items-start gap-2 text-body-sm text-on-surface-variant"><MaterialIcon name="notes" size={18} className={`mt-0.5 shrink-0 ${iconClass}`} /><span><strong className="font-medium text-on-surface">Payment notes:</strong> {visiblePaymentTermsNotes}</span></li> : null}
@@ -154,7 +155,7 @@ export function CourseDetailRows({
         const amount = installmentAmounts[index] ?? 0
         const timing = stage.dueRule === 'enrollment' ? 'Due now' : stage.daysBefore === 0 ? 'On the first day of the Course' : `${stage.daysBefore} day${stage.daysBefore === 1 ? '' : 's'} before the Course starts`
         return <li key={`${stage.name}-${index}`} className="flex items-center justify-between gap-3 py-2"><span className="min-w-0"><strong className="block font-medium text-slate-900">Payment {index + 1}{paymentSchedule.kind === 'percent' ? ` · ${stage.value}%` : ''}</strong><span className="text-xs text-slate-600">{timing}</span></span><span className="shrink-0 font-semibold tabular-nums text-slate-900">{currency} {amount.toFixed(2)}</span></li>
-      })}</ol><p className="mt-1 text-xs text-slate-500">Estimate based on {paymentSchedule.estimatedSessionCount} scheduled Session{paymentSchedule.estimatedSessionCount === 1 ? '' : 's'} at the current per-Session price. Payment is arranged directly with the instructor.</p></div></li> : null}
+      })}</ol><p className="mt-1 text-xs text-slate-500">Estimate based on {paymentSchedule.estimatedSessionCount} scheduled Session{paymentSchedule.estimatedSessionCount === 1 ? '' : 's'} at the current per-Session price. This plan is separate from booking payments.</p></div></li> : null}
     </ul>
   )
 }
@@ -179,7 +180,7 @@ export function CoursePaymentScheduleSummary({ paymentSchedule, currency = 'USD'
         const timing = stage.dueRule === 'enrollment' ? 'Due now' : stage.daysBefore === 0 ? 'On the first day of the Course' : `${stage.daysBefore} day${stage.daysBefore === 1 ? '' : 's'} before the Course starts`
         return <li key={`${stage.name}-${index}`} className="flex items-center justify-between gap-3 py-2.5"><span className="min-w-0"><strong className="block font-medium text-slate-900">Payment {index + 1}{paymentSchedule.kind === 'percent' ? ` · ${stage.value}%` : ''}</strong><span className="text-xs text-slate-600">{timing}</span></span><span className="shrink-0 font-semibold tabular-nums text-slate-900">{currency} {(amounts[index] ?? 0).toFixed(2)}</span></li>
       })}</ol>
-      <p className="mt-2 text-xs text-slate-500">Estimate based on {paymentSchedule.estimatedSessionCount} scheduled Session{paymentSchedule.estimatedSessionCount === 1 ? '' : 's'} at the current per-Session price. Payment is arranged directly with the instructor.</p>
+      <p className="mt-2 text-xs text-slate-500">Estimate based on {paymentSchedule.estimatedSessionCount} scheduled Session{paymentSchedule.estimatedSessionCount === 1 ? '' : 's'} at the current per-Session price. This plan is separate from booking payments.</p>
     </div> : null}
   </div>
 }

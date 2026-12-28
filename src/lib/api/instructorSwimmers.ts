@@ -14,6 +14,7 @@ export interface InstructorSwimmerEntry {
   avatarUrl: string | null
 }
 
+/** One row per enrollment, so a student in two Courses appears once for each. */
 export async function fetchInstructorSwimmers(courseId?: string): Promise<InstructorSwimmerEntry[]> {
   const supabase = getSupabaseClient()
 
@@ -24,7 +25,7 @@ export async function fetchInstructorSwimmers(courseId?: string): Promise<Instru
 
   throwIfSupabaseError(authError)
   if (!user) {
-    throw new Error('You must be signed in to view swimmers.')
+    throw new Error('You must be signed in to view students.')
   }
 
   const instructorId = user.id
@@ -33,7 +34,7 @@ export async function fetchInstructorSwimmers(courseId?: string): Promise<Instru
     .from('child_instructor_relationships')
     .select('child_id, status, class_id')
     .eq('instructor_id', instructorId)
-    .eq('status', 'active')
+    .in('status', ['active', 'pending'])
 
   if (courseId) {
     linksQuery = linksQuery.eq('class_id', courseId)
@@ -44,9 +45,7 @@ export async function fetchInstructorSwimmers(courseId?: string): Promise<Instru
   throwIfSupabaseError(linksError)
   if (!links?.length) return []
 
-  const childIds = links.map((row) => row.child_id)
-  const statusByChild = new Map(links.map((row) => [row.child_id, row.status as ChildInstructorStatus]))
-  const courseIdByChild = new Map(links.map((row) => [row.child_id, row.class_id as string | null]))
+  const childIds = [...new Set(links.map((row) => row.child_id))]
 
   const courseIds = [...new Set(links.map((row) => row.class_id).filter(Boolean))] as string[]
   const courseNameById = new Map<string, string>()
@@ -100,19 +99,22 @@ export async function fetchInstructorSwimmers(courseId?: string): Promise<Instru
     }
   }
 
-  return await Promise.all((children ?? []).map(async (child) => {
-    const cid = courseIdByChild.get(child.id) ?? null
-    const courseLabel = cid ? (courseNameById.get(cid) ?? 'Course') : 'Course'
+  const childById = new Map(await Promise.all((children ?? []).map(async (child) =>
+    [child.id, { ...child, avatarUrl: await getChildPhotoUrl(child.avatar_path) }] as const)))
 
-    return {
+  return links.flatMap((link) => {
+    const child = childById.get(link.child_id)
+    if (!child) return []
+    const linkedCourseId = link.class_id as string | null
+    return [{
       childId: child.id,
       firstName: child.first_name,
       lastName: child.last_name,
       parentName: parentByChild.get(child.id) ?? 'Parent',
-      courseLabel,
-      courseId: cid,
-      status: statusByChild.get(child.id) ?? 'active',
-      avatarUrl: await getChildPhotoUrl(child.avatar_path),
-    }
-  }))
+      courseLabel: linkedCourseId ? (courseNameById.get(linkedCourseId) ?? 'Course') : 'No Course yet',
+      courseId: linkedCourseId,
+      status: link.status as ChildInstructorStatus,
+      avatarUrl: child.avatarUrl,
+    }]
+  })
 }

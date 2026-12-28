@@ -17,12 +17,11 @@ import {
   type AuthUser,
 } from '../lib/auth'
 import { formatAppError } from '../lib/errors'
-import { hasAuthenticatedSession } from '../lib/api/auth'
+import { hasAuthenticatedSession, hasStoredSession } from '../lib/api/auth'
 import type { UserRole } from '../types/database'
 import type { Provider } from '@supabase/supabase-js'
 
-const PROFILE_SETUP_MESSAGE =
-  'Password sign-in succeeded in Supabase Auth, but Deep Goal could not load your row in Table Editor → profiles (same UUID as Authentication → Users). Run docs/sql/01-core-rls.sql in the SQL editor, or insert that profile row manually, then sign in again.'
+const PROFILE_SETUP_MESSAGE = 'You’re signed in, but we couldn’t open your profile. Try again in a moment or contact support.'
 
 
 
@@ -54,7 +53,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       const message = formatAppError(err)
       setError(message)
-      setUser(null)
+      // A dropped connection must not close the account and lose an unfinished form.
+      // Only an ended session signs the person out.
+      if (!(await hasStoredSession())) setUser(null)
     } finally {
       setLoading(false)
     }

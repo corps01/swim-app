@@ -7,23 +7,33 @@ export function useAccountList<T>(accountId: string | undefined, fetchRows: (id:
   const [result, setResult] = useState<{ owner: string; rows: T[]; error: string | null }>()
   const [refreshing, setRefreshing] = useState(false)
   const generation = useRef(0)
-  const load = useCallback(async () => {
+  const loadedAt = useRef(0)
+  const load = useCallback(async (background = false) => {
     if (!accountId) return
     const request = ++generation.current
     try {
       const rows = await fetchRows(accountId)
-      if (request === generation.current) setResult({ owner: accountId, rows, error: null })
+      if (request === generation.current) {
+        loadedAt.current = Date.now()
+        setResult({ owner: accountId, rows, error: null })
+      }
     } catch (err) {
-      if (request === generation.current) setResult({ owner: accountId, rows: [], error: formatAppError(err) })
+      // A failed background check keeps the rows already on screen.
+      if (request === generation.current && !background) setResult({ owner: accountId, rows: [], error: formatAppError(err) })
     } finally {
       if (request === generation.current) setRefreshing(false)
     }
   }, [accountId, fetchRows])
 
   useEffect(() => {
-    const cancel = scheduleRequest(load)
+    const cancel = scheduleRequest(() => load())
     const invalidate = () => { generation.current++ }
-    return () => { cancel(); invalidate() }
+    // Installed apps stay open for days, so returning to one must not show yesterday.
+    const revisit = () => {
+      if (document.visibilityState === 'visible' && loadedAt.current && Date.now() - loadedAt.current > 60_000) void load(true)
+    }
+    document.addEventListener('visibilitychange', revisit)
+    return () => { document.removeEventListener('visibilitychange', revisit); cancel(); invalidate() }
   }, [load])
 
   const refresh = useCallback(async () => {

@@ -39,6 +39,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
   const { user } = useAuth()
 
   const submitLock = useRef(false)
+  const [signatureKey, setSignatureKey] = useState(0)
   const [swimmerName, setSwimmerName] = useState<string | null>(null)
   const [courseName, setCourseName] = useState<string | null>(null)
   const [instructorName, setInstructorName] = useState<string | null>(null)
@@ -90,7 +91,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
         const questionnaire = await fetchParentQuestionnaire({ childId, courseId, templateId })
         if (cancelled) return
         if (!questionnaire) {
-          setError('This questionnaire is not assigned to this course.')
+          setError('This form is not assigned to this course.')
           return
         }
         setSwimmerName(`${swimmer.firstName} ${swimmer.lastName}`)
@@ -131,6 +132,20 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
     }
   }, [childId, courseId, templateId, user?.id, loadAttempt])
 
+  async function updateToday() {
+    if (!form?.sessionDate || !courseId || !templateId) return
+    setError(null)
+    try {
+      const saved = await fetchPreviousDailyAnswers({ childId, courseId, templateId, sessionDate: form.sessionDate, current: true })
+      const byText = new Map(saved?.map(row => [sessionQuestionLabel(row.question_text).trim().toLowerCase(), row.answer]))
+      setAnswers(Object.fromEntries(form.questions.map(question =>
+        [question.questionId, byText.get(sessionQuestionLabel(question.questionText).trim().toLowerCase()) ?? ''])))
+      setForm({ ...form, alreadySigned: false })
+    } catch (err) {
+      setError(formatAppError(err))
+    }
+  }
+
   async function cloneYesterday() {
     if (!form?.sessionDate || !courseId || !templateId) return
     setError(null)
@@ -167,7 +182,12 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
   }
 
   function setAnswer(questionId: string, value: string) {
-    setSignature(null)
+    if (signature) {
+      // The saved signature covered the earlier answers, so the box empties too.
+      setSignature(null)
+      setSignatureKey(key => key + 1)
+      setSignatureError('Your answers changed. Please sign again.')
+    }
     setAcknowledged(false)
     setAnswers((current) => ({ ...current, [questionId]: value }))
     setFieldErrors((current) => {
@@ -241,13 +261,13 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
 
   return (
     <RoleFlowLayout
-      title={form?.isDailyBuds ? 'Daily BUDS' : (form?.title ?? 'Questionnaire')}
+      title={form?.isDailyBuds ? 'Daily check-in' : (form?.title ?? 'Form')}
       subtitle={
         form?.isDailyBuds
-          ? 'Pre-session check-in'
+          ? 'Before today’s session'
           : swimmerName
             ? `For ${swimmerName}`
-            : 'Sign the form for this student'
+            : undefined
       }
       onBack={onBack}
       backLabel={form?.isDailyBuds ? 'Back to Today' : 'Back'}
@@ -255,7 +275,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
       {loading ? (
         <SkeletonRows label="Loading questionnaire" count={5} />
       ) : missingLink ? (
-        <p className="pb-8 text-body-md text-error">This questionnaire link is incomplete.</p>
+        <div className="grid justify-items-start gap-3 pb-8"><p className="text-body-md text-on-surface">This link doesn’t open a form. Open the form from Today or the student’s page.</p><Button type="button" onClick={onBack}>Go back</Button></div>
       ) : error && !form ? (
         <div className="flex flex-col items-start gap-3">
           <AlertMessage>{parentErrorMessage(error)}</AlertMessage>
@@ -263,8 +283,9 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
         </div>
       ) : form?.alreadySigned ? (
         <div className="flex flex-col items-start gap-3 pb-8">
-          <p className="text-body-md text-on-surface">{form.isDailyBuds ? "Today's BUDS check-in is already in." : 'This questionnaire is already signed.'}</p>
-          {form.isDailyBuds ? <Button type="button" onClick={() => setForm(current => current ? { ...current, alreadySigned: false } : current)}>Update today’s check-in</Button> : null}
+          <p className="text-body-md text-on-surface">{form.isDailyBuds ? 'Today’s check-in is saved.' : 'This form is already signed.'}</p>
+          {error ? <AlertMessage>{parentErrorMessage(error)}</AlertMessage> : null}
+          {form.isDailyBuds ? <Button type="button" onClick={() => void updateToday()}>Update today’s check-in</Button> : null}
           <Button type="button" variant="secondary" onClick={onBack}>Back</Button>
         </div>
       ) : form?.isDailyBuds && swimmerName ? (
@@ -424,6 +445,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
           ))}
 
           <SignatureCanvas
+            key={signatureKey}
             signerName={user?.fullName}
             error={signatureError ?? undefined}
             onChange={(dataUrl) => {

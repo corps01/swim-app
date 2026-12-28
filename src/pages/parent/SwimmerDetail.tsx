@@ -29,8 +29,10 @@ import { CourseOverviewCard } from '../../components/home/CourseOverviewCard'
 import { ScheduleChangeNotices } from '../../components/parent/ScheduleChangeNotices'
 import { wavePhaseFor } from '../../components/graphics/wavePhaseFor'
 import { ParentShell } from '../../components/navigation/ParentShell'
-import { Badge, Button, MaterialIcon, MoreActions, ProfileAvatar, StatusBadge } from '../../components/ui'
+import { Badge, Button, MaterialIcon, MoreActions, ProfileAvatar, StatusBadge, Toast } from '../../components/ui'
 import { cn } from '../../lib/cn'
+import { OpenBookingCards } from '../../components/parent/OpenBookingCards'
+import { clearSignedNotice, readSignedNotice } from '../../lib/questionnaireNotice'
 
 type HubTab = 'activity' | 'courses' | 'waivers'
 
@@ -114,7 +116,14 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
   const age = swimmer ? ageFromDateOfBirth(swimmer.dateOfBirth) : null
   const fullName = swimmer ? `${swimmer.firstName} ${swimmer.lastName}`.trim() : 'Student'
   const enrolled = swimmer ? swimmerHasActiveCourse(swimmer) : false
+  const [toast, setToast] = useState<string | null>(() => readSignedNotice())
+  useEffect(() => {
+    clearSignedNotice()
+    const timer = window.setTimeout(() => setToast(null), 2800)
+    return () => window.clearTimeout(timer)
+  }, [])
   const courses = swimmer?.enrollments.filter((row) => row.courseId && row.status !== 'inactive') ?? []
+  const pendingEnrollment = !enrolled && courses.length > 0
   const courseFormGroups = courses.map((course) => ({
     course,
     forms: (courseForms.get(formComplianceKey(childId, course.courseId!)) ?? []).filter((form) => !form.isDailyBuds),
@@ -147,7 +156,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="break-words text-2xl font-bold tracking-tight text-slate-900">{loading ? <SkeletonLine label="Loading student…" /> : fullName}</h2>
                   {!loading && swimmer && <Badge tone={enrolled ? 'success' : 'warning'} size="sm">
-                    {enrolled ? 'Enrolled' : 'Not enrolled'}
+                    {enrolled ? 'Enrolled' : pendingEnrollment ? 'Pending' : 'Not enrolled'}
                   </Badge>}
                 </div>
                 <p className="mt-0.5 text-body-sm text-on-surface-variant">
@@ -158,7 +167,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
             </div>
             <div className="flex shrink-0 flex-col items-end gap-2">
               <MoreActions label={`More actions for ${fullName}`} items={[{ label: 'Edit profile', icon: 'edit', onSelect: () => onNavigate(parentEditSwimmerPath(childId)), disabled: loading || !swimmer }]}/>
-              {!loading && swimmer && !enrolled ? (
+              {!loading && swimmer && !enrolled && !pendingEnrollment ? (
                 <Button
                   type="button"
                   variant="secondary"
@@ -166,7 +175,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
                   className="rounded-full"
                   onClick={() => onNavigate(parentEnrollPath({ childId, from: parentSwimmerPath(childId) }))}
                 >
-                  Join course
+                  Find a course
                 </Button>
               ) : null}
             </div>
@@ -180,6 +189,8 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
             />
           ) : null}
         </section>
+
+        {parentId && !loading ? <div className="mt-3"><OpenBookingCards parentId={parentId} childId={childId} version={swimmer} onNavigate={onNavigate} /></div> : null}
 
         <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1" role="tablist">
           {tabs.map((item) => (
@@ -203,7 +214,8 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
 
         {error ? (
           <p role="alert" className="mt-3 rounded-2xl bg-error-container px-3 py-2 text-body-sm text-on-error-container">
-            {parentErrorMessage(error)}
+            {parentErrorMessage(error)}{' '}
+            <button type="button" className="min-h-11 font-semibold underline" onClick={() => void load()}>Try again</button>
           </p>
         ) : null}
 
@@ -265,7 +277,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
                   className="rounded-full"
                   onClick={() => onNavigate(parentEnrollPath({ childId, from: parentSwimmerPath(childId) }))}
                 >
-                  Join a course
+                  Find a course
                 </Button>
               </div>
             ) : (
@@ -368,12 +380,12 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
               <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-800"><MaterialIcon name="history" size={22} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block font-bold text-slate-900">Document history</span>
-                <span className="mt-1 block text-sm text-slate-600">View and download previous signed forms and daily BUDS check-ins.</span>
+                <span className="mt-1 block text-sm text-slate-600">View and download previous signed forms and daily check-ins.</span>
               </span>
               <MaterialIcon name="chevron_right" size={22} className="shrink-0 text-sky-800" />
             </button>
             <div className="rounded-xl bg-slate-50 p-4">
-              <p className="text-sm text-slate-600">Need to complete today’s BUDS check-in? Open Today before the session.</p>
+              <p className="text-sm text-slate-600">Need to complete today’s check-in? Open Today before the session.</p>
               <button type="button" onClick={() => onNavigate(PARENT_HOME_PATH)} className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-sky-800 hover:underline">
                 Go to Today <MaterialIcon name="arrow_forward" size={18} />
               </button>
@@ -381,6 +393,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
           </section>
         ) : null}
       </div>
+      <Toast message={toast} />
     </ParentShell>
   )
 }

@@ -1,3 +1,4 @@
+import { APP_NAME } from '../../lib/brand'
 import type { ReactNode } from 'react'
 import { Navbar } from './Navbar'
 
@@ -14,7 +15,7 @@ export interface AppLayoutProps {
 
 export function AppLayout({
   children,
-  title = 'SplashPass',
+  title = APP_NAME,
   subtitle,
   onBack,
   backLabel,

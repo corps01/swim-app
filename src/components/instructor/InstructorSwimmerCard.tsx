@@ -30,8 +30,8 @@ export function InstructorSwimmerCard({ entry, onOpen }: InstructorSwimmerCardPr
           Parent: <span className="font-medium text-on-surface">{entry.parentName}</span>
         </p>
         <p className="flex min-w-0 items-center gap-1.5">
-          <MaterialIcon name="schedule" size={14} className="text-primary" />
-          <span>Upcoming session</span>
+          <MaterialIcon name="menu_book" size={15} className="shrink-0 text-primary" />
+          <span className="shrink-0">{entry.courseLabel.includes(', ') ? 'Courses:' : 'Course:'}</span>
           <span className="truncate font-semibold text-primary">{entry.courseLabel}</span>
         </p>
       </div>

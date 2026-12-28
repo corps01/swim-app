@@ -62,18 +62,17 @@ export function BillingOverviewPage({ reports = false }: { reports?: boolean }) 
  if (query.has('receipt') || (!isInstructor && query.has('booking'))) {
    return <PaymentShell title={query.has('receipt') ? 'Payment receipt' : 'Booking status'}><BookingLedger/></PaymentShell>
  }
- if (isInstructor && user && !reports) return <PaymentShell title="Payment center">
+ if (isInstructor && user && !reports) return <PaymentShell title="Payments">
    <InstructorPaymentCenter key={user.id} instructorId={user.id} rows={reportRows} totals={totals}
      loading={loading} error={error} reload={reload}/>
  </PaymentShell>
- if (!reports) return <PaymentShell title="Payment center" wideContent>
+ if (!reports) return <PaymentShell title="Payments" wideContent>
    <ParentPaymentCenter key={user?.id} rows={rows} totals={totals} loading={loading} error={error} reload={reload}/>
  </PaymentShell>
  return <PaymentShell title="Payment reports">
- <BookingLedger/>
  {loading ? <SkeletonRows label="Loading payment records" count={4} /> : error ? <div><AlertMessage>{error}</AlertMessage><Button variant="secondary" onClick={reload}>Retry</Button></div> : <>
  {reports && <PaymentReportFilters rows={reportRows} students={students} from={from} through={through} rangeError={rangeError} onStudentChange={changeStudent} onDateChange={changeDate} onClear={() => replace(INSTRUCTOR_PAYMENT_REPORTS_PATH)} />}
- {!rangeError && totals.size > 0 && <div className="grid gap-4 md:grid-cols-2">{[...totals].map(([currency, t]) => <SectionCard key={currency} title={`${currency} · issued Session plans`} icon="account_balance"><dl className="mt-3 space-y-2 text-sm"><div>Expected: <strong>{money(t.expected / 100, currency)}</strong></div><div>Recorded in Deep Goal: <strong>{money(t.recorded / 100, currency)}</strong></div><div>Provider-confirmed: <strong>{money(t.confirmed / 100, currency)}</strong></div><div>Balance awaiting provider confirmation: <strong>{money((t.expected - t.confirmed) / 100, currency)}</strong></div></dl><p className="mt-3 text-xs text-slate-500">Recorded and confirmed totals can overlap. Refunds reopen the unconfirmed balance.</p></SectionCard>)}</div>}
+ {!rangeError && totals.size > 0 && <div className="grid gap-4 md:grid-cols-2">{[...totals].map(([currency, t]) => <SectionCard key={currency} title={`${currency} · issued Session plans`} icon="account_balance"><dl className="mt-3 space-y-2 text-sm"><div>Expected: <strong>{money(t.expected / 100, currency)}</strong></div><div>Recorded in Deep Goal: <strong>{money(t.recorded / 100, currency)}</strong></div><div>Confirmed by payment provider: <strong>{money(t.confirmed / 100, currency)}</strong></div><div>Balance not yet confirmed: <strong>{money((t.expected - t.confirmed) / 100, currency)}</strong></div></dl><p className="mt-3 text-xs text-slate-500">Recorded and confirmed totals can overlap. Refunds reopen the unconfirmed balance.</p></SectionCard>)}</div>}
  {!rangeError && (!visible.length ? <EmptyState
   title="No installments to report"
   description={students.size || from || through ? 'Try a wider due-date range or choose different students.' : 'Issued Session payment plans will appear here.'}
@@ -82,5 +81,6 @@ export function BillingOverviewPage({ reports = false }: { reports?: boolean }) 
  {reports && r.plans.map(p => <div key={p.id} className="mt-3 rounded-xl bg-slate-50 p-3 text-sm"><h3 className="font-semibold">Session {formatDateOnlyForDisplay(p.session_date)}</h3>{p.obligations.map(o => <p key={o.id} className="mt-2">{o.name} · {money(o.amount, o.currency)} · due {formatDateOnlyForDisplay(o.due_date)}<br />{recordedLabel(o)} · {providerLabel(o)}</p>)}<Button variant="ghost" onClick={() => navigate(billingEnrollmentPath(r.id, isInstructor, 'documents', { plan: p.id }))}>View Session payment documents</Button></div>)}
  </SectionCard>))}
  </>}
+ <section className="mt-6 border-t border-border pt-4" aria-label="Booking payments"><h2 className="text-lg font-bold text-text-primary">Booking payments</h2><p className="mb-3 text-sm text-text-secondary">All Course bookings. The student and date filters above apply to Session plans only.</p><BookingLedger/></section>
  </PaymentShell>
 }

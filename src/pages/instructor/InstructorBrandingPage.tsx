@@ -19,10 +19,12 @@ export function InstructorBrandingPage() {
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState(false)
 
+  const [loadAttempt, setLoadAttempt] = useState(0)
+
   useEffect(() => {
     if (!user?.id) return
     void fetchInstructorBranding(user.id, user.fullName).then(setBranding).catch((err) => setError(formatAppError(err)))
-  }, [user?.fullName, user?.id])
+  }, [user?.fullName, user?.id, loadAttempt])
 
   async function save(event: FormEvent) {
     event.preventDefault()
@@ -75,7 +77,7 @@ export function InstructorBrandingPage() {
     >
       <div className="flex flex-col gap-4 px-margin-screen pb-10">
         {error ? <AlertMessage>{error}</AlertMessage> : null}
-        {!branding ? <SkeletonRows count={3} label="Loading branding…" /> : (
+        {!branding && error ? <Button type="button" variant="secondary" className="self-start" onClick={() => { setError(null); setLoadAttempt(value => value + 1) }}>Retry</Button> : !branding ? <SkeletonRows count={3} label="Loading branding…" /> : (
           <form onSubmit={(event) => void save(event)} className="flex flex-col gap-4">
             <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
               <div>
@@ -88,16 +90,19 @@ export function InstructorBrandingPage() {
                 maxLength={120}
                 onChange={(event) => setBranding({ ...branding, businessName: event.target.value })}
               />
-              <label className="flex flex-col gap-2 text-sm font-semibold text-slate-900">
-                Logo
+              <div className="flex flex-col gap-2 text-sm font-semibold text-slate-900">
+                <span>Logo</span>
                 <div className="flex items-center gap-3">
                   <div className="flex size-14 items-center justify-center overflow-hidden rounded-xl bg-slate-100 text-sky-800">
                     {branding.logoUrl ? <img src={branding.logoUrl} alt="Current business logo" className="size-full object-contain" /> : <MaterialIcon name="business" size={28} />}
                   </div>
-                  <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => void chooseLogo(event.target.files?.[0])} />
+                  <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface px-4 text-primary focus-within:ring-2 focus-within:ring-primary">
+                    <MaterialIcon name="upload" size={18} />{saving ? 'Working…' : branding.logoUrl ? 'Replace logo' : 'Upload logo'}
+                    <input type="file" className="sr-only" disabled={saving} accept="image/png,image/jpeg,image/webp" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; void chooseLogo(file) }} />
+                  </label>
                 </div>
                 <span className="text-xs font-normal text-slate-500">PNG, JPG or WebP up to 2 MB.</span>
-              </label>
+              </div>
             </section>
             <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
               <div>

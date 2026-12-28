@@ -1,7 +1,7 @@
 import { clockToMinutes } from '../../../lib/courseSchedule'
 import { useState } from 'react'
 import { Dialog } from '@cladd-ui/react'
-import type { CalendarSession } from '../../../lib/instructorCalendar'
+import { calendarDateLabel, type CalendarSession } from '../../../lib/instructorCalendar'
 import { deleteCourseScheduleException, saveCourseScheduleException } from '../../../lib/api/courseSchedule'
 import { formatAppError } from '../../../lib/errors'
 import { ActionButton } from '../../ui/ActionButton'
@@ -90,7 +90,7 @@ export function SessionDateChangeDialog({ session, onClose, onSaved }: {
     contentClassName="p-4 sm:p-6"
     variant="solid"
     title={<div className="flex items-start justify-between gap-3"><div className="text-title-lg font-bold text-text-primary">Change schedule for this date</div><button type="button" aria-label="Close" disabled={busy} onClick={requestClose} className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-text-secondary hover:bg-surface-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><MaterialIcon name="close" size={20}/></button></div>}
-    text={<span>{session.courseName} · {session.date} · {session.timezone}</span>}
+    text={<span>{session.courseName} · {calendarDateLabel(session.date, { weekday: 'long', month: 'long', day: 'numeric' })} · {session.timezone}</span>}
     buttons={<div className="flex w-full flex-wrap justify-between gap-2">
       {(session.changed || session.cancelled) && !confirmRestore ? <ActionButton variant="secondary" disabled={busy} onClick={() => setConfirmRestore(true)}>Restore usual schedule</ActionButton> : confirmRestore ? <div className="flex flex-wrap items-center gap-2"><span className="text-sm text-text-secondary">Restore this date’s usual schedule?</span><ActionButton variant="secondary" disabled={busy} onClick={() => setConfirmRestore(false)}>Keep change</ActionButton><ActionButton disabled={busy} onClick={() => void restore()}>{busy ? 'Restoring…' : 'Restore'}</ActionButton></div> : <span/>}
       <div className="ml-auto flex flex-wrap justify-end gap-2"><ActionButton variant="secondary" disabled={busy} onClick={requestClose}>Keep current</ActionButton><ActionButton disabled={busy} onClick={() => void save()}>{busy ? 'Saving…' : 'Save change'}</ActionButton></div>
@@ -105,7 +105,7 @@ export function SessionDateChangeDialog({ session, onClose, onSaved }: {
       <label className="flex flex-col gap-1 text-sm font-semibold text-text-primary">New start<input autoFocus type="time" value={startTime} onChange={event => setStartTime(event.target.value)} className="h-11 rounded-lg border border-border bg-surface px-3 text-text-primary focus:border-primary focus:outline-none"/></label>
       <label className="flex flex-col gap-1 text-sm font-semibold text-text-primary">New end<input type="time" value={endTime} onChange={event => setEndTime(event.target.value)} className="h-11 rounded-lg border border-border bg-surface px-3 text-text-primary focus:border-primary focus:outline-none"/></label>
     </div>}
-    <label className="flex flex-col gap-1 text-sm font-semibold text-text-primary">Note for parents (optional)<input value={note} onChange={event => setNote(event.target.value)} maxLength={240} placeholder="Weather closure, pool maintenance…" className="h-11 rounded-lg border border-border bg-surface px-3 text-text-primary placeholder:text-text-muted focus:border-primary focus:outline-none"/></label>
+    <label className="flex flex-col gap-1 text-sm font-semibold text-text-primary">Note for parents (optional)<input value={note} onChange={event => setNote(event.target.value)} maxLength={240} placeholder="Weather closure, maintenance…" className="h-11 rounded-lg border border-border bg-surface px-3 text-text-primary placeholder:text-text-muted focus:border-primary focus:outline-none"/></label>
     {error && <p role="alert" className="rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{error}</p>}
   </Dialog>
 }

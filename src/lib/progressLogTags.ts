@@ -1,10 +1,10 @@
 const PROGRESS_QUICK_TAGS = ['Focus', 'Coordination', 'Confidence'] as const
 
 const PROGRESS_EXTRA_QUICK_TAGS = [
-  'Back Float',
-  'Deep End Jump',
-  'Bubble Blowing',
-  'Streamline Push',
+  'New skill',
+  'Independence',
+  'Listening',
+  'Needs practice',
 ] as const
 
 export const PROGRESS_ALL_QUICK_TAGS = [...PROGRESS_QUICK_TAGS, ...PROGRESS_EXTRA_QUICK_TAGS]

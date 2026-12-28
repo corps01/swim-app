@@ -1,4 +1,4 @@
-import { PARENT_WAITLIST_PATH, familyWaitlistPath, waitlistInstructor, parentEnrollPath, PASSWORD_PATH } from '../appNavigation'
+import { BOOKING_REVIEW_PATH, bookingReviewPath, PARENT_WAITLIST_PATH, familyWaitlistPath, waitlistInstructor, parentEnrollPath, PASSWORD_PATH } from '../appNavigation'
 import { publicAppOrigin } from '../env'
 import { getStoredPendingInviteCode, getStoredPendingSlot } from '../pendingInvite'
 import type { UserRole } from '../../types/database'
@@ -48,7 +48,7 @@ async function ensureProfile(
   await upsertProfile(userId, fullName, role)
   const mapped = await mapAuthUser(userId)
   if (mapped) return mapped
-  throw new Error('Profile was saved but could not be read back. Check profiles SELECT policies.')
+  throw new Error('Your account was created but could not be opened. Try signing in again.')
 }
 
 export async function getAuthUser(): Promise<AuthUser | null> {
@@ -88,8 +88,15 @@ export async function signIn(email: string, password: string): Promise<void> {
   if (error) throw new Error(formatAppError(error))
 }
 
-function waitlistReturn(role: UserRole) {
-  if (role !== 'parent' || window.location.pathname !== PARENT_WAITLIST_PATH) return null
+/** Page a new parent was on, so the confirmation email brings them back to it. */
+function pageReturn(role: UserRole) {
+  if (role !== 'parent') return null
+  if (window.location.pathname === BOOKING_REVIEW_PATH) {
+    const params = new URLSearchParams(window.location.search)
+    const course = params.get('course'), rule = params.get('rule'), start = params.get('start')
+    return course && rule && start ? new URL(bookingReviewPath(course, rule, start), publicAppOrigin()).href : null
+  }
+  if (window.location.pathname !== PARENT_WAITLIST_PATH) return null
   const teacher = waitlistInstructor(window.location.search)
   return teacher ? new URL(familyWaitlistPath(teacher), publicAppOrigin()).href : null
 }
@@ -102,7 +109,7 @@ export async function signInWithProvider(provider: Extract<Provider, 'google' | 
   const { error } = await getSupabaseClient().auth.signInWithOAuth({
     provider,
     options: {
-      redirectTo: waitlistReturn(role) ?? publicAppOrigin(),
+      redirectTo: pageReturn(role) ?? publicAppOrigin(),
     },
   })
   if (error) {
@@ -134,7 +141,7 @@ export async function signUp(
     email: trimmedEmail,
     password: signupPassword,
     options: {
-      emailRedirectTo: waitlistReturn(role) ?? confirmationUrl,
+      emailRedirectTo: pageReturn(role) ?? confirmationUrl,
       data: {
         full_name: trimmedName,
         role,
@@ -152,6 +159,15 @@ export async function signUp(
   }
 
   return { needsEmailConfirmation: !data.session }
+}
+
+export async function resendConfirmation(email: string, role: UserRole): Promise<void> {
+  const { error } = await getSupabaseClient().auth.resend({
+    type: 'signup',
+    email: email.trim(),
+    options: { emailRedirectTo: pageReturn(role) ?? publicAppOrigin() },
+  })
+  if (error) throw new Error(formatAppError(error))
 }
 
 export async function signOut(): Promise<void> {
@@ -183,4 +199,20 @@ export async function hasAuthenticatedSession(): Promise<boolean> {
   const { data, error } = await getSupabaseClient().auth.getUser()
   if (error) throw new Error(formatAppError(error))
   return Boolean(data.user)
+}
+
+/** Whether this device still holds a session, checked without the network. */
+export async function hasStoredSession(): Promise<boolean> {
+  try {
+    const { data } = await getSupabaseClient().auth.getSession()
+    return Boolean(data.session)
+  } catch {
+    return false
+  }
+}
+
+/** Address this account signs in with, from the session already on the device. */
+export async function signInEmail(): Promise<string | null> {
+  const { data } = await getSupabaseClient().auth.getSession()
+  return data.session?.user.email ?? null
 }

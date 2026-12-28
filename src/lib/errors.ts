@@ -13,7 +13,7 @@ export function throwIfSupabaseError(error: unknown): void {
 }
 
 export function formatAppError(err: unknown): string {
-  // Preserve schema identifiers and migration paths while updating human-readable server messages.
+  // Preserve schema identifiers while updating human-readable server messages.
   return sessionQuestionLabel(formatRawAppError(err)).replace(/(?<![\w/-])(classes|class)(?![\w/-])/gi, (word) => {
     const course = word.toLowerCase() === 'classes' ? 'courses' : 'course'
     if (word === word.toUpperCase()) return course.toUpperCase()
@@ -41,31 +41,19 @@ function formatRawAppError(err: unknown): string {
   return 'Something went wrong. Please try again.'
 }
 
+const NOT_AVAILABLE = 'This feature isn’t available right now. Please try again later.'
+const NO_ACCESS = 'You don’t have access to do that. Sign out and back in, then try again.'
+
+/** Setup and permission diagnostics go to the console; people see what they can act on. */
 function enrichMessage(message: string, err: SupabaseLikeError): string {
-  if (message.includes('Run docs/sql/01-core-rls.sql')) return message
   const lower = message.toLowerCase()
-  if (['42P01','PGRST202','PGRST204','PGRST205'].includes(err.code ?? '')) {
-    if (/billing|payment_obligations|payment_records|payment_provider_events|payment_receipts|payment_document_settings|enrollment_pricing|student_price/.test(lower)) return `${message} Apply docs/sql/25-student-billing.sql after migration 24, then reload.`
-    if (/max_students|class_slot_availability/.test(lower)) return `${message} Apply docs/sql/24-group-session-capacity.sql after migration 23, then reload.`
+  if (['42P01', '42703', 'PGRST202', 'PGRST204', 'PGRST205'].includes(err.code ?? '') || lower.includes('schema cache') || lower.includes('docs/sql/')) {
+    console.error('Backend setup problem:', err.code ?? '', message)
+    return NOT_AVAILABLE
   }
-  if (lower.includes('instructor_public_page') || lower.includes('public_course_listings')) {
-    return `${message} Run docs/sql/17-public-instructor-pages.sql in Supabase SQL Editor to enable public instructor pages.`
-  }
-  if (
-    err.code === '42501' ||
-    lower.includes('permission denied') ||
-    lower.includes('row-level security') ||
-    lower.includes('row level security')
-  ) {
-    return `${message} Run docs/sql/01-core-rls.sql in Supabase SQL Editor (profiles policies + GRANTs), then sign in again.`
-  }
-  if (
-    lower.includes('slot_interval_minutes') ||
-    lower.includes('slot_start_time') ||
-    lower.includes('class_slot_assignments') ||
-    lower.includes('assign_class_slot')
-  ) {
-    return `${message} Run docs/sql/12-class-slots.sql in Supabase SQL Editor to add session time slots.`
+  if (lower.includes('permission denied') || lower.includes('row-level security') || lower.includes('row level security')) {
+    console.error('Backend access problem:', err.code ?? '', message)
+    return NO_ACCESS
   }
   return message
 }

@@ -1,8 +1,9 @@
+import { OpenBookingCards } from '../../components/parent/OpenBookingCards'
 import { InstructorSwimmersToolbar as StudentSearch } from '../../components/instructor/InstructorSwimmersToolbar'
 import { parentErrorMessage } from '../../lib/errors'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { useEffect, useState } from 'react'
-import { consumeQuestionnaireSigned, hasQuestionnaireSignedNotice } from '../../lib/questionnaireNotice'
+import { clearSignedNotice, readSignedNotice } from '../../lib/questionnaireNotice'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { ParentHomeSwimmerCard } from '../../components/home/ParentHomeSwimmerCard'
 import { useAuth } from '../../hooks/useAuth'
@@ -13,7 +14,7 @@ import {
   PARENT_SWIMMERS_PATH,
 } from '../../lib/appNavigation'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
-import { AlertMessage, EmptyState, MaterialIcon } from '../../components/ui'
+import { AlertMessage, EmptyState, MaterialIcon, Toast } from '../../components/ui'
 
 interface ParentSwimmersPageProps {
   onNavigate: (path: string) => void
@@ -29,10 +30,10 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
     !query || `${student.firstName} ${student.lastName}`.toLowerCase().includes(query)
     || student.enrollments.some(row => row.courseName?.toLowerCase().includes(query)),
   )
-  const [toast, setToast] = useState<string | null>(() => hasQuestionnaireSignedNotice() ? 'Questionnaire signed.' : null)
+  const [toast, setToast] = useState<string | null>(() => readSignedNotice())
 
   useEffect(() => {
-    consumeQuestionnaireSigned()
+    clearSignedNotice()
   }, [])
 
   useEffect(() => {
@@ -65,6 +66,7 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
             Add student
           </Button>
         </section>
+        {parentId && !loading && <OpenBookingCards parentId={parentId} version={swimmers} onNavigate={onNavigate} />}
         {swimmers.length > 0 && <StudentSearch familyView search={search} onSearchChange={setSearch} />}
 
         {error ? <div className="space-y-2"><AlertMessage>{parentErrorMessage(error)}</AlertMessage><Button variant="secondary" onClick={() => void refresh()}>Retry students</Button></div> : null}
@@ -74,8 +76,7 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
         ) : error ? null : swimmers.length === 0 ? (
           <EmptyState
             title="No students yet"
-            description="Create a student profile now. You can join a course later with your instructor’s code."
-
+            description="Add yourself or a family member. You can choose a course next."
           />
         ) : matches.length === 0 ? (
           <div className="grid justify-items-center gap-3">
@@ -93,15 +94,7 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
         )}
       </div>
 
-      {toast ? (
-        <div
-          className="pointer-events-none fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] max-w-[90vw] left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-on-surface/95 px-4 py-2.5 text-label-sm font-semibold text-surface-container-lowest shadow-lg backdrop-blur md:bottom-8"
-          role="status"
-        >
-          <MaterialIcon name="check_circle" size={16} className="text-secondary-container" filled />
-          {toast}
-        </div>
-      ) : null}
+      <Toast message={toast} />
     </ParentShell>
   )
 }

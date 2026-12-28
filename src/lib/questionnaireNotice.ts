@@ -1,27 +1,33 @@
 const SIGNED_KEY = 'splashpass:questionnaire-signed'
 
-export function markQuestionnaireSigned() {
+export type SignedNotice = 'check-in' | 'form'
+
+export const signedNoticeText: Record<SignedNotice, string> = {
+  'check-in': 'Daily check-in saved.',
+  form: 'Form signed.',
+}
+
+export function markQuestionnaireSigned(kind: SignedNotice) {
   try {
-    sessionStorage.setItem(SIGNED_KEY, '1')
+    sessionStorage.setItem(SIGNED_KEY, kind)
   } catch {
-    /* Private mode can block storage; the home query param still shows the toast. */
+    /* Private mode can block storage; the form still saved. */
   }
 }
 
-export function hasQuestionnaireSignedNotice(): boolean {
+export function readSignedNotice(): string | null {
   try {
-    return sessionStorage.getItem(SIGNED_KEY) === '1'
+    const kind = sessionStorage.getItem(SIGNED_KEY)
+    return kind === 'form' || kind === 'check-in' ? signedNoticeText[kind] : null
   } catch {
-    return false
+    return null
   }
 }
 
-export function consumeQuestionnaireSigned(): boolean {
+export function clearSignedNotice() {
   try {
-    if (sessionStorage.getItem(SIGNED_KEY) !== '1') return false
     sessionStorage.removeItem(SIGNED_KEY)
-    return true
   } catch {
-    return false
+    /* Nothing was stored. */
   }
 }

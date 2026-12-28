@@ -6,7 +6,7 @@ const tones: Record<DeckFitnessStatus, { label: string; tone: BadgeTone }> = {
   NOT_FIT: { label: 'Stay home', tone: 'danger' },
   HOLD_DIET: { label: 'Meal hold', tone: 'warning' },
   FLAGGED_CAUTION: { label: 'Low sleep', tone: 'warning' },
-  MISSING: { label: 'No BUDS', tone: 'primary' },
+  MISSING: { label: 'No check-in', tone: 'primary' },
 }
 
 export function FitnessDeckBadge({ status }: { status: DeckFitnessStatus }) {

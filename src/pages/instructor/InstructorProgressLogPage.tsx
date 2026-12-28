@@ -16,6 +16,9 @@ import {
   instructorProgressLogReturnPath,
   parseInstructorProgressLogSearch,
 } from '../../lib/appNavigation'
+import { isoWeekdayFromDateKey, isCalendarDateKey } from '../../lib/timeZone/calendar'
+import { DiscardChangesPrompt } from '../../components/instructor/DiscardChangesPrompt'
+import { useUnsavedWarning } from '../../components/instructor/useUnsavedWarning'
 import { formatAppError } from '../../lib/errors'
 import { ageFromDateOfBirth } from '../../lib/swimmers'
 import { PROGRESS_ALL_QUICK_TAGS, appendQuickTagToNote } from '../../lib/progressLogTags'
@@ -37,7 +40,6 @@ export function InstructorProgressLogPage() {
     null,
   )
   const [fallbackLabel, setFallbackLabel] = useState<string | null>(null)
-  const [fallbackParent, setFallbackParent] = useState<string | null>(null)
   const [dateOfBirth, setDateOfBirth] = useState<string | null>(null)
   const [loadingMeta, setLoadingMeta] = useState(true)
 
@@ -51,13 +53,15 @@ export function InstructorProgressLogPage() {
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
 
+  const [pendingLeave, setPendingLeave] = useState<{ childId: string | null } | null>(null)
+  const hasDraft = Boolean(note.trim()) || photoFiles.length > 0
+  useUnsavedWarning(hasDraft)
+
   const activeSwimmer = deckSwimmers.find(row => row.childId === childId)
 
   const displayName = activeSwimmer
     ? `${activeSwimmer.firstName} ${activeSwimmer.lastName}`
     : fallbackLabel ?? 'Student'
-
-  const parentLine = activeSwimmer?.parentName ?? fallbackParent ?? 'Parent'
 
   const age = dateOfBirth ? ageFromDateOfBirth(dateOfBirth) : null
 
@@ -77,16 +81,17 @@ export function InstructorProgressLogPage() {
         if (courseId) {
           const [meta, swimmers] = await Promise.all([
             fetchSessionDeckCourse(courseId),
-            fetchSessionDeckSwimmers(courseId),
+            fetchSessionDeckSwimmers(courseId, date),
           ])
           setCourseMeta(meta)
-          setDeckSwimmers(swimmers)
+          const weekday = isCalendarDateKey(date) ? isoWeekdayFromDateKey(date) : null
+          setDeckSwimmers(weekday === null || !meta?.slotIntervalMinutes ? swimmers
+            : swimmers.filter((row) => row.childId === childId || row.slotAssignments.some((slot) => slot.dayOfWeek === weekday)))
         } else {
           const rows = await fetchInstructorSwimmers()
           const entry = rows.find((row) => row.childId === childId)
           if (entry) {
             setFallbackLabel(`${entry.firstName} ${entry.lastName}`)
-            setFallbackParent(entry.parentName)
           }
         }
 
@@ -98,12 +103,23 @@ export function InstructorProgressLogPage() {
       }
     }
     void loadMeta()
-  }, [childId, courseId])
+  }, [childId, courseId, date])
 
   useEffect(() => () => previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url)), [])
 
   function leaveLog() {
     goBack(returnPath)
+  }
+
+  function requestLeave() {
+    if (hasDraft) setPendingLeave({ childId: null })
+    else leaveLog()
+  }
+
+  function requestSwimmer(nextChildId: string) {
+    if (nextChildId === childId) return
+    if (hasDraft) setPendingLeave({ childId: nextChildId })
+    else selectSwimmer(nextChildId)
   }
 
   function selectSwimmer(nextChildId: string) {
@@ -113,6 +129,7 @@ export function InstructorProgressLogPage() {
         courseId,
         date,
         from: from === 'swimmers' || from === 'student' ? from : undefined,
+        returnTo: new URLSearchParams(search).get('returnTo') ?? undefined,
       }),
     )
   }
@@ -131,7 +148,7 @@ export function InstructorProgressLogPage() {
   }
 
   async function handleSubmit() {
-    if (!childId || !canSubmit) return
+    if (!childId || !canSubmit || toast) return
     setSubmitting(true)
     setError(null)
     try {
@@ -141,9 +158,12 @@ export function InstructorProgressLogPage() {
         note,
         photoFiles,
       })
+      setNote('')
+      clearPhoto()
+      setPendingLeave(null)
       const currentIndex = deckSwimmers.findIndex((row) => row.childId === childId)
-      const nextSwimmer = currentIndex >= 0 ? deckSwimmers[currentIndex + 1] : undefined
-      setToast(nextSwimmer ? `Update posted. Next: ${nextSwimmer.firstName}.` : 'Update posted for parents.')
+      const nextSwimmer = from === 'deck' && currentIndex >= 0 ? deckSwimmers[currentIndex + 1] : undefined
+      setToast(nextSwimmer ? `Next: ${nextSwimmer.firstName}.` : 'Linked parents can see it now.')
       window.setTimeout(() => {
         setToast(null)
         if (nextSwimmer) selectSwimmer(nextSwimmer.childId)
@@ -186,9 +206,16 @@ export function InstructorProgressLogPage() {
       onNavigate={navigate}
       instructorName={user?.fullName ?? 'Instructor'}
       screenTitle="Log student progress"
-      onBack={leaveLog}
+      onBack={requestLeave}
     >
       <div className="mx-auto w-full max-w-lg flex-1 px-margin-screen pb-44 pt-4">
+        {pendingLeave ? <DiscardChangesPrompt
+          title={pendingLeave.childId ? 'Discard this draft and switch?' : 'Discard this draft?'}
+          description={`Your note${photoFiles.length ? ' and photos' : ''} for ${displayName} have not been posted.`}
+          confirmLabel="Discard draft"
+          onKeep={() => setPendingLeave(null)}
+          onDiscard={() => pendingLeave.childId ? selectSwimmer(pendingLeave.childId) : leaveLog()}
+        /> : null}
         <section className="pb-2 pt-3">
           <div className="flex flex-col gap-3 rounded-2xl bg-surface-container-low p-card-padding shadow-[0_4px_16px_-2px_rgba(8,145,178,0.08)]">
             <div className="flex items-center justify-between gap-3">
@@ -221,7 +248,7 @@ export function InstructorProgressLogPage() {
             </div>
             <div className="flex items-center gap-2.5 rounded-xl bg-surface-container px-3 py-2 text-on-surface">
               <MaterialIcon name="photo_camera" size={20} className="shrink-0 text-primary" />
-              <p className="flex-1 text-body-sm">Capture today&apos;s milestone and photo from the session</p>
+              <p className="flex-1 text-body-sm">Share a note or photo from the Session</p>
             </div>
           </div>
         </section>
@@ -232,10 +259,10 @@ export function InstructorProgressLogPage() {
               <div className="flex items-center gap-1.5">
                 <MaterialIcon name="group" size={18} className="text-primary" />
                 <span className="text-label-lg font-bold uppercase tracking-wider text-on-surface">
-                  Session students
+                  {date ? 'Students this day' : 'Course students'}
                 </span>
               </div>
-              <span className="text-label-sm text-on-surface-variant">{deckSwimmers.length} in session</span>
+              <span className="text-label-sm text-on-surface-variant">{deckSwimmers.length} students</span>
             </div>
             <div className="flex gap-3 overflow-x-auto py-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {deckSwimmers.map((swimmer) => {
@@ -244,7 +271,7 @@ export function InstructorProgressLogPage() {
                   <button
                     key={swimmer.childId}
                     type="button"
-                    onClick={() => selectSwimmer(swimmer.childId)}
+                    onClick={() => requestSwimmer(swimmer.childId)}
                     className={cn(
                       'flex shrink-0 items-center gap-2.5 rounded-full py-1.5 pl-1.5 pr-3.5 transition-all active:scale-95',
                       selected
@@ -285,7 +312,7 @@ export function InstructorProgressLogPage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <MaterialIcon name="photo_camera" size={20} className="text-primary" />
-                <h3 className="text-headline-sm text-on-surface">Session snapshot</h3>
+                <h3 className="text-headline-sm text-on-surface">Photos</h3>
               </div>
               {photoFiles.length > 0 ? (
                 <span className="flex items-center gap-1 rounded-full bg-secondary-container px-2.5 py-1 text-label-sm font-semibold text-on-secondary-container">
@@ -332,7 +359,7 @@ export function InstructorProgressLogPage() {
             <div className="flex items-center gap-1.5">
               <MaterialIcon name="lock" size={16} className="text-outline" />
               <p className="text-body-sm text-on-surface-variant">
-                Only visible to {parentLine}&apos;s linked guardians
+                Photos and notes are visible to you and this student’s linked parents
               </p>
             </div>
           </div>
@@ -342,7 +369,7 @@ export function InstructorProgressLogPage() {
           <div className="flex flex-col gap-3 rounded-2xl bg-surface-container-lowest p-card-padding shadow-[0_4px_16px_-2px_rgba(8,145,178,0.08)]">
             <div className="flex items-center gap-2">
               <MaterialIcon name="edit_note" size={20} className="text-primary" />
-              <h3 className="text-headline-sm text-on-surface">Instructor milestone note</h3>
+              <h3 className="text-headline-sm text-on-surface">Progress note</h3>
             </div>
             <div className="rounded-2xl bg-surface-container-low p-3">
               <textarea
@@ -359,7 +386,7 @@ export function InstructorProgressLogPage() {
             </div>
             <div className="flex flex-col gap-1.5">
               <span className="text-label-sm font-bold uppercase tracking-wider text-on-surface-variant">
-                Tap to add quick skills
+                Quick notes
               </span>
               <div className="flex flex-wrap gap-2">
                 {PROGRESS_ALL_QUICK_TAGS.map((tag) => {
@@ -401,7 +428,7 @@ export function InstructorProgressLogPage() {
             onClick={() => void handleSubmit()}
           >
             <MaterialIcon name="send" size={22} />
-            {submitting ? 'Posting…' : 'Post update to parent stream'}
+            {submitting ? 'Posting…' : 'Post update'}
           </Button>
         </div>
       </aside>
@@ -416,7 +443,7 @@ export function InstructorProgressLogPage() {
               <MaterialIcon name="task_alt" size={22} />
             </div>
             <div>
-              <h4 className="text-headline-sm text-on-surface">Milestone published!</h4>
+              <h4 className="text-headline-sm text-on-surface">Update posted</h4>
               <p className="text-body-sm text-on-surface-variant">{toast}</p>
             </div>
           </div>

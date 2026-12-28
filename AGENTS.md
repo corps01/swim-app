@@ -8,6 +8,10 @@ Rules use **MUST** / **NEVER** / **PREFER**. Every rule carries a *why* — a ru
 
 ## Project card
 
+- **Feature audit (2026-12-28):** [FEATURES.md](docs/FEATURES.md) lists every feature with its status and the requests not built. The completion pass is local only. Migration 59 is written and locally tested but not live; shared instructor links fail for signed-out visitors until it is applied.
+
+- **Demo launch (2026-12-28):** The first release is a [free demo](docs/DECISIONS.md) with open signup and PayPal sandbox payments. `PAYMENTS_DEMO` in `src/lib/paymentMode.ts` controls the notices and hides instructor payment links from families. Google and Facebook sign-in are hidden until enabled in Supabase Auth. Demo changes are local only. The December 22 client is live and free of admin keys. The user reports the leaked keys were replaced. Confirming the old keys are disabled, migration 54 and a hosted walkthrough remain open.
+
 - **Lint (2026-12-17):** Cleared the 82 Oxlint warnings without changing rule configuration. Production build and Android sync completed. Synthetic browser checks covered Course draft restoration and account switching. Full manual review remains open.
 
 - **Instructor roster (2026-12-17)** Local calendar and roster share effective times and weekly assignments. Date changes cover the full Course window. Synthetic Chrome checks covered scheduling, assignment, shifted and cancelled rosters and attendance corrections. Live verification remains in TODO.md.
@@ -165,6 +169,7 @@ Newest first. A reversal gets a new line; the old one stays, marked `superseded`
 | [docs/database-schema-reference.md](docs/database-schema-reference.md) | 9.4k | tables, RLS, columns |
 | [docs/FEATURE_CHECKLIST.md](docs/FEATURE_CHECKLIST.md) | 5.5k | verifying a screen by hand |
 | [docs/sql/README.md](docs/sql/README.md) | 1.8k | before running or adding migrations |
+| [docs/FEATURES.md](docs/FEATURES.md) | 1k | what exists, what was checked, what is missing |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | small | "why is it like this" |
 | [docs/LOG.md](docs/LOG.md) | grows | "what happened in September" — grep, don't read |
 | [TODO.md](TODO.md) | ~3k | backlog, prior decisions on scope |

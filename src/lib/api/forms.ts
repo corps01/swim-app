@@ -229,7 +229,7 @@ export async function saveFormTemplate(input: SaveFormTemplateInput): Promise<st
   const missingSchema = [templateSchema.error, questionSchema.error].find((schemaError) =>
     schemaError && isMissingBuilderColumn(schemaError),
   )
-  if (missingSchema) throw new Error('Apply docs/sql/36-form-builder-workspace.sql before saving these form settings.')
+  if (missingSchema) throw new Error('These form settings can’t be saved yet. Try again later.')
   throwIfSupabaseError(templateSchema.error)
   throwIfSupabaseError(questionSchema.error)
   let oldLogoPath: string | null = null
@@ -563,7 +563,7 @@ export async function fetchParentQuestionnaire(input: {
     String((existingError as { message?: string }).message ?? '').toLowerCase().includes('session_date')
   ) {
     throw new Error(
-      `${formatAppError(existingError).trim().replace(/\.+$/, '')}. Run docs/sql/10-buds-fitness.sql in the Supabase SQL editor.`,
+      formatAppError(existingError),
     )
   }
   throwIfSupabaseError(existingError)
@@ -661,15 +661,18 @@ export async function fetchPreviousDailyAnswers(input: {
   courseId: string
   templateId: string
   sessionDate: string
+  /** Read the check-in already saved for this date instead of the one before it. */
+  current?: boolean
 }): Promise<AnswerSnapshot[] | null> {
   const supabase = getSupabaseClient()
-  const { data, error } = await supabase
+  const saved = supabase
     .from('form_submissions')
     .select('answers_json, session_date')
     .eq('child_id', input.childId)
     .eq('class_id', input.courseId)
     .eq('template_id', input.templateId)
-    .lt('session_date', input.sessionDate)
+
+  const { data, error } = await (input.current ? saved.eq('session_date', input.sessionDate) : saved.lt('session_date', input.sessionDate))
     .order('session_date', { ascending: false })
     .limit(1)
 

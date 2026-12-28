@@ -124,7 +124,8 @@ function ScheduleCellButton({ cell, onClick, showDay = false }: {
   const used = Math.max(0, cell.capacity - cell.remaining)
   return <button type="button" onClick={onClick} aria-label={`${weekdayShort(cell.day)}: ${names || 'Open'}, ${used} of ${cell.capacity} places assigned, ${cell.remaining} places open`}
     className={cn('flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-800',
-      names ? 'border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100' : 'border-dashed border-slate-300 bg-slate-50 text-slate-700 hover:border-slate-500 hover:bg-slate-100')}>
+      !available ? 'border-primary/40 bg-primary-fixed/50 text-on-surface hover:bg-primary-fixed'
+        : names ? 'border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100' : 'border-dashed border-slate-300 bg-slate-50 text-slate-700 hover:border-slate-500 hover:bg-slate-100')}>
     <span className="flex min-w-0 items-center gap-1.5">
       {showDay ? <span className="shrink-0 font-semibold">{weekdayShort(cell.day)}</span> : null}
       {cell.swimmers.length > 0 ? <>
@@ -136,9 +137,9 @@ function ScheduleCellButton({ cell, onClick, showDay = false }: {
       </> : <span className="inline-flex shrink-0 items-center gap-1 font-semibold"><MaterialIcon name="add" size={16} />Assign</span>}
     </span>
     <span className="flex shrink-0 items-center gap-1.5 tabular-nums">
-      <span>{used}/{cell.capacity}</span>
+      {available || cell.capacity > 1 ? <span>{used}/{cell.capacity}</span> : null}
       {names && available ? <span className="inline-flex items-center gap-0.5 font-semibold text-sky-800"><MaterialIcon name="add" size={15} />Add</span> : null}
-      {!available ? <span className="sr-only">Full</span> : null}
+      {!available ? <span className="rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold text-on-primary">Full</span> : null}
     </span>
   </button>
 }

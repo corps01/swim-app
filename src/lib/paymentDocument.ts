@@ -83,7 +83,7 @@ export function buildPaymentDocumentModel(workspace: BillingWorkspace, plan: Bil
     date: formatDate(date || (record?.due_date ?? '')),
     note: payment?.note || settings.contact,
     status: event ? 'Provider-confirmed' : payment?.status === 'recorded' ? 'Recorded in Deep Goal' : payment?.status === 'awaiting_provider' ? 'Awaiting provider confirmation' : 'Scheduled / expected',
-    reference: event?.reference ? `${event.provider} reference · ${event.reference}` : settings.showReference ? `Session plan · ${plan.id.slice(0, 8)} · revision ${plan.revision}` : '',
+    reference: event?.reference ? `${event.provider} reference · ${event.reference}` : settings.showReference ? '' : '',
     rows,
     subtotal: obligations.reduce((sum, item) => sum + Number(item.amount), 0) || amount,
     signer: [settings.signerName, settings.signerTitle].filter(Boolean).join(' · '),

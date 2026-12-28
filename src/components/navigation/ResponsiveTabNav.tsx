@@ -1,3 +1,4 @@
+import { APP_NAME } from '../../lib/brand'
 import { cn } from '../../lib/cn'
 import { MaterialIcon } from '../ui'
 import { profileInitials } from '../ui/profileInitials'
@@ -56,7 +57,7 @@ export function DesktopTabNav({ items, activeHref, onNavigate, ariaLabel }: TabN
   )
 }
 
-export function DesktopSidebar({ items, activeHref, onNavigate, ariaLabel, settingsHref, brandName = 'SplashPass', accountRole, accountName, branding }: TabNavProps & {
+export function DesktopSidebar({ items, activeHref, onNavigate, ariaLabel, settingsHref, brandName = APP_NAME, accountRole, accountName, branding }: TabNavProps & {
   brandName?: string
   accountRole: 'parent' | 'instructor'
   accountName?: string

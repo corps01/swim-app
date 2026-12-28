@@ -1,7 +1,7 @@
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { Badge, Button, Card, MaterialIcon, StatusBadge } from '../../components/ui'
 import { useAppPath } from '../../hooks/useAppPath'
-import { parentPaymentCheckoutPath, PARENT_ACCOUNT_PATH, PARENT_PAYMENTS_PATH } from '../../lib/appNavigation'
+import { parentPaymentCheckoutPath, PARENT_PAYMENTS_PATH } from '../../lib/appNavigation'
 
 const courses = [
   { swimmer: 'Ava Martínez', course: 'Foundations · 6 weeks', instructor: 'Cynthia Rivera', paid: '$375', total: '$750', due: '$375', dueDate: 'Due Dec 15', progress: 50, tone: 'attention' as const },
@@ -14,10 +14,10 @@ const receipts = [
 ]
 
 export function ParentPaymentDemoPage() {
-  const { navigate, goBack } = useAppPath()
+  const { navigate } = useAppPath()
 
   return (
-    <ParentShell activePath={PARENT_PAYMENTS_PATH} onNavigate={navigate} screenTitle="Payment center" onBack={() => goBack(PARENT_ACCOUNT_PATH)}>
+    <ParentShell activePath={PARENT_PAYMENTS_PATH} onNavigate={navigate} screenTitle="Payments">
       <div className="flex flex-col gap-5 pb-10 pt-5">
         <section className="rounded-2xl bg-gradient-to-br from-sky-800 to-sky-700 p-6 text-white shadow-sm">
           <Badge tone="primary" className="bg-white/15 text-white">Family account</Badge>

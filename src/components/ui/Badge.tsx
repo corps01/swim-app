@@ -1,5 +1,4 @@
 import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react'
-import { Chip } from '@cladd-ui/react'
 import { cn } from '../../lib/cn'
 
 export type BadgeTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger'
@@ -11,13 +10,15 @@ const sessionStatus: Record<SessionStatus, { tone: BadgeTone; label: string }> =
   'cannot-attend': { tone: 'danger', label: 'Cannot Attend' },
 }
 
-const tones: Record<BadgeTone, 'neutral' | 'brand' | 'green' | 'orange' | 'red'> = {
-  neutral: 'neutral',
-  primary: 'brand',
-  success: 'green',
-  warning: 'orange',
-  danger: 'red',
+export const badgeTones: Record<BadgeTone, string> = {
+  neutral: 'bg-surface-container text-on-surface-variant',
+  primary: 'bg-primary text-on-primary',
+  success: 'bg-emerald-50 text-emerald-800',
+  warning: 'bg-amber-50 text-amber-900',
+  danger: 'bg-red-50 text-red-800',
 }
+
+export const badgeShape = 'inline-flex w-fit max-w-full shrink-0 items-center justify-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold leading-5'
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   tone?: BadgeTone
@@ -39,20 +40,20 @@ export function Badge({
 }: BadgeProps) {
   const resolvedTone = status ? sessionStatus[status].tone : tone
   const label = children ?? (status ? sessionStatus[status].label : null)
-  const classes = cn('uppercase tracking-wide', className, resolvedTone === 'primary' && '!text-white')
+  const classes = cn(badgeShape, badgeTones[resolvedTone], className)
 
   if (onClick) {
     const ariaLabel = props['aria-label']
     return (
-      <Chip as="button" type="button" size="sm" rounded color={tones[resolvedTone]} className={cn(classes, 'min-h-11 min-w-11')} onClick={onClick} aria-label={typeof ariaLabel === 'string' ? ariaLabel : undefined}>
-        {label}
-      </Chip>
+      <button type="button" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full" onClick={onClick} aria-label={typeof ariaLabel === 'string' ? ariaLabel : undefined}>
+        <span className={classes}>{label}</span>
+      </button>
     )
   }
 
   return (
-    <Chip size="sm" rounded color={tones[resolvedTone]} className={classes} {...props}>
+    <span className={classes} {...props}>
       {label}
-    </Chip>
+    </span>
   )
 }

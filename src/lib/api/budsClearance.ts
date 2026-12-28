@@ -11,7 +11,6 @@ import { ISR_BUDS_CATEGORY } from '../formQuestions'
 import { getSupabaseClient } from '../supabase'
 import {
   addCalendarDays,
-  calendarWeekdayLong,
   formatCalendarDateKey,
   isoWeekdayFromDateKey,
 } from '../timeZone/calendar'
@@ -88,7 +87,7 @@ function missingSchema(error: unknown, token: string): boolean {
 function schemaHint(error: unknown): never {
   const message = formatAppError(error).trim().replace(/\.+$/, '')
   if (missingSchema(error, 'session_date')) {
-    throw new Error(`${message}. Run docs/sql/10-buds-fitness.sql in the Supabase SQL editor.`)
+    throw new Error(message)
   }
   throw new Error(message)
 }
@@ -460,11 +459,12 @@ export interface ParentCourseOutlook {
   /** End of today's session, such as "2:00 PM", when the schedule has one. */
   sessionEndLabel: string | null
   sessionStartsAt: string | null
+  sessionEndsAt: string | null
   templateId: string | null
   status: ParentClearanceStatus | null
   clearanceTimeLabel: string | null
   reasons: string[]
-  /** Next meeting after today, such as "Friday 4:00 PM". */
+  /** Next meeting after today, such as "Fri, Jan 8, 4:00 PM". */
   nextLabel: string | null
   nextStartsAt: string | null
 }
@@ -481,7 +481,7 @@ function nextMeetingAfterToday(
 ): { dateKey: string; startTime: string } | null {
   const childAssignments = assignments.get(sessionKey(childId, courseId)) ?? []
   let dateKey = todayKey
-  for (let step = 0; step < 21; step += 1) {
+  for (let step = 0; step < 120; step += 1) {
     dateKey = addCalendarDays(dateKey, 1, timeZone)
     const blockStart = startTimeForDay(courseId, dateKey, rules, exceptions)
     if (!blockStart) continue
@@ -559,6 +559,7 @@ export async function fetchParentCourseOutlook(enrollments: ClearanceEnrollment[
         sessionTimeLabel: formatTime12h(startTime),
         sessionEndLabel: endTime ? formatTime12h(endTime) : null,
         sessionStartsAt: sessionStart.toISOString(),
+        sessionEndsAt: endTime ? zonedWallTimeToUtc(sessionDate, endTime, swimCourse.timeZone).toISOString() : null,
         templateId,
         status: decision?.status ?? null,
         clearanceTimeLabel: decision?.clearanceTimeLabel ?? null,
@@ -587,12 +588,13 @@ export async function fetchParentCourseOutlook(enrollments: ClearanceEnrollment[
       sessionTimeLabel: null,
       sessionEndLabel: null,
       sessionStartsAt: null,
+      sessionEndsAt: null,
       templateId,
       status: null,
       clearanceTimeLabel: null,
       reasons: [],
       nextLabel: upcoming
-        ? `${calendarWeekdayLong(upcoming.dateKey, swimCourse.timeZone)} ${formatTime12h(upcoming.startTime)}`
+        ? `${new Date(`${upcoming.dateKey}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}, ${formatTime12h(upcoming.startTime)}`
         : null,
       nextStartsAt: upcoming
         ? zonedWallTimeToUtc(upcoming.dateKey, upcoming.startTime, swimCourse.timeZone).toISOString()

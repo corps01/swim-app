@@ -5,8 +5,6 @@ import {
   type AttendanceMark,
 } from '../sessionAttendance'
 
-const SQL_HINT = 'Run docs/sql/11-attendance.sql in the Supabase SQL editor.'
-
 function attendanceTableMissing(error: unknown): boolean {
   const message = String((error as { message?: string } | null)?.message ?? '').toLowerCase()
   const code = (error as { code?: string })?.code
@@ -30,7 +28,7 @@ export async function loadSessionAttendance(
       return {
         marks: getAttendanceMap(instructorId, courseId, dateKey),
         synced: false,
-        warning: `Attendance is still on this device. ${SQL_HINT}`,
+        warning: 'Attendance is saved on this device only and hasn’t reached your account yet.',
       }
     }
     throw new Error(formatAppError(error))

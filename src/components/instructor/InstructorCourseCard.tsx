@@ -2,10 +2,10 @@ import { wavePhaseFor } from '../graphics/wavePhaseFor'
 import { CourseOverviewCard, type CourseOverviewSwimmer } from '../home/CourseOverviewCard'
 import { accentForCourse } from '../../lib/courseAccent'
 import { formatSeasonRangeLabel } from '../../lib/courseSchedule'
-import type { SwimCourse } from '../../types/course'
+import type { InstructorCourse } from '../../lib/api/courses'
 
 interface InstructorCourseCardProps {
-  courseRow: SwimCourse
+  courseRow: InstructorCourse
   swimmerCount: number
   rosterStatus?: 'loading' | 'unavailable'
   rosterPreview: CourseOverviewSwimmer[]
@@ -31,6 +31,7 @@ export function InstructorCourseCard({
     <CourseOverviewCard
       accent={accentForCourse(courseRow.id, listIndex)}
       title={courseRow.name}
+      activeLabel={courseRow.status === 'cancelled' ? 'Cancelled' : courseRow.status === 'completed' ? 'Completed' : courseRow.status === 'draft' ? 'Draft' : 'Active'}
       courseType={courseRow.course_type_name}
       scheduleLabel="Schedule"
       schedule={courseRow.schedule_details?.trim() || 'Schedule not set'}

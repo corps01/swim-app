@@ -12,6 +12,7 @@ import { formatSeasonRangeLabel, parentEnrollmentTimeLabel } from '../../lib/cou
 import type { SwimmerCourseEnrollment, SwimmerRosterEntry } from '../../lib/swimmers'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
 import { Card, MaterialIcon } from '../../components/ui'
+import { OpenBookingCards } from '../../components/parent/OpenBookingCards'
 
 interface ParentCoursesPageProps {
   onNavigate: (path: string) => void
@@ -25,7 +26,7 @@ interface CourseGroup {
 
 export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
   const { user } = useAuth()
-  const { swimmers, loading, error } = useParentSwimmers(user?.id)
+  const { swimmers, loading, error, refresh } = useParentSwimmers(user?.id)
 
   const courses = useMemo(() => {
     const groups = new Map<string, CourseGroup>()
@@ -57,9 +58,12 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
           </Button>
         </section>
 
+        {user?.id && !loading ? <OpenBookingCards parentId={user.id} version={swimmers} onNavigate={onNavigate} /> : null}
+
         {error ? (
           <p role="alert" className="rounded-2xl bg-error-container px-3 py-2 text-body-sm text-on-error-container">
-            {parentErrorMessage(error)}
+            {parentErrorMessage(error)}{' '}
+            <button type="button" className="min-h-11 font-semibold underline" onClick={() => void refresh()}>Try again</button>
           </p>
         ) : null}
 

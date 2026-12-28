@@ -81,7 +81,7 @@ function headline(clearance: TodayClearance, name: string): string {
   if (clearance.status === 'FLAGGED_CAUTION') {
     return `Caution for ${name}'s ${clearance.sessionTimeLabel} session`
   }
-  return `Complete ${name}'s daily BUDS form`
+  return `Complete ${name}'s daily check-in`
 }
 
 function supportCopy(clearance: TodayClearance, name: string): string {
@@ -201,7 +201,7 @@ export function ParentClearanceCard({
       {clearance.status === 'MISSING' ? (
         <Button type="button" fullWidth className="h-touch-action rounded-full" onClick={onCompleteForm}>
           <MaterialIcon name="fact_check" size={20} />
-          Complete Daily BUDS Form
+          Complete daily check-in
         </Button>
       ) : null}
 

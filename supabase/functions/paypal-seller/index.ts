@@ -2,7 +2,7 @@ import { db, json, paypal, sandboxEnabled, secret, verifySeller, platformReady }
 
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return json({})
-  if (req.method === 'GET') return new Response('Return to SplashPass and click Check connection to confirm your PayPal account.')
+  if (req.method === 'GET') return new Response('Return to Deep Goal and click Check connection to confirm your PayPal account.')
   if (req.method !== 'POST' || !sandboxEnabled()) return json({},405)
   try {
     const token = req.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1]
@@ -23,7 +23,7 @@ Deno.serve(async req => {
         tracking_id:tracking,
         partner_config_override:{
           return_url:secret('SUPABASE_URL')+'/functions/v1/paypal-seller',
-          return_url_description:'Return to SplashPass and check your connection',
+          return_url_description:'Return to Deep Goal and check your connection',
         },
         operations:[{operation:'API_INTEGRATION',api_integration_preference:{
           rest_api_integration:{integration_method:'PAYPAL',integration_type:'THIRD_PARTY',

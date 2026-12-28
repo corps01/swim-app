@@ -1,3 +1,5 @@
+import { PAYMENTS_DEMO } from '../../lib/paymentMode'
+import { TestPaymentNotice } from '../../components/payments/TestPaymentNotice'
 import { SkeletonCards, SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { useEffect, useMemo, useState } from 'react'
 import { SectionHeader } from '../../components/common/SectionHeader'
@@ -10,7 +12,11 @@ import { useAuth } from '../../hooks/useAuth'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
 import { fetchParentCourseForms, fetchParentCourseInviteCode, formComplianceKey } from '../../lib/api/forms'
 import { getCoursePaymentMethods } from '../../lib/api/profile'
-import { PARENT_COURSES_PATH, parentWaiverPath } from '../../lib/appNavigation'
+import { PARENT_COURSES_PATH, parentBackTarget, parentSwimmerCoursePath, parentWaiverPath } from '../../lib/appNavigation'
+import { money } from '../../lib/billing'
+import { directionsUrl } from '../../lib/directions'
+import { useAppPath } from '../../hooks/useAppPath'
+import { clearSignedNotice, readSignedNotice } from '../../lib/questionnaireNotice'
 import { accentForCourse } from '../../lib/courseAccent'
 import { formatSeasonRangeLabel, parentEnrollmentTimeLabel } from '../../lib/courseSchedule'
 import { formatAppError, parentErrorMessage } from '../../lib/errors'
@@ -20,6 +26,7 @@ import type { PaymentMethod } from '../../types/database'
 import { cn } from '../../lib/cn'
 
 interface CourseDetailProps {
+  childId: string
   courseId: string
   onBack: () => void
   onNavigate: (path: string) => void
@@ -36,13 +43,16 @@ function seasonProgress(start: string | null, end: string | null): { percent: nu
   return { percent, label: weeksLeft === 1 ? '1 week left' : `${weeksLeft} weeks left` }
 }
 
-export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps) {
+export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDetailProps) {
   const { user } = useAuth()
-  const { swimmers, loading, error } = useParentSwimmers(user?.id)
-  const [forms, setForms] = useState<Array<ParentCourseForm & { unsignedChildId: string | null }>>([])
+  const { search, replace } = useAppPath()
+  const { swimmers, loading, error, refresh } = useParentSwimmers(user?.id)
+  const [forms, setForms] = useState<ParentCourseForm[] | null>(null)
+  const [formsError, setFormsError] = useState(false)
+  const [formsAttempt, setFormsAttempt] = useState(0)
   const [courseCode, setCourseCode] = useState<string | null>(null)
-  const [signedAtByTemplate, setSignedAtByTemplate] = useState<Map<string, string>>(new Map())
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<string | null>(() => readSignedNotice())
+  useEffect(() => clearSignedNotice(), [])
   const [actionError, setActionError] = useState<string | null>(null)
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([])
   const [paymentLoading, setPaymentLoading] = useState(true)
@@ -50,15 +60,19 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
 
   const match = useMemo(() => {
     const kids: SwimmerRosterEntry[] = []
+    let student: SwimmerRosterEntry | null = null
     let enrollment: SwimmerCourseEnrollment | null = null
     for (const swimmer of swimmers) {
       const row = swimmer.enrollments.find((item) => item.courseId === courseId && item.status !== 'inactive')
       if (!row) continue
       kids.push(swimmer)
-      enrollment ??= row
+      if (swimmer.id === childId || !enrollment) {
+        student = swimmer
+        enrollment = row
+      }
     }
-    return { enrollment, kids }
-  }, [courseId, swimmers])
+    return { enrollment, kids, student }
+  }, [childId, courseId, swimmers])
 
   const season = match.enrollment
     ? formatSeasonRangeLabel(match.enrollment.seasonStart, match.enrollment.seasonEnd)
@@ -66,7 +80,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
   const progress = match.enrollment
     ? seasonProgress(match.enrollment.seasonStart, match.enrollment.seasonEnd)
     : null
-  const signedCount = forms.filter((form) => form.signed).length
+  const signedCount = forms?.filter((form) => form.signed).length ?? 0
 
   const [paymentCourse, setPaymentCourse] = useState(courseId)
   if (paymentCourse !== courseId) {
@@ -117,39 +131,20 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
     }
   }, [courseId])
 
+  const studentId = match.student?.id
   useEffect(() => {
-    const kids = match.kids
-    if (kids.length === 0) return
+    if (!studentId) return
     let cancelled = false
-    void fetchParentCourseForms(kids.map((child) => ({ childId: child.id, courseId })))
-      .then(async (map) => {
+    void fetchParentCourseForms([{ childId: studentId, courseId }])
+      .then(map => {
         if (cancelled) return
-        const byTemplate = new Map<string, ParentCourseForm & { unsignedChildId: string | null }>()
-        for (const child of kids) {
-          for (const form of map.get(formComplianceKey(child.id, courseId)) ?? []) {
-            const existing = byTemplate.get(form.templateId)
-            if (!existing) {
-              byTemplate.set(form.templateId, {
-                ...form,
-                unsignedChildId: form.signed ? null : child.id,
-              })
-              continue
-            }
-            existing.signed = existing.signed && form.signed
-            if (form.signedAt && (!existing.signedAt || form.signedAt > existing.signedAt)) existing.signedAt = form.signedAt
-            if (!form.signed && !existing.unsignedChildId) existing.unsignedChildId = child.id
-          }
-        }
-        setForms([...byTemplate.values()])
-        setSignedAtByTemplate(new Map([...byTemplate].flatMap(([templateId, form]) => form.signedAt ? [[templateId, form.signedAt] as [string, string]] : [])))
+        // The daily check-in lives on Today; it is not a one-time course form.
+        setForms((map.get(formComplianceKey(studentId, courseId)) ?? []).filter(form => !form.isDailyBuds))
+        setFormsError(false)
       })
-      .catch(() => {
-        if (!cancelled) setForms([])
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [courseId, match.kids])
+      .catch(() => { if (!cancelled) setFormsError(true) })
+    return () => { cancelled = true }
+  }, [courseId, studentId, formsAttempt])
 
   async function copyCode() {
     if (!courseCode) return
@@ -166,7 +161,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
       {loading ? (
         <SkeletonCards layout="course" count={1} label="Loading course…" />
       ) : error ? (
-        <p role="alert" className="pb-8 text-body-md text-error">{parentErrorMessage(error)}</p>
+        <div role="alert" className="grid justify-items-start gap-3 py-6"><p className="text-body-md text-error">{parentErrorMessage(error)}</p><Button type="button" variant="secondary" onClick={() => void refresh()}>Try again</Button></div>
       ) : !match.enrollment ? (
         <div className="flex flex-col items-start gap-3 pb-8">
           <p className="text-body-md text-on-surface-variant">None of your students are in this course.</p>
@@ -176,11 +171,22 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
         </div>
       ) : (
         <div className="flex flex-col gap-4 pb-10 pt-4">
+          {match.kids.length > 1 ? (
+            <nav aria-label="Students in this course" className="flex flex-wrap gap-2">
+              {match.kids.map(kid => (
+                <button key={kid.id} type="button" aria-current={kid.id === studentId ? 'page' : undefined}
+                  onClick={() => replace(parentSwimmerCoursePath(kid.id, courseId, { from: parentBackTarget(search, PARENT_COURSES_PATH) }))}
+                  className={cn('min-h-11 rounded-full px-4 text-sm font-semibold', kid.id === studentId ? 'bg-primary text-on-primary' : 'border border-border bg-white text-on-surface')}>
+                  {kid.firstName}
+                </button>
+              ))}
+            </nav>
+          ) : null}
           <CourseContextBanner
             driftWaves
             accent={accentForCourse(courseId)}
             title={match.enrollment.courseName ?? 'Course'}
-            pill="Course"
+            pill={match.student ? `${match.student.firstName} ${match.student.lastName}`.trim() : 'Course'}
             subtitle={parentEnrollmentTimeLabel(match.enrollment)}
             wavePhase={wavePhaseFor(courseId)}
           />
@@ -188,8 +194,8 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
           <section className="flex flex-col gap-3">
             <SectionHeader
               eyebrow="Payment"
-              title="Pay your instructor"
-              description={`Pay ${match.enrollment.instructorName || 'your instructor'} directly using their payment details.`}
+              title={PAYMENTS_DEMO ? 'Price' : 'Pay your instructor'}
+              description={PAYMENTS_DEMO ? undefined : `Pay ${match.enrollment.instructorName || 'your instructor'} directly using their payment details.`}
             />
             <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
               <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-low p-4">
@@ -198,9 +204,9 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                     <MaterialIcon name="attach_money" size={22} />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-label-md text-on-surface">Course fee</p>
+                    <p className="text-label-md text-on-surface">Price per Session</p>
                     <p className="text-body-sm text-on-surface-variant">
-                      {match.enrollment.price != null ? `${match.enrollment.price.toFixed(2)} ${match.enrollment.currency}` : 'Price not set'}
+                      {match.enrollment.price != null ? money(match.enrollment.price, match.enrollment.currency) : 'Price not set'}
                     </p>
                   </div>
                 </div>
@@ -211,7 +217,9 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                 ) : null}
               </div>
 
-              {paymentLoading ? (
+              {PAYMENTS_DEMO ? (
+                <TestPaymentNotice>No real money is due. Any payment you make in the app is a test.</TestPaymentNotice>
+              ) : paymentLoading ? (
                 <SkeletonRows count={1} label="Loading payment options…" />
               ) : paymentError ? (
                 <p className="text-body-sm text-error">{parentErrorMessage(paymentError)}</p>
@@ -266,19 +274,21 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
           <section className="flex flex-col gap-3">
             <SectionHeader
               eyebrow="Paperwork"
-              title="Course waivers"
-              description={forms.length === 0 ? 'No waivers are assigned to this course.' : undefined}
-              meta={
-                forms.length > 0 ? (
-                  <Badge tone="success">
-                    {signedCount} of {forms.length} signed
-                  </Badge>
-                ) : null
-              }
+              title="Forms & waivers"
+              meta={forms?.length ? (
+                <Badge tone={signedCount === forms.length ? 'success' : 'warning'}>{signedCount} of {forms.length} signed</Badge>
+              ) : null}
             />
             <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-              {forms.length === 0 ? (
-                <p className="text-body-sm text-on-surface-variant">No waivers are assigned to this course.</p>
+              {formsError ? (
+                <div role="alert" className="grid justify-items-start gap-2">
+                  <p className="text-body-sm text-error">Couldn’t load the forms for this course.</p>
+                  <Button type="button" variant="secondary" size="sm" onClick={() => { setFormsError(false); setFormsAttempt(n => n + 1) }}>Try again</Button>
+                </div>
+              ) : !forms ? (
+                <SkeletonRows count={1} label="Loading forms" />
+              ) : forms.length === 0 ? (
+                <p className="text-body-sm text-on-surface-variant">No forms to sign for this course.</p>
               ) : (
                 forms.map((form) => (
                   <div key={form.templateId} className="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-low p-3">
@@ -286,33 +296,24 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                       <div
                         className={cn(
                           'flex size-10 shrink-0 items-center justify-center rounded-xl',
-                          form.signed ? 'bg-secondary-container text-on-secondary-container' : 'bg-tertiary-fixed text-on-tertiary-fixed',
+                          form.signed ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-900',
                         )}
                       >
                         <MaterialIcon name={form.signed ? 'task_alt' : 'assignment_late'} size={20} filled />
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-label-md text-on-surface">{form.title}</p>
+                        <p className="break-words text-label-md text-on-surface">{form.title}</p>
                         <p className="text-body-sm text-on-surface-variant">
                           {form.signed
-                            ? `Signed${signedAtByTemplate.get(form.templateId) ? ` ${new Date(signedAtByTemplate.get(form.templateId)!).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ''}`
-                            : 'Sign required'}
+                            ? `Signed${form.signedAt ? ` ${new Date(form.signedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}` : ''}`
+                            : 'Needs your signature'}
                         </p>
                       </div>
                     </div>
-                    <Badge
-                      tone={form.signed ? 'success' : 'warning'}
-                      onClick={
-                        !form.signed && form.unsignedChildId
-                          ? () =>
-                              onNavigate(
-                                parentWaiverPath(form.unsignedChildId!, form.templateId, courseId),
-                              )
-                          : undefined
-                      }
-                    >
-                      {form.signed ? 'Signed' : 'Sign required'}
-                    </Badge>
+                    {form.signed ? <Badge tone="success">Signed</Badge> : (
+                      <Button type="button" size="sm" aria-label={`Sign ${form.title}`}
+                        onClick={() => onNavigate(parentWaiverPath(match.student!.id, form.templateId, courseId))}>Sign</Button>
+                    )}
                   </div>
                 ))
               )}
@@ -329,16 +330,6 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                   <p className="text-body-sm text-on-surface-variant">Lead instructor</p>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-2.5">
-                <button type="button" className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-surface-container text-label-md text-primary" onClick={() => setToast('Messaging the instructor isn’t available yet.')}>
-                  <MaterialIcon name="chat" size={20} />
-                  Message
-                </button>
-                <button type="button" className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-surface-container text-label-md text-primary" onClick={() => setToast('Instructor email isn’t on file yet.')}>
-                  <MaterialIcon name="mail" size={20} />
-                  Email instructor
-                </button>
-              </div>
             </div>
 
             <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
@@ -348,6 +339,8 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
               <div>
                 <h4 className="text-label-lg text-on-surface">Location</h4>
                 <p className="text-body-md text-on-surface-variant">{match.enrollment.location?.trim() || 'Location not set'}</p>
+                {directionsUrl(match.enrollment.location) ? <a href={directionsUrl(match.enrollment.location)!} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-sky-800 underline"><MaterialIcon name="directions" size={18} />Get directions</a> : null}
               </div>
             </div>
 

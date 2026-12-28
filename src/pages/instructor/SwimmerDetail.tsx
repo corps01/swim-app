@@ -1,3 +1,4 @@
+import { PrivateNoteCard } from '../../components/instructor/PrivateNoteCard'
 import { scheduleRequest } from '../../lib/scheduleRequest'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -33,7 +34,7 @@ interface InstructorSwimmerDetailProps {
 
 const TABS: { id: InstructorStudentTab; label: string; icon: string }[] = [
   { id: 'activity', label: 'Activity', icon: 'photo_library' },
-  { id: 'buds', label: 'BUDS & Health', icon: 'health_and_safety' },
+  { id: 'buds', label: 'Check-ins & health', icon: 'health_and_safety' },
   { id: 'waivers', label: 'Waivers', icon: 'description' },
 ]
 
@@ -175,6 +176,8 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
 
               <HealthNotesCard notes={profile.notes} emptyText="The parent hasn't added any health notes." />
             </div>
+
+            {user?.id ? <PrivateNoteCard key={childId} instructorId={user.id} childId={childId} /> : null}
 
             <div
               role="tablist"

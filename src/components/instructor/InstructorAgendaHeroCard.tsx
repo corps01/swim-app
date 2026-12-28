@@ -43,7 +43,8 @@ export function InstructorAgendaHeroCard({
   compact = false,
   metrics: metricsOverride,
 }: InstructorAgendaHeroCardProps) {
-  const firstName = instructorName.trim().split(/\s+/)[0] ?? 'Instructor'
+  const nameParts = instructorName.trim().split(/\s+/)
+  const firstName = (/^instructor$/i.test(nameParts[0]) && nameParts[1]) || nameParts[0] || 'Instructor'
   const { branding } = useBranding()
   const greeting = greetingForTimeZone(timeZone)
   const metrics = metricsOverride ?? agendaMetrics(sessions)
@@ -53,11 +54,11 @@ export function InstructorAgendaHeroCard({
       <AgendaBackdrop />
       {compact ? <div className="relative z-10 flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-bold tracking-tight text-white">{greeting}, Instructor {firstName}</h2>
+          <h2 className="text-lg font-bold tracking-tight text-white">{greeting}, {firstName}</h2>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-white/75" aria-label="Selected day totals">
           <span className="font-semibold text-[#67E8F9]">{dateLabel}</span>
-          <span><strong className="text-white">{loading ? '—' : metrics.sessionCount}</strong> Sessions</span>
-          <span><strong className="text-white">{loading ? '—' : metrics.swimmerCount}</strong> {branding.studentTermPlural}</span>
+          <span><strong className="text-white">{loading ? '—' : metrics.sessionCount}</strong> {metrics.sessionCount === 1 ? 'Session' : 'Sessions'}</span>
+          <span><strong className="text-white">{loading ? '—' : metrics.swimmerCount}</strong> {metrics.swimmerCount === 1 ? branding.studentTermSingular : branding.studentTermPlural}</span>
           <span className={!loading && metrics.safetyFlags > 0 ? 'font-semibold text-[#FDBA74]' : ''}><strong>{loading ? '—' : metrics.safetyFlags}</strong> {metrics.safetyFlags === 1 ? 'alert' : 'alerts'}</span>
           {facilityLabel !== 'Your schedule' && <span>{facilityLabel}</span>}
         </div>
@@ -77,15 +78,15 @@ export function InstructorAgendaHeroCard({
         </div>
 
         <h2 className={`mt-0.5 font-bold tracking-tight text-on-surface ${compact ? 'text-xl' : 'text-headline-lg-mobile'}`}>
-          {greeting}, Instructor {firstName}
+          {greeting}, {firstName}
         </h2>
 
         {dateLabel && <p className="text-sm text-on-surface-variant">{dateLabel}</p>}
 
         <div className={`flex items-center gap-2 rounded-xl bg-surface-container-low/70 p-2.5 ${compact ? 'mt-2' : 'mt-3 pt-3'}`}>
-          <MetricCell icon="class" label="Sessions" value={loading ? '—' : metrics.sessionCount} />
+          <MetricCell icon="class" label={metrics.sessionCount === 1 ? 'Session' : 'Sessions'} value={loading ? '—' : metrics.sessionCount} />
           <Divider />
-          <MetricCell icon="groups" label={branding.studentTermPlural} value={loading ? '—' : metrics.swimmerCount} variant="fixed" />
+          <MetricCell icon="groups" label={metrics.swimmerCount === 1 ? branding.studentTermSingular : branding.studentTermPlural} value={loading ? '—' : metrics.swimmerCount} variant="fixed" />
           <Divider />
           <MetricCell
             icon="health_and_safety"

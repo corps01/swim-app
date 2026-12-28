@@ -1,9 +1,12 @@
+import { PAYMENTS_DEMO } from '../../lib/paymentMode'
 import { useEnrollmentSeason } from '../../hooks/useEnrollmentSeason'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { BookingPolicy } from '../../components/payments/BookingPolicy'
-import { AlertMessage, Button, ProfileAvatar } from '../../components/ui'
+import { AlertMessage, Button, Input, ProfileAvatar } from '../../components/ui'
+import { money } from '../../lib/billing'
+import { directionsUrl } from '../../lib/directions'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
@@ -29,6 +32,8 @@ export default function BookingReviewPage() {
   const [problem, setProblem] = useState('')
   const lock = useRef(false)
   const created = useRef<string | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [newStudent, setNewStudent] = useState({ firstName: '', lastName: '', dateOfBirth: '' })
 
   useEffect(() => {
     let active = true
@@ -44,6 +49,7 @@ export default function BookingReviewPage() {
   const preview = useEnrollmentSeason(course && slot
     ? {course: course.id, rule: slot.id, start: slot.start} : null, attempt)
   const waiting = slot?.remaining === 0
+  const isNew = adding || !swimmers.length
   const student = swimmers.find(s => s.id === studentId) ?? (!studentId && swimmers.length === 1 ? swimmers[0] : undefined)
   const back = () => goBack(parentEnrollPath({ instructorId: teacher?.id, offering: course?.id, childId: studentId }))
 
@@ -54,15 +60,12 @@ export default function BookingReviewPage() {
     setBusy(true)
     setProblem('')
     try {
-      let childId = student?.id || created.current
-      if (!childId && !swimmers.length) {
-        const fields = new FormData(event.currentTarget)
-        childId = await createChildForParent({
-          firstName: String(fields.get('firstName') || ''), lastName: String(fields.get('lastName') || ''),
-          dateOfBirth: String(fields.get('birthDate') || ''), notes: '',
-        })
+      let childId = (isNew ? null : student?.id) || created.current
+      if (!childId && isNew) {
+        childId = await createChildForParent({ ...newStudent, notes: '' })
         created.current = childId
         select(childId)
+        setAdding(false)
         await refresh()
       }
       if (!childId) throw new Error('Select a student to continue.')
@@ -102,32 +105,41 @@ export default function BookingReviewPage() {
           </div>
           <EnrollmentSeasonPreview {...preview} />
           <div><strong>{slot.venue || 'Location to confirm'}</strong><p>{slot.address}</p>
+            {directionsUrl(slot.address) && <a href={directionsUrl(slot.address)!} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold text-sky-800 underline">Get directions</a>}
             {slot.notes && <p className="text-sm text-[#475569]">{slot.notes}</p>}</div>
           <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-3 font-bold">
-            <span>Booking total</span><span>${course.price.toFixed(2)} USD</span>
+            <span>Booking price</span><span>{course.price > 0 ? money(course.price, 'USD') : 'Free'}</span>
           </div>
         </section>
         <form onSubmit={submit}>
-          <fieldset disabled={busy} className="grid min-w-0 gap-4 rounded-xl border border-border bg-white p-5 [&_input:not([type=checkbox])]:min-w-0 [&_input:not([type=checkbox])]:rounded-lg [&_input:not([type=checkbox])]:border [&_input:not([type=checkbox])]:p-3">
-            {swimmers.length ? <label className="grid min-w-0 gap-2 font-semibold">Student
+          <fieldset disabled={busy} className="grid min-w-0 gap-4 rounded-xl border border-border bg-white p-5">
+            {!isNew ? <div className="grid gap-1"><label className="grid min-w-0 gap-2 font-semibold">Student
               <select required className="min-h-11 w-full min-w-0 rounded-lg border border-border px-3" value={student?.id || ''}
                 onChange={e => { select(e.target.value); accept(false); setProblem('') }}>
                 <option value="" disabled>Select a student</option>
                 {swimmers.map(s => <option key={s.id} value={s.id}>{s.firstName} {s.lastName}</option>)}
               </select>
-            </label> : <>
-              <h2 className="font-bold">Add a student</h2>
-              <input name="firstName" required placeholder="First name" aria-label="First name"/>
-              <input name="lastName" required placeholder="Last name" aria-label="Last name"/>
-              <label className="grid gap-1">Birth date<input name="birthDate" required type="date"/></label>
+            </label>
+              <button type="button" className="min-h-11 justify-self-start text-sm font-semibold text-sky-800 underline"
+                onClick={() => { created.current = null; setAdding(true); accept(false); setProblem('') }}>Add another student</button>
+            </div> : <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-bold">Add a student</h2>
+                {swimmers.length > 0 && <button type="button" className="min-h-11 text-sm font-semibold text-sky-800 underline"
+                  onClick={() => { setAdding(false); accept(false); setProblem('') }}>Choose an existing student</button>}
+              </div>
+              <p className="text-sm text-on-surface-variant">This can be you or a family member.</p>
+              <Input label="First name" required value={newStudent.firstName} onChange={e => setNewStudent({ ...newStudent, firstName: e.target.value })}/>
+              <Input label="Last name" required value={newStudent.lastName} onChange={e => setNewStudent({ ...newStudent, lastName: e.target.value })}/>
+              <Input label="Date of birth" type="date" required value={newStudent.dateOfBirth} onChange={e => setNewStudent({ ...newStudent, dateOfBirth: e.target.value })}/>
             </>}
             <BookingPolicy accepted={accepted} onChange={accept}/>
-            <p className="text-sm text-[#475569]"> {waiting ? 'This time is full. Join the waitlist for this weekly Session. You’ll need to respond to an offer before the instructor can approve it.' :
+            <p className="text-sm text-[#475569]"> {waiting ? 'This time is full. Join the waitlist for this weekly Session. If a place opens, we’ll ask if you still want it.' :
               'Your instructor must accept this request to reserve the spot.'}
               {!waiting && slot.waitlist && ' If another student gets the last spot first, we’ll add you to the waitlist.'}
-              {course.price > 0 && ' PayPal checkout opens after acceptance. Nothing is charged now.'}</p>
+              {course.price > 0 && (PAYMENTS_DEMO ? ' After acceptance you can try a test payment. No real money moves.' : ' PayPal checkout opens after acceptance. Nothing is charged now.')}</p>
             {problem && <AlertMessage>{problem}</AlertMessage>}
-            <Button type="submit" fullWidth disabled={busy || !preview.ready || !accepted || (swimmers.length > 0 && !student)}>
+            <Button type="submit" fullWidth disabled={busy || !preview.ready || !accepted || (!isNew && !student)}>
               {busy ? 'Sending request…' : waiting ? 'Join waitlist' : 'Request booking'}
             </Button>
           </fieldset>

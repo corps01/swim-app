@@ -82,6 +82,28 @@ export async function createBookingRequest(input: {
   return data
 }
 
+export interface OpenBooking {
+  id: string
+  status: 'pending_review' | 'approved' | 'enrolled'
+  payment_status: string
+  swimmer_id: string | null
+  swimmer_name: string
+  day_of_week: number
+  slot_start_time: string
+  details: { course: string; instructor?: string; price: number }
+}
+
+/** A family's requests that still need the instructor's answer or a payment. */
+export async function fetchOpenBookings(userId: string): Promise<OpenBooking[]> {
+  const { data, error } = await getSupabaseClient().from('booking_requests')
+    .select('id,status,payment_status,swimmer_id,swimmer_name,day_of_week,slot_start_time,details')
+    .eq('parent_user_id', userId).in('status', ['pending_review', 'approved', 'enrolled'])
+    .order('created_at', { ascending: false }).order('id').limit(100)
+  if (error) throw new Error(formatAppError(error))
+  return (data as unknown as OpenBooking[]).filter(row => row.status === 'pending_review'
+    || (row.details.price > 0 && !['paid', 'refunded'].includes(row.payment_status)))
+}
+
 let subscriptionId = 0
 
 export function watchBookings(userId: string, instructor: boolean, refresh: () => void) {

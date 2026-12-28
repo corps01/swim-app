@@ -12,6 +12,7 @@ export { SectionCard } from './SectionCard'
 export { Spinner } from './Spinner'
 export { StatusBadge } from './StatusBadge'
 export { Switch } from './Switch'
+export { Toast } from './Toast'
 
 export type { AlertMessageProps } from './AlertMessage'
 export type { BadgeProps, BadgeTone, SessionStatus } from './Badge'

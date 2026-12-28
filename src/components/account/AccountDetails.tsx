@@ -1,6 +1,7 @@
 import { PASSWORD_PATH } from '../../lib/appNavigation'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../../hooks/useAuth'
+import { signInEmail } from '../../lib/api/auth'
 import { useAppPath } from '../../hooks/useAppPath'
 import { fetchProfile, getProfilePhotoUrl, updateOwnPhone, updateOwnProfilePhoto } from '../../lib/api/profile'
 import { SETTINGS_PATH } from '../../lib/appNavigation'
@@ -19,6 +20,8 @@ export function AccountDetails({ role, onNavigate, onSignOut }: AccountPageProps
   const { user } = useAuth()
   const { search } = useAppPath()
   const name = user?.fullName ?? (role === 'parent' ? 'Parent' : 'Instructor')
+  const [email, setEmail] = useState<string | null>(null)
+  useEffect(() => { void signInEmail().then(setEmail).catch(() => setEmail(null)) }, [user?.id])
   const editingPhone = new URLSearchParams(search).get('edit') === 'phone'
   const [phone, setPhone] = useState('')
   const [savedPhone, setSavedPhone] = useState('')
@@ -34,7 +37,6 @@ export function AccountDetails({ role, onNavigate, onSignOut }: AccountPageProps
       setSavedPhone(profile?.phone ?? '')
       setPhone(profile?.phone ?? '')
       setAvatarUrl(await getProfilePhotoUrl(profile?.avatar_path ?? null))
-      if (!profile?.phone) setPhoneEditor(true)
     }).catch((error: unknown) => setPhotoError(formatAppError(error)))
   }, [user?.id])
 
@@ -71,6 +73,10 @@ export function AccountDetails({ role, onNavigate, onSignOut }: AccountPageProps
 
       {photoError && <p role="alert" className="mb-4 text-sm text-red-700">{role === 'parent' ? parentErrorMessage(photoError) : photoError}</p>}
       <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-surface px-4 shadow-sm sm:px-6">
+        {email && <section className="flex items-center gap-3 py-5">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-800"><MaterialIcon name="mail" size={20} /></span>
+          <div className="min-w-0 flex-1"><h2 className="font-semibold text-primary">Email</h2><p className="break-words text-sm text-slate-600">{email}</p></div>
+        </section>}
         <section className="py-5">
             {phoneEditor ? (
               <form className="flex flex-col gap-3" onSubmit={(event) => void savePhone(event)}>
@@ -97,8 +103,7 @@ export function AccountDetails({ role, onNavigate, onSignOut }: AccountPageProps
                   >
                     {savingPhone ? 'Saving…' : 'Save phone'}
                   </button>
-                  {savedPhone || role === 'parent' ? (
-                    <button
+                                      <button
                       type="button"
                       disabled={savingPhone}
                       onClick={() => { setPhone(savedPhone); setPhoneError(null); setPhoneEditor(false) }}
@@ -106,7 +111,6 @@ export function AccountDetails({ role, onNavigate, onSignOut }: AccountPageProps
                     >
                       Cancel
                     </button>
-                  ) : null}
                 </div>
               </form>
             ) : (

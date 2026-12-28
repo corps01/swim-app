@@ -239,11 +239,12 @@ export function matchInstructorDeckPath(pathname: string): string | null {
 
 export function instructorEditCoursePath(
   courseId: string,
-  options?: { date?: string; from?: 'courses' | 'today' | 'swimmers' | 'payments' },
+  options?: { date?: string; from?: 'courses' | 'today' | 'swimmers' | 'payments'; tab?: 'schedule' | 'enrollment' | 'payment' },
 ): string {
   const params = new URLSearchParams()
   if (options?.date?.trim()) params.set('date', options.date.trim())
   if (options?.from) params.set('from', options.from)
+  if (options?.tab) params.set('tab', options.tab)
   const query = params.toString()
   return `/instructor/courses/${courseId}/edit${query ? `?${query}` : ''}`
 }
@@ -374,6 +375,7 @@ export function isKnownInstructorPath(pathname: string): boolean {
     pathname === INSTRUCTOR_PUBLIC_PAGE_PATH ||
     pathname === INSTRUCTOR_BRANDING_PATH ||
     pathname === INSTRUCTOR_LOCATIONS_PATH ||
+    pathname === INSTRUCTOR_COURSE_TYPES_PATH ||
     pathname === INSTRUCTOR_PROGRESS_LOG_PATH ||
     pathname === INSTRUCTOR_FORMS_PATH ||
     pathname === INSTRUCTOR_FORM_NEW_PATH

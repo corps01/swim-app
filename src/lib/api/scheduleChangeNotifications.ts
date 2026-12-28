@@ -24,7 +24,7 @@ export async function fetchParentScheduleChangeNotifications(childId?: string): 
     .order('created_at', { ascending: false }).limit(30)
   if (childId) query.eq('child_id', childId)
   const { data, error } = await query
-  if (error) throw new Error(`${formatAppError(error)} Run docs/sql/34-schedule-change-notifications.sql if this feature is not installed.`)
+  if (error) throw new Error(formatAppError(error))
   return (data ?? []).flatMap(row => {
     const course = Array.isArray(row.classes) ? row.classes[0] : row.classes
     const child = Array.isArray(row.children) ? row.children[0] : row.children

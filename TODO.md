@@ -4,7 +4,11 @@ This is the canonical backlog. Track active work here.
 
 ## 1. Get the app ready to launch
 
-- [ ] Ship the client security fix and retire the exposed credentials.
+- [ ] Apply [migration 59](supabase/migrations/20261228000100_59_public_page_and_private_notes.sql). Until then shared instructor links fail for visitors who are not signed in.
+- [ ] Release the December 28 [completion pass](docs/FEATURES.md) and repeat the main journeys on the live site.
+- [ ] Decide which [requested but unbuilt features](docs/FEATURES.md#requested-but-not-built) come next.
+- [x] Ship the client security fix. [Live files scanned December 28](docs/SECURITY_CHECKLIST_2026-12-17.md).
+- [ ] Confirm the old keys show as disabled in Supabase (user reports they were replaced) and that server functions still work.
 - [ ] Validate uploaded files on the server.
 - [ ] Confirm the production setup and ship the updated reminder function.
 - [ ] Verify sign-up, account recovery, and access for each role in production.
@@ -38,7 +42,8 @@ This is the canonical backlog. Track active work here.
 
 ## 5. Decide what ships first
 
-- [ ] Agree on the demo, beta, public launch, and mobile platform scope.
+- [x] Launch first as a free web demo with open signup and [test payments only](docs/DECISIONS.md).
+- [ ] Agree on the beta, public launch, and mobile platform scope.
 - [ ] Finalize branding and the onboarding and marketing plan.
 - [ ] Agree on the user manual and ongoing support.
 - [ ] Decide which ideas belong in a later release, including Explorer, ChatGPT, offline uploads, and expanded reporting.

@@ -3,13 +3,14 @@ import { unassignedSwimmers } from '../../../lib/api/courseSlots'
 import {
   AlertMessage,
   Disclosure,
+  Button,
   EmptyState,
   SectionCard,
   StatusBadge,
 } from '../../../components/ui'
 import { instructorTimeSlotPath } from '../../../lib/appNavigation'
-import { instructorCourseDetailPath } from '../../../lib/appNavigation'
-import { weekdayListLabel } from '../../../lib/courseSchedule'
+import { instructorCourseDetailPath, instructorEditCoursePath } from '../../../lib/appNavigation'
+import { formatDaySpanLabel, weekdayListLabel } from '../../../lib/courseSchedule'
 import { slotDayCells, useCourseSlotData } from '../slots/useCourseSlotData'
 import { CourseWeeklySchedule } from '../../../components/instructor/CourseWeeklySchedule'
 
@@ -29,6 +30,8 @@ export function CourseDetailSchedulePanel({
   const cellsBySlot = board ? board.slots.map((slot) => ({ slot, cells: slotDayCells(board, slot) })) : []
   const waiting = board ? unassignedSwimmers(board.swimmers) : []
   const selectedChild = board?.swimmers.find(swimmer => swimmer.childId === selectedChildId)
+
+  const editSchedule = <Button type="button" variant="secondary" onClick={() => onNavigate(instructorEditCoursePath(courseId, { tab: 'schedule', from: 'courses' }))}>Edit schedule</Button>
 
   return (
     <div className="flex flex-col gap-4">
@@ -56,10 +59,18 @@ export function CourseDetailSchedulePanel({
         </SectionCard>
       ) : error ? (
         <AlertMessage>{error}</AlertMessage>
-      ) : !board ? null : !board.slotIntervalMinutes || board.daysOfWeek.length === 0 || board.slots.length === 0 ? (
+      ) : !board ? null : !board.slotIntervalMinutes && board.daysOfWeek.length > 0 ? (
+        <EmptyState
+          icon="groups"
+          title="Everyone attends the whole Session"
+          description={`This Course meets ${formatDaySpanLabel(board.daysOfWeek)} and is not split into shorter times, so students do not need a weekly time. Set a Session length to offer separate times.`}
+          action={editSchedule}
+        />
+      ) : !board.slotIntervalMinutes || board.daysOfWeek.length === 0 || board.slots.length === 0 ? (
         <EmptyState
           title="Session times aren't set up yet"
           description="Set weekly days and a session length in Edit course to split this course into assignable session times."
+          action={editSchedule}
         />
       ) : (
         <div className="flex flex-col gap-3">
@@ -84,13 +95,13 @@ export function CourseDetailSchedulePanel({
       )}
       {!loading && !error && board && board.slotIntervalMinutes && board.daysOfWeek.length > 0 && board.slots.length > 0 && waiting.length > 0 ? (
         <Disclosure title={`Unassigned students · ${waiting.length}`} icon="pending_actions">
-          <p className="mb-3 text-sm text-slate-600">These enrolled students need a recurring session time.</p>
+          <p className="mb-3 text-sm text-slate-600">These enrolled students need a recurring Session time. Choose a name, then pick a time.</p>
           <ul className="flex flex-wrap gap-2">
             {waiting.map((swimmer) => (
-              <li key={swimmer.childId} className="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700">
+              <li key={swimmer.childId}><button type="button" aria-pressed={swimmer.childId === selectedChildId} onClick={() => { onNavigate(instructorCourseDetailPath(courseId, { tab: 'schedule', from: 'courses', childId: swimmer.childId })); window.scrollTo(0, 0) }} className="inline-flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-primary hover:bg-primary/5">
                 {swimmer.firstName} {swimmer.lastName}
                 {swimmer.enrollmentStatus === 'pending' ? <StatusBadge tone="attention" className="ml-2">Pending</StatusBadge> : null}
-              </li>
+              </button></li>
             ))}
           </ul>
         </Disclosure>

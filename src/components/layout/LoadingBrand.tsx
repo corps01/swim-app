@@ -1,3 +1,4 @@
+import { APP_NAME } from '../../lib/brand'
 import { useEffect, useState } from 'react'
 import brandLogo from '../../assets/brand-logo.png'
 import { useBranding } from '../../contexts/BrandingContext'
@@ -50,7 +51,7 @@ export function LoadingBrand({ label = 'Loading page', inline = false }: { label
         </div>
 
         <div className="loading-brand__heading">
-          <h1>{branding.businessName || 'SplashPass'}</h1>
+          <h1>{branding.businessName || APP_NAME}</h1>
           <p role="status" aria-live="polite" key={status}>{status}</p>
         </div>
 

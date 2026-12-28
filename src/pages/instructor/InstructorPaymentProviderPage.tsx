@@ -1,3 +1,4 @@
+import { PAYMENTS_DEMO } from '../../lib/paymentMode'
 import { paypalSeller, type SellerConnection } from '../../lib/api/paypal'
 import { useEffect, useMemo, useState } from 'react'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
@@ -35,7 +36,8 @@ export function InstructorPaymentProviderPage() {
     setNotice(`${provider.label} authorization preview complete. Live OAuth is not connected yet.`)
   }
 
-  if (providerId === 'paypal') return <InstructorShell activeTab="payments" onNavigate={navigate}
+  // Square is a mock-up, so demo testers always get the working PayPal test connection.
+  if (providerId === 'paypal' || PAYMENTS_DEMO) return <InstructorShell activeTab="payments" onNavigate={navigate}
     instructorName={user?.fullName ?? 'Instructor'} screenTitle="Connect PayPal" onBack={() => goBack(INSTRUCTOR_PAYMENTS_PATH)}>
     <PayPalSellerPanel key={user?.id}/>
   </InstructorShell>
@@ -99,7 +101,7 @@ export function InstructorPaymentProviderPage() {
           <Button size="sm" variant="secondary" onClick={() => navigate(instructorPaymentProviderPath('paypal'))}>
             Review PayPal setup
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => navigate(INSTRUCTOR_PAYMENTS_PATH)}>Back to Payment center</Button>
+          <Button size="sm" variant="ghost" onClick={() => navigate(INSTRUCTOR_PAYMENTS_PATH)}>Back to Payments</Button>
         </div>
       </div>
     </InstructorShell>
@@ -107,11 +109,11 @@ export function InstructorPaymentProviderPage() {
 }
 
 const sellerMessages: Record<SellerConnection['state'],string> = {
-  setup: 'The platform administrator needs to configure the PayPal sandbox Platform app first.',
-  disconnected: 'Connect your PayPal sandbox business account to test booking payments.',
+  setup: 'The platform administrator needs to configure the PayPal test Platform app first.',
+  disconnected: 'Connect your PayPal test business account to test booking payments.',
   pending: 'Complete setup in PayPal, then return here and check your connection.',
   restricted: 'PayPal has not confirmed your payment permissions. Check your business account and email confirmation in PayPal.',
-  duplicate: 'This sandbox account is already linked to another instructor.',
+  duplicate: 'This test account is already linked to another instructor.',
   connected: 'Your business account is ready to receive test payments for bookings.',
   unavailable: 'PayPal could not confirm the connection. Check the Platform app settings and try again.',
 }
@@ -167,7 +169,7 @@ function PayPalSellerPanel() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-xl font-extrabold tracking-tight text-primary">PayPal</h2>
-              <span className="rounded-full bg-sky-100 px-2.5 py-1 text-xs font-bold text-sky-900">Sandbox</span>
+              <span className="rounded-full bg-sky-100 px-2.5 py-1 text-xs font-bold text-sky-900">Test only</span>
             </div>
             <p className="mt-1 text-sm text-slate-600">Test payments only. No real money moves.</p>
           </div>
@@ -198,7 +200,7 @@ function PayPalSellerPanel() {
               </div>
               <label className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-slate-700">
                 <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-primary" checked={consent} disabled={loading} onChange={e => setConsent(e.target.checked)} />
-                I agree to share my account connection details with PayPal and authorize SplashPass to process sandbox booking payments on my behalf.
+                I agree to share my account connection details with PayPal and authorize SplashPass to process test booking payments on my behalf.
               </label>
             </>
           )}

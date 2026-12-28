@@ -11,8 +11,8 @@ import {
 import { assignChildToCourse, removeChildFromCourse } from '../../../lib/api/courseRoster'
 import type { InstructorSwimmerEntry } from '../../../lib/api/instructorSwimmers'
 import type { SessionDeckSwimmer } from '../../../lib/api/sessionDeck'
-import { instructorCourseWaitlistPath, instructorSwimmerPath } from '../../../lib/appNavigation'
-import { formatSlotAssignments } from '../../../lib/courseSchedule'
+import { instructorCourseDetailPath, instructorCourseWaitlistPath, instructorSwimmerPath } from '../../../lib/appNavigation'
+import { formatSlotAssignmentsCondensed } from '../../../lib/courseSchedule'
 import { cn } from '../../../lib/cn'
 import { formatAppError } from '../../../lib/errors'
 import { formatCourseCodeDisplay } from '../../../lib/instructorInvite'
@@ -25,6 +25,7 @@ interface CourseDetailRosterPanelProps {
   courseId: string
   courseCode: string
   maxCapacity: number | null
+  slotIntervalMinutes: number | null
   selfPath: string
   onNavigate: (path: string) => void
   onToast: (message: string) => void
@@ -38,6 +39,7 @@ export function CourseDetailRosterPanel({
   courseId,
   courseCode,
   maxCapacity,
+  slotIntervalMinutes,
   selfPath,
   onNavigate,
   onToast,
@@ -50,6 +52,7 @@ export function CourseDetailRosterPanel({
   const [rosterQuery, setRosterQuery] = useState('')
   const [candidateQuery, setCandidateQuery] = useState('')
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null)
+  const [justAdded, setJustAdded] = useState<{ childId: string; name: string } | null>(null)
   const [addOpen, setAddOpen] = useState(false)
   const [assigning, setAssigning] = useState(false)
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null)
@@ -77,6 +80,10 @@ export function CourseDetailRosterPanel({
     return roster.filter((swimmer) => `${swimmer.firstName} ${swimmer.lastName} ${swimmer.parentName} ${swimmer.parentPhone ?? ''}`.toLowerCase().includes(needle))
   }, [roster, rosterQuery])
 
+  function chooseTime(childId: string) {
+    onNavigate(instructorCourseDetailPath(courseId, { tab: 'schedule', from: 'courses', childId }))
+  }
+
   async function assignSelected() {
     if (!selectedChildId) return
     const swimmer = available.find((entry) => entry.childId === selectedChildId)
@@ -88,6 +95,7 @@ export function CourseDetailRosterPanel({
       if (addOpen) void refreshCandidates()
       setSelectedChildId(null)
       setCandidateQuery('')
+      setJustAdded({ childId: selectedChildId, name: swimmer?.firstName ?? 'Student' })
       onToast(`${swimmer ? swimmer.firstName : 'Student'} added to the course.`)
     } catch (err) {
       setError(formatAppError(err))
@@ -102,6 +110,7 @@ export function CourseDetailRosterPanel({
     try {
       await removeChildFromCourse({ courseId, childId: swimmer.childId })
       setConfirmRemoveId(null)
+      setJustAdded(current => current?.childId === swimmer.childId ? null : current)
       onToast(`${swimmer.firstName} removed from the course.`)
       await onRosterChanged()
       if (addOpen) void refreshCandidates()
@@ -118,10 +127,11 @@ export function CourseDetailRosterPanel({
 
   return (
     <div className="flex flex-col gap-3">
-      <ActionButton variant="secondary" className="self-start" onClick={() => onNavigate(instructorCourseWaitlistPath(courseId))}>Manage waitlist</ActionButton>
+      <ActionButton variant="secondary" className="self-start" onClick={() => onNavigate(instructorCourseWaitlistPath(courseId))}>Booking rules &amp; waitlist</ActionButton>
       <BookingControls key={courseId} course={courseId}/><BookingLedger course={courseId}/>
       {error ? <AlertMessage>{error}</AlertMessage> : null}
       {rosterError ? <div className="space-y-2"><AlertMessage>{rosterError}</AlertMessage><ActionButton variant="secondary" onClick={() => void onRosterChanged()}>Retry roster</ActionButton></div> : null}
+      {justAdded && slotIntervalMinutes ? <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm text-on-surface"><span>{justAdded.name} is enrolled but has no weekly time yet.</span><ActionButton onClick={() => chooseTime(justAdded.childId)}>Choose a weekly time</ActionButton></div> : null}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         {rosterLoading ? <LoadingSkeleton label="Loading enrollment count" className="block shrink-0" inline><span className="block h-11 w-28 rounded-lg bg-aqua-mist" /></LoadingSkeleton>
           : rosterError && roster.length === 0 ? null : <span className={cn('inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-full px-3 text-sm font-semibold', overCapacity ? 'bg-amber-100 text-amber-900' : 'bg-secondary-fixed text-on-secondary-fixed-variant')}>
@@ -141,7 +151,7 @@ export function CourseDetailRosterPanel({
 
       {rosterLoading ? <SkeletonRows label="Loading course roster" />
         : roster.length === 0 ? (
-        rosterError ? null : <EmptyState title="No students yet" description={`Use Add a student or share code ${formatCourseCodeDisplay(courseCode)} so parents can join.`} />
+        rosterError ? null : <EmptyState title="No students yet" description={`Use Add student or share code ${formatCourseCodeDisplay(courseCode)} so parents can join.`} />
       ) : filteredRoster.length === 0 ? (
         <EmptyState title="No students found" icon="search_off" description="Try another student or parent name." action={<ActionButton onClick={() => setRosterQuery('')}>Clear search</ActionButton>} />
       ) : (
@@ -150,16 +160,16 @@ export function CourseDetailRosterPanel({
             const fullName = `${swimmer.firstName} ${swimmer.lastName}`.trim()
             const age = swimmer.dateOfBirth ? ageFromDateOfBirth(swimmer.dateOfBirth) : null
             const parentDetails = [swimmer.parentName, swimmer.parentPhone, age != null ? `Age ${age}` : null].filter(Boolean).join(' · ')
-            const slot = formatSlotAssignments(swimmer.slotAssignments, swimmer.slotIntervalMinutes)
+            const slot = formatSlotAssignmentsCondensed(swimmer.slotAssignments, swimmer.slotIntervalMinutes)
             const confirming = confirmRemoveId === swimmer.childId
             return <li key={swimmer.childId} className={cn('flex flex-col gap-2 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3', confirming && 'bg-error-container/40')}>
               <button type="button" onClick={() => onNavigate(instructorSwimmerPath(swimmer.childId, { from: selfPath }))} className="flex min-w-0 flex-1 items-center gap-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                 <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} size="sm" />
                 <span className="min-w-0"><span className="block truncate text-base font-semibold text-on-surface">{fullName}</span><span className="block truncate text-sm text-on-surface-variant" title={parentDetails}>{parentDetails || 'Parent details unavailable'}</span></span>
               </button>
-              {confirming ? <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3"><span className="text-sm font-semibold text-on-error-container">Remove {fullName} from this course?</span><div className="flex items-center gap-2"><ActionButton variant="secondary" onClick={() => setConfirmRemoveId(null)}>Cancel</ActionButton><ActionButton className="bg-error text-on-error hover:bg-error/90" disabled={removingId === swimmer.childId} onClick={() => void removeSwimmer(swimmer)}>{removingId === swimmer.childId ? 'Removing…' : 'Confirm remove'}</ActionButton></div></div> : <div className="flex flex-wrap items-center gap-2 pl-14 sm:shrink-0 sm:flex-nowrap sm:pl-0">
+              {confirming ? <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3"><span className="text-sm font-semibold text-on-error-container">Remove {fullName} from this course?</span><div className="flex items-center gap-2"><ActionButton variant="secondary" onClick={() => setConfirmRemoveId(null)}>Cancel</ActionButton><ActionButton className="bg-error text-on-error hover:bg-error/90" disabled={removingId === swimmer.childId} onClick={() => void removeSwimmer(swimmer)}>{removingId === swimmer.childId ? 'Removing…' : 'Confirm remove'}</ActionButton></div></div> : <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">
                 {swimmer.enrollmentStatus === 'pending' ? <StatusBadge tone="attention">Pending</StatusBadge> : null}
-                {slot ? <span className="inline-flex min-h-9 items-center rounded-full bg-surface-container-low px-3 text-sm font-semibold text-on-surface-variant">{slot}</span> : <StatusBadge tone="danger" className="h-9 rounded-full px-3 text-xs normal-case tracking-normal"><span className="mr-1.5 size-2 rounded-full bg-current" />Unassigned</StatusBadge>}
+                {slot ? <span className="inline-flex min-h-9 items-center rounded-full bg-surface-container-low px-3 text-sm font-semibold text-on-surface-variant">{slot}</span> : slotIntervalMinutes ? <button type="button" onClick={() => chooseTime(swimmer.childId)} aria-label={`Choose a weekly time for ${fullName}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-error-container/60 px-3 text-xs font-semibold text-on-error-container hover:bg-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><MaterialIcon name="schedule" size={15} />Unassigned · Choose time</button> : <span className="inline-flex min-h-9 items-center rounded-full bg-surface-container-low px-3 text-sm font-semibold text-on-surface-variant">Whole Session</span>}
                 <button type="button" onClick={() => setConfirmRemoveId(swimmer.childId)} disabled={Boolean(rosterError)} aria-label={`Remove ${fullName} from course`} title="Remove from course" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><MaterialIcon name="person_remove" size={20} /></button>
               </div>}
             </li>

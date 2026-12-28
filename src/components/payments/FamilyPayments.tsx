@@ -5,10 +5,13 @@ import { useAppPath } from '../../hooks/useAppPath'
 import { money } from '../../lib/billing'
 import { addMinutesToClock, formatTimeRange12h, weekdayLong } from '../../lib/courseSchedule'
 import { formatDateOnlyForDisplay } from '../../lib/dateOnly'
+import { PAYMENTS_DEMO } from '../../lib/paymentMode'
 import { EmptyState, MaterialIcon, ProfileAvatar } from '../ui'
+import { TestPaymentNotice } from './TestPaymentNotice'
 import { ActionButton as Button } from '../ui/ActionButton'
 
 const usd = (value: number) => money(value, 'USD')
+const payLabel = PAYMENTS_DEMO ? 'Make test payment' : 'Pay now'
 const heading = 'text-xl font-bold tracking-tight sm:text-2xl'
 const badges = {
   'Ready to pay': 'bg-amber-50 text-amber-950',
@@ -28,7 +31,8 @@ function statusOf(b: Booking, receipt: Payment | undefined, processing: boolean)
   if (b.payment_status === 'refunded' || receipt?.status === 'refunded') return 'Refunded'
   if (receipt && receipt.refunded_amount > 0) return 'Partially refunded'
   if (receipt || b.payment_status === 'paid') return 'Paid'
-  if (processing || b.payment_status === 'pending_paypal') return 'Processing'
+  // A declined card leaves the booking marked in progress, so only a real capture counts.
+  if (processing) return 'Processing'
   if (b.status === 'waitlisted') return 'Waitlisted'
   if (b.status === 'pending_review') return 'In review'
   if (!['approved', 'enrolled'].includes(b.status)) return 'Closed'
@@ -72,11 +76,12 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
       .join(' ').toLowerCase().includes(term))
 
   return <>
+    <TestPaymentNotice />
     <div className="grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <section className="grid min-w-0 gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div><h2 className={heading}>Family payments</h2>
-            <p className="text-sm text-slate-600">PayPal sandbox · USD · Test funds only</p></div>
+            <p className="text-sm text-slate-600">Test amounts in USD</p></div>
           <button disabled={refreshing} onClick={refresh} className="flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-bold text-sky-800 hover:bg-sky-50">
             <MaterialIcon name="refresh" size={18}/>{refreshing ? 'Refreshing…' : 'Refresh'}
           </button>
@@ -87,13 +92,13 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
               <p className="my-1 [overflow-wrap:anywhere] text-3xl font-bold tracking-tight sm:text-4xl">{usd(outstanding / 100)}</p>
               <p className="text-xs opacity-80">{due.length ? due.length + (due.length === 1 ? ' approved booking' : ' approved bookings') : 'No booking payments due'}</p>
             </div>
-            {due.length === 1 ? <Button variant="secondary" onClick={()=>open('booking',due[0].booking.id)}>Pay now</Button> :
+            {due.length === 1 ? <Button variant="secondary" onClick={()=>open('booking',due[0].booking.id)}>{payLabel}</Button> :
               due.length > 1 && <Button variant="secondary" onClick={()=>{
                 setFilter(''); search(''); document.getElementById('family-bookings')?.scrollIntoView()
               }}>Review bookings</Button>}
           </div>
           {[
-            ['Total paid',usd(paid / 100),'bg-aqua-mist'],
+            [PAYMENTS_DEMO ? 'Test total paid' : 'Total paid',usd(paid / 100),'bg-aqua-mist'],
             ['In review',rows.filter(r=>r.status==='In review').length,'bg-amber-50 text-amber-950'],
             ['Refunded',usd(refunded / 100),'bg-surface-dim'],
             ['Processing',rows.filter(r=>r.status==='Processing').length,'bg-surface-dim'],
@@ -152,7 +157,7 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
               </div>
               {status==='Waitlisted' && <Button variant="secondary" onClick={()=>navigate(PARENT_WAITLIST_PATH)}>View waitlist</Button>}
               {receipt ? <Button variant="secondary" onClick={()=>open('receipt',receipt.id)}>View receipt</Button> :
-                payable && <Button onClick={()=>open('booking',b.id)}>{status==='Retry payment' ? status : 'Pay now'}</Button>}
+                payable && <Button onClick={()=>open('booking',b.id)}>{status==='Retry payment' ? status : payLabel}</Button>}
             </div>
           </article>
         })}

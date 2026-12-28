@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Bookmark, ChevronDown, Grid2X2, KeyRound, LocateFixed, Map, Search } from 'lucide-react'
+import { ChevronDown, Grid2X2, KeyRound, LocateFixed, Map, Search } from 'lucide-react'
 import { ReferenceMap } from '../../../components/maps/ReferenceMap'
-import { AlertMessage, Button, EmptyState, ProfileAvatar } from '../../../components/ui'
+import { AlertMessage, Button, EmptyState, ProfileAvatar, StatusBadge } from '../../../components/ui'
 import { SkeletonCards } from '../../../components/ui/LoadingSkeleton'
 import { DiscoverProfile } from './DiscoverProfile'
 import { useAppPath } from '../../../hooks/useAppPath'
@@ -10,7 +10,7 @@ import {
   type DiscoverBounds, type DiscoverCatalog, type DiscoverOffering, type DiscoverPoint,
 } from '../../../lib/api/discover'
 import { parseCourseInviteInput } from '../../../lib/courseInviteInput'
-import { formatTime12h } from '../../../lib/courseSchedule'
+import { formatTime12h, weekdayShort } from '../../../lib/courseSchedule'
 import { parentEnrollPath } from '../../../lib/appNavigation'
 
 const PAGE_SIZE = 6
@@ -133,7 +133,7 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
 
   function locate() {
     if (!navigator.geolocation) {
-      setLocationStatus('Device location is unavailable. Search by city or pool instead.')
+      setLocationStatus('Device location is unavailable. Search by city or location instead.')
       return
     }
     setLocating(true)
@@ -148,8 +148,8 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
     }, error => {
       setLocating(false)
       setLocationStatus(error.code === error.PERMISSION_DENIED
-        ? 'Location permission is off. Search by city or pool instead.'
-        : 'Couldn’t get your location. Search by city or pool instead.')
+        ? 'Location permission is off. Search by city or location instead.'
+        : 'Couldn’t get your location. Search by city or location instead.')
     }, { timeout: 10000 })
   }
 
@@ -179,8 +179,8 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
               <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-[#E2E8F0] px-3 focus-within:ring-2 focus-within:ring-[#0284C7]">
                 <Search size={18} className="shrink-0 text-on-surface-variant" aria-hidden="true" />
                 <input className="h-full w-full min-w-0 border-0 bg-transparent text-body-md outline-none"
-                  aria-label="Search classes, pools, or instructors" type="search" value={searchText}
-                  onChange={event => setSearchText(event.target.value)} placeholder="Search classes, pools, or instructors..." />
+                  aria-label="Search courses, places or instructors" type="search" value={searchText}
+                  onChange={event => setSearchText(event.target.value)} placeholder="Course, place or instructor" />
               </label>
               <Button type="submit" size="sm" className={`${toolbarButton} bg-primary! text-on-primary!`}>Search</Button>
             </form>
@@ -192,7 +192,7 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
               <Button variant="ghost" size="sm" aria-pressed={!view}
                 className={`${toolbarButton} ${!view ? 'bg-[#0B2545]! text-white!' : 'text-[#475569]!'}`}
                 leadingIcon={<Grid2X2 size={16} aria-hidden="true" />}
-                onClick={() => navigate(directoryPath(directorySearch, { view: 'grid' }))}>Browse grid</Button>
+                onClick={() => navigate(directoryPath(directorySearch, { view: 'grid' }))}>List</Button>
               <Button variant="ghost" size="sm" aria-pressed={view === 'map'}
                 className={`${toolbarButton} ${view ? 'bg-[#0B2545]! text-white!' : 'text-[#475569]!'}`}
                 leadingIcon={<Map size={16} aria-hidden="true" />}
@@ -205,7 +205,7 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
             <div role="group" aria-label="Quick filters" className="flex flex-wrap gap-1.5">
               <Button variant="ghost" size="sm" aria-pressed={!specialty && !format && !facilityId && !schedule}
                 className={!specialty && !format && !facilityId && !schedule ? 'rounded-full bg-[#0B2545]! text-white!' : 'rounded-full border border-[#CBD5E1] bg-white! text-[#334155]!'}
-                onClick={resetFilters}>All Classes</Button>
+                onClick={resetFilters}>All courses</Button>
               {specialties.map(item => (
                 <Button key={item} variant="ghost" size="sm" aria-pressed={specialty === item}
                   className={specialty === item ? 'rounded-full bg-[#0B2545]! text-white!' : 'rounded-full border border-[#CBD5E1] bg-white! text-[#334155]!'}
@@ -216,7 +216,7 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
                 onClick={() => { setFormat(format === 'Private' ? '' : 'Private'); resetSelection() }}>Private 1:1</Button>
               <Button variant="ghost" size="sm" aria-pressed={schedule === 'weekend'}
                 className={schedule === 'weekend' ? 'rounded-full bg-[#0B2545]! text-white!' : 'rounded-full border border-[#CBD5E1] bg-white! text-[#334155]!'}
-                onClick={() => { setSchedule(schedule === 'weekend' ? '' : 'weekend'); resetSelection() }}>Weekend Slots</Button>
+                onClick={() => { setSchedule(schedule === 'weekend' ? '' : 'weekend'); resetSelection() }}>Weekends</Button>
             </div>
           )}
           <button type="button" aria-haspopup="dialog" aria-controls="course-code-dialog"
@@ -318,16 +318,16 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
           <section className="grid min-w-0 gap-4" aria-labelledby="course-directory-results">
             <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <div>
-              <h2 id="course-directory-results" className="text-headline-sm font-semibold">Today&apos;s picks</h2>
+              <h2 id="course-directory-results" className="text-headline-sm font-semibold">Courses</h2>
                 <p className="text-body-sm text-[#64748B]">Find a course that fits your schedule.</p>
               </div>
-              {result && <p aria-live="polite" className="rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-[#0369A1]">{listings.length} classes</p>}
+              {result && <p aria-live="polite" className="rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-[#0369A1]">{listings.length} {listings.length === 1 ? 'course' : 'courses'}</p>}
             </header>
             {error ? <><AlertMessage>Couldn’t load courses.</AlertMessage><Button variant="ghost" onClick={retry}>Retry</Button></>
               : !result ? <SkeletonCards count={3} label="Loading courses" />
               : view === 'map' ? (
                 <div className="discover-map grid gap-2">
-                  <ReferenceMap mode="search" approximate value={center} defaultZoom={discoverZoom} onViewportChange={handleViewport}
+                  <ReferenceMap mode="search" approximate value={center === discoverCenter ? catalog?.locations.find(place => place.mapped) ?? center : center} defaultZoom={discoverZoom} onViewportChange={handleViewport}
                     pins={mapPins} contextLabel={`${listings.length} courses`}
                     onSelectPin={openLocation} headerLabel="Approximate map" />
                   <div className="flex flex-wrap gap-2">
@@ -345,26 +345,22 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
                     {listings.slice(0, limit).map(({ instructor, course, location }) => (
                       <li key={course.id} className="min-w-0">
                         <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-xs transition-all hover:border-[#0284C7]/40 hover:shadow-md">
-                          <div className="relative aspect-[16/9] overflow-hidden bg-[#0B5C8F]">
-                            <span className="absolute left-3 top-3 rounded-full bg-[#0B2545]/85 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur">{course.openTimes.length || 0} open slots</span>
-                            <Button variant="icon" size="sm" aria-label={`Save ${course.name}`} className="absolute right-3 top-3 bg-white! text-[#0B2545]! shadow-xs hover:bg-[#EFF8FF]!" leadingIcon={<Bookmark size={20} strokeWidth={2} aria-hidden="true" />} />
-                          </div>
                           <div className="flex flex-1 flex-col gap-2 p-4">
-                          <p className="text-sm font-semibold text-[#334155]">{currency.format(course.price)} / booking · {course.format}</p>
-                          <h3 className="mt-0.5 break-words text-base font-bold">{course.name}</h3>
+                          <p className="text-sm font-semibold text-[#334155]">{course.price > 0 ? `${currency.format(course.price)} per booking` : 'Free'} · {course.format} · {course.minutes} min</p>
+                          <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="min-w-0 break-words text-lg font-bold">{course.name}</h3>
+                            <StatusBadge tone={course.openTimes.length ? 'positive' : 'neutral'}>{course.openTimes.length ? `${course.openTimes.length} ${course.openTimes.length === 1 ? 'time' : 'times'} open` : 'Full'}</StatusBadge></div>
                           <div className="flex min-w-0 items-center gap-2">
                             <ProfileAvatar name={instructor.name} avatarUrl={instructor.photoUrl} size="sm" />
                             <p className="min-w-0 break-words text-body-sm">{instructor.name}</p>
                           </div>
-                          <p className="text-xs text-[#64748B]">{location.name} · {location.mapped && location.miles.toFixed(1)+' mi · '}{course.openTimes[0]?.split(' · ')[0] ?? 'Flexible schedule'}</p>
-                          {course.openTimes.length > 0 && <p className="text-body-sm text-on-surface-variant">{course.openTimes.length} {course.openTimes.length === 1 ? 'time' : 'times'}</p>}
+                          <p className="text-xs text-[#64748B]">{[location.name, location.mapped && origin !== discoverCenter && `${location.miles.toFixed(1)} mi`, [...new Set(course.slots.map(slot => weekdayShort(slot.day)))].join(', ')].filter(Boolean).join(' · ')}</p>
                           <Button variant="secondary" size="sm" className="mt-auto min-h-11 w-full rounded-xl border-0! bg-[#0B2545]! font-semibold text-white! hover:bg-[#133663]!"
                             aria-label={`View ${course.name} with ${instructor.name}`}
                             onClick={event => {
                               profileTrigger.current = event.currentTarget
                               navigate(directoryPath(directorySearch, { instructorId: instructor.id, offering: course.id }))
                             }}>
-                            {course.openTimes.length ? 'View slots & book' : 'View waitlist times'}
+                            {course.openTimes.length ? 'See times' : 'Join the waitlist'}
                           </Button>
                           </div>
                         </article>

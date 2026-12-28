@@ -50,6 +50,7 @@ export function WeeklyCalendar({ sessions, date, onDate, onOpen, onAssign, statu
             {groupCalendarOpenSessions(daily).sort((a, b) => calendarSessionInstant(a[0]) - calendarSessionInstant(b[0])).map(group => {
               if (group.length > 1) return <WeekOpenTimes key={group[0].id} sessions={group} showZone={zones.length > 1} onAssign={onAssign} onOpen={onOpen}/>
               const s = group[0], vacant = isAssignableCalendarSession(s), empty = !s.childIds.length
+              const full = !s.cancelled && s.capacity != null && s.childIds.length >= s.capacity
               const readiness = s.date === date ? calendarSessionReadiness(s, status.agenda) : null
               const known = readiness?.known && !status.checking && !status.agendaError
               const flagged = known && readiness.flagged.length > 0
@@ -57,16 +58,16 @@ export function WeeklyCalendar({ sessions, date, onDate, onOpen, onAssign, statu
               const failed = s.date === date && !status.remindersLoading && !status.reminderError
                 ? status.reminders.filter(r => r.courseId === s.courseId && s.childIds.includes(r.childId)).reduce((n, r) => n + r.failed, 0) : 0
               const label = `${s.courseName}, ${calendarDateLabel(s.date, { weekday: 'long', month: 'short', day: 'numeric' })}, ${formatTimeRange12h(s.start, s.end)} ${s.timezone}, ${s.childIds.length} assigned${s.capacity == null ? '' : ` of ${s.capacity}`}${vacant ? `, ${s.remaining} open places` : ''}${s.cancelled ? ', cancelled' : ''}`
-              const issue = flagged ? `${readiness.flagged.length} BUDS to review` : missing ? `${missing} BUDS missing` : null
+              const issue = flagged ? `${readiness.flagged.length} to review` : missing ? `${missing} ${missing === 1 ? 'check-in' : 'check-ins'} missing` : null
               return <article key={`${s.id}:${d}`} aria-label={label} title={`${label} · ${s.location}`}
                 className={cn('min-w-0 overflow-hidden rounded-xl border border-sky-100 border-l-[3px] border-l-sky-600 bg-sky-50/50 shadow-[0_2px_8px_-5px_rgba(2,132,199,0.35)]', empty && vacant && 'border-dashed border-amber-200 bg-amber-50/70', s.cancelled && 'border-l-slate-300 bg-slate-50', flagged && 'border-red-200 border-l-red-500 bg-red-50/60')}>
                 <button type="button" onClick={() => empty && vacant ? onAssign(s) : onOpen(s)} aria-label={empty && vacant ? `Assign student · ${label}` : `Open Session · ${label}`}
                   className="min-h-16 w-full min-w-0 px-2 py-1.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-800">
                   <span className="block text-[11px] leading-4 text-slate-500">{formatTime12h(s.start)}{zones.length > 1 && ` ${calendarSessionZoneLabel(s)}`}</span>
                   <strong className="line-clamp-2 block break-words text-xs leading-4 text-sky-800">{s.courseName}</strong>
-                  <span className={cn('mt-0.5 inline-flex max-w-full items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] leading-3', s.cancelled ? 'border-slate-200 bg-slate-100 text-slate-600' : empty && vacant ? 'border-amber-200 bg-amber-50 font-semibold text-amber-800' : 'border-sky-200 bg-sky-50 font-semibold text-sky-800')}>{s.cancelled ? 'Cancelled' : empty && vacant ? `${s.remaining} open` : `${s.childIds.length}${s.capacity == null ? '' : `/${s.capacity}`} assigned`}</span>
+                  <span className={cn('mt-0.5 inline-flex max-w-full items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] leading-3', s.cancelled ? 'border-slate-200 bg-slate-100 text-slate-600' : empty && vacant ? 'border-amber-200 bg-amber-50 font-semibold text-amber-800' : full ? 'border-primary bg-primary font-semibold text-on-primary' : 'border-sky-200 bg-sky-50 font-semibold text-sky-800')}>{s.cancelled ? 'Cancelled' : empty && vacant ? `${s.remaining} open` : full ? `Full · ${s.childIds.length}/${s.capacity}` : `${s.childIds.length}${s.capacity == null ? '' : `/${s.capacity}`} assigned`}</span>
                   {!s.cancelled && issue && <span className={cn('mt-1 inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-3', flagged ? 'border-red-200 bg-red-50 text-red-700' : 'border-amber-200 bg-amber-50 text-amber-800')}>{issue}</span>}
-                  {!s.cancelled && failed > 0 && <span className="mt-1 block text-[11px] font-semibold leading-3 text-red-800">{failed} push failed</span>}
+                  {!s.cancelled && failed > 0 && <span className="mt-1 block text-[11px] font-semibold leading-3 text-red-800">{failed} {failed === 1 ? 'reminder' : 'reminders'} not delivered</span>}
                 </button>
                 {vacant && !empty && <button type="button" onClick={() => onAssign(s)} aria-label={`Assign student · ${label}`} className="min-h-11 w-full border-t border-dashed border-amber-200 bg-amber-50 px-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-800">+{s.remaining} open</button>}
               </article>

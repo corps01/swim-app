@@ -6,6 +6,8 @@ import {
   CourseScheduleFormFields,
   type CourseScheduleFormValues,
 } from '../components/instructor/CourseScheduleFormFields'
+import { DiscardChangesPrompt } from '../components/instructor/DiscardChangesPrompt'
+import { useUnsavedWarning } from '../components/instructor/useUnsavedWarning'
 import { useAuth } from '../hooks/useAuth'
 import { createInstructorCourse } from '../lib/api/courses'
 import { courseMeetingDayCount, validateCourseSchedule } from '../lib/courseSchedule'
@@ -59,6 +61,18 @@ export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCrea
   const [courseTypesLoading, setCourseTypesLoading] = useState(Boolean(instructorId))
   const [courseTypesError, setCourseTypesError] = useState<string | null>(null)
   const { navigate } = useAppPath()
+  const [startingValues] = useState(() => JSON.stringify(initialScheduleValues()))
+  const [discardOpen, setDiscardOpen] = useState(false)
+  const dirty = Boolean(name.trim()) || JSON.stringify(scheduleValues) !== startingValues
+  useUnsavedWarning(dirty)
+
+  /** Keep the draft on this history entry too, so browser Back from a setup page restores it. */
+  function leaveForSetup(path: string) {
+    const courseDraft = { kind: 'create', name, scheduleValues }
+    window.history.replaceState({ ...(window.history.state ?? {}), splashpass: true, courseDraft }, '', window.location.href)
+    navigate(path)
+    window.history.replaceState({ ...(window.history.state ?? {}), courseDraft }, '', window.location.href)
+  }
 
   useEffect(() => {
     if (!instructorId) return
@@ -94,14 +108,12 @@ export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCrea
 
   function addLocation() {
     const returnTo = `${INSTRUCTOR_CREATE_COURSE_PATH}${window.location.search}`
-    navigate(instructorLocationsPath(returnTo))
-    window.history.replaceState({ ...(window.history.state ?? {}), courseDraft: { kind: 'create', name, scheduleValues } }, '', window.location.href)
+    leaveForSetup(instructorLocationsPath(returnTo))
   }
 
   function manageCourseTypes() {
     const returnTo = `${INSTRUCTOR_CREATE_COURSE_PATH}${window.location.search}`
-    navigate(instructorCourseTypesPath(returnTo))
-    window.history.replaceState({ ...(window.history.state ?? {}), courseDraft: { kind: 'create', name, scheduleValues } }, '', window.location.href)
+    leaveForSetup(instructorCourseTypesPath(returnTo))
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -164,10 +176,11 @@ export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCrea
     <RoleFlowLayout
       title="New course"
       subtitle="Name, location, weekly times, and sessions"
-      onBack={onBack}
+      onBack={() => dirty ? setDiscardOpen(true) : onBack()}
       variant="flow"
     >
       <form className="flex flex-col gap-4 pb-8" onSubmit={(event) => void handleSubmit(event)}>
+        {discardOpen ? <DiscardChangesPrompt description="This new course has not been created yet." onKeep={() => setDiscardOpen(false)} onDiscard={onBack} /> : null}
         <p className="text-body-sm text-on-surface-variant">
           {branding.businessName} generates a unique 6-character course code.{' '}
           <strong className="font-semibold text-on-surface">Weekly session days and times are required</strong>{' '}

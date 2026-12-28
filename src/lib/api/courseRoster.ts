@@ -1,8 +1,8 @@
 import { formatAppError, throwIfSupabaseError } from '../errors'
 import { getSupabaseClient } from '../supabase'
 
-const ROSTER_SQL_HINT =
-  'Adding students from the course page needs docs/sql/15-instructor-class-roster.sql. Run it in the Supabase SQL Editor, then try again.'
+const ROSTER_ACCESS_HINT =
+  'This student can’t be added from here right now. Ask the family to join with the Course code instead.'
 
 function isPermissionError(error: { code?: string; message?: string }): boolean {
   const message = error.message?.toLowerCase() ?? ''
@@ -54,7 +54,7 @@ export async function assignChildToCourse(input: { courseId: string; childId: st
   })
   if (!error) return
   if (error.code === '23505') return
-  if (isPermissionError(error)) throw new Error(`${formatAppError(error)} ${ROSTER_SQL_HINT}`)
+  if (isPermissionError(error)) throw new Error(ROSTER_ACCESS_HINT)
   throw new Error(formatAppError(error))
 }
 

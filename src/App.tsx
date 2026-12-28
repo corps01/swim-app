@@ -503,7 +503,7 @@ function AppRoutes({ pathname, search, navigate, replace, goBack, loading }: Ret
         childId={parentRoute.childId}
         onBack={() => goBack(returnPath)}
         onFinished={() => {
-          markQuestionnaireSigned()
+          markQuestionnaireSigned(parentRoute.kind === 'buds' ? 'check-in' : 'form')
           setHomeRefreshKey((key) => key + 1)
           if (parentRoute.kind === 'buds') replace(returnPath)
           else goBack(returnPath)
@@ -519,7 +519,8 @@ function AppRoutes({ pathname, search, navigate, replace, goBack, loading }: Ret
   if (parentRoute.kind === 'swimmerCourse') {
     return (
       <ParentCourseDetail
-        key={parentRoute.courseId}
+        key={`${parentRoute.childId}:${parentRoute.courseId}`}
+        childId={parentRoute.childId}
         courseId={parentRoute.courseId}
         onBack={() => goBack(parentBackTarget(search, PARENT_COURSES_PATH))}
         onNavigate={navigate}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { ChildFormHistoryItem } from '../../lib/api/forms'
+import { formatDateOnlyForDisplay } from '../../lib/dateOnly'
 import { Button, EmptyState, MaterialIcon } from '../ui'
 
 interface SignedDocumentHistoryProps {
@@ -40,7 +41,7 @@ export function SignedDocumentHistory({ records, downloadingId, error, notice, o
         </h1>
         <span className="text-xs text-slate-500">{records.length} saved {records.length === 1 ? 'record' : 'records'}</span>
       </div>
-      <p className="mt-2 text-sm text-slate-600">Signed course forms and daily BUDS check-ins, newest first. Each download uses that saved record’s answers and signature.</p>
+      <p className="mt-2 text-sm text-slate-600">Signed course forms and daily check-ins, newest first. Each download uses that saved record’s answers and signature.</p>
       {error ? <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p> : null}
       {notice ? <p role="status" className="mt-3 break-words text-sm text-sky-800">{notice}</p> : null}
       {records.length === 0 ? (
@@ -65,10 +66,10 @@ export function SignedDocumentHistory({ records, downloadingId, error, notice, o
                             <p className="text-sm font-bold text-slate-900">
                               <time dateTime={record.signedAt}>{date ? date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Signing date unavailable'}</time>
                             </p>
-                            <p className="mt-1 text-xs font-semibold text-sky-800">{record.daily ? 'Daily BUDS check-in' : 'Signed course form'}</p>
+                            <p className="mt-1 text-xs font-semibold text-sky-800">{record.daily ? 'Daily check-in' : 'Signed course form'}</p>
                             <h3 className="mt-1 break-words text-sm font-semibold text-slate-900">{record.title}</h3>
                             <p className="mt-1 text-xs text-slate-600">{record.courseName ?? 'Course unavailable'}</p>
-                            {record.sessionDate ? <p className="mt-1 text-xs text-slate-600">Session date: {record.sessionDate}</p> : null}
+                            {record.sessionDate ? <p className="mt-1 text-xs text-slate-600">Session date: {formatDateOnlyForDisplay(record.sessionDate)}</p> : null}
                             {date ? <p className="mt-1 text-xs text-slate-500">Signed at {date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</p> : null}
                           </div>
                         </div>

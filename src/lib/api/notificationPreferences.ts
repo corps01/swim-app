@@ -6,12 +6,8 @@ import {
   type NotificationPreferences,
 } from '../../types/settings'
 
-const MIGRATION_HINT =
-  'Run docs/sql/08-notification-preferences.sql in the Supabase SQL Editor, then try again.'
-
 function settingsError(error: unknown): Error {
-  const message = formatAppError(error)
-  return new Error(message.includes('notification_preferences') ? `${message} ${MIGRATION_HINT}` : message)
+  return new Error(formatAppError(error))
 }
 
 function parsePreferences(userId: string, row: Record<string, unknown>): NotificationPreferences {

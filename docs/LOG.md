@@ -1,5 +1,13 @@
 # LOG — what happened
 
+## 2026-12-28 — Feature audit and completion pass
+
+- Audited every family and instructor feature. See [FEATURES.md](FEATURES.md). Fixed broken steps across booking, waitlists, check-ins, forms, courses, calendar, rosters, payments and notifications.
+- Receipts and invoices: `src/services/pdfText.ts` embeds Noto Sans when a document holds characters built-in PDF fonts lack. One such character used to scramble its whole line. Titles shrink to fit instead of covering the receipt number. The "Your Logo" placeholder is gone.
+- Found that migration 53 broke the public instructor page for signed-out visitors. Migration 59 repairs it, stops the page returning course codes and adds private instructor notes. Replayed twice locally; access checked for the author, another instructor, a parent and a visitor. Not applied live.
+- An invite link no longer pulls the parent back to it on every later page load.
+- Client build and lint completed. Journeys checked at phone width with made-up data. No live data, deployment or commit.
+
 ## 2026-12-16 — Booking capacity and waitlists
 
 - Applied migration 48. Live offers hold course and requested Session capacity. Public requests that lose the last place queue when enabled, otherwise close. Course roster links to management. My waitlists shows time and expiry. Enabled the demo queue and confirmed the expiry job ran. TypeScript checked. Manual concurrent booking review pending.
@@ -598,3 +606,9 @@ Shared Account details and Today backdrop. Aligned family student search, cards,
 - 2026-12-17 — Instructor calendar and roster. Fixed full-date schedule editing and cancellation restoration, connected weekly assignment to dated rosters, filtered attendance by calendar membership and added clear attendance. Weekly membership is recalculated for earlier dates too. Saved marks remain keyed by course, student and date. Corrected build errors in the schedule import, unused parent bindings and billing state initialization. Production build, lint with warnings, calendar.mjs and isolated roster-browser.mjs completed. Synthetic phone and desktop Chrome checks covered a saved date shift across reload, new weekly assignment, present/absent/clear, shifted group membership and cancelled access. No live writes or deployment.
 
 - 2026-12-17 — Cleared Oxlint warnings across React loading, form state, exports, dates and utility code. Verified strict lint, build, Android sync, isolated invite, calendar, enrollment season and checkout checks, plus synthetic browser draft and account switching. Existing Vite CSS import warnings remain separate.
+
+- 2026-12-28 — Added shared test-payment notices, relabelled booking payments and receipts, hid instructor payment links from families and removed the Square mock-up from demo navigation. Build and lint completed. Payment screens checked in a browser with synthetic data. No deployment or sandbox transaction.
+
+- 2026-12-28 — Kept signup open at the user’s request, added a demo notice to it and hid Google and Facebook sign-in, which are off in Supabase Auth. Checked in a browser. No deployment.
+
+- 2026-12-28 — Scanned 127 live browser files with no privileged credentials found. Recorded the user’s report that leaked keys were replaced. Disabled status and Edge Function behavior not yet confirmed.

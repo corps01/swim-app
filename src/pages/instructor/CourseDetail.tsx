@@ -23,6 +23,7 @@ import {
 import {
   courseDetailOrigin,
   instructorCourseDetailPath,
+  instructorCourseWaitlistPath,
   instructorEditCoursePath,
   instructorSessionPath,
   parseCourseDetailTab,
@@ -32,6 +33,8 @@ import { formatSeasonRangeLabel } from '../../lib/courseSchedule'
 import { formatAppError } from '../../lib/errors'
 import { formatCalendarDateKey, isCalendarDateKey } from '../../lib/timeZone/calendar'
 import type { CourseBudsDay, FormTemplateSummary } from '../../types/questionnaire'
+import { fetchInstructorCourse, type CourseStatus } from '../../lib/api/courses'
+import { directionsUrl } from '../../lib/directions'
 import { CourseDetailFormsPanel } from './courseDetail/CourseDetailFormsPanel'
 import { CourseDetailRosterPanel } from './courseDetail/CourseDetailRosterPanel'
 import { CourseDetailSchedulePanel } from './courseDetail/CourseDetailSchedulePanel'
@@ -52,6 +55,8 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
   const { user } = useAuth()
   const { search, replace } = useAppPath()
   const [meta, setMeta] = useState<SessionDeckCourseMeta | null>(null)
+  const [status, setStatus] = useState<CourseStatus | null>(null)
+  const [formsVersion, setFormsVersion] = useState(0)
   const [season, setSeason] = useState<CourseSeasonRange | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -82,6 +87,13 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
         if (cancelled) return
         setMeta(courseRow)
         setSeason(null)
+        void fetchInstructorCourse(courseId)
+          .then((row) => {
+            if (!cancelled) setStatus(row?.status ?? null)
+          })
+          .catch(() => {
+            if (!cancelled) setStatus(null)
+          })
         void fetchCourseSeasonRanges([courseId])
           .then((ranges) => {
             if (!cancelled) setSeason(ranges.get(courseId) ?? null)
@@ -102,7 +114,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
   }, [courseId])
 
   const childIdsKey = swimmers.map((swimmer) => swimmer.childId).join(',')
-  const budsKey = roster.data && timeZone && dateKey ? JSON.stringify([rosterKey, dateKey, childIdsKey, timeZone]) : null
+  const budsKey = roster.data && timeZone && dateKey ? JSON.stringify([rosterKey, dateKey, childIdsKey, timeZone, formsVersion]) : null
 
   useEffect(() => {
     if (!budsKey || !timeZone || !dateKey || activeTab !== 'forms') return
@@ -202,12 +214,12 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
               <div className="relative z-10 flex flex-col gap-3.5">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                    {termStatus ? <span className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold ${termStatus === 'Active Term' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}><span aria-hidden="true" className={`size-1.5 rounded-full ${termStatus === 'Active Term' ? 'bg-emerald-700' : 'bg-slate-500'}`} />{termStatus}</span> : null}
+                    {status === 'cancelled' || status === 'completed' || status === 'draft' ? <span className={`inline-flex min-h-8 items-center rounded-full px-2.5 text-xs font-semibold ${status === 'cancelled' ? 'bg-error-container text-on-error-container' : 'bg-slate-100 text-slate-700'}`}>{status === 'cancelled' ? 'Cancelled' : status === 'completed' ? 'Completed' : 'Draft'}</span> : termStatus ? <span className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold ${termStatus === 'Active Term' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}><span aria-hidden="true" className={`size-1.5 rounded-full ${termStatus === 'Active Term' ? 'bg-emerald-700' : 'bg-slate-500'}`} />{termStatus}</span> : null}
                     {seasonDates ? <span className="text-sm text-slate-600">{seasonDates}</span> : null}
                   </div>
                   <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
-                    <ActionButton className="col-span-2 sm:col-span-1" disabled={!meta} onClick={openDeck}><MaterialIcon name="fact_check" size={18} />Attendance</ActionButton>
-                    <ActionButton variant="secondary" disabled={!meta} onClick={openEditCourse}><MaterialIcon name="edit" size={18} />Edit course</ActionButton>
+                    <ActionButton className="whitespace-nowrap px-2 sm:px-4" disabled={!meta} onClick={openDeck}><MaterialIcon name="fact_check" size={18} />Attendance</ActionButton>
+                    <ActionButton variant="secondary" className="whitespace-nowrap px-2 sm:px-4" disabled={!meta} onClick={openEditCourse}><MaterialIcon name="edit" size={18} />Edit course</ActionButton>
                   </div>
                 </div>
                 <h2 className="min-w-0 text-2xl font-bold leading-tight tracking-tight text-on-surface sm:text-3xl">{meta.name}</h2>
@@ -220,7 +232,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                     </li>
                     <li className="flex min-w-0 items-start gap-2.5">
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-800"><MaterialIcon name="location_on" size={20} /></span>
-                      <span className="min-w-0"><span className="block text-xs font-semibold uppercase tracking-wide text-slate-600">Location</span><span className="mt-0.5 block break-words text-sm font-medium text-slate-900">{meta.location?.trim() || 'Location not set'}</span></span>
+                      <span className="min-w-0"><span className="block text-xs font-semibold uppercase tracking-wide text-slate-600">Location</span><span className="mt-0.5 block break-words text-sm font-medium text-slate-900">{meta.location?.trim() || 'Location not set'}</span>{directionsUrl(meta.location) ? <a href={directionsUrl(meta.location)!} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary underline-offset-2 hover:underline sm:min-h-8"><MaterialIcon name="directions" size={16} />Get directions</a> : null}</span>
                     </li>
                     <li className="flex min-w-0 items-start gap-2.5">
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-800"><MaterialIcon name="payments" size={20} /></span>
@@ -232,6 +244,8 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
               </div>
             </section>
 
+            {status === 'cancelled' ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3"><p className="text-sm text-amber-900">This Course is cancelled. Families cannot book it.</p><ActionButton variant="secondary" onClick={() => onNavigate(instructorCourseWaitlistPath(courseId))}>Reopen options</ActionButton></div> : null}
+
             <CourseDetailTabBar active={activeTab} onSelect={selectTab} />
 
             <div role="tabpanel" aria-label={activeTab}>
@@ -240,6 +254,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                   courseId={courseId}
                   courseCode={meta.courseCode}
                   maxCapacity={meta.maxCapacity}
+                  slotIntervalMinutes={meta.slotIntervalMinutes}
                   selfPath={selfPath}
                   onNavigate={onNavigate}
                   onToast={setToast}
@@ -266,6 +281,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                   templatesLoading={templates.loading}
                   templatesError={templates.error}
                   onRetryTemplates={templates.refresh}
+                  onFormsChanged={() => { setFormsVersion((value) => value + 1); return templates.refresh() }}
                   buds={budsKey === budsResultKey ? buds : null}
                   budsLoading={roster.loading || Boolean(budsKey && budsKey !== budsResultKey)}
                   budsError={roster.error ?? (budsKey === budsResultKey ? budsError : null)}

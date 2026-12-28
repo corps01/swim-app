@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { AlertMessage, Button, Input, MaterialIcon } from '../../components/ui'
 import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
 import { useAuth } from '../../hooks/useAuth'
-import { createChildForParent, updateChildPhoto } from '../../lib/api/children'
+import { createChildForParent, updateChildForParent, updateChildPhoto } from '../../lib/api/children'
 import { ProfilePhotoEditor } from '../../components/account/ProfilePhotoEditor'
 import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import { normalizeDateOnlyString } from '../../lib/dateOnly'
@@ -23,23 +23,29 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
   const [notes, setNotes] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const createdId = useRef<string | null>(null)
+  const [forSelf, setForSelf] = useState(false)
   const [photoFile, setPhotoFile] = useState<File | null>(null)
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError(null)
     if (!user?.id) {
-      setError('Sign in again to create a child profile.')
+      setError('Sign in again to add a student.')
       return
     }
     setSaving(true)
     try {
-      const childId = await createChildForParent({
+      const profile = {
         firstName,
         lastName,
         dateOfBirth: normalizeDateOnlyString(dateOfBirth),
         notes: notes.slice(0, NOTES_MAX),
-      })
+      }
+      // A failed photo upload must not add the same student twice on retry.
+      if (createdId.current) await updateChildForParent(createdId.current, profile)
+      else createdId.current = await createChildForParent(profile)
+      const childId = createdId.current
       if (photoFile) await updateChildPhoto(childId, photoFile)
       onCreated(childId)
     } catch (reason) {
@@ -49,12 +55,25 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
     }
   }
 
+  function chooseSelf(self: boolean) {
+    setForSelf(self)
+    const [first = '', ...rest] = (user?.fullName ?? '').trim().split(/\s+/)
+    const last = rest.join(' ')
+    if (self) {
+      setFirstName(first)
+      setLastName(last)
+    } else if (firstName === first && lastName === last) {
+      setFirstName('')
+      setLastName('')
+    }
+  }
+
   const displayName = `${firstName.trim()} ${lastName.trim()}`.trim()
 
   return (
     <RoleFlowLayout
-      title="Add child profile"
-      subtitle="Create a profile now. You can join a course later."
+      title="Add a student"
+      subtitle="Add yourself or a family member. You can choose a course next."
       onBack={onBack}
       onSignOut={onSignOut}
       wide
@@ -62,11 +81,19 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
       <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4 pb-8 pt-4">
         <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-center gap-3">
-            <ProfilePhotoEditor name={displayName || 'Child'} size="lg" onChange={setPhotoFile} />
+            <ProfilePhotoEditor name={displayName || 'Student'} size="lg" onChange={setPhotoFile} />
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Child details</h2>
+              <h2 className="text-lg font-bold text-slate-900">Student details</h2>
               <p className="text-sm text-slate-600">Name and date of birth are required.</p>
             </div>
+          </div>
+          <div role="group" aria-label="Who is the student?" className="grid grid-cols-2 gap-1 rounded-xl bg-surface-container-low p-1">
+            {[false, true].map(self => (
+              <button key={String(self)} type="button" aria-pressed={forSelf === self} onClick={() => chooseSelf(self)}
+                className={`min-h-11 rounded-lg px-2 text-sm font-semibold ${forSelf === self ? 'bg-white text-sky-800 shadow-sm' : 'text-on-surface-variant'}`}>
+                {self ? 'Me' : 'Family member'}
+              </button>
+            ))}
           </div>
           <Input
             label="First name"
@@ -104,7 +131,7 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
               maxLength={NOTES_MAX}
               value={notes}
               onChange={(event) => setNotes(event.target.value)}
-              placeholder="Anything the instructor should know to support your child safely."
+              placeholder="Anything the instructor should know to teach safely."
               className="w-full resize-y rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-900 outline-none focus:border-sky-800"
             />
             <span className="self-end text-xs text-slate-500">{notes.length}/{NOTES_MAX}</span>
@@ -114,7 +141,7 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
         {error ? <AlertMessage>{parentErrorMessage(error)}</AlertMessage> : null}
         <Button type="submit" className="h-12 rounded-full" disabled={saving}>
           <MaterialIcon name="person_add" size={18} />
-          {saving ? 'Creating profile…' : 'Create child profile'}
+          {saving ? 'Saving…' : 'Add student'}
         </Button>
       </form>
     </RoleFlowLayout>

@@ -140,13 +140,13 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
           <div aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-on-primary">{initials}</div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-base font-bold text-slate-900">{r.swimmer_name}</h3>
-              <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-slate-700">{r.course_name}{r.course_type ? ` · ${r.course_type}` : ''}</span>
+              <h3 className="min-w-0 break-words text-base font-bold text-slate-900">{r.swimmer_name}</h3>
+              <span className="min-w-0 break-words rounded-xl bg-white px-2.5 py-1 text-xs font-semibold text-slate-700">{r.course_name}{r.course_type ? ` · ${r.course_type}` : ''}</span>
             </div>
             <p className="mt-1 text-sm text-slate-700">{weekdayLong(r.day_of_week)} · {formatTime12h(r.slot_start_time)} · {r.duration_minutes} min · {r.facility_name || 'Location to confirm'}</p>
           </div>
         </div>
-        <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:shrink-0">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0">
           <Button variant="secondary" disabled={!!bookingRequestBusy} onClick={() => void reviewRequest(r, 'decline')}>Decline</Button>
           <Button disabled={!r.swimmer_id || !!bookingRequestBusy} onClick={() => void reviewRequest(r, 'approve')}>Accept</Button>
         </div>
@@ -161,7 +161,7 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
     </article> : <article key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
       <div className="min-w-0">
         <h3 className="font-semibold text-slate-900">{r.swimmer_name} · {r.course_name}</h3>
-        <p className="mt-1 text-slate-600">{weekdayLong(r.day_of_week)} · {formatTime12h(r.slot_start_time)} · {r.duration_minutes} min · {r.parent_name} ({r.parent_email})</p>
+        <p className="mt-1 break-words text-slate-600">{weekdayLong(r.day_of_week)} · {formatTime12h(r.slot_start_time)} · {r.duration_minutes} min · {r.parent_name} ({r.parent_email})</p>
       </div>
       <span className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${r.status === 'declined' || r.payment_status === 'refunded' ? 'bg-slate-100 text-slate-700' : r.payment_status === 'paid' ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-950'}`}>{outcome}</span>
     </article>
@@ -229,7 +229,7 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
           <WeeklyCalendar sessions={planned} date={date} onDate={next => change({ date: next })} status={status} onOpen={onOpen} onAssign={onAssign} availableOnly={availableOnly}/>
           <div className="md:hidden"><DaySchedule date={date} sessions={visibleDaily} status={status} showHeading={false} {...actions}/></div>
         </> : <div className="grid items-start lg:grid-cols-2"><MonthlyCalendar date={date} sessions={planned} onDate={next => change({ date: next })}/><DaySchedule date={date} sessions={visibleDaily} status={status} {...actions}/></div>}
-        {!loading && !calendarError && courses.length > 0 && <p className="border-t border-sky-100 px-3 py-3 text-[11px] text-slate-500 sm:px-4">Open places change a recurring weekly placement. Push status records provider acceptance.</p>}
+        {!loading && !calendarError && courses.length > 0 && <p className="border-t border-sky-100 px-3 py-3 text-[11px] text-slate-500 sm:px-4">Open places change a recurring weekly placement.</p>}
       </section>
 
     </div>

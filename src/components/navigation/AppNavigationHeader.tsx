@@ -42,7 +42,7 @@ export function AppNavigationHeader({
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-white/95 backdrop-blur-xl" />
       <div className="relative mx-auto flex h-14 w-full items-center justify-between gap-3 px-3 sm:px-5 lg:px-8">
         <div className="flex min-w-0 items-center">
-          {screenTitle && onBack ? <AppPageHeading title={screenTitle} onBack={onBack} /> : null}
+          {screenTitle ? <AppPageHeading title={screenTitle} onBack={onBack} /> : null}
         </div>
         {showProfile ? (
           <div className="relative flex shrink-0 items-center">

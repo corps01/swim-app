@@ -69,5 +69,5 @@ export function PayPalButton({booking,onPaid}:{booking:string;onPaid:(payment:Pa
     return ()=>{active=false;void buttons?.close().catch(()=>undefined)}
   },[booking,attempt])
   return <div><div ref={container} key={attempt}/>{message === 'Loading PayPal…' ? <LoadingSkeleton label={message}><div className="h-12 w-full rounded-lg bg-slate-200" /></LoadingSkeleton> : <p role="status">{message}</p>}
-    {message && !message.endsWith('…') && <button type="button" className="underline" onClick={()=>retry(x=>x+1)}>Reload checkout</button>}</div>
+    {message && !message.endsWith('…') && <button type="button" className="min-h-11 font-semibold text-sky-800 underline" onClick={()=>retry(x=>x+1)}>Reload checkout</button>}</div>
 }

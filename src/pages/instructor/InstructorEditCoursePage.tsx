@@ -9,6 +9,8 @@ import {
   type CourseScheduleFormSection,
   type CourseScheduleFormValues,
 } from '../../components/instructor/CourseScheduleFormFields'
+import { DiscardChangesPrompt } from '../../components/instructor/DiscardChangesPrompt'
+import { useUnsavedWarning } from '../../components/instructor/useUnsavedWarning'
 import { useAuth } from '../../hooks/useAuth'
 import {
   fetchCourseScheduleRules,
@@ -61,7 +63,21 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
   const [courseTypes, setCourseTypes] = useState<CourseType[]>([])
   const [courseTypesLoading, setCourseTypesLoading] = useState(Boolean(instructorId))
   const [courseTypesError, setCourseTypesError] = useState<string | null>(null)
-  const { pathname, search, navigate } = useAppPath()
+  const { pathname, search, navigate, replace } = useAppPath()
+  const [baseline, setBaseline] = useState<string | null>(null)
+  const [discardOpen, setDiscardOpen] = useState(false)
+  const snapshot = JSON.stringify([name, scheduleValues, price, paymentTermsNotes])
+  const dirty = !loading && scheduleValues !== null && snapshot !== baseline
+  useUnsavedWarning(dirty)
+  const requestBack = () => dirty ? setDiscardOpen(true) : onBack()
+
+  /** Keep the draft on this history entry too, so browser Back from a setup page restores it. */
+  function leaveForSetup(path: string, focusLocation: boolean) {
+    const courseDraft = { kind: 'edit', courseId, name, scheduleValues, price, paymentTermsNotes, focusLocation }
+    window.history.replaceState({ ...(window.history.state ?? {}), splashpass: true, courseDraft }, '', window.location.href)
+    navigate(path)
+    window.history.replaceState({ ...(window.history.state ?? {}), courseDraft }, '', window.location.href)
+  }
   const requestedTab = new URLSearchParams(search).get('tab')
   const activeTab: CourseEditTab = courseEditTabs.some(tab => tab.id === requestedTab) ? requestedTab as CourseEditTab : 'details'
 
@@ -69,7 +85,7 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
     const params = new URLSearchParams(search)
     if (tab === 'details') params.delete('tab')
     else params.set('tab', tab)
-    navigate(`${pathname}${params.size ? `?${params}` : ''}`)
+    replace(`${pathname}${params.size ? `?${params}` : ''}`)
   }
 
   useEffect(() => {
@@ -107,14 +123,12 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
 
   function addLocation() {
     const returnTo = `${window.location.pathname}${window.location.search}`
-    navigate(instructorLocationsPath(returnTo))
-    window.history.replaceState({ ...(window.history.state ?? {}), courseDraft: { kind: 'edit', courseId, name, scheduleValues, price, paymentTermsNotes, focusLocation: true } }, '', window.location.href)
+    leaveForSetup(instructorLocationsPath(returnTo), true)
   }
 
   function manageCourseTypes() {
     const returnTo = `${window.location.pathname}${window.location.search}`
-    navigate(instructorCourseTypesPath(returnTo))
-    window.history.replaceState({ ...(window.history.state ?? {}), courseDraft: { kind: 'edit', courseId, name, scheduleValues, price, paymentTermsNotes } }, '', window.location.href)
+    leaveForSetup(instructorCourseTypesPath(returnTo), false)
   }
 
   useEffect(() => {
@@ -140,12 +154,9 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
         const defaultPaymentSchedule = { kind: 'percent' as const, totalAmount: (courseRow.price ?? 0) * paymentEstimate, estimatedSessionCount: paymentEstimate, stages: [{ name: 'Payment 1', value: 100, dueRule: 'enrollment' as const, daysBefore: 0 }] }
         const paymentSchedule = courseRow.payment_schedule ?? defaultPaymentSchedule
         const interval = parseSlotInterval(courseRow.slot_interval_minutes)
-        if (schedule) {
-          setScheduleValues(
-            { ...scheduleFormValuesFromInput({ ...schedule, slotIntervalMinutes: interval }, courseRow.location ?? '', courseRow.timezone), maxCapacity: courseRow.max_capacity, price: courseRow.price == null ? '' : String(courseRow.price), payment_schedule: paymentSchedule, course_type_id: courseRow.course_type_id }
-          )
-        } else {
-          setScheduleValues({
+        const loadedValues: CourseScheduleFormValues = schedule
+          ? { ...scheduleFormValuesFromInput({ ...schedule, slotIntervalMinutes: interval }, courseRow.location ?? '', courseRow.timezone), maxCapacity: courseRow.max_capacity, price: courseRow.price == null ? '' : String(courseRow.price), payment_schedule: paymentSchedule, course_type_id: courseRow.course_type_id }
+          : {
             timezone: courseRow.timezone,
             maxCapacity: courseRow.max_capacity,
             location: courseRow.location ?? '',
@@ -159,8 +170,9 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
             price: courseRow.price == null ? '' : String(courseRow.price),
             payment_schedule: paymentSchedule,
             course_type_id: courseRow.course_type_id,
-          })
-        }
+          }
+        setScheduleValues(loadedValues)
+        setBaseline(JSON.stringify([courseRow.name, loadedValues, courseRow.price == null ? '' : String(courseRow.price), courseRow.payment_terms_notes || null]))
       } catch (err) {
         if (!cancelled) setError(formatAppError(err))
       } finally {
@@ -210,7 +222,9 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
         payment_schedule: scheduleValues.payment_schedule ? { ...scheduleValues.payment_schedule, totalAmount: estimate.amount, estimatedSessionCount: estimate.sessionCount } : null,
         schedule,
       })
-      setSavedMessage('Schedule and pricing saved.')
+      setBaseline(snapshot)
+      setDiscardOpen(false)
+      setSavedMessage('Course saved.')
     } catch (err) {
       setError(formatAppError(err))
     } finally {
@@ -222,7 +236,7 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
     <RoleFlowLayout
       title="Edit course"
       subtitle="Name, schedule, location, enrollment, and payment"
-      onBack={onBack}
+      onBack={requestBack}
       backLabel="Back to course"
       variant="flow"
       wide
@@ -236,6 +250,8 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
           <Button type="button" variant="secondary" onClick={() => setLoadAttempt((value) => value + 1)}>Retry</Button>
         </div>
       ) : (
+        <>
+        {discardOpen ? <div className="mb-4"><DiscardChangesPrompt description="Your edits to this course have not been saved." onKeep={() => setDiscardOpen(false)} onDiscard={onBack} /></div> : null}
         <CourseEditWorkspace
           activeTab={activeTab}
           name={name}
@@ -247,7 +263,7 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
           submitting={submitting}
           error={error}
           savedMessage={savedMessage}
-          onBack={onBack}
+          onBack={requestBack}
           onSelectTab={selectTab}
           onSubmit={(event) => void handleSubmit(event)}
           onNameChange={setName}
@@ -262,6 +278,7 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
           courseTypesError={courseTypesError}
           onOpenSessions={() => navigate(instructorCourseDetailPath(courseId, { tab: 'schedule', from: 'courses' }))}
         />
+        </>
       )}
     </RoleFlowLayout>
   )
@@ -343,7 +360,7 @@ function CourseEditWorkspace({
     <form id="course-edit-form" className="flex flex-col gap-4" onSubmit={onSubmit}>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
         <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{name.trim() || 'Untitled course'}</p><p className="mt-1 text-sm text-slate-600">Review each section, then save your Course changes.</p></div>
-        <div className="flex shrink-0 gap-2"><Button type="button" variant="secondary" onClick={onBack}>Back to course</Button><Button type="submit" disabled={submitting}>{submitting ? 'Saving…' : 'Save course'}<MaterialIcon name="check" size={18}/></Button></div>
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0"><Button type="button" variant="secondary" onClick={onBack}>Back to course</Button><Button type="submit" disabled={submitting}>{submitting ? 'Saving…' : 'Save course'}<MaterialIcon name="check" size={18}/></Button></div>
       </div>
 
       <div className="grid items-start gap-5 lg:grid-cols-12">

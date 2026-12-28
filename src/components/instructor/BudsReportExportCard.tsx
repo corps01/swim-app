@@ -70,7 +70,7 @@ export function BudsReportExportCard({ childId }: BudsReportExportCardProps) {
         </span>
         <div className="min-w-0">
           <h2 id="buds-export-title" className="text-lg font-bold text-slate-900">
-            Export BUDS report
+            Export check-in report
           </h2>
           <p className="text-sm text-slate-500">PDF of this {branding.studentTermSingular}'s daily check-ins</p>
         </div>

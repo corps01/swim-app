@@ -2,6 +2,12 @@
 
 **Hold release.** The [December 7 report](SECURITY_CHECKLIST_2026-12-07.md) documented exposed Supabase credentials and acceptance of disguised uploads. Neither incident is fully resolved. Checked items cover only the named executable checks. No customer data or provider transactions were needed.
 
+## Update · December 28, 2026
+
+- **Deployed browser files are clean.** All 127 script and style files referenced by https://swim-app-corps01s-projects.vercel.app were scanned. None held a Supabase secret key, service-role JWT or admin setting name. Only the publishable key appears. The leaked December 7 file is no longer served. The December 22 client is live.
+- **Key replacement is reported by the user, not independently verified.** Confirm in Supabase that the legacy keys show as disabled. Edge Functions read `SUPABASE_SERVICE_ROLE_KEY`, so check a signed-in upload and test checkout after that change.
+- Migration 54 and access log review remain open.
+
 ## Release blockers
 
 1. **Credentials.** Publish the fixed SPA with only public configuration, remove server secrets from the web build environment and rescan the deployed assets. Replace and retire the exposed secret and legacy service-role credentials, migrate dependent clients and review access logs using [Supabase’s rotation procedure](https://supabase.com/docs/guides/security/rotate-leaked-api-keys). Rebuilding cannot invalidate previously downloaded keys. No revocation or web deployment was performed in this pass.

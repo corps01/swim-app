@@ -13,6 +13,7 @@ import {
   instructorSwimmersPath,
   parseInstructorSwimmersCourseId,
 } from '../../lib/appNavigation'
+import type { InstructorSwimmerEntry } from '../../lib/api/instructorSwimmers'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { Button, MaterialIcon } from '../../components/ui'
 
@@ -28,7 +29,16 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
   const instructorId = user?.id
   const instructorName = user?.fullName ?? 'Instructor'
   const { courses } = useInstructorCourses(instructorId)
-  const { swimmers, loading, error, refresh } = useInstructorSwimmers(courseIdFromUrl ?? undefined)
+  const { swimmers: enrollments, loading, error, refresh } = useInstructorSwimmers(courseIdFromUrl ?? undefined)
+  const swimmers = useMemo(() => {
+    const byChild = new Map<string, InstructorSwimmerEntry>()
+    for (const entry of enrollments) {
+      const label = entry.status === 'pending' ? `${entry.courseLabel} (pending)` : entry.courseLabel
+      const existing = byChild.get(entry.childId)
+      byChild.set(entry.childId, existing ? { ...existing, courseLabel: `${existing.courseLabel}, ${label}` } : { ...entry, courseLabel: label })
+    }
+    return [...byChild.values()].sort((a, b) => `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`))
+  }, [enrollments])
 
   const filteredCourse = useMemo(
     () => (courseIdFromUrl ? courses.find((row) => row.id === courseIdFromUrl) : null),
@@ -56,7 +66,7 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
     ? 'Search students, parents and courses'
     : filteredCourse
       ? `${swimmers.length} student${swimmers.length === 1 ? '' : 's'} in this course`
-      : `${swimmers.length} active across your courses`
+      : `${swimmers.length} student${swimmers.length === 1 ? '' : 's'} across your courses`
 
   return (
     <InstructorShell activeTab="swimmers" onNavigate={onNavigate} instructorName={instructorName} screenTitle={heading}>

@@ -6,8 +6,11 @@ import { throwIfSupabaseError } from '../errors'
 import { getSupabaseClient } from '../supabase'
 import { normalizePaymentTermsNote } from '../coursePaymentSchedule'
 
+export type CourseStatus = 'draft' | 'open' | 'cancelled' | 'completed'
+export type InstructorCourse = SwimCourse & { status: CourseStatus }
+
 const CODE_LENGTH = 6
-const COURSE_FIELDS = 'id, instructor_id, name, location, schedule_details, timezone, class_code, max_capacity, slot_interval_minutes, price, currency, payment_terms_notes, payment_schedule, course_type_id, course_type_name, created_at'
+const COURSE_FIELDS = 'id, instructor_id, name, location, schedule_details, timezone, class_code, max_capacity, slot_interval_minutes, price, currency, payment_terms_notes, payment_schedule, course_type_id, course_type_name, status, created_at'
 
 function courseWritePayload(input: SwimCourseInsert) {
   return {
@@ -92,7 +95,7 @@ function parseResolvedCourse(data: unknown): ResolvedCourseInvite | null {
   }
 }
 
-function parseSwimCourseRow(data: unknown): SwimCourse | null {
+function parseSwimCourseRow(data: unknown): InstructorCourse | null {
   if (!data || typeof data !== 'object') return null
   const row = data as Record<string, unknown>
   const id = row.id
@@ -128,6 +131,7 @@ function parseSwimCourseRow(data: unknown): SwimCourse | null {
     currency: typeof row.currency === 'string' ? row.currency : 'USD',
     payment_terms_notes: normalizePaymentTermsNote(typeof row.payment_terms_notes === 'string' ? row.payment_terms_notes : null),
     payment_schedule: parseCoursePaymentSchedule(row.payment_schedule),
+    status: row.status === 'draft' || row.status === 'cancelled' || row.status === 'completed' ? row.status : 'open',
     created_at,
   }
 }
@@ -143,7 +147,7 @@ export async function resolveCourseByCode(rawCode: string): Promise<ResolvedCour
   return parseResolvedCourse(data)
 }
 
-export async function fetchInstructorCourse(courseId: string): Promise<SwimCourse | null> {
+export async function fetchInstructorCourse(courseId: string): Promise<InstructorCourse | null> {
   const supabase = getSupabaseClient()
   const { data, error } = await supabase
     .from('classes')
@@ -156,7 +160,7 @@ export async function fetchInstructorCourse(courseId: string): Promise<SwimCours
   return parseSwimCourseRow(data)
 }
 
-export async function fetchInstructorCourses(instructorId: string): Promise<SwimCourse[]> {
+export async function fetchInstructorCourses(instructorId: string): Promise<InstructorCourse[]> {
   const supabase = getSupabaseClient()
   const { data, error } = await supabase
     .from('classes')
@@ -165,7 +169,7 @@ export async function fetchInstructorCourses(instructorId: string): Promise<Swim
     .order('created_at', { ascending: false })
 
   throwIfSupabaseError(error)
-  return (data ?? []).map((row) => parseSwimCourseRow(row)).filter((item): item is SwimCourse => item !== null)
+  return (data ?? []).map((row) => parseSwimCourseRow(row)).filter((item): item is InstructorCourse => item !== null)
 }
 
 /** Creates course + schedule rules and pricing atomically via RPC. */

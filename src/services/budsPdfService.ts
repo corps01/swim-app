@@ -1,3 +1,4 @@
+import { cleanPdfText, pdfTextSetup } from './pdfText'
 import { sessionQuestionLabel } from '../lib/sessionTerminology'
 import type { jsPDF } from 'jspdf'
 import type { CellDef, CellHook, CellHookData, RowInput, Styles, UserOptions } from 'jspdf-autotable'
@@ -123,18 +124,6 @@ function brandedPdfText(value: string, branding: PdfBranding): string {
 
 function capitalizePdfTerm(value: string): string {
   return value ? value.charAt(0).toUpperCase() + value.slice(1) : value
-}
-
-/** Standard PDF fonts only cover Latin-1; map common typography and drop the rest (e.g. emoji). */
-function pdfText(value: string): string {
-  return value
-    .replace(/[\u2018\u2019\u201B\u2032]/g, "'")
-    .replace(/[\u201C\u201D\u2033]/g, '"')
-    .replace(/[\u2013\u2014\u2212]/g, '-')
-    .replace(/\u2026/g, '...')
-    .replace(/\u2022/g, '-')
-    .replace(/\r\n?/g, '\n')
-    .replace(/[^\n\t\x20-\x7E\u00A0-\u00FF]/g, '')
 }
 
 function yesNo(value: boolean | null | undefined): string {
@@ -302,7 +291,7 @@ const QUESTION_SECTIONS: QuestionSection[] = [
 ]
 
 function answerCell(entry: BudsDailyEntry, row: QuestionRow): CellDef {
-  const content = pdfText(row.value(entry))
+  const content = cleanPdfText(row.value(entry))
   const tone = row.tone?.(entry) ?? null
   if (!tone) return { content }
   return {
@@ -377,7 +366,7 @@ function tableMargins(ctx: PdfContext): UserOptions['margin'] {
 
 function drawTitle(ctx: PdfContext, subtitle: string, title = 'ISR Daily BUDS Interview'): number {
   const { doc, margin, pageWidth, branding } = ctx
-  const text = pdfText(title)
+  const text = cleanPdfText(title)
   const maxWidth = pageWidth - margin * 2 - 80
   doc.setFont('helvetica', 'bold')
   let size = 18
@@ -397,17 +386,17 @@ function drawTitle(ctx: PdfContext, subtitle: string, title = 'ISR Daily BUDS In
       const size = 18
       const width = Math.min(size, (size * image.width) / image.height)
       doc.addImage(branding.logoDataUrl, image.fileType, pageWidth - margin - width, margin - 4, width, size)
-      doc.text(pdfText(branding.businessName), pageWidth - margin - width - 5, margin + 8, { align: 'right' })
+      doc.text(cleanPdfText(branding.businessName), pageWidth - margin - width - 5, margin + 8, { align: 'right' })
     } catch {
-      doc.text(pdfText(branding.businessName), pageWidth - margin, margin + 14, { align: 'right' })
+      doc.text(cleanPdfText(branding.businessName), pageWidth - margin, margin + 14, { align: 'right' })
     }
   } else {
-    doc.text(pdfText(branding.businessName), pageWidth - margin, margin + 14, { align: 'right' })
+    doc.text(cleanPdfText(branding.businessName), pageWidth - margin, margin + 14, { align: 'right' })
   }
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(9)
   doc.setTextColor(...COLORS.muted)
-  doc.text(pdfText(brandedPdfText(subtitle, branding)), margin, margin + 28)
+  doc.text(cleanPdfText(brandedPdfText(subtitle, branding)), margin, margin + 28)
   return margin + 38
 }
 
@@ -417,7 +406,7 @@ function drawFields(ctx: PdfContext, startY: number, fields: Array<[string, stri
     body.push(
       fields.slice(index, index + perRow).flatMap(([label, value]): CellDef[] => [
         { content: brandedPdfText(label, ctx.branding), styles: { fillColor: COLORS.header, textColor: COLORS.muted, fontStyle: 'bold', fontSize: 7.5 } },
-        { content: pdfText(value) },
+        { content: cleanPdfText(value) },
       ]),
     )
   }
@@ -450,7 +439,7 @@ function drawCallout(ctx: PdfContext, y: number, tone: { fill: Rgb; text: Rgb },
   const pad = 10
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(8.5)
-  const wrapped = lines.flatMap((line) => doc.splitTextToSize(pdfText(line), width - pad * 2) as string[])
+  const wrapped = lines.flatMap((line) => doc.splitTextToSize(cleanPdfText(line), width - pad * 2) as string[])
   const height = pad * 2 + 13 + wrapped.length * 11
   const top = ensureSpace(ctx, y, height)
 
@@ -461,7 +450,7 @@ function drawCallout(ctx: PdfContext, y: number, tone: { fill: Rgb; text: Rgb },
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(10)
   doc.setTextColor(...tone.text)
-  doc.text(pdfText(title), margin + pad, top + pad + 9)
+  doc.text(cleanPdfText(title), margin + pad, top + pad + 9)
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(8.5)
   doc.setTextColor(...COLORS.text)
@@ -503,7 +492,7 @@ function drawFooters(ctx: PdfContext, source = 'parent BUDS check-ins') {
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(7.5)
     doc.setTextColor(...COLORS.faint)
-    doc.text(pdfText(`Generated ${generated} from ${source} in ${branding.businessName}`), margin, pageHeight - margin + 8)
+    doc.text(cleanPdfText(`Generated ${generated} from ${source} in ${branding.businessName}`), margin, pageHeight - margin + 8)
     doc.text(`Page ${page} of ${total}`, pageWidth - margin, pageHeight - margin + 8, { align: 'right' })
   }
 }
@@ -565,7 +554,7 @@ function drawSignature(ctx: PdfContext, y: number, signature: BudsReportSignatur
   doc.setFontSize(8.5)
   doc.setTextColor(...COLORS.muted)
   doc.text(
-    pdfText(`Signed by ${signature.signerName} on ${formatSignedAt(signature.signedAt)}`),
+    cleanPdfText(`Signed by ${signature.signerName} on ${formatSignedAt(signature.signedAt)}`),
     margin,
     top + boxHeight + 14,
   )
@@ -614,7 +603,7 @@ function renderWeekly(ctx: PdfContext, payload: BudsReportPayload, fontSize: num
   const body: RowInput[] = []
   QUESTION_SECTIONS.forEach((section, sectionIndex) => {
     section.rows.forEach((row, rowIndex) => {
-      const cells: CellDef[] = [{ content: pdfText(`${row.number}. ${brandedPdfText(row.label, ctx.branding)}`) }]
+      const cells: CellDef[] = [{ content: cleanPdfText(`${row.number}. ${brandedPdfText(row.label, ctx.branding)}`) }]
       for (const day of days) {
         const entry = byDate.get(day)
         if (entry) {
@@ -708,7 +697,7 @@ function renderDaily(ctx: PdfContext, payload: BudsReportPayload) {
     section.rows.forEach((row, rowIndex) => {
       const answer = answerCell(entry, row)
       const cells: CellDef[] = [
-        { content: pdfText(`${row.number}. ${brandedPdfText(row.label, ctx.branding)}`), styles: { textColor: COLORS.muted } },
+        { content: cleanPdfText(`${row.number}. ${brandedPdfText(row.label, ctx.branding)}`), styles: { textColor: COLORS.muted } },
         answer.content
           ? answer
           : { content: 'Not answered', styles: { textColor: COLORS.faint, fontStyle: 'italic' } },
@@ -722,9 +711,9 @@ function renderDaily(ctx: PdfContext, payload: BudsReportPayload) {
   for (const [index, answer] of (entry.otherAnswers ?? []).entries()) {
     const response = formatAnswer(answer.input_type, answer.answer)
     const cells: CellDef[] = [
-      { content: pdfText(`${lastNumber + index + 1}. ${sessionQuestionLabel(answer.question_text)}`), styles: { textColor: COLORS.muted } },
+      { content: cleanPdfText(`${lastNumber + index + 1}. ${sessionQuestionLabel(answer.question_text)}`), styles: { textColor: COLORS.muted } },
       response
-        ? { content: pdfText(response) }
+        ? { content: cleanPdfText(response) }
         : { content: 'Not answered', styles: { textColor: COLORS.faint, fontStyle: 'italic' } },
     ]
     if (index === 0) sectionTitles.set(body.length, 'Other questions')
@@ -965,7 +954,7 @@ function renderMonthly(ctx: PdfContext, payload: BudsReportPayload) {
       row.tone
         ? { content: row.category, styles: { textColor: TONES[row.tone].text, fontStyle: 'bold' } }
         : row.category,
-      pdfText(row.detail),
+      cleanPdfText(row.detail),
     ]),
     theme: 'grid',
     showHead: 'everyPage',
@@ -991,12 +980,15 @@ export async function generateBudsPdf(payload: BudsReportPayload, branding?: Ins
   const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
   const pdfBranding = await preparePdfBranding(branding, payload.instructorName)
 
+  const prepareText = await pdfTextSetup([payload, pdfBranding.businessName])
+
   function render(weeklyFontSize: number): PdfContext {
     const doc = new jsPDF({
       orientation: payload.period === 'weekly' ? 'landscape' : 'portrait',
       unit: 'pt',
       format: 'letter',
     })
+    prepareText(doc)
     doc.setProperties({
       title: budsPdfFilename(payload).replace(/\.pdf$/, ''),
       subject: 'ISR Daily BUDS Interview',
@@ -1079,9 +1071,9 @@ function renderSignedForm(ctx: PdfContext, form: SignedFormPdfInput) {
       body: form.answers.map((answer, index): RowInput => {
         const response = formatAnswer(answer.input_type, answer.answer)
         return [
-          { content: pdfText(`${index + 1}. ${brandedPdfText(sessionQuestionLabel(answer.question_text), ctx.branding)}`), styles: { textColor: COLORS.muted } },
+          { content: cleanPdfText(`${index + 1}. ${brandedPdfText(sessionQuestionLabel(answer.question_text), ctx.branding)}`), styles: { textColor: COLORS.muted } },
           response
-            ? { content: pdfText(response) }
+            ? { content: cleanPdfText(response) }
             : { content: 'Not answered', styles: { textColor: COLORS.faint, fontStyle: 'italic' } },
         ]
       }),
@@ -1102,7 +1094,8 @@ export async function generateSignedFormPdf(form: SignedFormPdfInput, branding?:
   const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])
   const pdfBranding = await preparePdfBranding(branding)
   const doc = new jsPDF({ orientation: 'portrait', unit: 'pt', format: 'letter' })
-  doc.setProperties({ title: pdfText(form.title), subject: 'Signed form', creator: pdfBranding.businessName })
+  ;(await pdfTextSetup([form, pdfBranding.businessName]))(doc)
+  doc.setProperties({ title: cleanPdfText(form.title), subject: 'Signed form', creator: pdfBranding.businessName })
   const ctx: PdfContext = {
     doc,
     autoTable,

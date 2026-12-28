@@ -80,7 +80,7 @@ export function AgendaSessionCard({
       <button
         type="button"
         className="group block w-full text-left transition-colors hover:bg-slate-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-800"
-        aria-label={`Open session roster for ${session.courseName} to mark attendance and review BUDS check-ins`}
+        aria-label={`Open session roster for ${session.courseName} to mark attendance and review check-ins`}
         onClick={onOpenDeck}
       >
         <CompactCourseHeader
@@ -134,7 +134,7 @@ export function AgendaSessionCard({
         <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-2.5 transition-colors group-hover:bg-sky-50/50">
           <div className="min-w-0">
             <p className="text-sm font-semibold text-sky-800">Open roster</p>
-            <p className="text-xs text-slate-500">Attendance · BUDS review</p>
+            <p className="text-xs text-slate-500">Attendance and check-ins</p>
           </div>
           <MaterialIcon name="arrow_forward" size={18} className="text-sky-800" />
         </div>

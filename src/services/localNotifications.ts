@@ -166,7 +166,7 @@ export async function syncSessionReminders(
     byId.set(id, {
       at: triggerAt,
       title: `Session Today — ${childName}`,
-      body: `Session starts at ${timeLabel}. Please complete today's BUDS health check!`,
+      body: `Session starts at ${timeLabel}. Please complete today’s check-in.`,
       extra: {
         kind: SESSION_ALARM_KIND,
         courseId: session.courseId,

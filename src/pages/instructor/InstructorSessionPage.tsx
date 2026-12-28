@@ -5,7 +5,8 @@ import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
 import { fetchInstructorCalendar } from '../../lib/api/instructorCalendar'
-import type { CalendarSession } from '../../lib/instructorCalendar'
+import { shiftCalendarDate, type CalendarSession } from '../../lib/instructorCalendar'
+import { directionsUrl } from '../../lib/directions'
 import { fetchSessionDeckCourse, fetchSessionDeckSwimmers, type SessionDeckSwimmer } from '../../lib/api/sessionDeck'
 import { formatTimeRange12h, normalizeClock } from '../../lib/courseSchedule'
 import { formatAppError } from '../../lib/errors'
@@ -16,7 +17,7 @@ import {
   instructorProgressLogPath,
   instructorSessionPath,
   instructorTimeSlotPath,
-  instructorShareCoursePath,
+  instructorCalendarPath,
   instructorSubmissionPath,
   instructorSwimmerPath,
 } from '../../lib/appNavigation'
@@ -38,7 +39,7 @@ import {
   formatCalendarDateKey,
   isCalendarDateKey,
 } from '../../lib/timeZone/calendar'
-import { AlertMessage, Button, MaterialIcon } from '../../components/ui'
+import { AlertMessage, Button, EmptyState, MaterialIcon } from '../../components/ui'
 import { CompactCourseHeader } from '../../components/home/CompactCourseHeader'
 import { accentForCourse } from '../../lib/courseAccent'
 
@@ -74,6 +75,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  const [unscheduled, setUnscheduled] = useState<{ date: string; next: string | null; courseName: string } | null>(null)
   const [attempt, setAttempt] = useState(0)
   function retry() {
     setLoading(true)
@@ -86,6 +88,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
     let cancelled = false
     async function load() {
         try {
+          setUnscheduled(null)
           const meta = await fetchSessionDeckCourse(courseId)
           const sessionDate = isCalendarDateKey(dateParam)
             ? dateParam
@@ -96,7 +99,16 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
             fetchInstructorCalendar(instructorId, sessionDate, sessionDate, courseId),
           ])
           const sessions = calendar.sessions.filter(item => !item.cancelled && (rawSlot === null || item.start === slotStart))
-          if (!sessions.length) throw new Error('This Session is cancelled or no longer scheduled. Return to the calendar to choose another time.')
+          if (!sessions.length) {
+            const upcoming = await fetchInstructorCalendar(instructorId, shiftCalendarDate(sessionDate, 1), shiftCalendarDate(sessionDate, 42), courseId)
+              .then(result => result.sessions.filter(item => !item.cancelled).map(item => item.date).sort()[0] ?? null)
+              .catch(() => null)
+            if (cancelled) return
+            setAttendanceMode(null)
+            setSwimmers([])
+            setUnscheduled({ date: sessionDate, next: upcoming, courseName: meta.name })
+            return
+          }
           const assigned = new Map(sessions.flatMap(item => item.childIds.map(id => [id, item.start] as const)))
           const students = roster.filter(student => assigned.has(student.childId))
           if (students.length !== assigned.size) throw new Error('The assignments changed. Reload the roster.')
@@ -203,6 +215,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
     sessionSlot?.locationDetail?.trim() ||
     courseMeta?.location?.trim() ||
     'Location TBD'
+  const mapsUrl = directionsUrl(sessionSlot?.location || courseMeta?.location)
 
   const poolTimeZone = courseMeta?.timezone
   const dateHeading = dateKey && poolTimeZone ? calendarDayHeading(dateKey, poolTimeZone) : 'Today'
@@ -226,7 +239,20 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
       <div className="flex flex-col gap-4 px-margin-screen">
         {loading ? (
           <SkeletonCards label="Loading Session roster" count={4} className="py-4" />
-        ) : (
+        ) : unscheduled ? (
+          <EmptyState
+            icon="event_busy"
+            title="No Session on this date"
+            description={`${unscheduled.courseName} has no scheduled Session ${rawSlot === null ? 'on' : 'at this time on'} ${calendarMonthDayLabel(unscheduled.date, 'UTC')}.${unscheduled.next ? ` The next one is ${calendarMonthDayLabel(unscheduled.next, 'UTC')}.` : ''}`}
+            action={<div className="flex flex-wrap justify-center gap-2">
+              {unscheduled.next ? <Button type="button" onClick={() => {
+                setLoading(true)
+                onNavigate(instructorSessionPath(courseId, unscheduled.next!, { from: calendarReturn }))
+              }}>Open next Session</Button> : null}
+              <Button type="button" variant="secondary" onClick={() => onNavigate(instructorCalendarPath({ date: unscheduled.date }))}>Open calendar</Button>
+            </div>}
+          />
+        ) : error && !courseMeta ? null : (
           <section aria-label="Session" className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
             <CompactCourseHeader
               accent={accentForCourse(courseId)}
@@ -260,9 +286,10 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
                 {timeLabel}
               </span>
               <span className="inline-flex items-center gap-1">
-                <MaterialIcon name="event" size={16} className="text-sky-700" />
+                <MaterialIcon name="location_on" size={16} className="text-sky-700" />
                 {locationLabel}
               </span>
+              {mapsUrl ? <a href={mapsUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 font-semibold text-primary underline-offset-2 hover:underline sm:min-h-0"><MaterialIcon name="directions" size={16} />Get directions</a> : null}
             </p>
             {swimmers.length > 0 ? (
               <div className="mt-4">
@@ -332,9 +359,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
             onMarkAttendance={(childId, mark) => void setAttendance(childId, mark)}
             onShare={() =>
               onNavigate(
-                `${instructorShareCoursePath(courseId)}?from=${encodeURIComponent(
-                  rosterPath,
-                )}`,
+                instructorCourseDetailPath(courseId, { tab: 'share', from: 'deck', returnTo: rosterPath, date: dateKey ?? undefined }),
               )
             }
             onLogProgress={(childId) => onNavigate(instructorProgressLogPath({ childId, courseId, date: dateKey, returnTo: rosterPath }))}

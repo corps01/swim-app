@@ -8,6 +8,7 @@ import { paypalSeller, type SellerConnection } from '../../lib/api/paypal'
 import { billingEnrollmentPath, instructorEditCoursePath, instructorPaymentProviderPath,
   INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH, INSTRUCTOR_PAYMENT_SETTINGS_PATH, INSTRUCTOR_PAYMENT_REPORTS_PATH } from '../../lib/appNavigation'
 import { effectiveCurrency, effectivePrice, money, type BillingWorkspace } from '../../lib/billing'
+import { TestPaymentNotice } from '../../components/payments/TestPaymentNotice'
 import { CoursePaymentWorkspace } from './CoursePaymentWorkspace'
 
 type Totals = Map<string, { expected: number; confirmed: number; recorded: number }>
@@ -31,7 +32,7 @@ function Connection() {
   }, [])
   const connected = seller?.state === 'connected'
   const titles: Record<SellerConnection['state'],string> = {
-    connected:'PayPal connected', disconnected:'Connect PayPal to receive payments', pending:'Finish PayPal setup',
+    connected:'PayPal connected', disconnected:'Connect a PayPal test account', pending:'Finish PayPal setup',
     restricted:'Review PayPal permissions', setup:'PayPal platform setup required',
     duplicate:'PayPal account already linked', unavailable:'Unable to verify PayPal connection',
   }
@@ -39,7 +40,7 @@ function Connection() {
     <div className="flex min-w-0 items-center gap-3">
       <MaterialIcon name={connected?'check_circle':'account_balance_wallet'} size={24} className={connected?'shrink-0 text-emerald-700':'shrink-0 text-pool-cerulean'}/>
       <div role="status"><h2 className="font-bold">{seller ? titles[seller.state] : 'Checking PayPal…'}</h2>
-        <p className="text-sm text-slate-600">{connected ? 'Sandbox business account ending in ' + seller?.merchantId?.slice(-4) : 'PayPal sandbox · Test payments only'}</p>
+        <p className="text-sm text-slate-600">{connected ? 'Test business account ending in ' + seller?.merchantId?.slice(-4) : 'Uses a PayPal test account'}</p>
       </div>
     </div>
     <Button variant={seller?.state==='disconnected'?'primary':'secondary'} onClick={()=>navigate(instructorPaymentProviderPath('paypal'))}>
@@ -71,6 +72,7 @@ function SessionPlans({ totals, loading, error, reload }: Pick<Props,'totals'|'l
 export function InstructorPaymentCenter({instructorId, rows, totals, loading, error, reload}: Props) {
   const { navigate } = useAppPath()
   return <div className="mx-auto grid w-full min-w-0 max-w-7xl grid-cols-1 gap-8 overflow-x-hidden bg-surface break-words font-sans text-ocean-navy sm:gap-10">
+    <TestPaymentNotice>No real money moves. PayPal amounts here are test bookings, not earnings.</TestPaymentNotice>
     <Connection/>
     <BookingLedger onRefresh={reload} plans={<SessionPlans totals={totals} loading={loading} error={error} reload={reload}/>}/>
     <section className="grid min-w-0 gap-6" aria-labelledby="studio-billing-heading">

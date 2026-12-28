@@ -1,3 +1,4 @@
+import { APP_NAME } from '../../lib/brand'
 import { useEffect, useState, type ReactNode } from 'react'
 import {
   INSTRUCTOR_ACCOUNT_PATH,
@@ -101,11 +102,11 @@ export function InstructorShell({
         profileAvatarUrl={avatarUrl}
         profileMenuItems={[{ label: 'Account', href: INSTRUCTOR_ACCOUNT_PATH, icon: 'account_circle' }, { label: 'Settings', href: SETTINGS_PATH, icon: 'settings' }]}
         screenTitle={resolvedTitle}
-        onBack={onBack ?? (() => goBack(INSTRUCTOR_HOME_PATH))}
+        onBack={INSTRUCTOR_TABS.some(tab => tab.href === pathname) ? undefined : onBack ?? (() => goBack(INSTRUCTOR_HOME_PATH))}
         branding={branding}
       />
 
-      <DesktopSidebar {...navProps} settingsHref={SETTINGS_PATH} brandName={branding.businessName || 'SplashPass'} accountRole="instructor" accountName={instructorName} branding={branding} />
+      <DesktopSidebar {...navProps} settingsHref={SETTINGS_PATH} brandName={branding.businessName || APP_NAME} accountRole="instructor" accountName={instructorName} branding={branding} />
 
       <main
         className={`mx-auto flex w-full max-w-md flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-8 ${wideContent ? 'md:max-w-[1600px]' : 'md:max-w-4xl'}`}

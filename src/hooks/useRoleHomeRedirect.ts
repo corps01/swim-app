@@ -16,7 +16,7 @@ import {
   SETTINGS_PATH,
   NOTIFICATIONS_PATH,
 } from '../lib/appNavigation'
-import { persistInviteFromCurrentUrl, readPendingInvite } from '../lib/pendingInvite'
+import { clearStoredPendingInviteCode, persistInviteFromCurrentUrl, readPendingInvite } from '../lib/pendingInvite'
 import type { AuthUser } from '../lib/auth'
 
 /**
@@ -76,7 +76,11 @@ export function useRoleHomeRedirect(options: {
   useEffect(() => {
     if (!authReady || matchPublicInstructorPath(pathname) || pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH || (import.meta.env.DEV && (pathname === DEMO_PARENT_PAYMENTS_PATH || pathname === DEMO_PARENT_PAYMENT_CHECKOUT_PATH))) return
 
-    if (user?.role !== 'instructor') persistInviteFromCurrentUrl()
+    // Once a signed-in parent reaches the invite it lives in the URL. Keeping a second copy
+    // would pull every later page load back to it.
+    if (user?.role === 'parent' && pathname === PARENT_ENROLL_PATH) {
+      if (new URLSearchParams(window.location.search).has('invite')) clearStoredPendingInviteCode()
+    } else if (user?.role !== 'instructor') persistInviteFromCurrentUrl()
     if (!user) return
 
     const roleTarget = getRoleCorrectionPath(true, user)

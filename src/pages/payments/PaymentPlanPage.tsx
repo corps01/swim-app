@@ -9,6 +9,7 @@ import { billingEnrollmentPath } from '../../lib/appNavigation'
 import { defaultStages, effectiveCurrency, effectivePrice, money, validateStages, type PaymentStage, type StagePreview } from '../../lib/billing'
 import { previewPaymentPlan, savePaymentPlan } from '../../lib/api/billing'
 import { formatAppError } from '../../lib/errors'
+import { formatDateOnlyForDisplay } from '../../lib/dateOnly'
 import { DecimalValueInput } from '../../components/payments/DecimalValueInput'
 export function PaymentPlanPage({ id }: { id: string }) {
  const { row, loading, error, reload } = useBillingWorkspace(id), { navigate, search } = useAppPath()
@@ -40,7 +41,7 @@ export function PaymentPlanPage({ id }: { id: string }) {
  <Button type="button" variant="secondary" disabled={stages.length >= 12} onClick={() => { setStages(s => [...s, { name: `Stage ${s.length + 1}`, kind: s[0]?.kind ?? 'percent', value: 0, dueRule: 'selected_session', daysBefore: 0 }]); setPreview(null) }}>Add stage</Button>
  {problem && <AlertMessage>{problem}</AlertMessage>}
  <div className="flex flex-wrap gap-3"><Button type="button" variant="secondary" disabled={busy || !session} onClick={() => void calculate(false)}>{busy ? 'Calculating…' : 'Preview amounts & due dates'}</Button><Button type="submit" disabled={busy || !session}>Save payment plan</Button></div>
- {preview && <SectionCard title="Planned stages" icon="receipt_long"><ol className="mt-3 space-y-3">{preview.map(s => <li key={s.position} className="rounded-xl bg-slate-50 p-3"><strong>{s.position}. {s.name} · {money(s.amount, s.currency)}</strong><p className="text-sm text-slate-600">Due {s.due_date} · Scheduled / expected</p></li>)}</ol><p className="mt-3 text-xs text-slate-500">This plan schedules expected amounts. It does not authorize a charge or confirm a payment.</p></SectionCard>}
+ {preview && <SectionCard title="Planned stages" icon="receipt_long"><ol className="mt-3 space-y-3">{preview.map(s => <li key={s.position} className="rounded-xl bg-slate-50 p-3"><strong>{s.position}. {s.name} · {money(s.amount, s.currency)}</strong><p className="text-sm text-slate-600">Due {formatDateOnlyForDisplay(s.due_date)} · Scheduled / expected</p></li>)}</ol><p className="mt-3 text-xs text-slate-500">This plan schedules expected amounts. It does not authorize a charge or confirm a payment.</p></SectionCard>}
  </form></>}
  </PaymentShell>
 }

@@ -15,7 +15,7 @@ import {
   type SwimmerCourseEnrollment,
   type SwimmerRosterEntry,
 } from '../../lib/swimmers'
-import { Button, Input, MaterialIcon } from '../../components/ui'
+import { AlertMessage, Button, Input, MaterialIcon } from '../../components/ui'
 
 const NOTES_MAX = 300
 
@@ -54,7 +54,7 @@ function EnrollmentSummary({ enrollments }: { enrollments: SwimmerCourseEnrollme
   if (active.length === 0) {
     return (
       <p className="text-body-sm text-on-surface-variant">
-        Not enrolled in a course. Join with your instructor&apos;s course code from the home screen.
+        Not enrolled in a course yet. Open Courses to find one or enter a course code.
       </p>
     )
   }
@@ -78,7 +78,7 @@ function EnrollmentSummary({ enrollments }: { enrollments: SwimmerCourseEnrollme
 
 export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwimmerPageProps) {
   const { user } = useAuth()
-  const { swimmers, loading, refresh } = useParentSwimmers(user?.id)
+  const { swimmers, loading, error: loadError, refresh } = useParentSwimmers(user?.id)
 
   const swimmer = useMemo(() => swimmers.find((row) => row.id === childId), [swimmers, childId])
 
@@ -112,7 +112,8 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
   const [sourceSwimmer, setSourceSwimmer] = useState<SwimmerRosterEntry>()
   if (sourceSwimmer !== swimmer) {
     setSourceSwimmer(swimmer)
-    applyFormFields(swimmer ? formFieldsFromSwimmer(swimmer) : EMPTY_FORM)
+    // A photo change or background refresh must not wipe what is being typed.
+    if (!dirty) applyFormFields(swimmer ? formFieldsFromSwimmer(swimmer) : EMPTY_FORM)
     setAvatarUrl(swimmer?.avatarUrl ?? null)
   }
 
@@ -181,8 +182,10 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
   if (!swimmer) {
     return (
       <RoleFlowLayout title="Edit student" onBack={onBack} onSignOut={onSignOut} variant="flow">
-        <p className="text-body-md text-on-surface-variant">Student not found on your account.</p>
-        <Button type="button" className="mt-4" onClick={onBack}>Back to home</Button>
+        {loadError ? <AlertMessage>{parentErrorMessage(loadError)}</AlertMessage>
+          : <p className="text-body-md text-on-surface-variant">Student not found on your account.</p>}
+        {loadError ? <Button type="button" className="mt-4" onClick={() => void refresh()}>Try again</Button>
+          : <Button type="button" className="mt-4" onClick={onBack}>Go back</Button>}
       </RoleFlowLayout>
     )
   }

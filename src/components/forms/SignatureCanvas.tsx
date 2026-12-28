@@ -162,7 +162,7 @@ export function SignatureCanvas({
         </button>
       </div>
 
-      <p className="text-sm text-on-surface-variant">Use arrow keys to move and hold Shift while moving to draw.</p>
+      <p className="text-sm text-on-surface-variant pointer-coarse:sr-only max-sm:sr-only">Use arrow keys to move and hold Shift while moving to draw.</p>
       <div className="relative h-36 cursor-crosshair overflow-hidden rounded-xl bg-surface-container-low/70">
         {hasInk ? null : (
           <div className="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center gap-1 text-outline">

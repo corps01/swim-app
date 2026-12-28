@@ -6,7 +6,6 @@ export interface PublicCourse {
   id: string
   name: string
   description: string
-  courseCode: string
   location: string | null
   timezone: string
   price: number | null
@@ -47,16 +46,15 @@ export async function fetchPublicInstructor(instructorId: string): Promise<Publi
   if (!data) return null
   const offerings = await fetchPublicInstructorOfferings(instructorId)
   const offeringById = new Map((offerings?.courses ?? []).map((course) => [course.id, course]))
-  const courses: Array<Omit<PublicCourse, 'courseCode'> & { class_code: string }> = data.courses ?? []
+  const courses: PublicCourse[] = data.courses ?? []
   return {
     ...data,
     facilities: offerings?.facilities ?? [],
     courses: courses.filter((course) => offeringById.has(course.id)).map(
-      ({ class_code, ...course }) => {
+      (course) => {
         const offering = offeringById.get(course.id)
         return {
           ...course,
-          courseCode: class_code,
           courseType: offering?.course_type ?? null,
           format: offering?.format,
           level: offering?.level ?? null,

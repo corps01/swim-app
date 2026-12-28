@@ -1,3 +1,5 @@
+import { PAYMENTS_DEMO } from '../../lib/paymentMode'
+import { TestPaymentNotice } from '../payments/TestPaymentNotice'
 import { SkeletonRows } from '../ui/LoadingSkeleton'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button, Input } from '../../components/ui'
@@ -93,7 +95,8 @@ export function InstructorPaymentSettings() {
     <div className="flex flex-col gap-4">
       <div>
         <h3 className="text-label-lg text-on-surface">Payment links</h3>
-        <p className="text-body-sm text-on-surface-variant">Add a link from your own payment account. Parents open it from their course and pay you directly.</p>
+        <p className="text-body-sm text-on-surface-variant">Add a link from your own payment account. {PAYMENTS_DEMO ? 'Families will see it after the demo ends.' : 'Parents open it from their course and pay you directly.'}</p>
+        <TestPaymentNotice className="mt-3">These links take real money, so families can’t see them during the demo. You can still save them for later.</TestPaymentNotice>
       </div>
 
       {error && <p role="alert" className="text-body-sm text-error mb-4">{error}</p>}
@@ -101,7 +104,7 @@ export function InstructorPaymentSettings() {
 
       {!ready && loading && <SkeletonRows count={3} label="Loading your payment methods…" />}
       {!ready && !loading && <Button type="button" onClick={() => { setLoading(true); setError(null); setRetry(n => n + 1) }}>Retry payment methods</Button>}
-      {ready && dirty && <p role="status" className="mb-4 text-sm text-amber-800">Unsaved changes — save to update what parents see.</p>}
+      {ready && dirty && <p role="status" className="mb-4 text-sm text-amber-800">{PAYMENTS_DEMO ? 'Unsaved changes.' : 'Unsaved changes — save to update what parents see.'}</p>}
       <form onSubmit={handleSubmit} onChange={() => setSaved(false)}>
         <fieldset disabled={!ready || loading} className="flex min-w-0 flex-col gap-4">
         <div className="divide-y divide-outline-variant/40">

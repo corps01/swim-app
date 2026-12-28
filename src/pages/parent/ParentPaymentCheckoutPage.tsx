@@ -46,7 +46,7 @@ export function ParentPaymentCheckoutPage() {
           </ol>
         </Card>
 
-        <Button size="sm" variant="secondary" onClick={() => navigate(PARENT_PAYMENTS_PATH)}>Return to Payment center</Button>
+        <Button size="sm" variant="secondary" onClick={() => navigate(PARENT_PAYMENTS_PATH)}>Return to Payments</Button>
       </div>
     </ParentShell>
   )

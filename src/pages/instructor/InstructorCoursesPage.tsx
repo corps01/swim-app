@@ -72,9 +72,9 @@ export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCou
                 : 'Open a course to manage its roster and invite parents'}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-        <Button variant="secondary" className="w-full sm:w-auto" onClick={() => onNavigate(INSTRUCTOR_OPENINGS_PATH)}>Instructor waitlist</Button>
-        <Button type="button" className="w-full shrink-0 sm:w-auto" onClick={onNewCourse}>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
+        <Button variant="secondary" className="whitespace-nowrap px-2 sm:px-4" onClick={() => onNavigate(INSTRUCTOR_OPENINGS_PATH)}>Instructor waitlist</Button>
+        <Button type="button" className="whitespace-nowrap px-2 sm:px-4" onClick={onNewCourse}>
           <MaterialIcon name="add" size={18} />
           Create course
         </Button>

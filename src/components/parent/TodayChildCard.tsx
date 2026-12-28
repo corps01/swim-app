@@ -19,6 +19,7 @@ export interface TodaySession {
   startLabel: string
   endLabel: string | null
   startsAt: string
+  endsAt: string | null
 }
 
 export interface TodayBudsState {
@@ -32,6 +33,7 @@ interface TodayChildCardProps {
   todaySession: TodaySession
   budsSubmission: TodayBudsState | null
   onCompleteForm: () => void
+  onUpdateForm?: () => void
   onOpenChild?: () => void
   onOpenCourse?: () => void
 }
@@ -46,7 +48,7 @@ const zones: Record<
     text: 'text-amber-900',
     marker: 'bg-amber-400 text-amber-950',
     markerIcon: 'priority_high',
-    title: 'Daily BUDS form required',
+    title: 'Daily check-in needed',
   },
   CLEARED: {
     capsule: 'bg-emerald-50',
@@ -83,9 +85,10 @@ const zones: Record<
 }
 
 
-function countdownLabel(startsAt: string, now: number): string | null {
+function countdownLabel(startsAt: string, endsAt: string | null, now: number): string | null {
   const delta = new Date(startsAt).getTime() - now
   if (!Number.isFinite(delta)) return null
+  if (endsAt && now >= new Date(endsAt).getTime()) return 'Finished'
   if (delta <= 0) return 'In session'
   const totalMinutes = Math.max(1, Math.round(delta / 60000))
   if (totalMinutes < 60) return `in ${totalMinutes}m`
@@ -111,15 +114,17 @@ export function TodayChildCard({
   todaySession,
   budsSubmission,
   onCompleteForm,
+  onUpdateForm,
   onOpenChild,
   onOpenCourse,
 }: TodayChildCardProps) {
   const [now, setNow] = useState(() => Date.now())
   const name = child.firstName.trim() || 'Your student'
   const fullName = `${child.firstName} ${child.lastName}`.trim()
-  const zone = budsSubmission ? zones[budsSubmission.status] : null
+  const zone = budsSubmission && budsSubmission.status !== 'MISSING' ? zones[budsSubmission.status] : null
+  const finished = Boolean(todaySession.endsAt && now >= new Date(todaySession.endsAt).getTime())
   const cannotAttend = budsSubmission?.status === 'NOT_FIT'
-  const countdown = cannotAttend ? null : countdownLabel(todaySession.startsAt, now)
+  const countdown = cannotAttend ? null : countdownLabel(todaySession.startsAt, todaySession.endsAt, now)
   const timeRange = todaySession.endLabel ? `${todaySession.startLabel} – ${todaySession.endLabel}` : todaySession.startLabel
   const detailLine = [todaySession.location?.trim(), todaySession.instructorName?.trim() && `Instructor ${todaySession.instructorName.trim()}`]
     .filter(Boolean)
@@ -132,7 +137,7 @@ export function TodayChildCard({
     return () => window.clearInterval(timer)
   }, [])
 
-  if (budsSubmission?.status === 'MISSING') {
+  if (budsSubmission?.status === 'MISSING' && !finished) {
     return (
       <article
         role={onOpenChild ? 'group' : undefined}
@@ -148,11 +153,12 @@ export function TodayChildCard({
         }}
         className="today-session-card flex cursor-pointer flex-col gap-1 rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm"
       >
-        <p className="text-label-sm font-bold uppercase text-amber-800">BUDS form required</p>
+        <p className="text-label-sm font-bold text-amber-800">Daily check-in needed</p>
         <p className="text-headline-sm text-amber-950">
-          {name} · {todaySession.startLabel}
+          {name} · {timeRange}
         </p>
-        <p className="text-body-sm text-amber-900">Sign before check-in.</p>
+        <p className="text-body-sm text-amber-900">{[todaySession.courseName, todaySession.location?.trim()].filter(Boolean).join(' · ')}</p>
+        <p className="text-body-sm text-amber-900">Answer a few health questions before the session.</p>
         <button
           type="button"
           className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-amber-500 px-4 py-2 text-label-lg text-on-surface shadow-sm hover:bg-amber-400 active:bg-amber-600"
@@ -162,7 +168,7 @@ export function TodayChildCard({
           }}
         >
           <MaterialIcon name="draw" size={18} className="shrink-0" />
-          Sign today’s form
+          Start check-in
         </button>
       </article>
     )
@@ -216,20 +222,20 @@ export function TodayChildCard({
             }}
             aria-label={onOpenCourse ? `View ${todaySession.courseName} course and session at ${timeRange}` : undefined}
             className={cn(
-              'interactive-card today-session-preview border-0 mt-2.5 flex w-full items-center gap-2 rounded-2xl bg-surface-container-low p-2 text-left',
+              'interactive-card today-session-preview border-0 mt-2.5 flex w-full flex-wrap items-center gap-2 rounded-2xl bg-surface-container-low p-2 text-left',
               onOpenCourse && 'hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
             )}
           >
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 basis-44">
               <p className="flex min-w-0 items-center gap-1 text-label-sm font-bold text-primary">
                 <MaterialIcon name="event" size={14} className="shrink-0" />
                 <span className="truncate">{todaySession.courseName}</span>
               </p>
               <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-label-lg text-on-surface">
                 <MaterialIcon name="schedule" size={18} className="shrink-0 text-primary" />
-                <span className="truncate">{timeRange}</span>
+                <span>{timeRange}</span>
               </p>
-              {detailLine ? <p className="truncate pl-6 text-body-sm text-on-surface-variant">{detailLine}</p> : null}
+              {detailLine ? <p className="break-words pl-6 text-body-sm text-on-surface-variant">{detailLine}</p> : null}
             </div>
             {countdown ? (
               <span className="shrink-0 rounded-full bg-primary-fixed px-2 py-0.5 text-label-sm text-on-primary-fixed-variant">
@@ -253,6 +259,8 @@ export function TodayChildCard({
             {cannotAttend ? (
               <p className="mt-1 text-body-sm text-on-tertiary-fixed-variant">After recovery, ask your instructor about a makeup session.</p>
             ) : null}
+            {onUpdateForm && !finished ? <button type="button" className="mt-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-sky-800 underline"
+              onClick={(event) => { event.stopPropagation(); onUpdateForm() }}>Update check-in</button> : null}
           </div>
         </div>
       ) : null}

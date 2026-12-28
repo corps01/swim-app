@@ -91,7 +91,7 @@ export function ChildDetailsStep({
             step={stepNumber}
             total={stepTotal}
             title={`${branding.studentTermSingular} profile`}
-            description="Tell us about the child you are enrolling."
+            description="Tell us who is joining. This can be you or a family member."
           />
         ) : null}
         {fields}
@@ -106,7 +106,7 @@ export function ChildDetailsStep({
           step={stepNumber}
           total={stepTotal}
             title={`${branding.studentTermSingular} profile`}
-          description="Tell us about the child you are enrolling."
+          description="Tell us who is joining. This can be you or a family member."
         />
       ) : null}
 

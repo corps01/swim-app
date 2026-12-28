@@ -1,12 +1,17 @@
 import { readInviteCodeFromLocation } from '../lib/courseCode'
-import { PARENT_WAITLIST_PATH, waitlistInstructor, INSTRUCTOR_BRANDING_PATH, PASSWORD_RECOVERY_PATH } from '../lib/appNavigation'
+import { PARENT_WAITLIST_PATH, BOOKING_REVIEW_PATH, waitlistInstructor, INSTRUCTOR_BRANDING_PATH, PASSWORD_RECOVERY_PATH } from '../lib/appNavigation'
 import { useAppPath } from '../hooks/useAppPath'
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '../hooks/useAuth'
+import { resendConfirmation } from '../lib/api/auth'
 import { cn } from '../lib/cn'
 import type { UserRole } from '../types/database'
 import { BrandMark } from './layout'
+import { TestPaymentNotice } from './payments/TestPaymentNotice'
 import { Button, Card, Input, MaterialIcon } from './ui'
+
+// Google and Facebook are off in Supabase Auth. Enable both there before turning this on.
+const SOCIAL_SIGN_IN_READY: boolean = false
 
 type AuthMode = 'sign-in' | 'sign-up'
 const INSTRUCTOR_BRANDING_ONBOARDING_KEY = 'splashpass:instructor-branding-onboarding'
@@ -71,6 +76,7 @@ export function AuthForm() {
       ? 'Sign-in could not be completed. Please try again.' : null
   )
   const [confirmationSent, setConfirmationSent] = useState(false)
+  const [resend, setResend] = useState<'ready' | 'sending' | 'sent'>('ready')
   const [loading, setLoading] = useState(false)
   const [providerLoading, setProviderLoading] = useState<'google' | 'facebook' | null>(null)
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({})
@@ -78,6 +84,7 @@ export function AuthForm() {
   const isParent = role === 'parent'
   const signingUp = mode === 'sign-up'
   const inviteCode = readInviteCodeFromLocation()
+  const booking = window.location.pathname === BOOKING_REVIEW_PATH
   const waitlist = window.location.pathname === PARENT_WAITLIST_PATH && waitlistInstructor(window.location.search)
 
   useEffect(() => {
@@ -97,6 +104,24 @@ export function AuthForm() {
       const message = err instanceof Error ? err.message : 'Authentication failed.'
       setError(message)
       setProviderLoading(null)
+    }
+  }
+
+  useEffect(() => {
+    if (resend !== 'sent') return
+    const timer = window.setTimeout(() => setResend('ready'), 60_000)
+    return () => window.clearTimeout(timer)
+  }, [resend])
+
+  async function handleResend() {
+    setError(null)
+    setResend('sending')
+    try {
+      await resendConfirmation(email, role)
+      setResend('sent')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The email could not be sent.')
+      setResend('ready')
     }
   }
 
@@ -190,14 +215,16 @@ export function AuthForm() {
             isParent={isParent}
             parent={waitlist
               ? `${signingUp ? 'Create a parent account' : 'Sign in'} to join the instructor’s waitlist and choose opening alerts.`
+              : booking
+              ? `${signingUp ? 'Create a parent account' : 'Sign in'} to request this time. We’ll bring you straight back to it.`
               : inviteCode
               ? `${signingUp ? 'Create a parent account' : 'Sign in'} to review course ${inviteCode} before enrolling.`
               : signingUp
-              ? 'Create your account, then add an instructor invite.'
-              : 'Sign in to manage pre-session forms.'}
+              ? 'Create your account, then find a course or use your instructor’s code.'
+              : 'Sign in to see your family’s courses, forms and updates.'}
             instructor={signingUp
-              ? 'Create your instructor account, then add a class and share its code with parents.'
-              : 'Sign in to see the families linked to your classes.'}
+              ? 'Create your instructor account, then add a course and share it with families.'
+              : 'Sign in to see your calendar, courses and students.'}
           />
         </p>
       </div>
@@ -248,6 +275,12 @@ export function AuthForm() {
           </div>
 
           {signingUp ? (
+            <TestPaymentNotice title="This is a demo">
+              Use made-up student names, birth dates, health answers and photos. Payments are tests, and no real money moves.
+            </TestPaymentNotice>
+          ) : null}
+
+          {signingUp ? (
             <Input
               label="Your name"
               hint="Required"
@@ -294,20 +327,19 @@ export function AuthForm() {
           />
 
           {confirmationSent ? (
-            <p
-              role="status"
-              className="rounded bg-primary-container px-3 py-2 text-body-sm text-on-primary-container"
-            >
-              Check your email to confirm your account, then sign in as{' '}
-              {isParent ? 'a parent' : 'an instructor'}.
-            </p>
+            <div role="status" className="rounded-lg bg-aqua-mist px-3 py-2 text-body-sm text-on-surface">
+              <p>Check {email || 'your email'} for a link to confirm your account, then sign in here. It can take a minute, so check spam too.</p>
+              <button type="button" disabled={resend !== 'ready'} onClick={() => void handleResend()} className="min-h-11 font-semibold text-sky-800 underline disabled:no-underline disabled:opacity-70">
+                {resend === 'sending' ? 'Sending…' : resend === 'sent' ? 'Sent. You can resend in a minute.' : 'Resend the email'}
+              </button>
+            </div>
           ) : null}
 
           <a className="inline-flex min-h-11 items-center text-sm font-semibold text-primary underline" href="/policies.html" target="_blank" rel="noopener noreferrer">
             Privacy, terms, cookies and refunds (opens in a new tab)
           </a>
           {signingUp && <label className="flex min-h-11 items-center gap-3 text-sm text-on-surface">
-            <input type="checkbox" required checked={accepted} onChange={event => setAccepted(event.target.checked)} />
+            <input type="checkbox" className="size-5 shrink-0 accent-primary" required checked={accepted} onChange={event => setAccepted(event.target.checked)} />
             I agree to the terms and the use of my account details as described in the privacy policy.
           </label>}
           {error ? (
@@ -337,7 +369,7 @@ export function AuthForm() {
         </form>
       </Card>
 
-      {!signingUp ? (
+      {!signingUp && SOCIAL_SIGN_IN_READY ? (
         <div className="mt-4 flex flex-col gap-3">
           <div className="flex w-full items-center gap-3 px-4">
             <div className="h-px flex-1 bg-outline-variant/40" />
@@ -345,7 +377,7 @@ export function AuthForm() {
             <div className="h-px flex-1 bg-outline-variant/40" />
           </div>
           <label className="flex min-h-11 items-center gap-3 text-sm text-on-surface">
-            <input type="checkbox" checked={accepted} onChange={event => setAccepted(event.target.checked)} />
+            <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={accepted} onChange={event => setAccepted(event.target.checked)} />
             I agree to the terms and the use of my sign-in details under the privacy policy for social sign-in.
           </label>
           <Button

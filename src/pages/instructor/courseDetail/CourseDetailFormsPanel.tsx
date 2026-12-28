@@ -4,6 +4,7 @@ import type { SessionDeckSwimmer } from '../../../lib/api/sessionDeck'
 import {
   AlertMessage,
   Badge,
+  Button,
   EmptyState,
   MaterialIcon,
   ProfileAvatar,
@@ -12,7 +13,9 @@ import {
 } from '../../../components/ui'
 import { instructorCourseFormPath, instructorSubmissionPath, instructorSwimmerPath } from '../../../lib/appNavigation'
 import { cn } from '../../../lib/cn'
-import { formatAnswer } from '../../../lib/formQuestions'
+import { fetchQuestionBank, saveFormTemplate } from '../../../lib/api/forms'
+import { formatAppError } from '../../../lib/errors'
+import { compareBankQuestions, formatAnswer, ISR_BUDS_CATEGORY } from '../../../lib/formQuestions'
 import { calendarDayHeading } from '../../../lib/timeZone/calendar'
 import { SkeletonRows } from '../../../components/ui/LoadingSkeleton'
 import type { FormTemplateSummary } from '../../../types/questionnaire'
@@ -133,6 +136,7 @@ interface CourseDetailFormsPanelProps {
   templatesLoading: boolean
   templatesError: string | null
   onRetryTemplates: () => void
+  onFormsChanged: () => Promise<void>
   buds: CourseBudsDay | null
   budsLoading: boolean
   budsError: string | null
@@ -150,6 +154,7 @@ export function CourseDetailFormsPanel({
   templatesLoading,
   templatesError,
   onRetryTemplates,
+  onFormsChanged,
   buds,
   budsLoading,
   budsError,
@@ -157,6 +162,33 @@ export function CourseDetailFormsPanel({
   onNavigate,
   onDateChange,
 }: CourseDetailFormsPanelProps) {
+  const [addingDaily, setAddingDaily] = useState(false)
+  const [dailyError, setDailyError] = useState<string | null>(null)
+
+  async function addDailyCheck() {
+    if (addingDaily) return
+    setAddingDaily(true)
+    setDailyError(null)
+    try {
+      const questions = (await fetchQuestionBank()).filter((question) => question.category === ISR_BUDS_CATEGORY).sort(compareBankQuestions)
+      if (questions.length === 0) throw new Error('The daily check questions are not available. Create a form instead.')
+      await saveFormTemplate({
+        templateId: null,
+        title: 'Daily health check',
+        description: 'Completed by families on each Session day.',
+        isActive: true,
+        logoPath: null,
+        questions: questions.map((question) => ({ questionId: question.id, isRequired: question.requiredByDefault, displayLabel: question.questionText, placeholder: '', textareaRows: 4 })),
+        courseLinks: [{ courseId, isMandatoryForEnrollment: false }],
+      })
+      await onFormsChanged()
+    } catch (err) {
+      setDailyError(formatAppError(err))
+    } finally {
+      setAddingDaily(false)
+    }
+  }
+
   const courseTemplates = useMemo(
     () => templates.filter((template) => template.courseIds.includes(courseId)),
     [courseId, templates],
@@ -237,7 +269,7 @@ export function CourseDetailFormsPanel({
       </SectionCard>
 
       <SectionCard
-        title="Daily BUDS"
+        title="Daily check-in"
         icon="health_and_safety"
         description={
           dateKey
@@ -261,16 +293,20 @@ export function CourseDetailFormsPanel({
         }
       >
         {budsLoading ? (
-          <SkeletonRows label="Loading daily BUDS check-ins" />
+          <SkeletonRows label="Loading daily check-ins" />
         ) : budsError ? (
           <AlertMessage>{budsError}</AlertMessage>
         ) : !hasBudsForm ? (
-          <EmptyState
-            title="No daily BUDS form"
-            description="Add the ISR Daily BUDS questions to a questionnaire assigned above."
-          />
+          <div className="flex flex-col gap-3">
+            {dailyError ? <AlertMessage>{dailyError}</AlertMessage> : null}
+            <EmptyState
+              title="No daily check-in"
+              description="Add the standard daily health questions so families complete them on each Session day. You can edit the form afterwards."
+              action={<Button type="button" disabled={addingDaily} onClick={() => void addDailyCheck()}>{addingDaily ? 'Adding…' : 'Add daily check'}</Button>}
+            />
+          </div>
         ) : swimmers.length === 0 ? (
-          <EmptyState title="No check-ins yet" description="BUDS check-ins appear here once students enroll." />
+          <EmptyState title="No check-ins yet" description="Check-ins appear here once students enroll." />
         ) : (
           <>
             <div

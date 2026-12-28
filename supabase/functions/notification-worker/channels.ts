@@ -29,8 +29,8 @@ export const email: EmailProvider = {
     const url = link(m.route)
     const html = `<main style="max-width:520px;margin:auto;font:16px/1.55 system-ui;color:#142d46">
       <h2>${escapeHtml(m.title)}</h2><p>${escapeHtml(m.body)}</p>
-      ${url ? `<a style="display:inline-block;padding:12px 18px;background:#142d46;color:white;border-radius:8px" href="${escapeHtml(url)}">Open SplashPass</a>` : ''}
-      <p style="font-size:13px">SplashPass · Manage alerts in Settings</p></main>`
+      ${url ? `<a style="display:inline-block;padding:12px 18px;background:#142d46;color:white;border-radius:8px" href="${escapeHtml(url)}">Open Deep Goal</a>` : ''}
+      <p style="font-size:13px">Deep Goal · Manage alerts in Settings</p></main>`
     const result = await post('https://api.resend.com/emails',{
       Authorization:'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':m.id,
     },JSON.stringify({from,to:[to],subject:m.title,html,text:[m.title,m.body,url].filter(Boolean).join('\n\n')}))
@@ -44,7 +44,7 @@ export const sms: SmsProvider = {
     if (!sid || !key || !from) return 'skipped_unconfigured'
     const result = await post(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(sid)}/Messages.json`,
       {Authorization:'Basic '+btoa(sid+':'+key)},
-      new URLSearchParams({From:from,To:to,Body:`SplashPass: ${m.title}. ${m.body} ${link(m.route)} Reply STOP to opt out.`}))
+      new URLSearchParams({From:from,To:to,Body:`Deep Goal: ${m.title}. ${m.body} ${link(m.route)} Reply STOP to opt out.`}))
     if (!result.sid || result.error_code) throw new Error('SMS submission failed')
     return 'sent'
   },

@@ -20,6 +20,12 @@ import type { CourseType } from '../../types/course'
 import { Button } from '../ui'
 import { DecimalValueInput } from '../payments/DecimalValueInput'
 
+/** Every zone this browser knows, always including the saved one. */
+function timeZoneOptions(current: string): string[] {
+  const known = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
+  return [...new Set([current, ...known])].filter(Boolean).sort()
+}
+
 function FormSection({ id, icon, title, description, children, compact = false }: { id: string; icon: string; title: string; description: string; children: ReactNode; compact?: boolean }) {
   return (
     <section id={id} className={`scroll-mt-24 rounded-2xl border border-slate-100 bg-white shadow-xs ${compact ? 'p-4 md:p-5' : 'p-5 md:p-6'}`} aria-labelledby={id}>
@@ -135,7 +141,7 @@ export function CourseScheduleFormFields({
         {generatedSlots.length > 0
           ? `${generatedSlots.length} full Session times of ${values.slotIntervalMinutes} minutes (${formatTimeRange12h(generatedSlots[0].start, generatedSlots[generatedSlots.length - 1].end)}). Capacity is set separately for each weekly day below.`
           : 'Session length must fit inside the scheduled session.'}
-        {leftover ? ` Unused remainder: ${generatedSlots[generatedSlots.length - 1].end}–${values.endTime}. This is buffer time, not a planned break or a partial Session.` : ''}
+        {leftover ? ` Unused remainder: ${formatTimeRange12h(generatedSlots[generatedSlots.length - 1].end, values.endTime)}. This is buffer time, not a planned break or a partial Session.` : ''}
       </p>
     ) : null
 
@@ -190,7 +196,7 @@ export function CourseScheduleFormFields({
                   className={cn(
                     'min-h-11 min-w-[3rem] rounded-lg border px-3 py-2 text-label-sm font-semibold transition-colors',
                     selected
-                      ? 'border-primary bg-primary-fixed/50 text-primary'
+                      ? 'border-primary bg-primary text-on-primary'
                       : 'border-outline-variant/50 bg-surface-container-lowest text-on-surface-variant',
                   )}
                   aria-pressed={selected}
@@ -297,8 +303,12 @@ export function CourseScheduleFormFields({
           {locationsError ? <span role="alert" className="text-sm text-error">{locationsError}</span> : null}
           {!locationsLoading && !locationsError && locations.length === 0 ? <span className="text-sm text-on-surface-variant">No saved locations yet.</span> : null}
         </div>
-        <Input label="Location timezone (IANA)" value={values.timezone} onChange={(event) => onChange({ timezone: event.target.value })} placeholder="Area/City" hint="Required" required />
-        <p className="flex items-start gap-2 rounded-2xl bg-surface-container-low px-4 py-3 text-sm leading-relaxed text-on-surface-variant"><MaterialIcon name="schedule" size={18} className="mt-0.5 shrink-0 text-primary" />Session times use this location timezone, including daylight-saving changes.</p>
+        <Field id="course-timezone" label="Location time zone" hint="Required">
+          <select id="course-timezone" required value={values.timezone} onChange={(event) => onChange({ timezone: event.target.value })} className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-4 text-body-md text-on-surface">
+            {timeZoneOptions(values.timezone).map(zone => <option key={zone} value={zone}>{zone.replaceAll('_', ' ')}</option>)}
+          </select>
+        </Field>
+        <p className="flex items-start gap-2 rounded-2xl bg-surface-container-low px-4 py-3 text-sm leading-relaxed text-on-surface-variant"><MaterialIcon name="schedule" size={18} className="mt-0.5 shrink-0 text-primary" />Session times use this location’s time zone, including daylight-saving changes.</p>
       </FormSection> : null}
 
       {showSection('enrollment') ? <FormSection id="course-enrollment-heading" icon="groups" title="Enrollment" description="Set the number of students this course can accept." compact={compact}>
@@ -335,7 +345,7 @@ export function CourseScheduleFormFields({
         </Field>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 md:p-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div><h3 className="font-semibold text-on-surface">Payment schedule</h3><p className="mt-1 max-w-xl text-sm text-on-surface-variant">Set when each part is due. Families arrange payment with you directly.</p></div>
+            <div><h3 className="font-semibold text-on-surface">Payment schedule</h3><p className="mt-1 max-w-xl text-sm text-on-surface-variant">Shown to families as a guide to when each part is due. It does not charge anyone; booking payments are handled separately in Payments.</p></div>
             <div className="grid grid-cols-2 gap-3 sm:min-w-[20rem]">
             <Field id="payment-count" label="Payments">
               <select id="payment-count" value={installmentCount} onChange={(event) => {

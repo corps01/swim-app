@@ -9,6 +9,16 @@ One entry per decision that someone will later ask "why on earth…" about. Not 
 - Status and open tasks do **not** live here; those are rewritten in place in `AGENTS.md`.
 - Only `user decided` lines are binding. Anything marked `[inferred]` was reconstructed by an agent from code/docs and has not been confirmed — correct or delete it.
 
+## 2026-12-28 — Neutral check-in name and one product name
+
+`[inferred]` The client wants to choose the name of the daily health check, so app screens say "check-in" and show the instructor's own form title. The standard ISR report PDF keeps its original title. Screens use "Deep Goal" from `src/lib/brand.ts` because the live app mixed it with SplashPass. Changing that one value renames most screens.
+
+## 2026-12-28 — Launch as a free demo with test payments
+
+The user chose a demo for testers, with no real families yet. Signup stays open, so anyone with the link can join. The signup form asks for made-up student details. This replaces the earlier plan to limit signup to invited testers. Bookings keep the PayPal sandbox and every payment screen says so. Square and live PayPal are out of scope for this release.
+
+Instructors' own payment links move real money, so families cannot see them while `PAYMENTS_DEMO` in `src/lib/paymentMode.ts` is true. Saved links are kept. Switching the flag off does not enable live PayPal, which the server functions still refuse.
+
 ## 2026-12-17 — Private student progress photos
 
 **User decided.** Public photo links are superseded by migration 50. Keep object keys in place and resolve old URL references through authenticated storage so only linked parents and the posting instructor can view photo posts.

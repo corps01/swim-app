@@ -40,7 +40,7 @@ export function getDeckClearanceState(
       label: 'Form pending',
       icon: 'warning',
       detail: fitness?.status === 'MISSING'
-        ? 'Daily BUDS is due. The parent must sign before this student can attend the session.'
+        ? 'The daily check-in is due. A parent must sign it before this student can attend the Session.'
         : 'A required form still needs a parent signature.',
     }
   }
@@ -60,7 +60,7 @@ export function getDeckClearanceState(
       status: 'UNKNOWN',
       label: child.checksAvailable === false ? 'Check unavailable' : 'No check-in due',
       icon: 'info',
-      detail: child.checksAvailable === false ? 'Form or BUDS status could not be confirmed yet.' : 'No daily BUDS check-in is assigned.',
+      detail: child.checksAvailable === false ? 'Form or check-in status could not be confirmed yet.' : 'No daily check-in is assigned.',
     }
   }
 

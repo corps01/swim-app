@@ -16,7 +16,7 @@ type SettingsTab = 'notifications' | 'teaching' | 'business'
 type SettingsGroup = 'Notifications' | 'Teaching setup' | 'Business presence' | 'PayPal connection'
 const GROUPS: Array<{ id: SettingsGroup; description: string; icon: string; path: string }> = [
   { id: 'Notifications', description: 'Inbox alerts and Session reminders', icon: 'notifications', path: NOTIFICATION_SETTINGS_PATH },
-  { id: 'PayPal connection', description: 'Connect your sandbox business account or check its status to receive booking payments.', icon: 'account_balance_wallet', path: instructorPaymentProviderPath('paypal') },
+  { id: 'PayPal connection', description: 'Connect a PayPal test account or check its status to try booking payments.', icon: 'account_balance_wallet', path: instructorPaymentProviderPath('paypal') },
   { id: 'Teaching setup', description: 'Saved locations and Course types', icon: 'category', path: TEACHING_SETTINGS_PATH },
   { id: 'Business presence', description: 'Branding and your public page', icon: 'business', path: BUSINESS_SETTINGS_PATH },
 ]
@@ -66,7 +66,7 @@ function NotificationsDetails() {
             <SettingsToggle title="Push reminders" icon="notifications_active" tone="teal"
               description={user?.role === 'instructor'
                 ? 'Get Session reminders on your device.'
-                : 'Get BUDS check-in and Session reminders on your device.'}
+                : 'Get check-in and Session reminders on your device.'}
               checked={preferences.pushNotificationsEnabled} disabled={saving}
               onChange={checked => update({ pushNotificationsEnabled: checked })} />
             <div className="rounded-xl bg-aqua-mist-strong p-3">
@@ -116,7 +116,7 @@ function BusinessDetails({ onNavigate }: { onNavigate: (path: string) => void })
 }
 
 function TeachingDetails({ onNavigate }: { onNavigate: (path: string) => void }) {
-  return <section><GroupHeading title="Teaching setup" description="Reuse these details when you create or edit Courses." /><div className="overflow-hidden rounded-2xl border border-outline-variant/40 bg-surface-container-lowest divide-y divide-outline-variant/40"><SettingRow icon="location_on" title="Locations" description="Pool addresses, maps, and photos" onClick={() => onNavigate(INSTRUCTOR_LOCATIONS_PATH)} /><SettingRow icon="category" title="Course types" description="Reusable Course labels and duration defaults" onClick={() => onNavigate(INSTRUCTOR_COURSE_TYPES_PATH)} /></div></section>
+  return <section><GroupHeading title="Teaching setup" description="Reuse these details when you create or edit Courses." /><div className="overflow-hidden rounded-2xl border border-outline-variant/40 bg-surface-container-lowest divide-y divide-outline-variant/40"><SettingRow icon="location_on" title="Locations" description="Addresses, maps, and photos" onClick={() => onNavigate(INSTRUCTOR_LOCATIONS_PATH)} /><SettingRow icon="category" title="Course types" description="Reusable Course labels and duration defaults" onClick={() => onNavigate(INSTRUCTOR_COURSE_TYPES_PATH)} /></div></section>
 }
 
 export function Settings({ onBack }: SettingsProps) {
@@ -135,8 +135,8 @@ export function Settings({ onBack }: SettingsProps) {
   const visibleGroups = useMemo(() => instructor ? GROUPS : GROUPS.filter(group => group.id === 'Notifications'), [instructor])
   const groupItems = (group: SettingsGroup) => {
     if (group === 'Notifications') return [{ title: 'Reminder settings', description: 'Inbox alerts and Session reminders', icon: 'notifications', keywords: 'push alerts BUDS in-app timing alarms', path: NOTIFICATION_SETTINGS_PATH }]
-    if (group === 'PayPal connection') return [{ title: 'Connect PayPal', description: 'Receive payments', keywords: 'pay pal billing checkout payouts payment provider merchant seller login sign in' }]
-    if (group === 'Teaching setup') return [{ title: 'Locations', description: 'Pool addresses, maps, and photos', keywords: 'address location', path: TEACHING_SETTINGS_PATH }, { title: 'Course types', description: 'Reusable Course labels and defaults', keywords: 'ISR refresher course', path: TEACHING_SETTINGS_PATH }]
+    if (group === 'PayPal connection') return [{ title: 'Connect PayPal', description: 'Try test booking payments', keywords: 'pay pal billing checkout payouts payment provider merchant seller login sign in' }]
+    if (group === 'Teaching setup') return [{ title: 'Locations', description: 'Addresses, maps, and photos', keywords: 'address location', path: TEACHING_SETTINGS_PATH }, { title: 'Course types', description: 'Reusable Course labels and defaults', keywords: 'ISR refresher course', path: TEACHING_SETTINGS_PATH }]
     return [{ title: 'Branding & terminology', description: 'Business name, logo, and student terms', keywords: 'brand', path: BUSINESS_SETTINGS_PATH }, { title: 'Public instructor page', description: 'Profile and share link', keywords: 'public share', path: BUSINESS_SETTINGS_PATH }]
   }
   const visibleItems = (group: { id: SettingsGroup; description: string }) => groupItems(group.id).filter(item => matchesQuery(query, group.id, group.description, item.title, item.description, item.keywords))

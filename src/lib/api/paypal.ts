@@ -7,7 +7,7 @@ export interface Details {
 }
 export interface Booking {
   id:string; status:string; payment_status:string; parent_name:string; swimmer_name:string
-  waivers_acknowledged:{booking_policy_v1?:boolean}; day_of_week:number; slot_start_time:string; details:Details; course_id:string
+  waivers_acknowledged:{booking_policy_v1?:boolean}; day_of_week:number; slot_start_time:string; details:Details; course_id:string; instructor_note?:string|null
 }
 export interface Payment {
   id:string; booking_request_id:string; receipt_number:string|null; status:string
@@ -32,7 +32,7 @@ export async function bookingLedger(instructor:boolean,user:string,course?:strin
     }
   }
   const [bookings,payments]=await Promise.all([
-    pages<Booking>('booking_requests','id,status,payment_status,parent_name,swimmer_name,day_of_week,slot_start_time,details,course_id,waivers_acknowledged'),
+    pages<Booking>('booking_requests','id,status,payment_status,parent_name,swimmer_name,day_of_week,slot_start_time,details,course_id,waivers_acknowledged,instructor_note'),
     course ? Promise.resolve<Payment[]>([]) : pages<Payment>('payments','id,booking_request_id,receipt_number,status,gross_amount,paypal_fee,net_amount,refunded_amount,payer_email,paid_at,created_at,paypal_order_id,paypal_capture_id,webhook_verified,snapshot'),
   ])
   return {bookings,payments}
@@ -47,7 +47,7 @@ export async function paypalOrder(bookingRequestId:string,merchantId:string|null
 export async function paypalConfig(bookingRequestId:string){
   const {data,error}=await getSupabaseClient().functions.invoke('paypal-create-order',{body:{config:true,bookingRequestId}})
   if(data?.state==='seller_unavailable') throw new Error('The instructor needs to finish connecting PayPal before checkout.')
-  if(error || !data?.clientId) throw new Error('Could not load PayPal sandbox settings. Reload checkout or contact your instructor.')
+  if(error || !data?.clientId) throw new Error('Could not load PayPal test settings. Reload checkout or contact your instructor.')
   return data as {clientId:string;merchantId:string|null;bnCode?:string}
 }
 

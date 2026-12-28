@@ -57,7 +57,7 @@ export function ParentShell({
           : pathname === PARENT_ACCOUNT_PATH ? 'Account'
             : pathname === '/settings' ? 'Settings'
               : pathname === PARENT_CREATE_SWIMMER_PATH ? 'Add student'
-                : /\/buds\/?$/.test(pathname) ? 'Daily BUDS check-in'
+                : /\/buds\/?$/.test(pathname) ? 'Daily check-in'
               : /\/documents\/?$/.test(pathname) ? 'Document history'
                 : /\/courses\/[^/]+\/?$/.test(pathname) ? 'Course details'
                   : /\/edit\/?$/.test(pathname) ? 'Edit student'
@@ -84,7 +84,7 @@ export function ParentShell({
         profileAvatarUrl={avatarUrl}
         profileMenuItems={[{ label: 'Account', href: PARENT_ACCOUNT_PATH, icon: 'account_circle' }, { label: 'Settings', href: SETTINGS_PATH, icon: 'settings' }]}
         screenTitle={resolvedTitle}
-        onBack={onBack ?? (() => goBack(PARENT_HOME_PATH))}
+        onBack={PARENT_TABS.some(tab => tab.href === pathname) && !onBack ? undefined : onBack ?? (() => goBack(PARENT_HOME_PATH))}
         showProfile={!publicPreview}
         fullWidth={publicPreview}
         showNavigation={!publicPreview}

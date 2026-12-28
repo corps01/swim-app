@@ -7,8 +7,9 @@ import { AlertMessage, Disclosure, EmptyState, MoreActions, SectionCard, StatusB
 import { useAppPath } from '../../../hooks/useAppPath'
 import { useAuth } from '../../../hooks/useAuth'
 import { assignCourseSlot } from '../../../lib/api/courseSlots'
-import { instructorSessionPath, instructorBackTarget, instructorCourseDetailPath, instructorSwimmerPath } from '../../../lib/appNavigation'
+import { instructorEditCoursePath, instructorSessionPath, instructorBackTarget, instructorCourseDetailPath, instructorSwimmerPath } from '../../../lib/appNavigation'
 import { isCalendarDateKey } from '../../../lib/timeZone/calendar'
+import { calendarDateLabel } from '../../../lib/instructorCalendar'
 import { normalizeClock, formatTime12h, formatTimeRange12h, weekdayLong } from '../../../lib/courseSchedule'
 import { formatAppError } from '../../../lib/errors'
 import { inviteLinkForSlot } from '../../../lib/instructorInvite'
@@ -61,7 +62,7 @@ export function InstructorTimeSlotPage({ courseId, slotStart, onNavigate }: {
           {sessionStart && isCalendarDateKey(date) && cells.length === 1 && (
             <Button className="mt-3" disabled={busy} variant="secondary" onClick={() => onNavigate(
               instructorSessionPath(courseId, date, { slotStart: sessionStart, from: back })
-            )}>Open roster · {date} · {formatTime12h(sessionStart)}</Button>
+            )}>Open roster · {calendarDateLabel(date, { weekday: 'short', month: 'short', day: 'numeric' })} · {formatTime12h(sessionStart)}</Button>
           )}
         </SectionCard>
         {error && <AlertMessage>{error}</AlertMessage>}
@@ -72,7 +73,7 @@ export function InstructorTimeSlotPage({ courseId, slotStart, onNavigate }: {
           const student = choices.find(s => s.childId === selection)
           const previous = student?.assignments.find(a => a.dayOfWeek === cell.day)
           return <SectionCard key={cell.day} title={weekdayLong(cell.day)} icon="event" description={`${cell.capacity === 1 ? 'One-on-one' : 'Group Session'} · maximum ${cell.capacity}`}>
-          <StatusBadge tone={cell.remaining ? 'attention' : 'neutral'}>{cell.remaining} of {cell.capacity} places remaining</StatusBadge>
+          {cell.remaining > 0 ? <StatusBadge tone="attention">{cell.remaining} of {cell.capacity} places open</StatusBadge> : <span className="inline-flex rounded-full bg-primary px-3 py-1 text-xs font-semibold text-on-primary">Full · {cell.capacity} of {cell.capacity}</span>}
           <ul className="mt-3 divide-y divide-slate-100">{cell.swimmers.map(s => <li key={s.childId} className="flex flex-wrap items-center justify-between gap-2 py-3">
             <button type="button" onClick={() => onNavigate(instructorSwimmerPath(s.childId))} className="min-h-11 min-w-0 break-words text-left font-semibold text-sky-800">{s.firstName} {s.lastName}</button>
             {removing?.childId === s.childId && removing.day === cell.day ? <div className="w-full rounded-xl bg-red-50 p-3" role="group" aria-label={`Confirm removing ${s.firstName}’s weekly assignment`}>
@@ -96,7 +97,9 @@ export function InstructorTimeSlotPage({ courseId, slotStart, onNavigate }: {
               {previous && <p className="text-sm text-slate-700">This replaces {student?.firstName}’s {weekdayLong(cell.day)} time at {formatTime12h(previous.slotStartTime)}.</p>}
               <Button type="submit" disabled={busy || !student}>{previous ? 'Move weekly time' : 'Assign weekly time'}</Button>
             </form>
-          ) : <p className="mt-3 text-sm text-slate-600">{cell.remaining ? 'No other enrolled students to assign.' : 'This weekly time is full.'}</p>}
+          ) : <div className="mt-3 flex flex-col items-start gap-2 text-sm text-slate-600">{cell.remaining > 0
+            ? <><p>No other enrolled students to assign.</p><Button variant="secondary" onClick={() => onNavigate(instructorCourseDetailPath(courseId, { tab: 'roster', from: 'courses' }))}>Add student to Course</Button></>
+            : <><p>This weekly time is full. Remove an assignment, or add more times or places in the Course schedule.</p><Button variant="secondary" onClick={() => onNavigate(instructorEditCoursePath(courseId, { tab: 'schedule', from: 'courses' }))}>Open another time</Button></>}</div>}
         </SectionCard>
         })}</div>
         <Disclosure title="Share this Session time" icon="qr_code">

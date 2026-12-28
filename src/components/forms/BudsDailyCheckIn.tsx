@@ -133,11 +133,11 @@ export function BudsDailyCheckIn({
         <div className="relative flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-fixed px-3 py-1 text-label-sm text-on-primary-fixed">
             <MaterialIcon name="bolt" size={16} filled className="text-primary" />
-            30-second check
+            Quick check
           </span>
           <span className="inline-flex items-center gap-1 text-label-sm text-on-surface-variant">
             <span className="size-2 animate-pulse rounded-full bg-secondary" />
-            Daily BUDS
+            Daily check-in
           </span>
         </div>
         <div className="relative mt-3 flex items-center gap-3">
