@@ -71,7 +71,7 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
         ) : error ? null : courses.length === 0 ? (
           <EmptyState icon="menu_book" title="No courses yet" description="Use Find a course to browse courses or enter a code." />
         ) : (
-          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
+          <ul className="stagger grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
             {courses.map(({ courseId, enrollment, swimmers: kids }, index) => {
               const swimmerRows = kids.map((swimmer) => {
                 return {

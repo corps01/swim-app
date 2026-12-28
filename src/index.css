@@ -380,21 +380,39 @@ dialog[open] {
   #root :is(header, nav, section, div)[class*="backdrop-blur"][class*="bg-white/"] { background-color: white; backdrop-filter: none; }
 }
 
+html:has(.popup[open]) { overflow: hidden; }
+
 @media (prefers-reduced-motion: no-preference) {
-  /* Opacity only: moving the page would shift bars and messages fixed inside it. */
-  .page-enter { animation: page-in 180ms ease-out; }
+  /* Only transform, scale and opacity move, so the compositor can run every effect. */
+  .page-fade { animation: page-in 180ms ease-out; }
+  .page-forward { animation: page-forward 220ms cubic-bezier(.2, .7, .2, 1); }
+  .page-back { animation: page-back 220ms cubic-bezier(.2, .7, .2, 1); }
+  /* Later items share the sixth delay, so a list settles within 540ms. */
+  .stagger > :not(dialog) { animation: card-in 240ms ease-out 300ms backwards; }
+  .stagger > :nth-child(1) { animation-delay: 0ms; }
+  .stagger > :nth-child(2) { animation-delay: 60ms; }
+  .stagger > :nth-child(3) { animation-delay: 120ms; }
+  .stagger > :nth-child(4) { animation-delay: 180ms; }
+  .stagger > :nth-child(5) { animation-delay: 240ms; }
   .auth-enter > * { animation: rise-in 320ms cubic-bezier(.2, .7, .2, 1) backwards; }
   .auth-enter > :nth-child(2) { animation-delay: 50ms; }
   .auth-enter > :nth-child(3) { animation-delay: 100ms; }
-  #root button:not(:disabled), .interactive-card { transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale; transition-duration: 150ms; }
-  #root button:active:not(:disabled) { scale: .98; }
-  details[open] > .disclosure-body { animation: reveal-tools 150ms ease-out; }
+  /* Press in fast, then settle like a heavily damped spring with no overshoot. */
+  #root button:not(:disabled), .interactive-card {
+    transition: color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms, opacity 150ms, transform 150ms, scale 260ms cubic-bezier(.22, 1, .36, 1);
+  }
+  #root button:active:not(:disabled), .interactive-card:active:not(:has(:is(button, a, input, select):active)) { scale: .97; transition-duration: 150ms, 150ms, 150ms, 150ms, 150ms, 150ms, 90ms; }
+  .popup[open] { animation: popup-in 220ms cubic-bezier(.2, .7, .2, 1); }
+  .popup[open]::backdrop { animation: page-in 180ms ease-out; }
   .saved-check { animation: confirm-save 340ms ease-out; }
   .saved-check path { stroke-dasharray: 1; animation: draw-check 180ms ease-out; }
 }
+@keyframes popup-in { from { opacity: 0; transform: translateY(24px); } }
+@keyframes page-forward { from { opacity: 0; transform: translateX(24px); } }
+@keyframes page-back { from { opacity: 0; transform: translateX(-24px); } }
+@keyframes card-in { from { opacity: 0; transform: translateY(16px); } }
 @keyframes page-in { from { opacity: 0; } }
 @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
-@keyframes reveal-tools { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
 @keyframes confirm-save { 65% { transform: scale(1.18); } }
 @keyframes draw-check { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 

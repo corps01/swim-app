@@ -1,3 +1,4 @@
+import { usePageMotion } from '../../lib/motion'
 import { useEffect, useState, type ReactNode } from 'react'
 import {
   PARENT_ACCOUNT_PATH,
@@ -66,6 +67,7 @@ export function ParentShell({
                         : /^\/swimmers\/[^/]+\/?$/.test(pathname) ? 'Student details'
                           : pathname === '/enroll' ? 'Enroll in a course' : 'Sessions'
   )
+  const pageMotion = usePageMotion()
   const navProps = {
     items: PARENT_TABS.map((item) => item.id === 'swimmers'
       ? { ...item, label: capitalizeLabel(branding.studentTermPlural) }
@@ -93,7 +95,7 @@ export function ParentShell({
 
       {!publicPreview ? <DesktopSidebar {...navProps} accountRole="parent" accountName={user?.fullName} settingsHref={SETTINGS_PATH} branding={branding} /> : null}
 
-      <main className={`page-enter mx-auto w-full flex-1 ${contentHasPadding ? '' : 'px-margin-screen'} pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-8 ${wideContent ? 'md:max-w-[1600px] md:px-gutter-desktop' : 'max-w-md md:max-w-4xl'}`}>
+      <main className={`${pageMotion} mx-auto w-full flex-1 ${contentHasPadding ? '' : 'px-margin-screen'} pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-8 ${wideContent ? 'md:max-w-[1600px] md:px-gutter-desktop' : 'max-w-md md:max-w-4xl'}`}>
         {children}
       </main>
 

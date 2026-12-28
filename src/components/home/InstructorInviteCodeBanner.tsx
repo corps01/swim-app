@@ -66,7 +66,7 @@ export function InstructorInviteCodeBanner({
           <Button
             type="submit"
             size="md"
-            className="h-12 shrink-0 rounded-lg px-6 shadow-sm active:scale-95"
+            className="h-12 shrink-0 rounded-lg px-6 shadow-sm"
           >
             Join course
             <MaterialIcon name="arrow_forward" size={18} />

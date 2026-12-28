@@ -22,7 +22,7 @@ export function Navbar({ title, subtitle, onBack, backLabel = '← Back', wide =
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex h-11 shrink-0 items-center gap-1 rounded-full bg-surface-container-low px-3 text-label-md text-on-surface transition-colors active:scale-[0.97] hover:bg-surface-container"
+              className="inline-flex h-11 shrink-0 items-center gap-1 rounded-full bg-surface-container-low px-3 text-label-md text-on-surface transition-colors hover:bg-surface-container"
             >
               {backLabel ? (
                 <span>{backLabel}</span>

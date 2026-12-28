@@ -19,7 +19,7 @@ export function CoursePaymentWorkspace({ instructorId, rows, navigate }: { instr
     error ? <><AlertMessage>{error}</AlertMessage><Button variant="secondary" onClick={()=>void refresh()}>Retry courses</Button></> :
     !courses.length ? <div className="mt-3"><p className="text-sm text-slate-600">Create a course to set a base price and schedule.</p>
       <Button variant="secondary" onClick={()=>navigate(INSTRUCTOR_COURSES_PATH)}>Open courses</Button></div> :
-    <div className="mt-4 grid min-w-0 gap-2">
+    <div className="stagger mt-4 grid min-w-0 gap-2">
       {courses.map(c=>{
         const season=seasons?.get(c.id)
         const enrolled=rows?.filter(r=>r.courseId===c.id && r.enrollmentStatus!=='inactive').length

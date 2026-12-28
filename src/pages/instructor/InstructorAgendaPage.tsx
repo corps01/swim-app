@@ -6,7 +6,8 @@ import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { CalendarViewPicker, MonthlyCalendar, WeeklyCalendar } from '../../components/instructor/calendar/CalendarViews'
 import { CalendarDayStrip, CalendarPrimaryAction, CalendarStatusBar, DaySchedule, type CalendarStatusProps } from '../../components/instructor/calendar/DaySchedule'
 import { SessionDateChangeDialog } from '../../components/instructor/calendar/SessionDateChangeDialog'
-import { AlertMessage, Disclosure, EmptyState, MaterialIcon } from '../../components/ui'
+import { cn } from '../../lib/cn'
+import { AlertMessage, EmptyState, MaterialIcon, Popup } from '../../components/ui'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
 import { fetchInstructorAgenda } from '../../lib/api/agenda'
@@ -79,6 +80,8 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
   const onOpen = (s: CalendarSession) => onNavigate(s.cancelled ? instructorCourseDetailPath(s.courseId, { date: s.date, tab: 'schedule', from: 'deck', returnTo: currentPath }) : instructorSessionPath(s.courseId, s.date, { slotStart: s.recurringStart ? s.start : undefined, from: currentPath }))
   const onAssign = (s: CalendarSession) => onNavigate(instructorTimeSlotPath(s.courseId, s.recurringStart!, { day: s.day, date: s.date, sessionStart: s.start, from: currentPath }))
   const locations = [...new Set(courses.map(c => c.location?.trim() || 'Location not set'))].sort()
+  // Cards rise on arrival only; flicking between days stays instant.
+  const [firstDate] = useState(date)
   const shift = (direction: number) => change({ date: view === 'month' ? shiftCalendarMonth(date, direction) : shiftCalendarDate(date, direction * (view === 'week' ? 7 : 1)) })
   const retryStatus = () => reminders.invalidate(key => key === date)
   const retryAgenda = () => agenda.invalidate(key => key === date)
@@ -201,15 +204,12 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
           <Button size="sm" variant="secondary" onClick={() => onNavigate(instructorCourseDetailPath(row.courseId, { tab: 'schedule', from: 'deck', returnTo: currentPath }))}>Choose a time</Button>
         </li>)}</ul>
       </section>}
-      {(requestsLoading || loadError || reviewError || bookingRequests.length > 0) && <section id="incoming-bookings" aria-label="Incoming bookings" className="grid min-w-0 scroll-mt-24 gap-3 text-slate-900">
+      {(requestsLoading || loadError || reviewError || bookingRequests.length > 0) && <section id="incoming-bookings" aria-label="Incoming bookings" className="stagger grid min-w-0 scroll-mt-24 gap-3 text-slate-900">
         {(loadError || reviewError) && <AlertMessage>{loadError || reviewError}</AlertMessage>}
         {requestsLoading && !bookingRequests.length ? <SkeletonCards layout="session" count={1} label="Loading incoming bookings…" /> : incoming.map(bookingRow)}
-        {reviewed.length > 0 && <details className="group overflow-hidden rounded-2xl border border-border bg-white shadow-sm">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-sm font-semibold text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
-            <span>Reviewed bookings ({reviewed.length})</span><MaterialIcon name="expand_more" size={20} className="text-secondary transition-transform group-open:rotate-180" />
-          </summary>
-          <div className="divide-y divide-slate-200/70 border-t border-slate-200/70 px-4">{reviewed.map(bookingRow)}</div>
-        </details>}
+        {reviewed.length > 0 && <Popup title="Reviewed bookings" trigger={open => <Button variant="secondary" className="justify-self-start" onClick={open}>Reviewed bookings ({reviewed.length})</Button>}>
+          <div className="divide-y divide-slate-200">{reviewed.map(bookingRow)}</div>
+        </Popup>}
       </section>}
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="Instructor calendar">
         <div className="border-b border-slate-200 p-2.5 sm:p-3">
@@ -222,15 +222,22 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
             </div>
             <div className="flex flex-wrap items-center gap-2 md:justify-end">
               <CalendarViewPicker view={view} onChange={next => change({ view: next })}/>
-              <Disclosure iconOnly className="open:w-full" title={`Filters${courseId || location || (availableOnly && view !== 'day') ? ' · active' : ''}`} icon="filter_list" defaultOpen={Boolean(courseId || location || availableOnly)}>
-          <div className="grid grid-cols-2 gap-3">
+              <Popup title="Calendar filters" trigger={open => {
+                const active = Boolean(courseId || location || (availableOnly && view !== 'day'))
+                return <button type="button" onClick={open} aria-label={active ? 'Filters, active' : 'Filters'} title="Filters" className={cn('grid size-11 shrink-0 place-items-center rounded-lg border focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary', active ? 'border-primary bg-primary text-white' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50')}><MaterialIcon name="filter_list" size={20}/></button>
+              }}>
+                {close => <div className="grid gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-slate-600">Course<select value={courseId} onChange={e => change({ courseId: e.target.value })} className="min-h-11 min-w-0 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900"><option value="">All Courses</option>{courses.map(c => <option value={c.id} key={c.id}>{c.name}</option>)}</select></label>
             {locations.length > 1 || location ? <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-slate-600">Location<select value={location} onChange={e => change({ location: e.target.value })} className="min-h-11 min-w-0 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900"><option value="">All locations</option>{locations.map(l => <option key={l}>{l}</option>)}</select></label> : <div className="flex items-end gap-2 pb-2 text-xs text-slate-500"><MaterialIcon name="location_on" size={16}/>{locations[0] || 'Course locations'}</div>}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             {view !== 'day' && <label className="flex min-h-11 items-center gap-2 text-xs text-slate-700"><input type="checkbox" checked={availableOnly} onChange={e => change({ availableOnly: e.target.checked })} className="size-4 accent-sky-800"/>Available recurring places only</label>}
           </div>
-              </Disclosure>
+
+                  <Button onClick={close}>Done</Button>
+                </div>}
+              </Popup>
             <CalendarPrimaryAction sessions={daily} {...status} actions={actions}/>
             </div>
           </div>
@@ -239,12 +246,12 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
           <CalendarDayStrip date={date} sessions={scoped} loading={loading || Boolean(calendarError)} onDate={next => change({ date: next })}/>
         </div>
         {loading ? <PlannerSkeleton view={view} date={date} /> : calendarError ? <div className="space-y-2 p-5"><AlertMessage>{calendarError}</AlertMessage><Button variant="secondary" onClick={() => calendar.invalidate(key => key === rangeKey)}>Retry calendar</Button></div> : !courses.length ? <div className="p-5"><EmptyState title="Create your first Course" description="Add a schedule to see Sessions, daily check-ins and available places here." action={<Button onClick={onNewCourse}>Create Course</Button>}/></div> : view === 'day' ? <>
-          <DaySchedule date={date} sessions={daily} status={status} showHeading={false} {...actions}/>
+          <DaySchedule stagger={date === firstDate} date={date} sessions={daily} status={status} showHeading={false} {...actions}/>
         </> : view === 'week' ? <>
           <div className="hidden md:block"><CalendarStatusBar sessions={daily} {...status}/></div>
           <WeeklyCalendar sessions={planned} date={date} onDate={next => change({ date: next })} status={status} onOpen={onOpen} onAssign={onAssign} availableOnly={availableOnly}/>
-          <div className="md:hidden"><DaySchedule date={date} sessions={visibleDaily} status={status} showHeading={false} {...actions}/></div>
-        </> : <div className="grid items-start lg:grid-cols-2"><MonthlyCalendar date={date} sessions={planned} onDate={next => change({ date: next })}/><DaySchedule date={date} sessions={visibleDaily} status={status} {...actions}/></div>}
+          <div className="md:hidden"><DaySchedule stagger={date === firstDate} date={date} sessions={visibleDaily} status={status} showHeading={false} {...actions}/></div>
+        </> : <div className="grid items-start lg:grid-cols-2"><MonthlyCalendar date={date} sessions={planned} onDate={next => change({ date: next })}/><DaySchedule stagger={date === firstDate} date={date} sessions={visibleDaily} status={status} {...actions}/></div>}
         {!loading && !calendarError && courses.length > 0 && <p className="border-t border-sky-100 px-3 py-3 text-xs text-slate-500 sm:px-4">Open places change a recurring weekly placement.</p>}
       </section>
 

@@ -19,7 +19,7 @@ When building or redesigning a view, copy the patterns below rather than inventi
 ## Principles
 
 1. **Context first, then work.** Every detail screen reads top to bottom as: *who/what this is* (hero) → *the key facts at a glance* (context cards) → *the workspace* (tabs). The user should never lose sight of whose record they're in.
-2. **Workspaces are routes, not pop-ups.** No modals or overlays. Each tab or sub-view has its own URL (e.g. `/instructor/swimmers/:id/buds`), so back/forward, refresh, and shared links all work. Switching tabs keeps the header and doesn't refetch.
+2. **Workspaces are routes, not pop-ups.** `Popup` is only for extra lists, filters, QR codes and small forms. Each tab or sub-view has its own URL (e.g. `/instructor/swimmers/:id/buds`), so back/forward, refresh, and shared links all work. Switching tabs keeps the header and doesn't refetch.
 3. **One primary action per screen.** Keep it in the workspace header on desktop and allow a full-width action beside the task on mobile. Everything else is secondary, ghost, or a row tap. Repeated roster rows may repeat the same operational action.
 4. **The app tabs never disappear.** Every screen, including detail screens, renders inside its role shell (`InstructorShell` / `ParentShell`) so the Today / Courses / Students / Payments / Account tabs stay visible, with the section the screen belongs to highlighted.
 5. **Flat and calm.** Separate sections with spacing and surface color. Reserve borders for controls, meaningful boundaries, and subtle row dividers. Use color for status, highlights, and primary actions.
@@ -174,13 +174,21 @@ Role shells render the shared `AppPageHeading`: one compact row with a 44px circ
 
 ### Tools row (secondary actions)
 
-Keep task navigation (Schedule, Forms, Share) in its existing URL-backed tabs. **MUST** place occasional maintenance commands such as Edit and settings in the shared `MoreActions` ellipsis disclosure when tightening a screen, except Course details, where Edit course and Waitlist are visible secondary actions beside Attendance at the user's request. Put destructive commands last and retain an inline Keep/Remove confirmation. *Why: maintenance stays discoverable without competing with the daily task or causing incidental writes; the Course detail actions were too hard to find in the disclosure.*
+Keep task navigation (Schedule, Forms, Share) in its existing URL-backed tabs. Show occasional commands such as Edit and settings as plain buttons, with destructive ones last and an inline Keep/Remove confirmation. *Why: every "…" menu held a single hidden action.*
 
-**PREFER** the shared `Disclosure` for optional filters, assignment tools and QR sharing. Active deep-linked filters should open initially. Use normal document flow; a disclosure is a temporary control state, not a new workspace or overlay. *Why: staff reach the roster sooner while required choices and saved routes stay available.*
+**NEVER** use expand/collapse arrows. Show short content directly. **PREFER** the shared `Popup` for filters, long lists, QR codes and small forms: a bottom sheet on phones, centered from 640px. A control that opens filters shows when they are active. Pass a function as children when an action inside should close it. *Why: the user found that dropdown sections break the flow (2026-12-28).*
+
+### Motion
+
+- **MUST** animate only `transform`, `translate`, `scale` and `opacity`, inside the `prefers-reduced-motion: no-preference` block in `src/index.css`. *Why: the compositor can run these at 60fps, and people who turn motion off get none.*
+- Add `stagger` to the element whose direct children are the cards. Each rises 16px over 240ms, 60ms apart, and later cards share the sixth delay so a list settles within 540ms.
+- Buttons and `interactive-card` press to 0.97 and settle without overshoot. Do not add `active:scale-*`.
+- `usePageMotion` slides deeper pages from the right and back from the left. Tabs are peers and fade. A page with a bar fixed inside `main` must fade, because moving `main` would drag the bar.
+- Use `scrollBehavior()` for scripted scrolling.
 
 ### Touch and keyboard controls
 
-**MUST** keep button and summary targets at least 44 by 44 CSS pixels, give icon-only commands an accessible name, and preserve visible keyboard focus. `MoreActions` closes with Escape and returns focus to its trigger. *Why: the same controls must work with touch, keyboard and assistive technology, including when a visual icon is small.*
+**MUST** keep button targets at least 44 by 44 CSS pixels, give icon-only commands an accessible name, and preserve visible keyboard focus. `Popup` closes with Escape or a tap outside and returns focus to its trigger. *Why: the same controls must work with touch, keyboard and assistive technology, including when a visual icon is small.*
 
 **MUST** show fetch errors with recovery rather than empty onboarding, and keep unknown readiness distinct from a positive status. *Why: unavailable data must not suggest that no students, Courses or obligations exist.*
 
@@ -334,7 +342,7 @@ Replace the trigger with two buttons on the same line: a ghost **Keep** (`text-s
 3. Replace Material 3 surface tokens with the slate/white/teal palette above.
 4. Apply the radius scale; remove `rounded-full` from anything bigger than a pill.
 5. Move the single primary action to the top bar; demote the rest.
-6. Replace modals and dialogs with routes or inline confirmation.
+6. Replace expand/collapse sections with visible content, `Popup` or a route.
 7. Write empty, loading, and error states using the patterns above; check that unknown data never reads as "all good".
 8. Remove or replace buttons that don't work yet with plain text.
 9. Check it at phone width and at `md` and up.

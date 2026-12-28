@@ -123,7 +123,7 @@ export function DeckRoster({
           }
         />
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="stagger flex flex-col gap-3">
           {visible.map((swimmer) => (
             <li key={swimmer.childId}>
               <DeckSwimmerCard

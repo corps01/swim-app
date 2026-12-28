@@ -1,5 +1,5 @@
 import { ActionButton as Button } from '../../components/ui/ActionButton'
-import { Field, MaterialIcon, SectionCard } from '../../components/ui'
+import { Field, Popup, SectionCard } from '../../components/ui'
 import { controlClass } from '../../components/ui/styles'
 import type { BillingWorkspace } from '../../lib/billing'
 
@@ -30,15 +30,14 @@ export function PaymentReportFilters({ rows, students, from, through, rangeError
       action={(students.size > 0 || from || through) && <Button variant="ghost" onClick={onClear}>Clear filters</Button>}
     >
       <div className="grid items-start gap-3 md:grid-cols-3">
-        <details className="group min-w-0">
-          <summary className="cursor-pointer rounded text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden list-none">
-            <span className="block text-label-md text-on-surface">Students</span>
-            <span className="mt-1.5 flex min-h-[52px] items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3.5">
-              {students.size ? `${students.size} selected` : 'All students'}
-              <MaterialIcon name="expand_more" size={18} className="group-open:rotate-180" />
-            </span>
-          </summary>
-          <fieldset className="mt-1 max-h-60 overflow-y-auto rounded-lg border border-slate-200 bg-white px-3">
+        <div className="min-w-0">
+          <span id="payment-report-students" className="block text-label-md text-on-surface">Students</span>
+          <Popup title="Choose students" description="Leave all unchecked to include everyone."
+            trigger={open => <button type="button" onClick={open} aria-describedby="payment-report-students" className="mt-1.5 flex min-h-[52px] w-full items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-left text-sm font-medium hover:bg-slate-50">
+              {students.size ? `${students.size} selected` : 'All students'}<span className="font-semibold text-sky-800">Choose</span>
+            </button>}>
+            {close => <>
+              <fieldset className="min-w-0">
             <legend className="sr-only">Choose students</legend>
             {sorted.map(([id, choice]) => (
               <label key={id} className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-slate-100 py-2 last:border-0">
@@ -50,7 +49,10 @@ export function PaymentReportFilters({ rows, students, from, through, rangeError
               </label>
             ))}
           </fieldset>
-        </details>
+              <Button className="mt-4 w-full" onClick={close}>Done</Button>
+            </>}
+          </Popup>
+        </div>
         <Field id="payment-report-from" label="Due from">
           <input id="payment-report-from" type="date" value={from} onChange={event => onDateChange('from', event.target.value)} className={`${controlClass} min-w-0`} />
         </Field>

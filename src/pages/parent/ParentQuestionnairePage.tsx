@@ -1,3 +1,4 @@
+import { scrollBehavior } from '../../lib/motion'
 import { formatCalendarDateKey } from '../../lib/timeZone/calendar'
 import { fetchParentCourseOutlook } from '../../lib/api/budsClearance'
 import { questionnaireAnswerErrors } from '../../lib/questionnaireValidation'
@@ -174,7 +175,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
       setAnswers(next)
       setFieldErrors(mealId ? { [mealId]: 'Enter today’s meal time. Yesterday’s time is not reused.' } : {})
       if (mealId) {
-        document.getElementById(`question-${mealId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        document.getElementById(`question-${mealId}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
       }
     } catch (err) {
       setError(formatAppError(err))
@@ -203,7 +204,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
     setFieldErrors(nextErrors)
     const firstId = questionnaire.questions.find((question) => nextErrors[question.questionId])?.questionId
     if (firstId) {
-      document.getElementById(`question-${firstId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      document.getElementById(`question-${firstId}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
     }
     return Object.keys(nextErrors).length === 0
   }
@@ -394,7 +395,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
                           aria-pressed={selected}
                           onClick={() => setAnswer(question.questionId, choice)}
                           className={cn(
-                            'flex h-14 items-center justify-center gap-2 rounded-lg border border-slate-300 text-label-lg active:scale-95',
+                            'flex h-14 items-center justify-center gap-2 rounded-lg border border-slate-300 text-label-lg',
                             selected
                               ? 'border-primary bg-primary text-white'
                               : 'bg-white text-on-surface',

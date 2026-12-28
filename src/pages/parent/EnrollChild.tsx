@@ -34,7 +34,7 @@ import { fetchSlotOpenDays } from '../../lib/api/courseSlots'
 import { formatTime12h, parentEnrollmentTimeLabel, tidyScheduleDays, weekdayListLabel } from '../../lib/courseSchedule'
 import type { ChildEnrollmentDraft, EnrollChildResult } from '../../types/enrollment'
 import type { ResolvedCourseInvite } from '../../types/course'
-import { Button, Card, MaterialIcon, MoreActions, ProfileAvatar, StatusBadge } from '../../components/ui'
+import { Button, Card, MaterialIcon, ProfileAvatar, StatusBadge } from '../../components/ui'
 import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import { cn } from '../../lib/cn'
 import { joinCourseWaitlist } from '../../lib/api/courseWaitlist'
@@ -846,7 +846,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
           <p className="text-sm text-slate-600">Next, sign the course forms. On session days, the daily check-in appears on Today.</p>
           <Button fullWidth onClick={() => navigate(parentSwimmerPath(successResult.childId, { tab: 'waivers' }))}>Review forms & waivers</Button>
           <Button variant="secondary" fullWidth onClick={onFinished}>Done</Button>
-          <MoreActions label="More enrollment actions" items={[{ label: 'Enroll another student', icon: 'person_add', onSelect: resetFlow }]}/>
+          <Button variant="ghost" fullWidth onClick={resetFlow}>Enroll another student</Button>
         </div>
       ) : null}
     </div>

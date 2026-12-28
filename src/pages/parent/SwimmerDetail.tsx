@@ -28,7 +28,7 @@ import { HealthNotesCard } from '../../components/common/HealthNotesCard'
 import { CourseOverviewCard } from '../../components/home/CourseOverviewCard'
 import { ScheduleChangeNotices } from '../../components/parent/ScheduleChangeNotices'
 import { ParentShell } from '../../components/navigation/ParentShell'
-import { Badge, Button, MaterialIcon, MoreActions, ProfileAvatar, StatusBadge, Toast } from '../../components/ui'
+import { Badge, Button, MaterialIcon, ProfileAvatar, StatusBadge, Toast } from '../../components/ui'
 import { cn } from '../../lib/cn'
 import { OpenBookingCards } from '../../components/parent/OpenBookingCards'
 import { clearSignedNotice, readSignedNotice } from '../../lib/questionnaireNotice'
@@ -165,7 +165,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
               </div>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-2">
-              <MoreActions label={`More actions for ${fullName}`} items={[{ label: 'Edit profile', icon: 'edit', onSelect: () => onNavigate(parentEditSwimmerPath(childId)), disabled: loading || !swimmer }]}/>
+              <button type="button" aria-label={`Edit ${fullName}’s profile`} title="Edit profile" disabled={loading || !swimmer} onClick={() => onNavigate(parentEditSwimmerPath(childId))} className="grid size-11 place-items-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50"><MaterialIcon name="edit" size={20} /></button>
               {!loading && swimmer && !enrolled && !pendingEnrollment ? (
                 <Button
                   type="button"
@@ -278,7 +278,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
                 </Button>
               </div>
             ) : (
-              <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+              <ul className="stagger grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {courses.map((enrollment, index) => {
                   const courseId = enrollment.courseId
                   const sessionTime = parentEnrollmentTimeLabel(enrollment)

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { ChevronDown, Grid2X2, KeyRound, LocateFixed, Map, Search } from 'lucide-react'
+import { Grid2X2, KeyRound, LocateFixed, Map, Search } from 'lucide-react'
 import { ReferenceMap } from '../../../components/maps/ReferenceMap'
-import { AlertMessage, Button, EmptyState, ProfileAvatar, StatusBadge, MaterialIcon } from '../../../components/ui'
+import { AlertMessage, Button, EmptyState, Popup, ProfileAvatar, StatusBadge, MaterialIcon } from '../../../components/ui'
 import { SkeletonCards } from '../../../components/ui/LoadingSkeleton'
 import { DiscoverProfile } from './DiscoverProfile'
 import { useAppPath } from '../../../hooks/useAppPath'
@@ -21,7 +21,7 @@ const formats = [
   { value: 'Semi-Private', label: 'Semi-Private' },
   { value: 'Group', label: 'Group' },
 ] as const
-const selectClass = 'min-h-11 w-full rounded-lg border-0 bg-surface-container-lowest px-3 text-body-sm text-on-surface focus-visible:outline-2 focus-visible:outline-primary'
+const selectClass = 'min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-body-sm text-on-surface focus-visible:outline-2 focus-visible:outline-primary'
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 })
 
 function useDiscoverCatalog() {
@@ -74,7 +74,6 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
   const [specialty, setSpecialty] = useState('')
   const [facilityId, setFacilityId] = useState('')
   const [schedule, setSchedule] = useState<'weekday' | 'weekend' | ''>('')
-  const [showFilters, setShowFilters] = useState(false)
   const [inviteCode, setInviteCode] = useState('')
   const invite = parseCourseInviteInput(inviteCode)
   const codeDialog = useRef<HTMLDialogElement>(null)
@@ -169,6 +168,47 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
     resetSelection()
   }
 
+  const filterFields = (place: string) => catalog && <>
+                  <fieldset className="grid gap-1 lg:gap-0.5">
+                    <legend className="mb-1 text-label-md lg:mb-0.5">Course format</legend>
+                    {formats.map(option => (
+                      <label key={option.value} className="flex min-h-11 items-center gap-2 text-body-sm lg:min-h-11 lg:gap-1.5">
+                        <input type="radio" name={`directory-format-${place}`} className="size-4 accent-primary focus-visible:outline-2 focus-visible:outline-primary"
+                          checked={format === option.value} onChange={() => { setFormat(option.value); resetSelection() }} />
+                        {option.label}
+                      </label>
+                    ))}
+                  </fieldset>
+                  <label className="grid gap-1 text-label-md">
+                    Teaching location
+                    <select className={`${selectClass} lg:min-h-11 lg:px-2`} value={facilityId} onChange={event => {
+                      const id = event.target.value
+                      setFacilityId(id)
+                      resetSelection()
+                      const location = catalog.locations.find(item => item.id === id)
+                      if (location) {
+                        setCenter({ lat: location.lat, lng: location.lng })
+                        setSearchedBounds(null)
+                      }
+                    }}>
+                      <option value="">All locations</option>
+                      {catalog.locations.map(location => <option key={location.id} value={location.id}>{location.name}</option>)}
+                    </select>
+                  </label>
+                  <label className="grid gap-1 text-label-md">
+                    Preferred schedule
+                    <select className={`${selectClass} lg:min-h-11 lg:px-2`} value={schedule} onChange={event => {
+                      const value = event.target.value
+                      setSchedule(value === 'weekday' || value === 'weekend' ? value : '')
+                      resetSelection()
+                    }}>
+                      <option value="">Any time</option>
+                      <option value="weekday">Weekdays</option>
+                      <option value="weekend">Weekends</option>
+                    </select>
+                  </label>
+  </>
+
   return (
     <section aria-label="Course discovery" className="min-w-0 text-primary">
       <div hidden={Boolean(instructorId)}>
@@ -260,55 +300,21 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
         <div className="mt-6 grid min-w-0 items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
           <aside className="grid min-w-0 gap-4" aria-label="Course filters and family courses">
             {catalog && (
-              <section className="rounded-2xl bg-surface-container-low px-4 py-2 lg:gap-3 lg:p-3" aria-label="Filters">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="hidden text-title-lg font-semibold lg:block">Filters</h2>
-                  <Button variant="ghost" size="sm" className="-ml-3 lg:hidden" aria-expanded={showFilters} aria-controls="course-directory-filters"
-                    trailingIcon={<ChevronDown size={16} aria-hidden="true" />}
-                    onClick={() => setShowFilters(!showFilters)}>Filters</Button>
+              <div aria-label="Filters" role="group" className="flex items-center justify-between gap-2 lg:block lg:rounded-2xl lg:bg-surface-container-low lg:p-3">
+                <div className="hidden items-center justify-between gap-2 lg:flex">
+                  <h2 className="text-title-lg font-semibold">Filters</h2>
                   <Button variant="ghost" size="sm" className="-mr-3" onClick={resetFilters}>Reset</Button>
                 </div>
-                <div id="course-directory-filters" className={showFilters ? 'grid gap-3 lg:gap-2' : 'hidden gap-3 lg:grid lg:gap-2'}>
-                  <fieldset className="grid gap-1 lg:gap-0.5">
-                    <legend className="mb-1 text-label-md lg:mb-0.5">Course format</legend>
-                    {formats.map(option => (
-                      <label key={option.value} className="flex min-h-11 items-center gap-2 text-body-sm lg:min-h-11 lg:gap-1.5">
-                        <input type="radio" name="directory-format" className="size-4 accent-primary focus-visible:outline-2 focus-visible:outline-primary"
-                          checked={format === option.value} onChange={() => { setFormat(option.value); resetSelection() }} />
-                        {option.label}
-                      </label>
-                    ))}
-                  </fieldset>
-                  <label className="grid gap-1 text-label-md">
-                    Teaching location
-                    <select className={`${selectClass} lg:min-h-11 lg:px-2`} value={facilityId} onChange={event => {
-                      const id = event.target.value
-                      setFacilityId(id)
-                      resetSelection()
-                      const location = catalog.locations.find(item => item.id === id)
-                      if (location) {
-                        setCenter({ lat: location.lat, lng: location.lng })
-                        setSearchedBounds(null)
-                      }
-                    }}>
-                      <option value="">All locations</option>
-                      {catalog.locations.map(location => <option key={location.id} value={location.id}>{location.name}</option>)}
-                    </select>
-                  </label>
-                  <label className="grid gap-1 text-label-md">
-                    Preferred schedule
-                    <select className={`${selectClass} lg:min-h-11 lg:px-2`} value={schedule} onChange={event => {
-                      const value = event.target.value
-                      setSchedule(value === 'weekday' || value === 'weekend' ? value : '')
-                      resetSelection()
-                    }}>
-                      <option value="">Any time</option>
-                      <option value="weekday">Weekdays</option>
-                      <option value="weekend">Weekends</option>
-                    </select>
-                  </label>
+                <div className="hidden gap-2 lg:grid">{filterFields('page')}</div>
+                <div className="w-full lg:hidden">
+                  <Popup title="Filters" trigger={open => <Button variant="secondary" fullWidth onClick={open}>{format || facilityId || schedule ? 'Filters · On' : 'Filters'}</Button>}>
+                    {close => <div className="grid gap-4">
+                      {filterFields('popup')}
+                      <div className="grid grid-cols-2 gap-2"><Button variant="secondary" onClick={resetFilters}>Reset</Button><Button onClick={close}>Show courses</Button></div>
+                    </div>}
+                  </Popup>
                 </div>
-              </section>
+              </div>
             )}
             {familyPanel}
           </aside>
@@ -338,7 +344,7 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
                 </>
               ) : (
                 <>
-                  <ul className="grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 xl:grid-cols-3">
+                  <ul className="stagger grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 xl:grid-cols-3">
                     {listings.slice(0, limit).map(({ instructor, course, location }) => (
                       <li key={course.id} className="min-w-0">
                         <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all hover:border-secondary/40 hover:shadow-md">

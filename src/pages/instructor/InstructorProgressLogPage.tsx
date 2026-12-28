@@ -274,7 +274,7 @@ export function InstructorProgressLogPage() {
                     type="button"
                     onClick={() => requestSwimmer(swimmer.childId)}
                     className={cn(
-                      'flex shrink-0 items-center gap-2.5 rounded-full py-1.5 pl-1.5 pr-3.5 transition-all active:scale-95',
+                      'flex shrink-0 items-center gap-2.5 rounded-full py-1.5 pl-1.5 pr-3.5 transition-all',
                       selected
                         ? 'bg-primary text-on-primary shadow-sm'
                         : 'bg-surface-container-lowest text-on-surface shadow-sm',
@@ -397,7 +397,7 @@ export function InstructorProgressLogPage() {
                       key={tag}
                       type="button"
                       className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-label-md transition-all active:scale-95',
+                        'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-label-md transition-all',
                         active
                           ? 'bg-primary text-on-primary shadow-sm'
                           : 'bg-surface-container text-on-surface hover:bg-surface-container-high',

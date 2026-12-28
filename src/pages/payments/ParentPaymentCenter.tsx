@@ -47,7 +47,7 @@ export function ParentPaymentCenter({ rows, totals, loading, error, reload }: Pr
       {loading ? <SkeletonRows label="Loading student plans" count={3}/> : error ?
         <Button variant="secondary" onClick={reload}>Retry student plans</Button> : !rows.length ?
         <p className="text-sm">Your students’ courses will appear here after enrollment.</p> :
-        <div className="divide-y divide-slate-200">{rows.map(r=><article key={r.id} className="grid min-w-0 items-center gap-4 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <div className="stagger divide-y divide-slate-200">{rows.map(r=><article key={r.id} className="grid min-w-0 items-center gap-4 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
           <div className="flex min-w-0 items-center gap-3">
             <ProfileAvatar name={r.studentName}/>
             <div className="min-w-0"><h3 className="font-bold">{r.studentName}</h3>

@@ -24,7 +24,7 @@ export function OpenBookingCards({ parentId, childId, version, onNavigate }: {
   if (!visible.length) return null
   return (
     <section aria-label="Booking requests" className="grid gap-2">
-      <ul className="grid gap-2 lg:grid-cols-2">
+      <ul className="stagger grid gap-2 lg:grid-cols-2">
         {visible.map(row => {
           const waiting = row.status === 'pending_review'
           return (

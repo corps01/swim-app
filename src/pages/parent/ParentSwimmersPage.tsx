@@ -1,3 +1,4 @@
+import { scrollBehavior } from '../../lib/motion'
 import { OpenBookingCards } from '../../components/parent/OpenBookingCards'
 import { InstructorSwimmersToolbar as StudentSearch } from '../../components/instructor/InstructorSwimmersToolbar'
 import { parentErrorMessage } from '../../lib/errors'
@@ -39,7 +40,7 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
   useEffect(() => {
     const hash = window.location.hash.replace('#', '')
     if (!hash || loading) return
-    document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    document.getElementById(hash)?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
   }, [loading, swimmers])
 
   useEffect(() => {
@@ -84,7 +85,7 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
             <Button variant="secondary" onClick={() => setSearch('')}>Clear search</Button>
           </div>
         ) : (
-          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
+          <ul className="stagger grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
             {matches.map((swimmer) => (
               <li key={swimmer.id} className="min-w-0">
                 <ParentHomeSwimmerCard swimmer={swimmer} onOpenSwimmer={() => onNavigate(parentSwimmerPath(swimmer.id))} />

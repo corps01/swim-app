@@ -1,5 +1,17 @@
 # LOG — what happened
 
+## 2026-12-28 — UI motion
+
+- Added staggered list entry, a 0.97 press, page slides that follow history depth and an 8ms tap vibration in the Android app. CSS only, no new library.
+- Reduced motion turns off every effect and loop, including scripted smooth scrolling.
+- Fixed "Create and add" in the form builder, which saved a new field without adding it to the form.
+
+## 2026-12-28 — Expand/collapse arrows removed
+
+- The user found that dropdown sections break the flow and allowed modals. This replaces the earlier no-modal rule.
+- Visible now: booking details, session students (first three), saved locations and unassigned students. Single-item "…" menus became buttons. Check-in answers open the signed form.
+- `Popup` holds open times, filters, season dates, matching times, form fields, the question bank, public booking, the Session QR code, payment schedule and reviewed bookings. `Disclosure` and `MoreActions` are deleted.
+
 ## 2026-12-28 — Finished sessions left out of the check-in count
 
 - The parent Today banner, student dots and card order no longer count a missing check-in once its session has ended. Pushed December 28.

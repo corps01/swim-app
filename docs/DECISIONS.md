@@ -9,6 +9,10 @@ One entry per decision that someone will later ask "why on earth…" about. Not 
 - Status and open tasks do **not** live here; those are rewritten in place in `AGENTS.md`.
 - Only `user decided` lines are binding. Anything marked `[inferred]` was reconstructed by an agent from code/docs and has not been confirmed — correct or delete it.
 
+## 2026-12-28 — Pop-ups instead of expand/collapse sections
+
+`user decided` Dropdown sections break the flow, so they become visible content, a pop-up or another screen. This replaces the earlier ban on modals. Tabs and full views still need their own URL.
+
 ## 2026-12-28 — Neutral check-in name and one product name
 
 `[inferred]` The client wants to choose the name of the daily health check, so app screens say "check-in" and show the instructor's own form title. The standard ISR report PDF keeps its original title. Screens use "Deep Goal" from `src/lib/brand.ts` because the live app mixed it with SplashPass. Changing that one value renames most screens.

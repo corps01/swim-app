@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { ActionButton as Button } from '../../../components/ui/ActionButton'
 import { InstructorShell } from '../../../components/navigation/InstructorShell'
-import { AlertMessage, Disclosure, EmptyState, MoreActions, SectionCard, StatusBadge } from '../../../components/ui'
+import { AlertMessage, EmptyState, Popup, SectionCard, StatusBadge } from '../../../components/ui'
 import { useAppPath } from '../../../hooks/useAppPath'
 import { useAuth } from '../../../hooks/useAuth'
 import { assignCourseSlot } from '../../../lib/api/courseSlots'
@@ -79,7 +79,7 @@ export function InstructorTimeSlotPage({ courseId, slotStart, onNavigate }: {
             {removing?.childId === s.childId && removing.day === cell.day ? <div className="w-full rounded-xl bg-slate-100 p-3" role="group" aria-label={`Confirm removing ${s.firstName}’s weekly assignment`}>
               <p className="mb-2 text-sm text-red-900">Remove {s.firstName}’s recurring {weekdayLong(cell.day)} time? The student stays enrolled in the Course.</p>
               <div className="flex flex-wrap gap-2"><Button variant="secondary" disabled={busy} onClick={() => setRemoving(null)}>Keep assignment</Button><Button disabled={busy} className="bg-red-700 hover:bg-red-800" onClick={() => void place(s.childId, cell.day, null)}>{busy ? 'Removing…' : 'Remove assignment'}</Button></div>
-            </div> : <MoreActions label={`More actions for ${s.firstName} ${s.lastName}`} items={[{ label: 'Remove assignment', icon: 'person_remove', destructive: true, disabled: busy, onSelect: () => setRemoving({ childId: s.childId, day: cell.day }) }]}/>}
+            </div> : <Button variant="secondary" className="px-3 text-red-700" disabled={busy} aria-label={`Remove ${s.firstName} ${s.lastName} from this time`} onClick={() => setRemoving({ childId: s.childId, day: cell.day })}>Remove</Button>}
           </li>)}</ul>
           {!cell.swimmers.length && <p className="mt-3 text-sm text-slate-600">No students assigned.</p>}
           {cell.remaining > 0 && choices.length > 0 ? (
@@ -102,10 +102,10 @@ export function InstructorTimeSlotPage({ courseId, slotStart, onNavigate }: {
             : <><p>This weekly time is full. Remove an assignment, or add more times or places in the Course schedule.</p><Button variant="secondary" onClick={() => onNavigate(instructorEditCoursePath(courseId, { tab: 'schedule', from: 'courses' }))}>Open another time</Button></>}</div>}
         </SectionCard>
         })}</div>
-        <Disclosure title="Share this Session time" icon="qr_code">
+        <Popup title="Share this Session time" trigger={open => <Button variant="secondary" onClick={open}>Share this Session time</Button>}>
           <p className="text-sm text-slate-600">Parents see aggregate remaining capacity before enrollment; other family details stay private.</p>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center"><QRCodeSVG value={inviteLinkForSlot(courseRow.courseCode, slot.start)} size={128}/><p className="break-all text-sm text-slate-600">{inviteLinkForSlot(courseRow.courseCode, slot.start)}</p></div>
-        </Disclosure>
+        </Popup>
       </>}
     </div>
   </InstructorShell>

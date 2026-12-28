@@ -128,7 +128,7 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
           </select>
         </div>
       </div>
-      <div className="divide-y divide-slate-200">
+      <div className="stagger divide-y divide-slate-200">
         {visible.map(({booking:b,receipt,status,payable})=>{
           const d=b.details
           return <article key={b.id} className="grid min-w-0 items-center gap-4 py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
@@ -142,15 +142,13 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
             <div className="min-w-0 text-sm">
               <p className="font-semibold">{weekdayLong(b.day_of_week)} · {formatTimeRange12h(b.slot_start_time,addMinutesToClock(b.slot_start_time,d.minutes)||b.slot_start_time)}</p>
               <p className="text-xs text-slate-600">{timeZoneLabel(d.timezone)}</p>
-              <p className="mt-1 text-slate-600">{placeLabel(d.facility,d.address)}</p>
-              <details className="mt-1"><summary className="min-h-11 cursor-pointer py-3 font-semibold text-sky-800">Booking details</summary>
-                <p>{d.start && formatDateOnlyForDisplay(d.start)} – {d.end ? formatDateOnlyForDisplay(d.end) : 'Ongoing'}</p>
-                <p>{d.notes}</p>
-                {status==='In review' && <p>Checkout opens after instructor approval.</p>}
-                {status==='Processing' && <p>Refresh to check the payment before trying again.</p>}
-                {receipt && <p>{receipt.paid_at && new Date(receipt.paid_at).toLocaleString()} · {receipt.receipt_number}</p>}
-                {receipt && receipt.refunded_amount>0 && <p>Refunded {usd(receipt.refunded_amount)}</p>}
-              </details>
+              <p className="mt-1 text-slate-600">{d.start && formatDateOnlyForDisplay(d.start)} – {d.end ? formatDateOnlyForDisplay(d.end) : 'Ongoing'}</p>
+              <p className="text-slate-600">{placeLabel(d.facility,d.address)}</p>
+              {d.notes && <p className="text-slate-600">{d.notes}</p>}
+              {status==='In review' && <p className="mt-1">Checkout opens after instructor approval.</p>}
+              {status==='Processing' && <p className="mt-1">Refresh to check the payment before trying again.</p>}
+              {receipt && <p className="mt-1 text-xs text-slate-600">{receipt.paid_at && 'Paid '+new Date(receipt.paid_at).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})+' · '}{receipt.receipt_number}</p>}
+              {receipt && receipt.refunded_amount>0 && <p className="mt-1">Refunded {usd(receipt.refunded_amount)}</p>}
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 lg:flex-col lg:items-end">
               <div className="flex flex-wrap items-center gap-2">

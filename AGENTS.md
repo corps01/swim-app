@@ -8,6 +8,10 @@ Rules use **MUST** / **NEVER** / **PREFER**. Every rule carries a *why* — a ru
 
 ## Project card
 
+- **UI motion (2026-12-28):** Lists rise in, controls press to 0.97 and pages slide by navigation depth, all off under reduced motion. Pushed December 28. Android tap vibration needs a device check. Rules: [DESIGN_PRINCIPLES.md](docs/DESIGN_PRINCIPLES.md#motion).
+
+- **No expand/collapse arrows (2026-12-28):** Hidden sections became visible content, a shared `Popup` or an existing screen. Pushed December 28.
+
 - **No colored-outline cards (2026-12-28):** Notices, errors and health notes are neutral gray with a colored icon. Pushed December 28. Rule: [design_system.md](docs/design_system.md).
 
 - **Calmer look (2026-12-28):** One six-step text scale, strong color only for actions, quiet course headers and avatars, a rebuilt sign-in page and light motion. Pushed December 28. Rules: [design_system.md](docs/design_system.md).
@@ -148,7 +152,7 @@ Newest first. A reversal gets a new line; the old one stays, marked `superseded`
 - **MUST** consult [docs/design_system.md](docs/design_system.md) for its color roles and palette before every UI edit. Prefer the existing semantic design tokens (such as `bg-primary`, `bg-surface`, `text-text-primary`, and `border-border`) that map to those colors; do not add ad-hoc hex values when a token exists. *Why: consistent color use keeps new and changed screens aligned with the shared visual system.*
 
 - **MUST** follow [docs/DESIGN_PRINCIPLES.md](docs/DESIGN_PRINCIPLES.md) for any new or redesigned screen, using its reference implementation that matches the task. *Why: the design doc exists because ad-hoc patterns drifted; inventing a new one costs more than copying an old one.*
-- **NEVER** build a modal or overlay. **MUST** make each tab or sub-view a real URL. *Why: design principle #2 — back/forward, refresh, and shared links must work.*
+- **NEVER** use expand/collapse arrows or "…" menus. Show short content directly, use the shared `Popup` for extra lists, filters and small forms, and give anything larger its own screen. **MUST** make each tab or sub-view a real URL. *Why: the user found that dropdown sections break the flow (2026-12-28), and back/forward, refresh and shared links must still work for full views.*
 - **MUST** render every screen inside `InstructorShell` / `ParentShell`. *Why: principle #4 — the role tabs must never disappear.*
 - **MUST** use `bg-surface` for page roots, never `bg-slate-50`. *Why: `slate-50` is for blocks *inside* cards; using it on the root flattens the whole page.*
 - **MUST** use `src/lib/appNavigation.ts` path builders instead of hand-written route strings. *Why: paths are validated by `isKnownParentPath` / `isKnownInstructorPath`; a typo renders a blank route with no error.*

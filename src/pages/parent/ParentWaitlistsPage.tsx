@@ -70,7 +70,7 @@ export function ParentWaitlistsPage({onNavigate}:{onNavigate:(path:string)=>void
       {error && <AlertMessage>{parentErrorMessage(error)}</AlertMessage>}
       {loading && !rows.length ? <SkeletonRows label="Loading waitlists" count={3}/> :
         !rows.length && !error ? <EmptyState title="No active course waitlists" description="When a session time is full, choose Join waitlist on it and it appears here." icon="event_available" action={<Button onClick={() => onNavigate(parentEnrollPath({ from: PARENT_COURSES_PATH }))}>Find a course</Button>} /> :
-        <ul className="grid gap-3">{rows.map(row=>{
+        <ul className="stagger grid gap-3">{rows.map(row=>{
           const offered = row.status==='offered'
           const expires = row.offer_expires_at ? new Date(row.offer_expires_at) : null
           const expired = expires && expires.getTime()<=now.getTime()

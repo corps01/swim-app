@@ -4,6 +4,7 @@ import type { EnrollmentSeason } from '../../lib/api/enrollmentSeason'
 import { formatDateOnlyForDisplay } from '../../lib/dateOnly'
 import { formatTime12h } from '../../lib/courseSchedule'
 import { ActionButton as Button } from '../ui/ActionButton'
+import { Popup } from '../ui'
 
 export function EnrollmentSeasonPreview({season, assigned, failed, retry}: ReturnType<typeof useEnrollmentSeason>) {
   if (failed) return (
@@ -36,11 +37,10 @@ export function SeasonSummary({season, assigned}: {season: EnrollmentSeason; ass
         <>
           {remaining < total && <p>{remaining} remaining this season.</p>}
           {cancelled > 0 && <p>{cancelled} cancelled {cancelled === 1 ? 'date' : 'dates'} excluded.</p>}
-          {total > 0 && <details>
-            <summary className="min-h-11 cursor-pointer py-3 font-semibold text-sky-900">
-              {assigned ? 'View all session dates and times' : 'View all course dates'}
-            </summary>
-            <ul className="max-h-64 overflow-y-auto divide-y divide-slate-100" tabIndex={0} aria-label="Season dates">
+          {total > 0 && <Popup title={assigned ? 'Session dates and times' : 'Course dates'}
+            description={assigned ? `Local times in ${timeZoneLabel(timezone)}` : undefined}
+            trigger={open => <Button type="button" variant="secondary" className="justify-self-start" onClick={open}>{assigned ? 'View all dates and times' : 'View all course dates'}</Button>}>
+            <ul className="divide-y divide-slate-100 text-sm" aria-label="Season dates">
               {sessions.map(item => (
                 <li key={item.date} className="flex flex-wrap justify-between gap-1 py-2 tabular-nums">
                   <time dateTime={item.date}>{formatDateOnlyForDisplay(item.date)}</time>
@@ -48,7 +48,7 @@ export function SeasonSummary({season, assigned}: {season: EnrollmentSeason; ass
                 </li>
               ))}
             </ul>
-          </details>}
+          </Popup>}
         </>
       )}
     </section>

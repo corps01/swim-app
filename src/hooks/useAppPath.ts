@@ -1,4 +1,5 @@
 import { INSTRUCTOR_HOME_PATH } from '../lib/appNavigation'
+import { setPageMotion } from '../lib/motion'
 import { useCallback, useSyncExternalStore } from 'react'
 
 function subscribe(callback: () => void) {
@@ -25,6 +26,17 @@ function appHistoryDepth(): number {
   const depth = 'depth' in state ? state.depth : null
   return typeof depth === 'number' && Number.isSafeInteger(depth) && depth >= 0 ? depth : 0
 }
+
+let lastDepth = appHistoryDepth()
+let lastPathname = window.location.pathname
+
+// Registered before any component subscribes, so the direction is known when the next screen renders.
+window.addEventListener('popstate', () => {
+  const depth = appHistoryDepth()
+  if (window.location.pathname !== lastPathname) setPageMotion(depth - lastDepth, window.location.pathname)
+  lastDepth = depth
+  lastPathname = window.location.pathname
+})
 
 function commitHistory(path: string, mode: 'push' | 'replace') {
   if (path === currentPath()) return
@@ -57,6 +69,7 @@ export function useAppPath({ includeCalendarSearch = true } = {}) {
   /** Pop history for back/cancel. Falls back when there is no prior entry. */
   const goBack = useCallback((fallbackPath: string) => {
     if (appHistoryDepth() === 0 || window.history.length <= 1) {
+      lastDepth = 1
       commitHistory(fallbackPath, 'replace')
       return
     }

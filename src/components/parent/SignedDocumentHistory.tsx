@@ -53,7 +53,7 @@ export function SignedDocumentHistory({ records, downloadingId, error, notice, o
           {[...groups].map(([key, group]) => (
             <section key={key} aria-label={group.label}>
               <h2 className="mb-3 text-xs font-semibold text-slate-500">{group.label}</h2>
-              <ol className="ml-1 border-l-2 border-slate-200 pl-4">
+              <ol className="stagger ml-1 border-l-2 border-slate-200 pl-4">
                 {group.records.map((record) => {
                   const date = signedDate(record.signedAt)
                   return (

@@ -26,6 +26,5 @@ export type { SectionCardProps } from './SectionCard'
 export type { StatusBadgeProps, StatusTone } from './StatusBadge'
 export type { SwitchProps } from './Switch'
 
-export { MoreActions } from './MoreActions'
-export type { MoreAction } from './MoreActions'
-export { Disclosure } from './Disclosure'
+export { Popup } from './Popup'
+export type { PopupProps } from './Popup'

@@ -1,3 +1,4 @@
+import { scrollBehavior } from '../../lib/motion'
 import { timeZoneLabel } from '../../lib/timeZone/calendar'
 import { scheduleFormValuesFromInput, scheduleInputFromFormValues } from '../../components/instructor/courseScheduleForm'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
@@ -119,7 +120,7 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
     if (!draft) return
     const state = window.history.state
     if (state?.courseDraft) window.history.replaceState({ splashpass: true, depth: state.depth }, '', window.location.href)
-    if (draft.focusLocation) requestAnimationFrame(() => document.getElementById('course-location-heading')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+    if (draft.focusLocation) requestAnimationFrame(() => document.getElementById('course-location-heading')?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' }))
   }, [draft])
 
   function addLocation() {

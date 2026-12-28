@@ -1,3 +1,4 @@
+import { scrollBehavior } from '../../lib/motion'
 import { sessionQuestionLabel } from '../../lib/sessionTerminology'
 import { useEffect, type FormEvent } from 'react'
 import { questionnaireAnswerErrors } from '../../lib/questionnaireValidation'
@@ -125,7 +126,7 @@ export function BudsDailyCheckIn({
         event.preventDefault()
         if (!onReview()) return
         setStep('results')
-        window.scrollTo({ top: 0, behavior: 'smooth' })
+        window.scrollTo({ top: 0, behavior: scrollBehavior() })
       }}
     >
       <section className="relative overflow-hidden rounded-2xl bg-surface-container-low p-card-padding">
@@ -206,7 +207,7 @@ export function BudsDailyCheckIn({
                       aria-pressed={selected}
                       onClick={() => onAnswer(question.questionId, choice)}
                       className={cn(
-                        'flex h-14 items-center justify-center gap-2 rounded-lg border border-slate-300 text-label-lg active:scale-95',
+                        'flex h-14 items-center justify-center gap-2 rounded-lg border border-slate-300 text-label-lg',
                         selected ? 'border-primary bg-primary text-on-primary' : 'border-slate-300 bg-white text-slate-900',
                       )}
                     >
@@ -290,7 +291,7 @@ export function BudsDailyCheckIn({
 
       <button
         type="submit"
-        className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary text-label-lg text-on-primary active:scale-[0.98]"
+        className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary text-label-lg text-on-primary"
       >
         <span>See today’s result</span>
         <MaterialIcon name="arrow_forward" size={22} />

@@ -142,7 +142,7 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
             </Button>
           </div>
         ) : (
-          <ul className="grid grid-cols-1 items-stretch gap-3 md:grid-cols-2 md:gap-4">
+          <ul className="stagger grid grid-cols-1 items-stretch gap-3 md:grid-cols-2 md:gap-4">
             {filtered.map((entry) => (
               <li key={entry.childId}>
                 <InstructorSwimmerCard

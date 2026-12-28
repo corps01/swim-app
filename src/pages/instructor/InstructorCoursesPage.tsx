@@ -84,7 +84,7 @@ export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCou
       {coursesError ? <div className="space-y-2 px-margin-screen pb-2"><AlertMessage>{coursesError}</AlertMessage><Button variant="secondary" onClick={() => void refreshCourses()}>Retry Courses</Button></div> : null}
       {!coursesLoading && !coursesError && courses.length > 0 && swimmersError ? <div className="space-y-2 px-margin-screen pb-2"><AlertMessage>{swimmersError}</AlertMessage><Button variant="secondary" onClick={() => void refreshSwimmers()}>Retry student counts</Button></div> : null}
 
-      <section className={`${gridClassName} px-margin-screen`}>
+      <section className={`${coursesLoading ? '' : 'stagger '}${gridClassName} px-margin-screen`}>
         {coursesLoading ? (
           <SkeletonCards label="Loading courses" layout="course" className="col-span-full" gridClassName={gridClassName} />
         ) : coursesError ? null : courses.length === 0 ? (

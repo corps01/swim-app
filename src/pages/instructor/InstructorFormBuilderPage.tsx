@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react'
 import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
-import { AlertMessage, Badge, Button, Field, MaterialIcon } from '../../components/ui'
+import { AlertMessage, Badge, Button, Field, MaterialIcon, Popup } from '../../components/ui'
 import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { controlClass } from '../../components/ui/styles'
 import { useAuth } from '../../hooks/useAuth'
@@ -151,8 +151,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
     .sort(compareBankQuestions), [categoryFilter, questions])
   const selectedIds = useMemo(() => new Set(selected.map((question) => question.questionId)), [selected])
 
-  function addQuestion(questionId: string, atIndex = selected.length) {
-    const bankQuestion = questionById.get(questionId)
+  function addQuestion(questionId: string, atIndex = selected.length, bankQuestion = questionById.get(questionId)) {
     if (!bankQuestion || selectedIds.has(questionId)) return
     setSelected((current) => {
       if (current.some((question) => question.questionId === questionId)) return current
@@ -219,11 +218,11 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
   }
 
   async function handleAddCustomQuestion() {
-    if (!user?.id) return
+    if (!user?.id) return false
     setError(null)
     const options = customOptions.split('\n').map((option) => option.trim()).filter(Boolean)
-    if (!customText.trim()) return setError('Enter a question label first.')
-    if (customType === 'select' && options.length === 0) return setError('Add at least one dropdown option.')
+    if (!customText.trim()) { setError('Enter a question label first.'); return false }
+    if (customType === 'select' && options.length === 0) { setError('Add at least one dropdown option.'); return false }
     try {
       const created = await createCustomQuestion({
         instructorId: user.id,
@@ -236,9 +235,11 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
       setCustomText('')
       setCustomOptions('')
       setCategoryFilter(created.category)
-      addQuestion(created.id)
+      addQuestion(created.id, selected.length, created)
+      return true
     } catch (err) {
       setError(formatAppError(err))
+      return false
     }
   }
 
@@ -325,23 +326,22 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
                     {categories.map((category) => <option key={category} value={category}>{categoryLabel(category)}</option>)}
                   </select>
                 </Field>
-                <details className="mt-3">
-                  <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-sky-800"><MaterialIcon name="add_circle" size={18} />Create a field</summary>
-                  <div className="mt-2 flex flex-col gap-3">
+                <Popup title="Create a field" trigger={(open) => <Button type="button" variant="secondary" className="mt-3 w-full" leadingIcon={<MaterialIcon name="add_circle" size={18} />} onClick={() => { setError(null); open() }}>Create a field</Button>}>
+                  {(close) => <div className="flex flex-col gap-4">
+                    {error ? <AlertMessage>{error}</AlertMessage> : null}
                     <Field id="new-field-label" label="Label"><input id="new-field-label" value={customText} onChange={(event) => setCustomText(event.target.value)} className={controlClass} maxLength={200} /></Field>
                     <Field id="new-field-type" label="Answer type"><select id="new-field-type" value={customType} onChange={(event) => setCustomType(event.target.value as FormInputType)} className={controlClass}>{INPUT_TYPE_OPTIONS.map((type) => <option key={type} value={type}>{inputTypeLabel(type)}</option>)}</select></Field>
                     <Field id="new-field-category" label="Category"><select id="new-field-category" value={customCategory} onChange={(event) => setCustomCategory(event.target.value)} className={controlClass}>{categories.map((category) => <option key={category} value={category}>{categoryLabel(category)}</option>)}</select></Field>
                     {customType === 'select' ? <Field id="new-field-options" label="Dropdown options" hint="One option per line"><textarea id="new-field-options" rows={3} value={customOptions} onChange={(event) => setCustomOptions(event.target.value)} className={cn(controlClass, 'h-auto py-2')} /></Field> : null}
-                    <Button type="button" variant="secondary" onClick={() => void handleAddCustomQuestion()} className="min-h-11 rounded-lg">Create and add</Button>
-                  </div>
-                </details>
+                    <Button type="button" onClick={() => void handleAddCustomQuestion().then((added) => { if (added) close() })} className="min-h-11 rounded-lg">Create and add</Button>
+                  </div>}
+                </Popup>
               </div>
-              <details className="mt-3 border-t border-slate-100 pt-3">
-                <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-sky-800"><MaterialIcon name="library_books" size={18} />Browse question bank</summary>
-                <ul className="mt-2 flex max-h-64 flex-col gap-1 overflow-y-auto">
-                  {visibleQuestions.map((question) => <li key={question.id}><button type="button" disabled={selectedIds.has(question.id)} onClick={() => addQuestion(question.id)} className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2 text-left text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-50"><span className="truncate">{question.questionText}</span><MaterialIcon name={selectedIds.has(question.id) ? 'check' : 'add'} size={16} /></button></li>)}
+              <Popup title="Question bank" description="Tap a question to add it to the form." trigger={(open) => <Button type="button" variant="secondary" className="mt-2 w-full" leadingIcon={<MaterialIcon name="library_books" size={18} />} onClick={open}>Browse question bank</Button>}>
+                <ul className="divide-y divide-slate-100">
+                  {visibleQuestions.map((question) => <li key={question.id}><button type="button" disabled={selectedIds.has(question.id)} onClick={() => addQuestion(question.id)} className="flex min-h-11 w-full items-center justify-between gap-2 py-2 text-left text-sm text-slate-900 hover:bg-slate-50 disabled:opacity-50"><span className="min-w-0 break-words">{question.questionText}</span><MaterialIcon name={selectedIds.has(question.id) ? 'check' : 'add'} size={16} /></button></li>)}
                 </ul>
-              </details>
+              </Popup>
             </aside>
 
             <section aria-label="Live form preview" className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-100 bg-slate-50 p-3 sm:p-4">

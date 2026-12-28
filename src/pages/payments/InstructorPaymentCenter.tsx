@@ -1,7 +1,7 @@
 import { timeZoneLabel } from '../../lib/timeZone/calendar'
 import { useEffect, useState } from 'react'
 import { BookingLedger } from '../../components/payments/BookingLedger'
-import { AlertMessage, EmptyState, MaterialIcon, MoreActions, ProfileAvatar } from '../../components/ui'
+import { AlertMessage, EmptyState, MaterialIcon, ProfileAvatar } from '../../components/ui'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
 import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { useAppPath } from '../../hooks/useAppPath'
@@ -82,7 +82,7 @@ export function InstructorPaymentCenter({instructorId, rows, totals, loading, er
         <div className="flex min-w-0 flex-wrap items-start gap-2">
           <Button variant="secondary" leadingIcon={<MaterialIcon name="assessment" size={18}/>} onClick={()=>navigate(INSTRUCTOR_PAYMENT_REPORTS_PATH)}>Payment reports</Button>
           <Button className="whitespace-normal" variant="secondary" leadingIcon={<MaterialIcon name="receipt_long" size={18}/>} onClick={()=>navigate(INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH)}>Edit invoice &amp; receipt design</Button>
-          <MoreActions label="More payment tools" items={[{label:'Billing settings & payment links',icon:'settings',onSelect:()=>navigate(INSTRUCTOR_PAYMENT_SETTINGS_PATH)}]}/>
+          <Button className="whitespace-normal" variant="secondary" leadingIcon={<MaterialIcon name="settings" size={18}/>} onClick={()=>navigate(INSTRUCTOR_PAYMENT_SETTINGS_PATH)}>Payment setup</Button>
         </div>
       </div>
       <CoursePaymentWorkspace instructorId={instructorId} rows={loading||error?undefined:rows} navigate={navigate}/>
@@ -92,7 +92,7 @@ export function InstructorPaymentCenter({instructorId, rows, totals, loading, er
         {loading ? <SkeletonRows label="Loading student pricing" count={3}/> : error ?
           <Button variant="secondary" onClick={reload}>Retry student pricing</Button> : !rows.length ?
           <p className="text-sm">Enroll a student to set individual pricing.</p> :
-          <div className="divide-y divide-slate-200">{rows.map(r=><article key={r.id} className="grid min-w-0 items-center gap-4 py-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="stagger divide-y divide-slate-200">{rows.map(r=><article key={r.id} className="grid min-w-0 items-center gap-4 py-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <div className="flex min-w-0 items-center gap-3">
               <ProfileAvatar name={r.studentName}/>
               <div className="min-w-0"><h4 className="font-bold">{r.studentName}</h4>
@@ -103,7 +103,7 @@ export function InstructorPaymentCenter({instructorId, rows, totals, loading, er
               <div><dt>Student / Session</dt><dd className="text-base font-bold text-secondary">{money(effectivePrice(r),effectiveCurrency(r))}</dd></div>
             </dl><p className="mt-1 text-xs text-slate-500">{r.plans.length ? r.plans.length + (r.plans.length===1?' plan issued':' plans issued') : 'No plan issued'}</p></div>
             <div className="flex min-w-0 flex-wrap items-start gap-2 xl:justify-end"><Button className="whitespace-normal" variant="secondary" onClick={()=>navigate(billingEnrollmentPath(r.id,true))}>Student pricing &amp; payments</Button>
-              <MoreActions label={'More payment actions for '+r.studentName} items={[{label:'Edit course base price',icon:'edit',onSelect:()=>navigate(instructorEditCoursePath(r.courseId,{from:'payments'}))}]}/>
+              <Button variant="ghost" aria-label={'Edit course price for '+r.courseName} onClick={()=>navigate(instructorEditCoursePath(r.courseId,{from:'payments'}))}>Edit course price</Button>
             </div>
           </article>)}</div>}
       </section>

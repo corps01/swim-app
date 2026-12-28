@@ -4,7 +4,7 @@ import { bookingSettings } from '../../lib/api/paypal'
 import { setCourseDiscoveryVisibility, setFacilityDiscoveryVisibility } from '../../lib/api/bookingRequests'
 import { fetchInstructorLocations, type InstructorLocation } from '../../lib/api/instructorLocations'
 import { formatAppError } from '../../lib/errors'
-import { AlertMessage, Disclosure, Field } from '../ui'
+import { AlertMessage, Field, MaterialIcon, Popup } from '../ui'
 import { ActionButton as Button } from '../ui/ActionButton'
 import { controlClass } from '../ui/styles'
 
@@ -34,7 +34,7 @@ export function BookingControls({course}:{course:string}){
     }catch(e){fail(formatAppError(e))}
     finally{wait(false)}
   }
-  return <Disclosure title={settings?.is_public ? 'Public booking · On' : 'Public booking'} icon="public">
+  return <Popup title="Public booking" trigger={open => <Button type="button" variant="secondary" className="self-start justify-self-start" leadingIcon={<MaterialIcon name="public" size={18}/>} onClick={open}>{settings?.is_public ? 'Public booking · On' : 'Public booking · Off'}</Button>}>
     {settings && <fieldset disabled={busy} className="grid gap-4">
       <p className="text-sm text-slate-600">Families send a request and you accept it on your calendar before they can pay. Your instructor profile must be published first. The location, address and access notes become public.</p>
       <Field id="booking-facility" label="Booking location">
@@ -49,5 +49,5 @@ export function BookingControls({course}:{course:string}){
       </div>
     </fieldset>}
     {error && <AlertMessage>{error}</AlertMessage>}
-  </Disclosure>
+  </Popup>
 }

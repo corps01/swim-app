@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
-import { AlertMessage } from '../../components/ui'
+import { AlertMessage, Popup } from '../../components/ui'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
@@ -90,21 +90,20 @@ export default function InstructorOpenings() {
             <p className="text-sm text-slate-600">{weekdayListLabel(family.days)} · {family.windows.map(w => formatTimeRange12h(w.start,w.end)).join(' or ')}</p>
           </div>
           {!matches.length ? <p className="text-sm text-slate-600">No new matching openings to send.</p> :
-            <details>
-              <summary className="min-h-11 cursor-pointer py-3 font-semibold text-sky-900">Review matching times ({matches.length})</summary>
-              {matches.map(item => <div key={openingKey(item)} className="grid gap-2 border-t border-slate-200 py-3 text-sm">
+            <Popup title={`Matching times for ${family.name}`} trigger={open => <Button variant="secondary" className="justify-self-start" onClick={open}>Review matching times ({matches.length})</Button>}>
+              {close => <>{matches.map(item => <div key={openingKey(item)} className="grid gap-2 border-b border-slate-200 py-3 first:pt-0 last:border-0 text-sm">
                 <strong>{item.name} · {item.venue || 'Location to confirm'}</strong>
                 <span>{weekdayLong(item.day)} · {formatTimeRange12h(item.start,item.end)} · {item.zone}</span>
                 <span>{formatDateOnlyForDisplay(item.from)} – {item.until ? formatDateOnlyForDisplay(item.until) : 'ongoing'} · {item.places} open</span>
                 {selected === openingKey(item) ? <>
                   <p>Send this time to {family.name}’s inbox? This won’t reserve a place.</p>
                   <div className="flex flex-wrap gap-2">
-                    <Button disabled={busy} onClick={() => void send(item)}>Approve and send</Button>
+                    <Button disabled={busy} onClick={() => void send(item).then(close)}>Approve and send</Button>
                     <Button variant="ghost" disabled={busy} onClick={() => setSelected('')}>Cancel</Button>
                   </div>
                 </> : <Button variant="secondary" disabled={busy} onClick={() => setSelected(openingKey(item))}>Review alert</Button>}
-              </div>)}
-            </details>}
+              </div>)}</>}
+            </Popup>}
         </article>
       })}
     </div>

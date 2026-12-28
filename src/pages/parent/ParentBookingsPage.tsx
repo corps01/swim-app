@@ -73,7 +73,7 @@ export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) 
               <h2 id="current-bookings" className="text-base font-bold">Enrolled</h2>
               {current.length === 0 ? <EmptyState title="No enrolled courses yet" description="Courses you join appear here." icon="event_available"
                 action={<Button onClick={() => onNavigate(parentEnrollPath({ from: PARENT_BOOKINGS_PATH }))}>Find a course</Button>} />
-                : <ul className="grid gap-3">{current.map(row => <li key={row.enrollment_id}>
+                : <ul className="stagger grid gap-3">{current.map(row => <li key={row.enrollment_id}>
                   <Card variant="outline" className="gap-3 rounded-2xl bg-white">
                     <div className="grid gap-1">
                       <h3 className="text-lg font-bold">{row.course_name}</h3>
@@ -103,7 +103,7 @@ export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) 
             </section>
             {past.length > 0 && <section className="grid gap-3" aria-labelledby="past-bookings">
               <h2 id="past-bookings" className="text-base font-bold">Past or cancelled</h2>
-              <ul className="grid gap-2">{past.map(row => <li key={row.enrollment_id} className="rounded-xl bg-surface-container-low p-3">
+              <ul className="stagger grid gap-2">{past.map(row => <li key={row.enrollment_id} className="rounded-xl bg-surface-container-low p-3">
                 <p className="font-semibold">{row.course_name}</p>
                 <p className="text-sm text-on-surface-variant">{row.child_name} · {row.course_status === 'cancelled' ? 'Course cancelled' : 'Enrollment ended'}</p>
               </li>)}</ul>

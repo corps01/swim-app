@@ -7,6 +7,9 @@ import { AppSplash } from './components/layout/AppSplash'
 import { NativeNotificationEngine } from './components/notifications/NativeNotificationEngine'
 import { AuthProvider } from './contexts/AuthProvider'
 import { BrandingProvider } from './contexts/BrandingProvider'
+import { enableTapFeedback } from './lib/motion'
+
+enableTapFeedback()
 
 function markFontsReady() {
   document.documentElement.classList.add('fonts-ready')

@@ -2,7 +2,6 @@ import { LoadingSkeleton } from '../../../components/ui/LoadingSkeleton'
 import { unassignedSwimmers } from '../../../lib/api/courseSlots'
 import {
   AlertMessage,
-  Disclosure,
   Button,
   EmptyState,
   SectionCard,
@@ -94,7 +93,7 @@ export function CourseDetailSchedulePanel({
         </div>
       )}
       {!loading && !error && board && board.slotIntervalMinutes && board.daysOfWeek.length > 0 && board.slots.length > 0 && waiting.length > 0 ? (
-        <Disclosure defaultOpen title={`Unassigned students · ${waiting.length}`} icon="pending_actions">
+        <SectionCard title={`Unassigned students · ${waiting.length}`} icon="pending_actions">
           <p className="mb-3 text-sm text-slate-600">These enrolled students need a recurring Session time. Choose a name, then pick a time.</p>
           <ul className="flex flex-wrap gap-2">
             {waiting.map((swimmer) => (
@@ -104,7 +103,7 @@ export function CourseDetailSchedulePanel({
               </button></li>
             ))}
           </ul>
-        </Disclosure>
+        </SectionCard>
       ) : null}
     </div>
   )

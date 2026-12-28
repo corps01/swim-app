@@ -305,7 +305,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                   <p className="text-body-sm text-on-surface-variant">No session on the schedule today.</p>
                 </Card>
               ) : (
-                <ul className="grid grid-cols-1 items-start gap-stack-base lg:grid-cols-2">
+                <ul className="stagger grid grid-cols-1 items-start gap-stack-base lg:grid-cols-2">
                   {visibleSessions.map((session) => {
                     const buds: TodayBudsState | null =
                       session.outlook.templateId && session.outlook.status
@@ -366,7 +366,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
             {visibleOthers.length > 0 ? (
               <section className="flex flex-col gap-3" aria-label="Upcoming sessions">
                 <h3 className="text-headline-sm text-on-surface">Coming up</h3>
-                <ul className="grid grid-cols-1 gap-stack-base lg:grid-cols-2">
+                <ul className="stagger grid grid-cols-1 gap-stack-base lg:grid-cols-2">
                   {visibleOthers.map(({ swimmer, nextLabel, courseName }) => {
                     return (
                       <li key={swimmer.id}>

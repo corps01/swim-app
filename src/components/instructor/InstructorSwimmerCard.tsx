@@ -13,7 +13,7 @@ export function InstructorSwimmerCard({ entry, onOpen }: InstructorSwimmerCardPr
     <button
       type="button"
       onClick={onOpen}
-      className="interactive-card group flex w-full flex-col overflow-hidden rounded-2xl border border-outline-variant/30 bg-surface-container-lowest text-left shadow-sm active:scale-[0.99]"
+      className="interactive-card group flex w-full flex-col overflow-hidden rounded-2xl border border-outline-variant/30 bg-surface-container-lowest text-left shadow-sm"
       data-name={fullName.toLowerCase()}
     >
       <div className="flex items-center justify-between gap-3 border-b border-outline-variant/20 px-4 py-3.5">

@@ -1,3 +1,4 @@
+import { usePageMotion } from '../../lib/motion'
 import { APP_NAME } from '../../lib/brand'
 import { useEffect, useState, type ReactNode } from 'react'
 import {
@@ -61,6 +62,7 @@ export function InstructorShell({
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   useEffect(() => { if (user?.id) void import('../../lib/api/profile').then(({ fetchProfile }) => fetchProfile(user.id).then(profile => getProfilePhotoUrl(profile?.avatar_path ?? null)).then(setAvatarUrl).catch(() => setAvatarUrl(null))) }, [user?.id])
   const activePath = activePathForTab(activeTab)
+  const pageMotion = usePageMotion(pathname.startsWith('/instructor/progress/log'))
   const navProps = {
     items: INSTRUCTOR_TABS.map((item) => item.id === 'swimmers'
       ? { ...item, label: capitalizeLabel(branding.studentTermPlural) }
@@ -109,7 +111,7 @@ export function InstructorShell({
       <DesktopSidebar {...navProps} settingsHref={SETTINGS_PATH} brandName={branding.businessName || APP_NAME} accountRole="instructor" accountName={instructorName} branding={branding} />
 
       <main
-        className={`page-enter mx-auto flex w-full max-w-2xl flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-8 ${wideContent ? 'md:max-w-[1600px]' : 'md:max-w-4xl'}`}
+        className={`${pageMotion} mx-auto flex w-full max-w-2xl flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-8 ${wideContent ? 'md:max-w-[1600px]' : 'md:max-w-4xl'}`}
       >
         {children}
       </main>

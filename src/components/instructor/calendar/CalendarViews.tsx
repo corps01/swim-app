@@ -4,7 +4,7 @@ import type { CalendarSession, InstructorCalendarView } from '../../../lib/instr
 import { calendarDateLabel, calendarDates, calendarRange, calendarSessionReadiness, calendarSessionInstant, calendarSessionZoneLabel, collapseCancelledCalendarSessions, groupCalendarOpenSessions, isAssignableCalendarSession } from '../../../lib/instructorCalendar'
 import { formatTime12h, formatTimeRange12h } from '../../../lib/courseSchedule'
 import { cn } from '../../../lib/cn'
-import { MaterialIcon } from '../../ui'
+import { Popup } from '../../ui'
 import type { CalendarActions, CalendarStatusProps } from './DaySchedule'
 
 function WeekOpenTimes({ sessions, onAssign, onOpen, showZone }: {
@@ -12,14 +12,14 @@ function WeekOpenTimes({ sessions, onAssign, onOpen, showZone }: {
 } & Pick<CalendarActions, 'onAssign' | 'onOpen'>) {
   const first = sessions[0], last = sessions.at(-1)!
   const open = sessions.filter(s => isAssignableCalendarSession(s)).reduce((n, s) => n + (s.remaining ?? 0), 0)
-  return <details className="group overflow-hidden rounded-lg border border-dashed border-slate-300 bg-white">
-    <summary className="flex min-h-16 cursor-pointer list-none flex-col justify-center px-2 py-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-800 [&::-webkit-details-marker]:hidden">
+  return <Popup title={first.courseName} description={`${calendarDateLabel(first.date, { weekday: 'long', month: 'short', day: 'numeric' })} · ${formatTimeRange12h(first.start, last.end)}`}
+    trigger={show => <button type="button" onClick={show} className="flex min-h-16 w-full flex-col justify-center rounded-lg border border-dashed border-slate-300 bg-white px-2 py-1.5 text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-800">
       <span className="text-[11px] leading-4 text-slate-500">{formatTimeRange12h(first.start, last.end)}{showZone && ` ${calendarSessionZoneLabel(first)}`}</span>
       <strong className="break-words text-xs leading-4 text-sky-800">{first.courseName}</strong>
-      <span className="mt-1 flex items-center justify-between gap-1 text-[11px] font-semibold leading-3 text-sky-800"><span>{sessions.length} times · {open ? `${open} open` : 'Unassigned'}</span><MaterialIcon name="expand_more" size={14} className="shrink-0 transition-transform group-open:rotate-180"/></span>
-    </summary>
-    <div className="border-t border-dashed border-slate-200">{sessions.map(s => <button key={s.id} type="button" onClick={() => isAssignableCalendarSession(s) ? onAssign(s) : onOpen(s)} aria-label={`${isAssignableCalendarSession(s) ? 'Assign student' : 'Open Session'} · ${s.courseName}, ${s.date}, ${formatTimeRange12h(s.start, s.end)} ${s.timezone}`} className="flex min-h-11 w-full flex-wrap items-center justify-between gap-1 border-b border-sky-50 px-2 py-1 text-left text-[11px] text-sky-800 last:border-b-0 hover:bg-sky-50"><span>{formatTime12h(s.start)}</span><strong className={cn('whitespace-nowrap rounded-full px-2 py-0.5', isAssignableCalendarSession(s) ? 'border border-amber-200 bg-amber-50 text-amber-800' : 'bg-emerald-50 text-emerald-700')}>{isAssignableCalendarSession(s) ? `+${s.remaining} open` : 'View →'}</strong></button>)}</div>
-  </details>
+      <span className="mt-1 text-[11px] font-semibold leading-3 text-sky-800"><span>{sessions.length} times · {open ? `${open} open` : 'Unassigned'}</span></span>
+    </button>}>
+    <div className="divide-y divide-slate-100">{sessions.map(s => <button key={s.id} type="button" onClick={() => isAssignableCalendarSession(s) ? onAssign(s) : onOpen(s)} aria-label={`${isAssignableCalendarSession(s) ? 'Assign student' : 'Open Session'} · ${s.courseName}, ${s.date}, ${formatTimeRange12h(s.start, s.end)} ${s.timezone}`} className="flex min-h-12 w-full items-center justify-between gap-3 py-2 text-left text-sm hover:bg-slate-50"><span className="font-semibold">{formatTimeRange12h(s.start, s.end)}</span><span className="whitespace-nowrap font-semibold text-sky-800">{isAssignableCalendarSession(s) ? `Assign · ${s.remaining} open` : 'View'}</span></button>)}</div>
+  </Popup>
 }
 
 export function WeeklyCalendar({ sessions, date, onDate, onOpen, onAssign, status, availableOnly }: {

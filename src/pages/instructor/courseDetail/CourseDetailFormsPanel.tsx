@@ -1,4 +1,3 @@
-import { sessionQuestionLabel } from '../../../lib/sessionTerminology'
 import { useMemo, useState } from 'react'
 import type { SessionDeckSwimmer } from '../../../lib/api/sessionDeck'
 import {
@@ -12,10 +11,9 @@ import {
   StatusBadge,
 } from '../../../components/ui'
 import { instructorCourseFormPath, instructorSubmissionPath, instructorSwimmerPath } from '../../../lib/appNavigation'
-import { cn } from '../../../lib/cn'
 import { fetchQuestionBank, saveFormTemplate } from '../../../lib/api/forms'
 import { formatAppError } from '../../../lib/errors'
-import { compareBankQuestions, formatAnswer, ISR_BUDS_CATEGORY } from '../../../lib/formQuestions'
+import { compareBankQuestions, ISR_BUDS_CATEGORY } from '../../../lib/formQuestions'
 import { calendarDayHeading } from '../../../lib/timeZone/calendar'
 import { SkeletonRows } from '../../../components/ui/LoadingSkeleton'
 import type { FormTemplateSummary } from '../../../types/questionnaire'
@@ -44,7 +42,6 @@ function BudsRow({
   selfPath: string
   onNavigate: (path: string) => void
 }) {
-  const [expanded, setExpanded] = useState(false)
   const fullName = `${swimmer.firstName} ${swimmer.lastName}`
   const signedTime = entry ? formatSignedTime(entry.signedAt, timeZone) : ''
 
@@ -68,60 +65,7 @@ function BudsRow({
       </div>
 
       {entry ? (
-        <div className="mt-2 pl-11">
-          <button
-            type="button"
-            aria-expanded={expanded}
-            onClick={() => setExpanded((open) => !open)}
-            className="-ml-2 inline-flex h-8 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-sky-700 hover:bg-slate-100"
-          >
-            {expanded ? 'Hide responses' : 'Show responses'}
-            <MaterialIcon
-              name="expand_more"
-              size={18}
-              className={cn('transition-transform duration-200', expanded && 'rotate-180')}
-            />
-          </button>
-          {expanded ? (
-            <div className="mt-2 flex flex-col gap-4 rounded-xl bg-slate-50 p-4">
-              {entry.groups.length === 0 ? (
-                <p className="text-sm text-slate-500">No answers were recorded.</p>
-              ) : (
-                entry.groups.map((group) => (
-                  <section key={group.sectionId}>
-                    <h4 className="text-xs font-semibold text-sky-700">{group.label}</h4>
-                    <dl className="mt-2 flex flex-col gap-2">
-                      {group.answers.map((answer, index) => (
-                        <div key={`${sessionQuestionLabel(answer.question_text)}-${index}`}>
-                          <dt className="text-sm text-slate-600">{sessionQuestionLabel(answer.question_text)}</dt>
-                          <dd className="whitespace-pre-wrap text-sm font-medium text-slate-900">
-                            {formatAnswer(answer.input_type, answer.answer) || '—'}
-                          </dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </section>
-                ))
-              )}
-              <button
-                type="button"
-                onClick={() =>
-                  onNavigate(
-                    instructorSubmissionPath(entry.submissionId, {
-                      from: 'course',
-                      courseId,
-                      date: dateKey ?? undefined,
-                    }),
-                  )
-                }
-                className="inline-flex h-9 items-center gap-1.5 self-start rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-sky-700 hover:bg-slate-50"
-              >
-                <MaterialIcon name="description" size={16} />
-                Open signed form
-              </button>
-            </div>
-          ) : null}
-        </div>
+        <Button type="button" variant="secondary" size="sm" className="mt-2 ml-11 px-3 text-sm" onClick={() => onNavigate(instructorSubmissionPath(entry.submissionId, { from: 'course', courseId, date: dateKey ?? undefined }))}>View answers</Button>
       ) : null}
     </li>
   )
@@ -234,7 +178,7 @@ export function CourseDetailFormsPanel({
             }
           />
         ) : (
-          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <ul className="stagger grid grid-cols-1 gap-3 md:grid-cols-2">
             {courseTemplates.map((template) => (
               <li key={template.id}>
                 <button
