@@ -48,6 +48,7 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
   const calendarError = calendar.error, agendaError = agenda.error
   const courses = calendar.data?.courses ?? calendar.lastData?.courses ?? []
   const all = calendar.data?.sessions ?? []
+  const unassigned = (calendar.data?.unassigned ?? calendar.lastData?.unassigned ?? []).filter(row => !courseId || row.courseId === courseId)
 
   useEffect(() => {
     if (rawDate !== date || (rawView && !['day', 'week', 'month'].includes(rawView))) replace(currentPath)
@@ -192,6 +193,14 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
         facilityLabel={location || (locations.length === 1 ? locations[0] : 'Your schedule')}
         dateLabel={calendarDateLabel(date, { weekday: 'long', month: 'short', day: 'numeric' })}
         metrics={{ sessionCount: assigned.filter(s => !s.cancelled).length, swimmerCount: new Set(daily.filter(s => !s.cancelled).flatMap(s => s.childIds)).size, safetyFlags: alertCount }}/>
+      {unassigned.length > 0 && <section aria-label="Students without a weekly time" className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+        <h2 className="flex items-center gap-2 text-sm font-bold text-amber-950"><MaterialIcon name="pending_actions" size={20}/>Students without a weekly time</h2>
+        <p className="mt-1 text-sm text-amber-950">They won’t appear on your calendar or roster until you choose one.</p>
+        <ul className="mt-3 grid gap-2">{unassigned.map(row => <li key={row.courseId} className="flex flex-wrap items-center justify-between gap-2">
+          <span className="min-w-0 text-sm text-slate-900"><strong>{courses.find(c => c.id === row.courseId)?.name}</strong> · {row.count} {row.count === 1 ? 'student' : 'students'}</span>
+          <Button size="sm" variant="secondary" onClick={() => onNavigate(instructorCourseDetailPath(row.courseId, { tab: 'schedule', from: 'deck', returnTo: currentPath }))}>Choose a time</Button>
+        </li>)}</ul>
+      </section>}
       {(requestsLoading || loadError || reviewError || bookingRequests.length > 0) && <section id="incoming-bookings" aria-label="Incoming bookings" className="grid min-w-0 scroll-mt-24 gap-3 rounded-2xl border border-slate-100 bg-white p-4 text-slate-900 shadow-sm sm:p-5">
         {(loadError || reviewError) && <AlertMessage>{loadError || reviewError}</AlertMessage>}
         {requestsLoading && !bookingRequests.length ? <SkeletonCards layout="session" count={1} label="Loading incoming bookings…" /> : incoming.map(bookingRow)}

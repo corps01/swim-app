@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { CoursePaymentScheduleSummary } from '../../components/home/CourseContextBanner'
 import {
   AlertMessage,
+  Disclosure,
   EmptyState,
   MaterialIcon,
 } from '../../components/ui'
@@ -232,7 +233,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                       <span className="min-w-0"><span className="block text-xs font-semibold uppercase tracking-wide text-slate-600">Price &amp; terms</span><span className="mt-0.5 block break-words text-sm font-medium text-slate-900">{meta.price == null ? 'Price not set' : `${money(meta.price, meta.currency)} / Session`}{meta.paymentTermsNotes?.trim() ? ` · ${meta.paymentTermsNotes.trim()}` : ''}</span></span>
                     </li>
                   </ul>
-                  {meta.paymentSchedule ? <CoursePaymentScheduleSummary paymentSchedule={meta.paymentSchedule} currency={meta.currency} /> : null}
+                  {meta.paymentSchedule ? <Disclosure title="Payment schedule" icon="receipt_long"><CoursePaymentScheduleSummary paymentSchedule={meta.paymentSchedule} currency={meta.currency} /></Disclosure> : null}
                 </div>
               </div>
             </section>

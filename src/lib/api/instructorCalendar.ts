@@ -1,10 +1,9 @@
-import { fetchInstructorCourse, fetchInstructorCourses } from './courses'
+import { fetchInstructorCourse, fetchInstructorCourses, type InstructorCourse } from './courses'
 import { getSupabaseClient } from '../supabase'
 import { formatAppError, throwIfSupabaseError } from '../errors'
 import { isCalendarDateKey } from '../timeZone/calendar'
 import { normalizeClock } from '../courseSchedule'
 import { buildInstructorCalendar, calendarDates, type InstructorCalendarSource, type CalendarSession } from '../instructorCalendar'
-import type { SwimCourse } from '../../types/course'
 
 type QueryError = { message: string; code?: string; details?: string; hint?: string }
 /** All rows, with stable ordering supplied by each caller; PostgREST defaults can truncate a roster. */
@@ -18,11 +17,20 @@ export async function readCalendarRows(query: (from: number, to: number) => Prom
   }
 }
 
-export async function fetchInstructorCalendar(instructorId: string, start: string, end: string, courseId?: string): Promise<{ courses: SwimCourse[]; sessions: CalendarSession[] }> {
+/** Enrolled students a timed Course can't place on any day, so no calendar or roster lists them. */
+function studentsWithoutTime(source: InstructorCalendarSource, courses: InstructorCourse[]): { courseId: string; count: number }[] {
+  const placed = new Set(source.assignments.map(row => `${row.courseId}:${row.childId}`))
+  return courses
+    .filter(course => course.slot_interval_minutes && course.status !== 'cancelled' && course.status !== 'completed' && source.rules.some(rule => rule.courseId === course.id))
+    .map(course => ({ courseId: course.id, count: new Set(source.enrollments.filter(row => row.courseId === course.id && !placed.has(`${row.courseId}:${row.childId}`)).map(row => row.childId)).size }))
+    .filter(row => row.count > 0)
+}
+
+export async function fetchInstructorCalendar(instructorId: string, start: string, end: string, courseId?: string): Promise<{ courses: InstructorCourse[]; sessions: CalendarSession[]; unassigned: { courseId: string; count: number }[] }> {
   calendarDates(start, end)
   const course = courseId ? await fetchInstructorCourse(courseId) : null
   const courses = courseId ? (course?.instructor_id === instructorId ? [course] : []) : await fetchInstructorCourses(instructorId)
-  if (!courses.length) return { courses, sessions: [] }
+  if (!courses.length) return { courses, sessions: [], unassigned: [] }
   const supabase = getSupabaseClient(), source: InstructorCalendarSource = { courses, rules: [], exceptions: [], enrollments: [], assignments: [] }
   // Keep URL filters bounded even for instructors with a large Course catalog.
   for (let offset = 0; offset < courses.length; offset += 80) {
@@ -46,7 +54,10 @@ export async function fetchInstructorCalendar(instructorId: string, start: strin
       if (time) source.assignments.push({ courseId: String(a.class_id), childId: String(a.child_id), day: Number(a.day_of_week), start: time })
     }
   }
-  return { courses, sessions: buildInstructorCalendar(source, start, end) }
+  // A closed Course has no places left to offer.
+  const closed = new Set(courses.filter(course => course.status === 'cancelled' || course.status === 'completed').map(course => course.id))
+  const sessions = buildInstructorCalendar(source, start, end).filter(session => !closed.has(session.courseId) || session.childIds.length > 0)
+  return { courses, sessions, unassigned: studentsWithoutTime(source, courses) }
 }
 
 export interface InstructorReminderStatus {

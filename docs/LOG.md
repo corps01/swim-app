@@ -1,5 +1,11 @@
 # LOG — what happened
 
+## 2026-12-28 — Live instructor review
+
+- Read every instructor screen on the live site without changing data. The camera button now sits on the profile photo.
+- Calendar names courses with enrolled students who have no weekly time. Before this they were missing from the calendar and roster while parents still got a check-in.
+- Closed courses no longer offer open places on the calendar. Course payment schedules collapse. The student page loads its records in parallel.
+
 ## 2026-12-28 — Interface pass and migration 60
 
 - Checked every family and instructor screen at 390px and 1280px with synthetic data, for full and new accounts. Fixed missing field outlines, sticky headers, mixed fonts, button shapes and colors, uneven spacing, empty states, a dark map and an overlapping form builder.

@@ -10,7 +10,7 @@ import {
 } from '../../../components/ui'
 import { instructorTimeSlotPath } from '../../../lib/appNavigation'
 import { instructorCourseDetailPath, instructorEditCoursePath } from '../../../lib/appNavigation'
-import { formatDaySpanLabel, weekdayListLabel } from '../../../lib/courseSchedule'
+import { formatDaySpanLabel } from '../../../lib/courseSchedule'
 import { slotDayCells, useCourseSlotData } from '../slots/useCourseSlotData'
 import { CourseWeeklySchedule } from '../../../components/instructor/CourseWeeklySchedule'
 
@@ -79,7 +79,7 @@ export function CourseDetailSchedulePanel({
             title="Session times"
             icon="view_timeline"
             count={board.slots.length}
-            description={`${board.slotIntervalMinutes}-minute sessions on ${weekdayListLabel(board.daysOfWeek)}. Choose a day and time to manage student assignments.`}
+            description={`${board.slotIntervalMinutes}-minute sessions on ${formatDaySpanLabel(board.daysOfWeek)}. Choose a day and time to manage student assignments.`}
           >
             <CourseWeeklySchedule
               rows={cellsBySlot}
@@ -94,7 +94,7 @@ export function CourseDetailSchedulePanel({
         </div>
       )}
       {!loading && !error && board && board.slotIntervalMinutes && board.daysOfWeek.length > 0 && board.slots.length > 0 && waiting.length > 0 ? (
-        <Disclosure title={`Unassigned students · ${waiting.length}`} icon="pending_actions">
+        <Disclosure defaultOpen title={`Unassigned students · ${waiting.length}`} icon="pending_actions">
           <p className="mb-3 text-sm text-slate-600">These enrolled students need a recurring Session time. Choose a name, then pick a time.</p>
           <ul className="flex flex-wrap gap-2">
             {waiting.map((swimmer) => (

@@ -96,7 +96,7 @@ export function InstructorRevenue({ payments, bookings, open, plans, refresh, up
                   <span className="mr-1 text-xs text-slate-600 md:hidden">{['Gross','Fee','Net','Refunded'][i]}</span>{amount(p[key])}
                 </td>)}
               <td className="text-xs"><p className="break-all font-mono md:min-w-24">{p.paypal_capture_id || '—'}</p>
-                <span className={'mt-1 inline-block rounded-full px-2 py-1 font-medium '+(p.webhook_verified?'bg-emerald-50 text-emerald-800':'bg-surface-container text-slate-600')}>Webhook {p.webhook_verified?'verified':'unverified'}</span></td>
+                <span className={'mt-1 inline-block rounded-full px-2 py-1 font-medium '+(p.webhook_verified?'bg-emerald-50 text-emerald-800':'bg-surface-container text-slate-600')}>{p.webhook_verified?'Confirmed by PayPal':'Not confirmed'}</span></td>
               <td><span className={'inline-block rounded-full px-2.5 py-1 text-xs font-bold capitalize '+(tones[p.status] || 'bg-slate-100')}>{p.status}</span></td>
             </tr>)}
           </tbody>

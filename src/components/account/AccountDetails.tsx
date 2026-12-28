@@ -68,7 +68,7 @@ export function AccountDetails({ role, onNavigate, onSignOut }: AccountPageProps
       roleLabel={role === 'parent' ? 'Parent account' : 'Instructor account'}
       avatarUrl={avatarUrl}
       onAvatarChange={changeAvatar}
-      actions={<button type="button" onClick={() => onNavigate(SETTINGS_PATH)} className="inline-flex w-full justify-center sm:w-auto min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"><MaterialIcon name="settings" size={18} />Settings</button>}
+      actions={<button type="button" onClick={() => onNavigate(SETTINGS_PATH)} className="inline-flex w-full justify-center min-[440px]:w-auto min-h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"><MaterialIcon name="settings" size={18} />Settings</button>}
     >
 
       {photoError && <p role="alert" className="mb-4 text-sm text-red-700">{role === 'parent' ? parentErrorMessage(photoError) : photoError}</p>}

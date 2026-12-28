@@ -102,53 +102,44 @@ export async function fetchInstructorStudent(childId: string): Promise<Instructo
   throwIfSupabaseError(authError)
   if (!user) throw new Error('You must be signed in.')
 
-  const { data: links, error: linksError } = await supabase
-    .from('child_instructor_relationships')
-    .select('class_id, slot_start_time')
-    .eq('instructor_id', user.id)
-    .eq('child_id', childId)
-    .eq('status', 'active')
+  const [{ data: links, error: linksError }, { data: child, error: childError }, { data: parentLinks, error: parentError }] = await Promise.all([
+    supabase.from('child_instructor_relationships').select('class_id, slot_start_time')
+      .eq('instructor_id', user.id).eq('child_id', childId).eq('status', 'active'),
+    supabase.from('children').select('id, first_name, last_name, date_of_birth, notes, avatar_path')
+      .eq('id', childId).maybeSingle(),
+    supabase.from('parent_child_relationships').select('parent_id').eq('child_id', childId),
+  ])
   throwIfSupabaseError(linksError)
+  throwIfSupabaseError(childError)
 
   const courseIds = [...new Set((links ?? []).map((row) => row.class_id).filter((id): id is string => Boolean(id)))]
-  const assignmentsByCourse = await fetchSlotAssignments(courseIds, [childId])
-
-  const { data: child, error: childError } = await supabase
-    .from('children')
-    .select('id, first_name, last_name, date_of_birth, notes, avatar_path')
-    .eq('id', childId)
-    .maybeSingle()
-  throwIfSupabaseError(childError)
   if (!child || !(links ?? []).length) {
     return { profile: null, logs: [], cheerCounts: new Map(), todayFitness: null, healthDays: [], waivers: [] }
   }
 
-  const { data: parentLinks, error: parentError } = await supabase
-    .from('parent_child_relationships')
-    .select('parent_id')
-    .eq('child_id', childId)
   throwIfSupabaseError(parentError)
   const parentId = parentLinks?.[0]?.parent_id ?? null
 
+  const [assignmentsByCourse, parentResult, courseResult] = await Promise.all([
+    fetchSlotAssignments(courseIds, [childId]),
+    parentId ? supabase.from('profiles').select('full_name, phone').eq('id', parentId).maybeSingle() : null,
+    courseIds.length > 0
+      ? supabase.from('classes').select('id, name, location, schedule_details, timezone, slot_interval_minutes').in('id', courseIds)
+      : null,
+  ])
+
   let parentName = 'Parent'
   let parentPhone: string | null = null
-  if (parentId) {
-    const { data: parent, error: profileError } = await supabase
-      .from('profiles')
-      .select('full_name, phone')
-      .eq('id', parentId)
-      .maybeSingle()
+  if (parentResult) {
+    const { data: parent, error: profileError } = parentResult
     throwIfSupabaseError(profileError)
     if (parent?.full_name?.trim()) parentName = parent.full_name.trim()
     parentPhone = parent?.phone?.trim() || null
   }
 
   const courses: InstructorStudentCourse[] = []
-  if (courseIds.length > 0) {
-    const { data: courseRows, error: courseError } = await supabase
-      .from('classes')
-      .select('id, name, location, schedule_details, timezone, slot_interval_minutes')
-      .in('id', courseIds)
+  if (courseResult) {
+    const { data: courseRows, error: courseError } = courseResult
     throwIfSupabaseError(courseError)
     for (const row of courseRows ?? []) {
       courses.push({

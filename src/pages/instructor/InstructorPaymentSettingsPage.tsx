@@ -36,7 +36,7 @@ export function InstructorPaymentSettingsPage() {
                   <p className="mt-1 text-sm text-on-surface-variant">{provider.description}</p>
                 </div>
               </div>
-              <Button size="sm" className="mt-4 self-start" onClick={() => navigate(instructorPaymentProviderPath(provider.id))}>Set up {provider.label}</Button>
+              <Button size="sm" className="mt-4 self-start" onClick={() => navigate(instructorPaymentProviderPath(provider.id))}>{provider.id === 'paypal' ? 'Open PayPal connection' : `Set up ${provider.label}`}</Button>
             </Card>
           ))}
           <Card variant="outline">
