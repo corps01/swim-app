@@ -6,6 +6,7 @@
 - Every dropdown draws its own arrow, inset from the edge. Notification switches were invisible because Cladd's switch sizes are missing from the Tailwind build, so `Switch` is now drawn in the app.
 - Buttons had two layers of padding, which split labels on narrow phones. They now have one.
 - Pushed to `main` December 28.
+- Follow-up, pushed December 28: the calendar card’s Roster, Change and open-place buttons use 14px text and share the row on phones. Cladd’s own class merge drops custom sizes such as `text-label-sm`, so buttons need standard sizes such as `text-sm`.
 
 ## 2026-12-28 — Live instructor review
 

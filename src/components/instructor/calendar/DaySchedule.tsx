@@ -41,7 +41,7 @@ export function CalendarDayStrip({ date, sessions, loading = false, onDate }: {
         aria-label={`${calendarDateLabel(day, { weekday: 'long', month: 'short', day: 'numeric' })}, ${loading ? 'availability pending' : `${open} open places`}`}
         className={cn('flex min-h-16 !min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl py-1 text-xs transition-colors', active ? 'bg-[#0B2545] text-white shadow-sm' : 'bg-slate-50 text-slate-600 hover:bg-slate-100')}>
         <span className="flex flex-col items-center justify-center sm:flex-row sm:gap-1"><span className="text-[11px] sm:text-xs">{calendarDateLabel(day, { weekday: 'short' })}</span><strong className="text-base">{Number(day.slice(8))}</strong></span>
-        <span className={cn('text-center text-[11px] font-semibold leading-4 max-[359px]:w-7 sm:text-xs', !active && (open ? 'text-sky-800' : 'text-slate-500'))}>{!loading && open ? `${open} open` : '—'}</span>
+        <span className={cn('text-center text-[11px] font-semibold leading-4 max-[359px]:w-7 min-[360px]:max-sm:px-1 sm:text-xs', !active && (open ? 'text-sky-800' : 'text-slate-500'))}>{!loading && open ? `${open} open` : '—'}</span>
       </button>
     })}
     </div>
@@ -130,11 +130,11 @@ function SessionRow({ session: s, status, onOpen, onAssign, onReview, onChange, 
     <div className="min-w-0 px-3 py-3 sm:px-4">
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <div className="w-full min-w-0 sm:w-auto sm:flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="min-w-0 break-words text-sm font-bold text-slate-900">{s.courseName}</h3>{!s.cancelled && <span className={cn('whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold shadow-sm', full ? 'bg-primary text-on-primary' : 'bg-white text-sky-800')}>{full ? `Full · ${s.childIds.length}/${s.capacity}` : `${s.childIds.length}${s.capacity == null ? '' : `/${s.capacity}`} assigned`}</span>}</div><p className="break-words text-[11px] text-slate-500">{s.location}{s.locationDetail ? ` · ${s.locationDetail}` : ''}</p></div>
-        <div className="flex w-full flex-wrap items-center gap-1.5 pt-1 sm:w-auto sm:shrink-0 sm:justify-end sm:pt-0">
+        <div className="flex w-full flex-wrap items-center gap-2 pt-2 sm:w-auto sm:shrink-0 sm:justify-end sm:pt-0">
           {s.cancelled ? <Button size="sm" variant="ghost" onClick={() => onChange ? onChange(s) : onOpen(s)} className="rounded-lg px-3 text-xs text-sky-800">Edit change →</Button> : <>
-            {assignable && <Button size="sm" variant="secondary" onClick={() => onAssign(s)} aria-label={`Assign student to ${s.courseName}, ${formatTime12h(s.start)}, ${s.remaining} open places`} className="rounded-lg border-amber-200 bg-amber-50 px-3 text-label-sm text-amber-800 hover:bg-amber-100">+{s.remaining} open</Button>}
-            {onChange && <Button size="sm" variant="ghost" onClick={() => onChange(s)} className="rounded-lg px-3 text-label-sm text-sky-800 hover:bg-white">Change</Button>}
-            {s.childIds.length > 0 && <Button size="sm" onClick={() => onOpen(s)} aria-label={`Open roster for ${s.courseName}, ${formatTime12h(s.start)}`} trailingIcon={<MaterialIcon name="arrow_forward" size={15}/>} className="rounded-lg bg-primary px-3 text-label-sm text-on-primary hover:bg-primary">Roster</Button>}
+            {assignable && <Button size="sm" variant="secondary" onClick={() => onAssign(s)} aria-label={`Assign student to ${s.courseName}, ${formatTime12h(s.start)}, ${s.remaining} open places`} className="flex-auto whitespace-nowrap border-amber-200 bg-amber-50 px-3 text-sm text-amber-800 hover:bg-amber-100 sm:flex-none">+{s.remaining} open</Button>}
+            {onChange && <Button size="sm" variant="secondary" onClick={() => onChange(s)} className="flex-auto whitespace-nowrap px-3 text-sm sm:flex-none">Change</Button>}
+            {s.childIds.length > 0 && <Button size="sm" onClick={() => onOpen(s)} aria-label={`Open roster for ${s.courseName}, ${formatTime12h(s.start)}`} trailingIcon={<MaterialIcon name="arrow_forward" size={15}/>} className="flex-auto whitespace-nowrap px-3 text-sm sm:flex-none">Roster</Button>}
           </>}
         </div>
       </div>
