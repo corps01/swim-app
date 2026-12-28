@@ -52,8 +52,8 @@ export function InstructorRevenue({ payments, bookings, open, plans, refresh, up
         <dl className="grid grid-cols-2 gap-3">
           {[
             [PAYMENTS_DEMO ? 'Test net earnings' : 'Net earnings', net, 'After fees and refunds', 'col-span-2 bg-primary text-white'],
-            ['Total gross volume', amount(cents('gross_amount') / 100), captured.length + (captured.length === 1 ? ' payment' : ' payments'), 'bg-aqua-mist'],
-            ['Pending / unpaid', pending + unpaid, pending + ' in review · ' + unpaid + ' unpaid', 'bg-amber-50 text-amber-950'],
+            ['Total gross volume', amount(cents('gross_amount') / 100), captured.length + (captured.length === 1 ? ' payment' : ' payments'), 'bg-surface-dim'],
+            ['Pending / unpaid', pending + unpaid, pending + ' in review · ' + unpaid + ' unpaid', 'bg-surface-dim'],
             ['PayPal fees', fees, null, 'bg-surface-dim'],
             ['Refunded', amount(refunds / 100), null, 'bg-surface-dim'],
           ].map(([label,value,hint,style], index) => <div key={label} className={'flex min-w-0 flex-col gap-1 rounded-xl p-3 sm:p-4 ' + style}>

@@ -85,10 +85,10 @@ export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) 
                         {row.next_session ? `Next Session ${new Date(row.next_session).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: row.timezone })}` : 'No upcoming Session'}
                       </p>
                     </div>
-                    {confirm === row.enrollment_id && tooLate ? <div className="rounded-xl bg-amber-50 p-3">
+                    {confirm === row.enrollment_id && tooLate ? <div className="rounded-xl bg-slate-100 p-3">
                       <p className="text-sm text-amber-950">It’s too late to cancel before the next Session. {row.instructor_name} asks for {row.cancellation_cutoff_hours} hours’ notice. Contact them, or try again after that Session.</p>
                       <Button variant="secondary" className="mt-3" onClick={() => setConfirm('')}>OK</Button>
-                    </div> : confirm === row.enrollment_id ? <div className="rounded-xl bg-amber-50 p-3">
+                    </div> : confirm === row.enrollment_id ? <div className="rounded-xl bg-slate-100 p-3">
                       <p className="text-sm text-amber-950">This removes {row.child_name} from the whole course. {row.cancellation_cutoff_hours > 0 ? `You can cancel up to ${row.cancellation_cutoff_hours} hours before the next Session. ` : ''}Payments aren’t refunded automatically, so ask your instructor about a refund.</p>
                       <div className="mt-3 flex flex-wrap gap-2">
                         <Button disabled={busy === row.enrollment_id} onClick={() => void cancel(row)}>{busy === row.enrollment_id ? 'Cancelling…' : 'Yes, cancel'}</Button>

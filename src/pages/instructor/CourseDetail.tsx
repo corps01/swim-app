@@ -238,7 +238,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
               </div>
             </section>
 
-            {status === 'cancelled' ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3"><p className="text-sm text-amber-900">This Course is cancelled. Families cannot book it.</p><ActionButton variant="secondary" onClick={() => onNavigate(instructorCourseWaitlistPath(courseId))}>Reopen options</ActionButton></div> : null}
+            {status === 'cancelled' ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-100 p-3"><p className="text-sm text-slate-900">This Course is cancelled. Families cannot book it.</p><ActionButton variant="secondary" onClick={() => onNavigate(instructorCourseWaitlistPath(courseId))}>Reopen options</ActionButton></div> : null}
 
             <CourseDetailTabBar active={activeTab} onSelect={selectTab} />
 

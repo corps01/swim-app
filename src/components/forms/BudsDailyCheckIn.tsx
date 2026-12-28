@@ -165,7 +165,7 @@ export function BudsDailyCheckIn({
         <button
           type="button"
           onClick={onCloneYesterday}
-          className="interactive-card flex items-center justify-between gap-3 rounded-xl border border-primary/25 bg-primary-fixed/30 px-4 py-3 text-left"
+          className="interactive-card flex items-center justify-between gap-3 rounded-xl border border-border bg-white px-4 py-3 text-left"
         >
           <span>
             <span className="block text-label-md font-bold text-on-surface">Copy previous check-in</span>
@@ -207,7 +207,7 @@ export function BudsDailyCheckIn({
                       onClick={() => onAnswer(question.questionId, choice)}
                       className={cn(
                         'flex h-14 items-center justify-center gap-2 rounded-lg border border-slate-300 text-label-lg active:scale-95',
-                        selected ? 'border-primary bg-primary text-on-primary' : 'bg-surface-container-low text-on-surface-variant',
+                        selected ? 'border-primary bg-primary text-on-primary' : 'border-slate-300 bg-white text-slate-900',
                       )}
                     >
                       <MaterialIcon

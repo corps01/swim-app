@@ -697,25 +697,25 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
             ) : slotChecking ? (
               <p className="text-sm text-slate-500">Checking your session time…</p>
             ) : slotOpenDays && slotOpenDays.length > 0 ? (
-              <div className="flex items-start gap-3 rounded-xl border border-emerald-400 bg-emerald-50 px-4 py-3">
+              <div className="flex items-start gap-3 rounded-xl bg-slate-100 px-4 py-3">
                 <MaterialIcon name="schedule" size={20} className="mt-0.5 shrink-0 text-emerald-700" />
                 <div>
-                  <p className="font-semibold text-emerald-800">
+                  <p className="font-semibold text-slate-900">
                     Every week: {weekdayListLabel(slotOpenDays)} at {formatTime12h(slotStart)}
                   </p>
-                  <p className="text-sm text-emerald-800">This time is reserved once enrollment is complete.</p>
+                  <p className="text-sm text-slate-600">This time is reserved once enrollment is complete.</p>
                 </div>
               </div>
             ) : slotOpenDays ? (
-              <div className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-                <p className="text-sm text-amber-900">
+              <div className="flex flex-col gap-2 rounded-xl bg-slate-100 px-4 py-3">
+                <p className="text-sm text-slate-700">
                   The {formatTime12h(slotStart)} session time is already taken. Ask your instructor for a new link, or join
                   the course without a session time and your instructor will choose one.
                 </p>
                 <button
                   type="button"
                   onClick={joinWithoutSlot}
-                  className="inline-flex h-9 items-center self-start rounded-lg border border-amber-300 bg-white px-3 text-sm font-semibold text-amber-900 hover:bg-amber-100"
+                  className="inline-flex h-9 items-center self-start rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 hover:bg-slate-50"
                 >
                   Join without a session time
                 </button>
@@ -765,7 +765,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
                   {waitlistBusy ? 'Joining waitlist…' : `Join waitlist${childDisplayName ? ` for ${childDisplayName}` : ''}`}
                 </Button>
               ) : null}
-              {waitlistMessage ? <div role="status" className="grid gap-2"><p className="font-semibold text-emerald-800">{waitlistMessage}</p>
+              {waitlistMessage ? <div role="status" className="grid gap-2"><p className="font-semibold text-slate-900">{waitlistMessage}</p>
                 <Button type="button" variant="secondary" onClick={() => navigate(PARENT_WAITLIST_PATH)}>View my waitlists</Button></div> : null}
               {waitlistError ? <p role="alert" className="text-sm text-red-800">{parentErrorMessage(waitlistError)}</p> : null}
             </div>
@@ -787,7 +787,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
 
       {step === 'success' && successResult ? (
         <div className="flex flex-col gap-4">
-          <div className="rounded-3xl border border-secondary/30 bg-secondary-container/30 p-6 text-center">
+          <div className="rounded-2xl border border-border bg-white p-6 text-center">
             <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-secondary text-on-secondary">
               <MaterialIcon name="check_circle" size={32} filled />
             </div>

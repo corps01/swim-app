@@ -74,7 +74,7 @@ export function CourseDetailSchedulePanel({
         />
       ) : (
         <div className="flex flex-col gap-3">
-          {selectedChild ? <p role="status" className="rounded-xl border border-primary/20 bg-primary/5 px-3 py-2 text-sm text-on-surface">Choose the new recurring weekly time for <strong>{selectedChild.firstName} {selectedChild.lastName}</strong>.</p> : null}
+          {selectedChild ? <p role="status" className="rounded-xl bg-slate-100 px-3 py-2 text-sm text-on-surface">Choose the new recurring weekly time for <strong>{selectedChild.firstName} {selectedChild.lastName}</strong>.</p> : null}
           <SectionCard
             title="Session times"
             icon="view_timeline"

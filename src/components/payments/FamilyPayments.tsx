@@ -100,8 +100,8 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
               }}>Review bookings</Button>}
           </div>
           {[
-            [PAYMENTS_DEMO ? 'Test total paid' : 'Total paid',usd(paid / 100),'bg-aqua-mist'],
-            ['In review',rows.filter(r=>r.status==='In review').length,'bg-amber-50 text-amber-950'],
+            [PAYMENTS_DEMO ? 'Test total paid' : 'Total paid',usd(paid / 100),'bg-surface-dim'],
+            ['In review',rows.filter(r=>r.status==='In review').length,'bg-surface-dim'],
             ['Refunded',usd(refunded / 100),'bg-surface-dim'],
             ['Processing',rows.filter(r=>r.status==='Processing').length,'bg-surface-dim'],
           ].map(([label,value,style])=><div key={label} className={'flex min-w-0 flex-col gap-1 rounded-xl p-3 sm:p-4 '+style}>

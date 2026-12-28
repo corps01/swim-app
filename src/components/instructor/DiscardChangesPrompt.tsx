@@ -14,9 +14,9 @@ export function DiscardChangesPrompt({ title = 'Discard unsaved changes?', descr
     section.current?.scrollIntoView({ block: 'center' })
     section.current?.focus({ preventScroll: true })
   }, [])
-  return <section ref={section} tabIndex={-1} role="alert" aria-label={title} className="rounded-2xl border border-error/30 bg-error-container/30 p-4 outline-none">
-    <h2 className="text-headline-sm text-on-error-container">{title}</h2>
-    <p className="mt-1 text-body-sm text-on-error-container">{description}</p>
+  return <section ref={section} tabIndex={-1} role="alert" aria-label={title} className="rounded-2xl bg-slate-100 p-4 outline-none">
+    <h2 className="text-headline-sm text-slate-900">{title}</h2>
+    <p className="mt-1 text-body-md text-slate-600">{description}</p>
     <div className="mt-3 flex flex-wrap gap-2">
       <Button type="button" onClick={onKeep}>Keep editing</Button>
       <Button type="button" variant="secondary" onClick={onDiscard}>{confirmLabel}</Button>

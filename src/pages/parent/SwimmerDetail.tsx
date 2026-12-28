@@ -351,7 +351,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
                               type="button"
                               aria-label={`Sign ${form.title} for ${course.courseName ?? 'course'}`}
                               onClick={() => onNavigate(parentQuestionnairePath(childId, course.courseId!, form.templateId))}
-                              className="interactive-card flex min-h-11 w-full items-center gap-3 rounded-lg bg-amber-50 px-3 py-3 text-left hover:bg-amber-100"
+                              className="interactive-card flex min-h-11 w-full items-center gap-3 rounded-lg bg-slate-100 px-3 py-3 text-left hover:bg-slate-200"
                             >
                               <MaterialIcon name="description" size={20} className="shrink-0 text-amber-700" />
                               <span className="min-w-0 flex-1">

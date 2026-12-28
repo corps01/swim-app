@@ -90,7 +90,7 @@ export function InstructorPaymentProviderPage() {
           <Button size="md" className="mt-5" onClick={previewAuthorization} leadingIcon={<MaterialIcon name="open_in_new" size={18} />}>
             {connected ? `Preview ${provider.label} reconnection` : `Preview ${provider.label} authorization`}
           </Button>
-          {notice ? <p role="status" className="mt-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">{notice}</p> : null}
+          {notice ? <p role="status" className="mt-3 rounded-xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-900">{notice}</p> : null}
         </Card>
 
         <Card variant="muted">

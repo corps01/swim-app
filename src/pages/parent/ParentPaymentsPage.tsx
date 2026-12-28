@@ -40,7 +40,7 @@ export function ParentPaymentDemoPage() {
           ))}
         </div>
 
-        <Card variant="outline" className="border-amber-200">
+        <Card variant="outline">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-800"><MaterialIcon name="schedule" size={20} /></span><div><p className="font-bold text-slate-900">Your next payment is coming up</p><p className="mt-1 text-sm text-slate-600">Ava’s Foundations balance of $375 is due December 15.</p></div></div>
             <Button size="md" onClick={() => navigate(parentPaymentCheckoutPath('ava-foundations', import.meta.env.DEV))} leadingIcon={<MaterialIcon name="open_in_new" size={17} />}>{import.meta.env.DEV ? 'Preview hosted checkout' : 'Open hosted checkout'}</Button>

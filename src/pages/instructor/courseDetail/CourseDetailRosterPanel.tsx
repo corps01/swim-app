@@ -131,7 +131,7 @@ export function CourseDetailRosterPanel({
       <BookingControls key={courseId} course={courseId}/><BookingLedger course={courseId}/>
       {error ? <AlertMessage>{error}</AlertMessage> : null}
       {rosterError ? <div className="space-y-2"><AlertMessage>{rosterError}</AlertMessage><ActionButton variant="secondary" onClick={() => void onRosterChanged()}>Retry roster</ActionButton></div> : null}
-      {justAdded && slotIntervalMinutes ? <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm text-on-surface"><span>{justAdded.name} is enrolled but has no weekly time yet.</span><ActionButton onClick={() => chooseTime(justAdded.childId)}>Choose a weekly time</ActionButton></div> : null}
+      {justAdded && slotIntervalMinutes ? <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-100 p-3 text-sm text-on-surface"><span>{justAdded.name} is enrolled but has no weekly time yet.</span><ActionButton onClick={() => chooseTime(justAdded.childId)}>Choose a weekly time</ActionButton></div> : null}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         {rosterLoading ? <LoadingSkeleton label="Loading enrollment count" className="block shrink-0" inline><span className="block h-11 w-28 rounded-lg bg-aqua-mist" /></LoadingSkeleton>
           : rosterError && roster.length === 0 ? null : <span className={cn('inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-full px-3 text-sm font-semibold', overCapacity ? 'bg-amber-100 text-amber-900' : 'bg-secondary-fixed text-on-secondary-fixed-variant')}>

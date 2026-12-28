@@ -1,5 +1,9 @@
 # LOG — what happened
 
+## 2026-12-28 — Colored-outline cards removed
+
+- The user disliked cards with a colored outline over a pale tint. Notices, errors and health notes are now neutral gray with a colored icon. Booking requests, check-in cards and calendar rows are plain white cards. Calendar badges lost their outlines. Pushed December 28.
+
 ## 2026-12-28 — Calmer look across the app
 
 - Method from a design video the user shared: one text scale, strong color only for actions, simpler layouts, light motion.

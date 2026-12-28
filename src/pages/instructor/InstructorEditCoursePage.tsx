@@ -382,12 +382,12 @@ function CourseEditWorkspace({
             />
           </div>
           {error ? <AlertMessage>{error}</AlertMessage> : null}
-          {savedMessage ? <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900"><svg aria-hidden="true" className="saved-check mr-2 inline size-5" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" fill="none" stroke="currentColor" strokeWidth="3" pathLength="1" /></svg>{savedMessage}</p> : null}
+          {savedMessage ? <p role="status" className="rounded-xl bg-slate-100 px-4 py-3 text-sm font-medium text-slate-900"><svg aria-hidden="true" className="saved-check mr-2 inline size-5" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" fill="none" stroke="currentColor" strokeWidth="3" pathLength="1" /></svg>{savedMessage}</p> : null}
 
-          <button type="button" onClick={onOpenSessions} className="interactive-card flex min-h-20 w-full items-center gap-3 rounded-2xl bg-emerald-50 p-4 text-left transition-colors hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white text-emerald-800"><MaterialIcon name="view_timeline" size={22}/></span>
-            <span className="min-w-0 flex-1"><span className="block font-semibold text-emerald-950">Sessions</span><span className="block text-sm text-emerald-900">Place students into session times and share each time’s QR code.</span></span>
-            <MaterialIcon name="chevron_right" size={22} className="shrink-0 text-emerald-800"/>
+          <button type="button" onClick={onOpenSessions} className="interactive-card flex min-h-20 w-full items-center gap-3 rounded-2xl border-border bg-white p-4 text-left transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><MaterialIcon name="view_timeline" size={22}/></span>
+            <span className="min-w-0 flex-1"><span className="block font-semibold text-slate-900">Sessions</span><span className="block text-sm text-slate-600">Place students into session times and share each time’s QR code.</span></span>
+            <MaterialIcon name="chevron_right" size={22} className="shrink-0 text-slate-500"/>
           </button>
         </div>
 

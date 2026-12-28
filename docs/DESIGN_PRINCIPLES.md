@@ -93,8 +93,8 @@ Use the [Discover instructor profile](../src/pages/parent/discover/DiscoverProfi
 | Links, active tab, accent text | `text-sky-800` (icons `text-slate-500`, icon chips `bg-sky-50`) |
 | Body / secondary / tertiary text | `text-slate-900` / `text-slate-600` / `text-slate-500` |
 | Positive | `emerald` (banner `bg-emerald-600`, badge `bg-emerald-100 text-emerald-800`) |
-| Needs attention | `amber` (banner `bg-amber-400 text-amber-950`, badge `bg-amber-100 text-amber-900`, highlight `bg-amber-50`, `border-amber-200`) |
-| Danger | `red` (banner `bg-red-600`, destructive button `bg-red-600 hover:bg-red-700`, alert `bg-red-50 border-red-200 text-red-800`) |
+| Needs attention | `amber` (banner `bg-amber-400 text-amber-950`, badge `bg-amber-100 text-amber-900`) |
+| Danger | `red` (banner `bg-red-600`, destructive button `bg-red-600 hover:bg-red-700`, alert: see `AlertMessage`) |
 | Neutral / unknown | `bg-slate-700 text-white` (banner) |
 
 > The rest of the app still uses the Material 3 tokens in `tailwind.config.js` (`surface-container-*`, `on-surface-variant`, `primary`, …). When a view is redesigned, move it to the palette above; don't mix both systems inside one screen.
@@ -311,7 +311,7 @@ Replace the trigger with two buttons on the same line: a ghost **Keep** (`text-s
 | --- | --- |
 | Loading | Centered `text-sm text-slate-500` sentence ("Loading swimmer…") |
 | Empty | `<EmptyState title description action />` (dashed `rounded-2xl` card, title, next step, optional button) |
-| Error | `<AlertMessage>` (`role="alert"`, `rounded-xl border border-red-200 bg-red-50`) |
+| Error | `<AlertMessage>` (`role="alert"`, neutral block with a red icon) |
 | Not found / no access | Plain card with one sentence explaining why |
 
 ---

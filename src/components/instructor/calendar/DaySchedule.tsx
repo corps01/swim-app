@@ -83,10 +83,10 @@ export function CalendarStatusBar({ sessions, agenda, checking, agendaError, rem
     <strong className="inline-flex items-center gap-1 text-slate-600"><MaterialIcon name="fact_check" size={16}/>Check-ins</strong>
     {checking ? <LoadingSkeleton label="Checking check-in status"><div className="h-5 w-20 rounded-lg bg-aqua-mist" /></LoadingSkeleton>
       : !known ? <span className="text-slate-500">Status unavailable</span> : <>
-      {budsRequired > 0 && <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700"><MaterialIcon name="check_circle" size={13}/>{cleared} cleared</span>}
-      {flagged > 0 && <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-red-200 bg-red-50 px-2 py-0.5 font-semibold text-red-700"><MaterialIcon name="priority_high" size={13}/>{flagged} to review</span>}
-      {missing > 0 && <span className="whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">{missing} missing</span>}
-      {forms > 0 && <span className="whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-amber-800">{forms} {forms === 1 ? 'form' : 'forms'} missing</span>}
+      {budsRequired > 0 && <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700"><MaterialIcon name="check_circle" size={13}/>{cleared} cleared</span>}
+      {flagged > 0 && <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-red-50 px-2 py-0.5 font-semibold text-red-700"><MaterialIcon name="priority_high" size={13}/>{flagged} to review</span>}
+      {missing > 0 && <span className="whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">{missing} missing</span>}
+      {forms > 0 && <span className="whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">{forms} {forms === 1 ? 'form' : 'forms'} missing</span>}
       {!entries.length ? <span className="text-slate-500">No assigned students</span> : !flagged && !missing && !forms ? <span className="text-slate-600">{states.some(s => !s.due) ? 'Due on Session day' : budsRequired ? 'Checks up to date' : 'No daily check-in assigned'}</span> : null}
     </>}
     <span className="hidden h-3 border-l border-slate-200 sm:block" aria-hidden="true"/>
@@ -121,7 +121,7 @@ function SessionRow({ session: s, status, onOpen, onAssign, onReview, onChange, 
   const zone = showZone ? calendarSessionZoneLabel(s) : null
   const failed = !status.remindersLoading && !status.reminderError ? status.reminders.filter(r => r.courseId === s.courseId && s.childIds.includes(r.childId) && r.date === s.date).reduce((n, r) => n + r.failed, 0) : 0
   return <article aria-label={`${s.courseName}, ${formatTimeRange12h(s.start, s.end)}${s.cancelled ? ', cancelled' : ''}`}
-    className={cn('relative mx-2 my-2 grid grid-cols-[4.75rem_minmax(0,1fr)] overflow-hidden rounded-2xl border shadow-sm sm:mx-3 sm:grid-cols-[5.75rem_minmax(0,1fr)]', s.cancelled ? 'border-slate-200 bg-slate-50' : flagged ? 'border-red-200 bg-red-50/60' : !s.childIds.length && assignable ? 'border-amber-200 bg-amber-50/70' : 'border-slate-200 bg-white')}>
+    className={cn('relative mx-2 my-2 grid grid-cols-[4.75rem_minmax(0,1fr)] overflow-hidden rounded-2xl border shadow-sm sm:mx-3 sm:grid-cols-[5.75rem_minmax(0,1fr)]', s.cancelled ? 'border-slate-200 bg-slate-50' : !s.childIds.length && assignable ? 'border-dashed border-slate-300 bg-white' : 'border-slate-200 bg-white')}>
     <div className="px-2.5 py-3 pl-4 sm:px-3 sm:pl-5">
       <p className="whitespace-nowrap text-[11px] font-bold text-slate-900">{formatTime12h(s.start)}</p>
       <p className="whitespace-nowrap text-[11px] text-slate-500">{formatTime12h(s.end)}</p>
@@ -132,7 +132,7 @@ function SessionRow({ session: s, status, onOpen, onAssign, onReview, onChange, 
         <div className="w-full min-w-0 sm:w-auto sm:flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="min-w-0 break-words text-sm font-bold text-slate-900">{s.courseName}</h3>{!s.cancelled && <span className={cn('whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold', full ? 'bg-slate-100 text-slate-700' : 'bg-emerald-50 text-emerald-800')}>{full ? `Full · ${s.childIds.length}/${s.capacity}` : `${s.childIds.length}${s.capacity == null ? '' : `/${s.capacity}`} assigned`}</span>}</div><p className="break-words text-[11px] text-slate-500">{s.location}{s.locationDetail ? ` · ${s.locationDetail}` : ''}</p></div>
         <div className="flex w-full flex-wrap items-center gap-1.5 pt-2 sm:w-auto sm:shrink-0 sm:justify-end sm:pt-0">
           {s.cancelled ? <Button size="sm" variant="ghost" onClick={() => onChange ? onChange(s) : onOpen(s)} className="rounded-lg px-3 text-xs text-sky-800">Edit change →</Button> : <>
-            {assignable && <Button size="sm" variant="secondary" onClick={() => onAssign(s)} aria-label={`Assign student to ${s.courseName}, ${formatTime12h(s.start)}, ${s.remaining} open places`} className="flex-auto whitespace-nowrap border-amber-200 bg-amber-50 px-3 text-sm text-amber-800 hover:bg-amber-100 sm:flex-none">+{s.remaining} open</Button>}
+            {assignable && <Button size="sm" variant="secondary" onClick={() => onAssign(s)} aria-label={`Assign student to ${s.courseName}, ${formatTime12h(s.start)}, ${s.remaining} open places`} className="flex-auto whitespace-nowrap px-2 text-sm sm:px-3 sm:flex-none">+{s.remaining} open</Button>}
             {onChange && <Button size="sm" variant="secondary" onClick={() => onChange(s)} className="flex-auto whitespace-nowrap px-2 text-sm sm:flex-none sm:px-3">Change</Button>}
             {s.childIds.length > 0 && <Button size="sm" onClick={() => onOpen(s)} aria-label={`Open roster for ${s.courseName}, ${formatTime12h(s.start)}`} trailingIcon={<span className="inline-flex max-[359px]:hidden"><MaterialIcon name="arrow_forward" size={15}/></span>} className="flex-auto whitespace-nowrap px-2 text-sm sm:flex-none sm:px-3">Roster</Button>}
           </>}
@@ -141,10 +141,10 @@ function SessionRow({ session: s, status, onOpen, onAssign, onReview, onChange, 
       <div className="mt-2 flex flex-wrap items-center gap-1 text-[11px] leading-4 empty:hidden">
         {s.cancelled ? <span className="rounded bg-slate-200/60 px-1.5 text-slate-600">Cancelled</span> : <>
           {s.changed && <span className="rounded bg-slate-100 px-1.5 text-slate-600">Time changed</span>}
-          {known && ready.flagged.length > 0 && <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-red-200 bg-red-50 px-2 py-0.5 font-semibold text-red-700"><MaterialIcon name="priority_high" size={12}/>{ready.flagged.length} to review</span>}
-          {known && ready.missingBuds.length > 0 && <span className="whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-amber-800">{ready.missingBuds.length} {ready.missingBuds.length === 1 ? 'check-in' : 'check-ins'} missing</span>}
-          {known && ready.missingForms.length > 0 && <span className="whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-amber-800">{ready.missingForms.length} {ready.missingForms.length === 1 ? 'form' : 'forms'} missing</span>}
-          {failed > 0 && <span className="whitespace-nowrap rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-red-700">{failed} {failed === 1 ? 'reminder' : 'reminders'} not delivered</span>}
+          {known && ready.flagged.length > 0 && <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-red-50 px-2 py-0.5 font-semibold text-red-700"><MaterialIcon name="priority_high" size={12}/>{ready.flagged.length} to review</span>}
+          {known && ready.missingBuds.length > 0 && <span className="whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">{ready.missingBuds.length} {ready.missingBuds.length === 1 ? 'check-in' : 'check-ins'} missing</span>}
+          {known && ready.missingForms.length > 0 && <span className="whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">{ready.missingForms.length} {ready.missingForms.length === 1 ? 'form' : 'forms'} missing</span>}
+          {failed > 0 && <span className="whitespace-nowrap rounded-full bg-red-50 px-2 py-0.5 text-red-700">{failed} {failed === 1 ? 'reminder' : 'reminders'} not delivered</span>}
           {s.childIds.length > 0 && !known && <span className="text-slate-500">{status.checking ? 'Checking check-ins…' : 'Check-in status unavailable'}</span>}
         </>}
       </div>
@@ -152,7 +152,7 @@ function SessionRow({ session: s, status, onOpen, onAssign, onReview, onChange, 
         <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-1.5 rounded text-xs text-slate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-800 [&::-webkit-details-marker]:hidden">
           <span className="flex shrink-0 -space-x-1">{students.slice(0, 2).map(student => <ProfileAvatar key={student.childId} firstName={student.firstName} lastName={student.lastName} size="xs"/>)}</span>
           <span className="min-w-28 flex-1 truncate">{students.slice(0, 2).map(student => `${student.firstName} ${student.lastName}`).join(' · ')}{students.length > 2 && ` +${students.length - 2}`}</span>
-          {students.some(student => student.budsRequired) && ready.due && <span className="flex shrink-0 items-center gap-1 text-[11px] font-semibold"><span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-emerald-700"><MaterialIcon name="check" size={11}/>{budsClearedCount} cleared</span>{budsMissingCount > 0 && <span className="whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-amber-800">{budsMissingCount} missing</span>}{budsReviewCount > 0 && <span className="whitespace-nowrap rounded-full border border-red-200 bg-red-50 px-1.5 py-0.5 text-red-700">{budsReviewCount} review</span>}</span>}
+          {students.some(student => student.budsRequired) && ready.due && <span className="flex shrink-0 items-center gap-1 text-[11px] font-semibold"><span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-1.5 py-0.5 text-emerald-700"><MaterialIcon name="check" size={11}/>{budsClearedCount} cleared</span>{budsMissingCount > 0 && <span className="whitespace-nowrap rounded-full bg-amber-50 px-1.5 py-0.5 text-amber-800">{budsMissingCount} missing</span>}{budsReviewCount > 0 && <span className="whitespace-nowrap rounded-full bg-red-50 px-1.5 py-0.5 text-red-700">{budsReviewCount} review</span>}</span>}
           {students.some(student => student.hasMedicalFlag) && <span aria-label="Medical note on file" title="Medical note on file"><MaterialIcon name="health_and_safety" size={14} className="text-amber-800"/></span>}
           <MaterialIcon name="expand_more" size={16} className="shrink-0 transition-transform group-open:rotate-180"/>
         </summary>

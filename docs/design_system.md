@@ -89,7 +89,8 @@ Migrated visual design tokens and aesthetic guidelines deterministically extract
 The front matter above and `tailwind.config.js` hold the values. Use them this way:
 
 - **Strong color means action.** Navy `primary` is for the main button, the selected day, unread counts and selected answers. Blue text (`text-sky-800`) means the text can be tapped.
-- **Status is a quiet tint.** Amber needs attention, emerald is positive, red is danger. Use the 50 or 100 shade behind dark text.
+- **Status color goes on the icon or a small badge.** Amber needs attention, emerald is positive, red is danger.
+- **Never pair a colored outline with a pale tint of the same color.** Notices, errors and health notes use `rounded-xl bg-slate-100` with a colored icon and no border. Cards that need an action are ordinary white cards. *Why: the outlined tint is a generic template look, and several on one page compete with the real action.*
 - **Course color is a small marker.** `CompactCourseHeader` shows a 12px square beside the name. One course page may use the full-color hero.
 - **People are soft tints.** Avatars use a 100 shade with dark initials, so they do not compete with buttons.
 - **No colored side stripes, gradient washes or colored glows.** *Why: they add emphasis to everything, so nothing stands out.*

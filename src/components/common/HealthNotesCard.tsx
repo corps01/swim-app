@@ -47,7 +47,7 @@ export function HealthNotesCard({ notes, emptyText, onEdit, variant = 'card', cl
         ) : null}
       </div>
       {text ? (
-        <p className="mt-3 whitespace-pre-wrap rounded-xl bg-amber-50 px-4 py-3 text-sm leading-relaxed text-slate-800">
+        <p className="mt-3 whitespace-pre-wrap rounded-xl bg-slate-100 px-4 py-3 text-sm leading-relaxed text-slate-800">
           {text}
         </p>
       ) : (

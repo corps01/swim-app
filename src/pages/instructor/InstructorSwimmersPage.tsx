@@ -72,7 +72,7 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
     <InstructorShell activeTab="swimmers" onNavigate={onNavigate} instructorName={instructorName} screenTitle={heading}>
       {courseIdFromUrl && filteredCourse ? (
         <div
-          className="mx-margin-screen mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/20 bg-primary-fixed/25 px-4 py-3"
+          className="mx-margin-screen mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-100 px-4 py-3"
           role="status"
         >
           <p className="text-body-sm text-on-surface">

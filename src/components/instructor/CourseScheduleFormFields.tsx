@@ -255,7 +255,7 @@ export function CourseScheduleFormFields({
           </select>
         </Field>
         {slotPreview}
-        <div className="rounded-xl border border-primary/20 bg-primary-fixed/25 px-4 py-3" role="status">
+        <div className="rounded-xl bg-slate-100 px-4 py-3" role="status">
           <p className="text-sm font-semibold text-on-surface">Planned teaching schedule</p>
           <p className="mt-1 text-sm text-on-surface-variant">
             {meetingDayCount != null
@@ -326,15 +326,15 @@ export function CourseScheduleFormFields({
       </FormSection> : null}
 
       {showSection('payment') ? <FormSection id="course-payment-heading" icon="payments" title="Course payment" description="Set what families are charged for each scheduled session. Payment Center reads this course pricing." compact={compact}>
-        <div className="rounded-2xl border border-primary/20 bg-primary-fixed/25 p-4 md:p-5">
+        <div>
           <Field id="price" label="Price per session (USD)" hint={price?.trim() ? 'Saved course price' : 'Not set yet'}>
             <div className="relative flex items-center">
               <span className="pointer-events-none absolute left-4 text-lg font-semibold text-primary">$</span>
-              <input id="price" type="text" inputMode="decimal" value={price ?? ''} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} onChange={(event) => onPriceChange?.(event.target.value)} placeholder="15.99" className="h-14 w-full rounded-2xl border border-primary/30 bg-surface-container-lowest px-4 pl-10 text-lg font-semibold text-on-surface outline-none transition focus:border-primary" />
+              <input id="price" type="text" inputMode="decimal" value={price ?? ''} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} onChange={(event) => onPriceChange?.(event.target.value)} placeholder="15.99" className="h-14 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-4 pl-10 text-lg font-semibold text-on-surface outline-none transition focus:border-primary" />
               <span className="pointer-events-none absolute right-4 text-sm font-medium text-on-surface-variant">/ session</span>
             </div>
           </Field>
-          <div className="mt-4 flex items-start gap-3 rounded-2xl bg-surface-container-lowest/80 px-4 py-3 text-sm leading-relaxed text-on-surface-variant" role="status">
+          <div className="mt-4 flex items-start gap-3 rounded-xl bg-slate-100 px-4 py-3 text-sm leading-relaxed text-on-surface-variant" role="status">
             <MaterialIcon name="receipt_long" size={19} className="mt-0.5 shrink-0 text-primary" />
             <p>{price?.trim() ? `Families will see $${price} USD per scheduled session in Payment Center.` : 'Add a price to show families what they will be charged for each scheduled session.'}</p>
           </div>

@@ -32,7 +32,7 @@ export function ParentPaymentCheckoutPage() {
           </div>
           <div className="mt-5 rounded-xl bg-slate-50 p-4"><div className="flex items-center justify-between gap-3"><span className="flex items-center gap-2 text-sm font-semibold text-slate-900"><MaterialIcon name="open_in_new" size={18} className="text-sky-800" />External provider checkout</span><StatusBadge tone="neutral">{handoffStarted ? 'Preview opened' : 'Not started'}</StatusBadge></div><p className="mt-2 text-sm leading-relaxed text-slate-600">Deep Goal will not collect your card details or mark this record paid until the provider confirms the result.</p></div>
           <Button size="md" className="mt-5" onClick={() => setHandoffStarted(true)} leadingIcon={<MaterialIcon name="lock" size={18} />}>{handoffStarted ? 'Provider handoff preview opened' : `Preview ${record.provider} checkout`}</Button>
-          {handoffStarted ? <p role="status" className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">Waiting for provider confirmation. This preview does not charge an account.</p> : null}
+          {handoffStarted ? <p role="status" className="mt-3 rounded-xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-900">Waiting for provider confirmation. This preview does not charge an account.</p> : null}
         </Card>
 
         <Card variant="muted">

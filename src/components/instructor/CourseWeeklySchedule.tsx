@@ -124,8 +124,8 @@ function ScheduleCellButton({ cell, onClick, showDay = false }: {
   const used = Math.max(0, cell.capacity - cell.remaining)
   return <button type="button" onClick={onClick} aria-label={`${weekdayShort(cell.day)}: ${names || 'Open'}, ${used} of ${cell.capacity} places assigned, ${cell.remaining} places open`}
     className={cn('flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-800',
-      !available ? 'border-primary/40 bg-primary-fixed/50 text-on-surface hover:bg-primary-fixed'
-        : names ? 'border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100' : 'border-dashed border-slate-300 bg-slate-50 text-slate-700 hover:border-slate-500 hover:bg-slate-100')}>
+      !available ? 'border-slate-200 bg-white text-on-surface hover:bg-slate-50'
+        : names ? 'border-slate-200 bg-white text-slate-900 hover:bg-slate-50' : 'border-dashed border-slate-300 bg-slate-50 text-slate-700 hover:border-slate-500 hover:bg-slate-100')}>
     <span className="flex min-w-0 items-center gap-1.5">
       {showDay ? <span className="shrink-0 font-semibold">{weekdayShort(cell.day)}</span> : null}
       {cell.swimmers.length > 0 ? <>

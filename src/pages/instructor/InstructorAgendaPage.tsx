@@ -136,14 +136,14 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
     const initials = r.swimmer_name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'S'
     const outcome = r.status === 'declined' ? 'Declined' : r.payment_status === 'refunded' ? 'Refunded' :
       r.payment_status === 'paid' ? 'Accepted · Paid' : r.payment_status === 'pending_paypal' ? 'Accepted · Payment processing' : 'Accepted · Awaiting payment'
-    return r.status === 'pending_review' ? <article key={r.id} className="min-w-0 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:p-5">
+    return r.status === 'pending_review' ? <article key={r.id} className="min-w-0 rounded-2xl border border-border bg-white p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-1 items-start gap-3">
-          <div aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-sm font-bold text-slate-800">{initials}</div>
+          <div aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-slate-200 text-sm font-bold text-slate-800">{initials}</div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="min-w-0 break-words text-base font-bold text-slate-900">{r.swimmer_name}</h3>
-              <span className="min-w-0 break-words rounded-xl bg-white px-2.5 py-1 text-xs font-semibold text-slate-700">{r.course_name}{r.course_type ? ` · ${r.course_type}` : ''}</span>
+              <span className="min-w-0 break-words rounded-xl bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">{r.course_name}{r.course_type ? ` · ${r.course_type}` : ''}</span>
             </div>
             <p className="mt-1 text-sm text-slate-700">{weekdayLong(r.day_of_week)} · {formatTime12h(r.slot_start_time)} · {r.duration_minutes} min · {r.facility_name || 'Location to confirm'}</p>
           </div>
@@ -159,13 +159,13 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
           <Button disabled={!r.swimmer_id || !!bookingRequestBusy} onClick={() => void reviewRequest(r, 'approve')}>Accept</Button>
         </div>}
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-amber-900/10 pt-3 text-sm text-slate-600">
+      <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-slate-200 pt-3 text-sm text-slate-600">
         <MaterialIcon name="person" size={17} className="text-slate-500" />
         <span>Parent: <strong className="font-semibold text-slate-900">{r.parent_name}</strong></span>
         <span aria-hidden="true" className="hidden text-slate-400 sm:inline">·</span>
         <a className="break-all text-secondary underline-offset-2 hover:underline" href={`mailto:${r.parent_email}`}>{r.parent_email}</a>
       </div>
-      {r.parent_note && <p className="mt-3 rounded-lg bg-white/70 px-3 py-2 text-sm text-slate-700">{r.parent_note}</p>}
+      {r.parent_note && <p className="mt-3 rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700">{r.parent_note}</p>}
     </article> : <article key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
       <div className="min-w-0">
         <h3 className="font-semibold text-slate-900">{r.swimmer_name} · {r.course_name}</h3>
@@ -193,9 +193,9 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
         facilityLabel={location || (locations.length === 1 ? locations[0] : 'Your schedule')}
         dateLabel={calendarDateLabel(date, { weekday: 'long', month: 'short', day: 'numeric' })}
         metrics={{ sessionCount: assigned.filter(s => !s.cancelled).length, swimmerCount: new Set(daily.filter(s => !s.cancelled).flatMap(s => s.childIds)).size, safetyFlags: alertCount }}/>
-      {unassigned.length > 0 && <section aria-label="Students without a weekly time" className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-amber-950"><MaterialIcon name="pending_actions" size={20}/>Students without a weekly time</h2>
-        <p className="mt-1 text-sm text-amber-950">They won’t appear on your calendar or roster until you choose one.</p>
+      {unassigned.length > 0 && <section aria-label="Students without a weekly time" className="rounded-2xl border border-border bg-white p-4 shadow-sm">
+        <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900"><MaterialIcon name="pending_actions" size={20} className="text-amber-700"/>Students without a weekly time</h2>
+        <p className="mt-1 text-sm text-slate-600">They won’t appear on your calendar or roster until you choose one.</p>
         <ul className="mt-3 grid gap-2">{unassigned.map(row => <li key={row.courseId} className="flex flex-wrap items-center justify-between gap-2">
           <span className="min-w-0 text-sm text-slate-900"><strong>{courses.find(c => c.id === row.courseId)?.name}</strong> · {row.count} {row.count === 1 ? 'student' : 'students'}</span>
           <Button size="sm" variant="secondary" onClick={() => onNavigate(instructorCourseDetailPath(row.courseId, { tab: 'schedule', from: 'deck', returnTo: currentPath }))}>Choose a time</Button>

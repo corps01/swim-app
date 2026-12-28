@@ -130,7 +130,7 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
                         {times.map(slot => <button key={slot.id+slot.start} type="button" disabled={user?.role==='instructor'}
                           onClick={()=>navigate(bookingReviewPath(course.id,slot.id,slot.start))}
                           aria-label={`${weekdayLong(slot.day)} ${formatTime12h(slot.start)}, ${slot.remaining_spots} spot${slot.remaining_spots === 1 ? '' : 's'} left`}
-                          className="grid min-h-11 min-w-24 place-content-center rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-center text-sky-900 hover:border-sky-600 disabled:opacity-70">
+                          className="grid min-h-11 min-w-24 place-content-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-center text-slate-900 hover:border-secondary disabled:opacity-70">
                           <span className="text-sm font-bold tabular-nums">{formatTime12h(slot.start)}</span>
                           <span className="text-xs">{slot.remaining_spots} spot{slot.remaining_spots === 1 ? '' : 's'} left</span>
                         </button>)}
@@ -150,7 +150,7 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
             {directionsUrl(facility.address) && <a href={directionsUrl(facility.address)!} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-sky-800 underline"><MaterialIcon name="directions" size={18} />Get directions</a>}
             {(facility.pool_type || facility.access_type) && <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold capitalize">{[facility.pool_type, facility.access_type].filter(Boolean).map(tag => <span key={tag} className="rounded-lg bg-white px-2 py-1">{tag}</span>)}</div>}
           </article>)}</div></section>}
-        <section id="registration" className="flex scroll-mt-20 flex-col gap-3 rounded-2xl border border-sky-50 bg-sky-50 p-4 sm:p-5">
+        <section id="registration" className="flex scroll-mt-20 flex-col gap-3 rounded-2xl bg-slate-100 p-4 sm:p-5">
           <h2 className="text-xl font-bold">Ready to join a course?</h2>
           <p className="text-sm text-slate-600">Pick a time above, create your account and add the student. Your instructor confirms the place.</p>
           {downloads.map(item => <a key={item.label} href={item.url} target="_blank" rel="noopener noreferrer" className={primaryLink}>{item.label}<MaterialIcon name="open_in_new" size={18} /></a>)}

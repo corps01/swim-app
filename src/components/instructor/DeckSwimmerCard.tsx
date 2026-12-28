@@ -83,8 +83,8 @@ export function DeckSwimmerCard({
       </p>
 
       {hasNotes ? (
-        <section aria-label={`Health notes for ${fullName}`} className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
-          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-amber-900">
+        <section aria-label={`Health notes for ${fullName}`} className="rounded-xl bg-slate-100 px-4 py-3">
+          <h3 className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
             <MaterialIcon name="health_and_safety" size={18} className="text-amber-700" />
             Health notes
           </h3>
@@ -105,7 +105,7 @@ export function DeckSwimmerCard({
           <button
             type="button"
             onClick={onOpenSignedForm}
-            className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 text-sm font-semibold text-emerald-700 hover:bg-emerald-100"
+            className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 hover:bg-slate-50"
           >
             <MaterialIcon name="picture_as_pdf" size={16} />
             Signed form

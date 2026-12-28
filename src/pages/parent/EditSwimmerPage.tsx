@@ -196,7 +196,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
     <RoleFlowLayout title="Edit student profile" onBack={requestBack} onSignOut={onSignOut} variant="flow">
       <div className="flex flex-col gap-4 pb-8">
         {dirty ? (
-          <div className="flex items-center justify-between rounded-2xl bg-amber-500/10 px-3.5 py-3">
+          <div className="flex items-center justify-between rounded-2xl bg-slate-100 px-3.5 py-3">
             <p className="flex items-center gap-2 text-label-md text-on-surface">
               <span className="size-2.5 animate-pulse rounded-full bg-amber-500" aria-hidden />
               Unsaved changes
@@ -298,13 +298,13 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
 
           {discardOpen ? (
             <section
-              className="rounded-2xl border border-error/30 bg-error-container/30 p-card-padding"
+              className="rounded-2xl bg-slate-100 p-card-padding"
               aria-labelledby="discard-edits-title"
             >
-              <h4 id="discard-edits-title" className="text-headline-sm text-on-error-container">
+              <h4 id="discard-edits-title" className="text-headline-sm text-slate-900">
                 Discard unsaved changes?
               </h4>
-              <p className="mt-1 text-body-sm text-on-error-container/90">
+              <p className="mt-1 text-body-md text-slate-600">
                 Your edits to this student profile will be lost.
               </p>
               <div className="mt-4 flex flex-col gap-2">
