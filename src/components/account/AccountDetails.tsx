@@ -21,7 +21,7 @@ export function AccountDetails({ role, onNavigate, onSignOut }: AccountPageProps
   useEffect(() => { void signInEmail().then(setEmail).catch(() => setEmail(null)) }, [user?.id])
   const editingPhone = new URLSearchParams(search).get('edit') === 'phone'
   const [phone, setPhone] = useState('')
-  const [savedPhone, setSavedPhone] = useState('')
+  const [savedPhone, setSavedPhone] = useState<string | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
   const [phoneEditor, setPhoneEditor] = useState(editingPhone)
   const [savingPhone, setSavingPhone] = useState(false)
@@ -99,7 +99,7 @@ export function AccountDetails({ role, onNavigate, onSignOut }: AccountPageProps
                   {savingPhone ? 'Saving…' : 'Save phone'}
                 </Button>
                 <Button variant="secondary" size="sm" disabled={savingPhone}
-                  onClick={() => { setPhone(savedPhone); setPhoneError(null); setPhoneEditor(false) }}>
+                  onClick={() => { setPhone(savedPhone ?? ''); setPhoneError(null); setPhoneEditor(false) }}>
                   Cancel
                 </Button>
               </div>
@@ -111,11 +111,11 @@ export function AccountDetails({ role, onNavigate, onSignOut }: AccountPageProps
               </span>
               <div className="min-w-0 flex-1">
                 <h2 className="font-semibold text-primary">Phone number</h2>
-                <p className="break-words text-sm text-slate-600">{savedPhone || 'No number added'}</p>
+                <p className="break-words text-sm text-slate-600">{savedPhone ?? (photoError ? 'Couldn’t load your number' : 'Loading…')}{savedPhone === '' && 'No number added'}</p>
               </div>
-              <Button variant="secondary" size="sm" className="shrink-0"
-                aria-label={savedPhone ? 'Edit phone number' : 'Add phone number'} onClick={() => setPhoneEditor(true)}>
-                {savedPhone ? 'Edit' : 'Add'}
+              <Button variant="secondary" size="sm" className="shrink-0" disabled={savedPhone === null}
+                aria-label={savedPhone !== '' ? 'Edit phone number' : 'Add phone number'} onClick={() => setPhoneEditor(true)}>
+                {savedPhone !== '' ? 'Edit' : 'Add'}
               </Button>
             </div>
           )}

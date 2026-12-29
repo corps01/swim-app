@@ -2,7 +2,6 @@ import { ActionLink } from '../../components/ui/ActionLink'
 import { Field } from '../../components/ui/Field'
 import { controlClass } from '../../components/ui/styles'
 import { timeZoneLabel } from '../../lib/timeZone/calendar'
-import { PAYMENTS_DEMO } from '../../lib/paymentMode'
 import { useEnrollmentSeason } from '../../hooks/useEnrollmentSeason'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
@@ -141,7 +140,7 @@ export default function BookingReviewPage() {
             <p className="text-sm text-slate-600"> {waiting ? 'This time is full. Join the waitlist for this weekly Session. If a place opens, we’ll ask if you still want it.' :
               'Your instructor must accept this request to reserve the spot.'}
               {!waiting && slot.waitlist && ' If another student gets the last spot first, we’ll add you to the waitlist.'}
-              {course.price > 0 && (PAYMENTS_DEMO ? ' After acceptance you can try a test payment. No real money moves.' : ' Checkout opens after acceptance. Nothing is charged now.')}</p>
+              {course.price > 0 && ' Checkout opens after acceptance. Nothing is charged now.'}</p>
             {problem && <AlertMessage>{problem}</AlertMessage>}
             <Button type="submit" fullWidth disabled={busy || !preview.ready || !accepted || (!isNew && !student)}>
               {busy ? 'Sending request…' : waiting ? 'Join waitlist' : 'Request booking'}

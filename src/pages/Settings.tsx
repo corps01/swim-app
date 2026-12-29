@@ -31,7 +31,7 @@ const notifications: SettingItem = {
 
 const providers: SettingItem = {
   title: 'Payment connections',
-  description: 'Stripe, Square and PayPal test accounts',
+  description: 'Stripe, Square and PayPal accounts',
   icon: 'account_balance_wallet',
   keywords: 'stripe square card pay pal paypal billing checkout payouts payment provider merchant seller login sign in',
   path: INSTRUCTOR_PAYMENT_PROVIDERS_PATH,

@@ -1,5 +1,4 @@
-import { Checkbox } from '@cladd-ui/react'
-import { useId, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { cn } from '../../lib/cn'
 
 export function CheckboxField({ checked, onChange, required, children, className }: {
@@ -9,9 +8,9 @@ export function CheckboxField({ checked, onChange, required, children, className
   children: ReactNode
   className?: string
 }) {
-  const id = useId()
-  return <label htmlFor={id} className={cn('flex min-h-11 min-w-0 items-center gap-3 text-sm text-on-surface', className)}>
-    <Checkbox as="span" inputId={id} checked={checked} onChange={onChange} required={required} />
+  return <label className={cn('flex min-h-11 min-w-0 cursor-pointer items-center gap-3 text-sm text-on-surface', className)}>
+    <input type="checkbox" className="size-5 shrink-0 cursor-pointer accent-primary" checked={checked} required={required}
+      onChange={event => onChange(event.target.checked)} />
     <span className="min-w-0">{children}</span>
   </label>
 }

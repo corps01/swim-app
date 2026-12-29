@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { fetchOpenBookings, type OpenBooking } from '../../lib/api/bookingRequests'
 import { bookingPaymentPath } from '../../lib/appNavigation'
 import { formatTime12h, weekdayLong } from '../../lib/courseSchedule'
-import { PAYMENTS_DEMO } from '../../lib/paymentMode'
 import { MaterialIcon } from '../ui'
 
 /** Requests a family is waiting on, so a booked time never looks lost before approval. */
@@ -35,7 +34,7 @@ export function OpenBookingCards({ parentId, childId, version, onNavigate }: {
                   <MaterialIcon name={waiting ? 'hourglass_top' : 'payments'} size={20} />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-bold text-on-surface">{waiting ? 'Waiting for approval' : PAYMENTS_DEMO ? 'Approved: try a test payment' : 'Approved: payment due'}</span>
+                  <span className="block font-bold text-on-surface">{waiting ? 'Waiting for approval' : 'Approved: payment due'}</span>
                   <span className="block break-words text-sm text-on-surface-variant">{row.swimmer_name} · {row.details.course}</span>
                   <span className="block text-sm text-on-surface-variant">{weekdayLong(row.day_of_week)}s at {formatTime12h(row.slot_start_time)}</span>
                 </span>

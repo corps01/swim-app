@@ -31,7 +31,7 @@ export function PaymentProviderList({ heading = true }: { heading?: boolean }) {
 
   return <div className="min-w-0">
     {heading && <h2 className="mb-1 text-lg font-bold text-on-surface">Payment connections</h2>}
-    <p className="text-sm text-on-surface-variant">Families can choose any account you connect. Test accounts only.</p>
+    <p className="text-sm text-on-surface-variant">Families can choose any account you connect.</p>
     <ul className="stagger mt-3 divide-y divide-border">
       {providers.map(({ id, icon, detail }) => {
         const state = states[id]
@@ -43,7 +43,7 @@ export function PaymentProviderList({ heading = true }: { heading?: boolean }) {
               <span className="block font-semibold text-on-surface">{providerName(id)}</span>
               <span className="block text-sm text-on-surface-variant">{detail}</span>
             </span>
-            <StatusBadge tone={state === 'connected' ? 'positive' : 'neutral'}>{state ? labels[state] : 'Checking…'}</StatusBadge>
+            <StatusBadge tone={state === 'connected' ? 'positive' : 'neutral'}>{!state ? 'Checking…' : id === 'stripe' && state === 'restricted' ? 'In review' : labels[state]}</StatusBadge>
           </button>
         </li>
       })}

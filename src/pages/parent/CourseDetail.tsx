@@ -1,5 +1,4 @@
 import { PAYMENTS_DEMO } from '../../lib/paymentMode'
-import { TestPaymentNotice } from '../../components/payments/TestPaymentNotice'
 import { SkeletonCards, SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { useEffect, useMemo, useState } from 'react'
 import { SectionHeader } from '../../components/common/SectionHeader'
@@ -214,9 +213,7 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
                 ) : null}
               </div>
 
-              {PAYMENTS_DEMO ? (
-                <TestPaymentNotice>No real money is due. Any payment you make in the app is a test.</TestPaymentNotice>
-              ) : paymentLoading ? (
+              {PAYMENTS_DEMO ? null : paymentLoading ? (
                 <SkeletonRows count={1} label="Loading payment options…" />
               ) : paymentError ? (
                 <p className="text-body-sm text-error">{parentErrorMessage(paymentError)}</p>
