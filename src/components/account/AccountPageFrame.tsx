@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { MaterialIcon } from '../ui'
+import { MaterialIcon, ProfileAvatar } from '../ui'
 import { ProfilePhotoEditor } from './ProfilePhotoEditor'
 
 interface AccountPageFrameProps {
@@ -17,9 +17,9 @@ export function AccountPageFrame({ name, roleLabel, compact, actions, avatarUrl,
     <div className="mx-auto w-full max-w-4xl px-margin-screen pb-12 pt-5">
       <header className={compact ? "mb-4 flex flex-col gap-5 rounded-2xl border border-border bg-white p-4 min-[440px]:flex-row min-[440px]:items-center min-[440px]:justify-between sm:p-6" : "mb-6 flex flex-col items-stretch gap-4 rounded-2xl border border-slate-100 bg-white p-4 sm:p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between"}>
         <div className="flex min-w-0 items-center gap-4">
-          {onAvatarChange ? <ProfilePhotoEditor compact={compact} size={compact ? 'xl' : 'lg'} name={name} avatarUrl={avatarUrl} onChange={onAvatarChange} /> : <div className="flex items-center gap-4"><span className="text-sm font-semibold text-slate-900">{name}</span></div>}
+          {onAvatarChange ? <ProfilePhotoEditor compact={compact} size={compact ? 'xl' : 'lg'} name={name} avatarUrl={avatarUrl} onChange={onAvatarChange} /> : <ProfileAvatar name={name} avatarUrl={avatarUrl} size={compact ? 'xl' : 'lg'} />}
           <div className="min-w-0 flex-1">
-            <h1 className={compact ? "break-words text-xl font-bold text-primary sm:text-2xl" : "truncate text-2xl font-bold text-slate-900"}>{name}</h1>
+            <h2 className={compact ? "break-words text-xl font-bold text-primary sm:text-2xl" : "truncate text-2xl font-bold text-slate-900"}>{name}</h2>
             <p className="text-sm font-medium text-slate-500">{roleLabel}</p>
           </div>
         </div>

@@ -206,6 +206,8 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                 </div>
               </div>
               <div className="relative z-10 flex flex-col gap-3.5">
+                <h2 className="min-w-0 text-2xl font-bold leading-tight tracking-tight text-on-surface sm:text-3xl">{meta.name}</h2>
+                {meta.courseTypeName ? <p className="-mt-1 text-sm text-on-surface-variant">{meta.courseTypeName}</p> : null}
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
                     {status === 'cancelled' || status === 'completed' || status === 'draft' ? <span className={`inline-flex min-h-8 items-center rounded-full px-2.5 text-xs font-semibold ${status === 'cancelled' ? 'bg-error-container text-on-error-container' : 'bg-slate-100 text-slate-700'}`}>{status === 'cancelled' ? 'Cancelled' : status === 'completed' ? 'Completed' : 'Draft'}</span> : termStatus ? <span className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold ${termStatus === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'}`}><span aria-hidden="true" className={`size-1.5 rounded-full ${termStatus === 'Active' ? 'bg-emerald-700' : 'bg-slate-500'}`} />{termStatus}</span> : null}
@@ -216,8 +218,6 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                     <ActionButton variant="secondary" className="whitespace-nowrap px-2 sm:px-4" disabled={!meta} onClick={openEditCourse}><MaterialIcon name="edit" size={18} />Edit course</ActionButton>
                   </div>
                 </div>
-                <h2 className="min-w-0 text-2xl font-bold leading-tight tracking-tight text-on-surface sm:text-3xl">{meta.name}</h2>
-                {meta.courseTypeName ? <p className="-mt-1 text-sm text-on-surface-variant">{meta.courseTypeName}</p> : null}
                 <div className="border-t border-slate-200/80 pt-3">
                   <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-5">
                     <li className="flex min-w-0 items-start gap-2.5">
@@ -242,7 +242,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
 
             <CourseDetailTabBar active={activeTab} onSelect={selectTab} />
 
-            <div role="tabpanel" aria-label={activeTab}>
+            <div id="course-tools-panel" role="tabpanel" aria-labelledby={`course-tools-${activeTab}`}>
               {activeTab === 'roster' ? (
                 <CourseDetailRosterPanel
                   courseId={courseId}

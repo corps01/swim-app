@@ -1,3 +1,4 @@
+import { WorkspaceTabs } from '../../components/ui/WorkspaceTabs'
 import { scheduleRequest } from '../../lib/scheduleRequest'
 import { SkeletonCards, SkeletonLine } from '../../components/ui/LoadingSkeleton'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -165,7 +166,8 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
               </div>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-2">
-              <button type="button" aria-label={`Edit ${fullName}’s profile`} title="Edit profile" disabled={loading || !swimmer} onClick={() => onNavigate(parentEditSwimmerPath(childId))} className="grid size-11 place-items-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50"><MaterialIcon name="edit" size={20} /></button>
+              {!loading && swimmer ? <Button type="button" variant="secondary" size="sm"
+                aria-label={`Edit ${fullName}’s profile`} onClick={() => onNavigate(parentEditSwimmerPath(childId))}>Edit profile</Button> : null}
               {!loading && swimmer && !enrolled && !pendingEnrollment ? (
                 <Button
                   type="button"
@@ -190,25 +192,8 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
 
         {parentId && !loading ? <div className="mt-3"><OpenBookingCards parentId={parentId} childId={childId} version={swimmer} onNavigate={onNavigate} /></div> : null}
 
-        <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1" role="tablist">
-          {tabs.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === item.id}
-              className={cn(
-                'min-h-11 rounded-lg px-2 py-2 text-xs font-semibold sm:text-sm',
-                tab === item.id
-                  ? 'bg-white text-sky-800 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900',
-              )}
-              onClick={() => setTab(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        <WorkspaceTabs id="family-student" label="Student workspace" items={tabs} active={tab}
+          onSelect={setTab} className="mt-3 grid-cols-3" />
 
         {error ? (
           <p role="alert" className="mt-3 rounded-2xl bg-error-container px-3 py-2 text-body-sm text-on-error-container">
@@ -217,6 +202,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
           </p>
         ) : null}
 
+        <div id="family-student-panel" role="tabpanel" aria-labelledby={`family-student-${tab}`}>
         {loading ? <SkeletonCards layout="studentSummary" count={1} label="Loading student…" /> : null}
 
         {!loading && tab === 'activity' ? (
@@ -388,6 +374,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
             </div>
           </section>
         ) : null}
+        </div>
       </div>
       <Toast message={toast} />
     </ParentShell>

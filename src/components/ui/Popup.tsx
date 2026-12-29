@@ -4,6 +4,7 @@ import { MaterialIcon } from './MaterialIcon'
 export interface PopupProps {
   title: string
   description?: string
+  initialFocusId?: string
   /** Renders the control that opens the popup. */
   trigger: (open: () => void) => ReactNode
   /** Pass a function when an action inside should also close the popup. */
@@ -11,7 +12,7 @@ export interface PopupProps {
 }
 
 /** Extra content in a window over the page: a bottom sheet on phones, centered from 640px. */
-export function Popup({ title, description, trigger, children }: PopupProps) {
+export function Popup({ title, description, initialFocusId, trigger, children }: PopupProps) {
   const [open, setOpen] = useState(false)
   const [dialog, setDialog] = useState<HTMLDialogElement | null>(null)
   const titleId = useId()
@@ -19,8 +20,10 @@ export function Popup({ title, description, trigger, children }: PopupProps) {
 
   useEffect(() => {
     dialog?.showModal()
-    dialog?.focus()
-  }, [dialog])
+    const target = initialFocusId ? document.getElementById(initialFocusId) : null
+    if (target && dialog?.contains(target)) target.focus()
+    else if (dialog && !dialog.contains(document.activeElement)) dialog.focus()
+  }, [dialog, initialFocusId])
 
   return <>
     {trigger(() => setOpen(true))}

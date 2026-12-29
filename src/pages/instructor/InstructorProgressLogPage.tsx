@@ -54,7 +54,7 @@ export function InstructorProgressLogPage() {
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
 
-  const [pendingLeave, setPendingLeave] = useState<{ childId: string | null } | null>(null)
+  const [pendingLeave, setPendingLeave] = useState<{ proceed: () => void; switchingStudent?: boolean } | null>(null)
   const hasDraft = Boolean(note.trim()) || photoFiles.length > 0
   useUnsavedWarning(hasDraft)
 
@@ -112,14 +112,18 @@ export function InstructorProgressLogPage() {
     goBack(returnPath)
   }
 
+  function confirmNavigation(proceed: () => void) {
+    if (hasDraft) setPendingLeave({ proceed })
+    else proceed()
+  }
+
   function requestLeave() {
-    if (hasDraft) setPendingLeave({ childId: null })
-    else leaveLog()
+    confirmNavigation(leaveLog)
   }
 
   function requestSwimmer(nextChildId: string) {
     if (nextChildId === childId) return
-    if (hasDraft) setPendingLeave({ childId: nextChildId })
+    if (hasDraft) setPendingLeave({ proceed: () => selectSwimmer(nextChildId), switchingStudent: true })
     else selectSwimmer(nextChildId)
   }
 
@@ -208,14 +212,15 @@ export function InstructorProgressLogPage() {
       instructorName={user?.fullName ?? 'Instructor'}
       screenTitle="Log student progress"
       onBack={requestLeave}
+      confirmNavigation={confirmNavigation}
     >
       <div className="mx-auto w-full max-w-lg flex-1 px-margin-screen pb-44 pt-5">
         {pendingLeave ? <DiscardChangesPrompt
-          title={pendingLeave.childId ? 'Discard this draft and switch?' : 'Discard this draft?'}
+          title={pendingLeave.switchingStudent ? 'Discard this draft and switch?' : 'Discard this draft?'}
           description={`Your note${photoFiles.length ? ' and photos' : ''} for ${displayName} have not been posted.`}
           confirmLabel="Discard draft"
           onKeep={() => setPendingLeave(null)}
-          onDiscard={() => pendingLeave.childId ? selectSwimmer(pendingLeave.childId) : leaveLog()}
+          onDiscard={pendingLeave.proceed}
         /> : null}
         <section className="pb-4">
           <div className="flex flex-col gap-3 rounded-2xl bg-surface-container-low p-card-padding">

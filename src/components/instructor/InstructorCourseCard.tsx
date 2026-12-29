@@ -13,6 +13,7 @@ interface InstructorCourseCardProps {
   seasonEnd?: string | null
   listIndex?: number
   onOpenDetails: () => void
+  onEdit: () => void
 }
 
 export function InstructorCourseCard({
@@ -25,6 +26,7 @@ export function InstructorCourseCard({
   seasonEnd = null,
   listIndex = 0,
   onOpenDetails,
+  onEdit,
 }: InstructorCourseCardProps) {
   return (
     <CourseOverviewCard
@@ -41,6 +43,7 @@ export function InstructorCourseCard({
       rosterStatus={rosterStatus}
       rosterPreview={rosterPreview}
       onOpen={onOpenDetails}
+      onEdit={onEdit}
     />
   )
 }

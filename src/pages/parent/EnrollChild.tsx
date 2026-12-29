@@ -855,7 +855,11 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
   return (
     <ParentShell
       activePath={PARENT_COURSES_PATH}
-      onNavigate={navigate}
+      onNavigate={(path) => {
+        clearStoredPendingInviteCode()
+        clearInviteQueryParam()
+        navigate(path)
+      }}
       screenTitle={formTitle}
       onBack={step === 'success' ? undefined : handleExit}
       wideContent={findingCourse}

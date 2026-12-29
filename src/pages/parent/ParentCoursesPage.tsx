@@ -76,6 +76,8 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
               const swimmerRows = kids.map((swimmer) => {
                 return {
                   id: swimmer.id,
+                  pending: swimmer.enrollments.find(row => row.courseId === courseId && row.status !== 'inactive')?.status === 'pending',
+                  onOpen: () => onNavigate(parentSwimmerCoursePath(swimmer.id, courseId, { from: PARENT_COURSES_PATH })),
                   name: `${swimmer.firstName} ${swimmer.lastName}`.trim(),
                 }
               })
@@ -91,8 +93,6 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
                   accent={accentForCourse(courseId, index)}
                   title={enrollment.courseName ?? 'Course'}
                   courseType={enrollment.courseTypeName}
-                  status={enrollment.status === 'pending' ? 'pending' : 'active'}
-                  activeLabel="Enrolled"
                   instructor={enrollment.instructorName?.trim() || 'Instructor not set'}
                   schedule={
                     sameTime ? times[0].time : times.map((row) => `${row.name}: ${row.time}`).join('\n')
@@ -100,7 +100,6 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
                   scheduleLabel="Session time"
                   location={enrollment.location?.trim() || 'Location not set'}
                   season={formatSeasonRangeLabel(enrollment.seasonStart, enrollment.seasonEnd)}
-                  onOpen={() => onNavigate(parentSwimmerCoursePath(kids[0].id, courseId))}
                   swimmers={swimmerRows}
                 />
               </li>

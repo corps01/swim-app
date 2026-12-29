@@ -6,8 +6,8 @@ import { useInstructorCourses } from '../../hooks/useInstructorCourses'
 import { useInstructorSwimmers } from '../../hooks/useInstructorSwimmers'
 import type { InstructorSwimmerEntry } from '../../lib/api/instructorSwimmers'
 import { fetchCourseSeasonRanges, type CourseSeasonRange } from '../../lib/api/courseSchedule'
-import { INSTRUCTOR_OPENINGS_PATH, instructorCourseDetailPath } from '../../lib/appNavigation'
-import { SkeletonCards, SkeletonLine } from '../../components/ui/LoadingSkeleton'
+import { INSTRUCTOR_OPENINGS_PATH, instructorCourseDetailPath, instructorEditCoursePath } from '../../lib/appNavigation'
+import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { AlertMessage, EmptyState, MaterialIcon } from '../../components/ui'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
 
@@ -62,23 +62,12 @@ export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCou
       instructorName={instructorName || 'Instructor'}
       wideContent
     >
-      <section className="flex flex-col gap-3 px-margin-screen pb-4 pt-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-body-md text-on-surface-variant">
-            {coursesLoading
-              ? <SkeletonLine label="Loading…" />
-              : courses.length === 0
-                ? 'Add a course to get a code for parents'
-                : 'Open a course to manage its roster and invite parents'}
-          </p>
-        </div>
-        <div className="grid gap-2 min-[360px]:grid-cols-2 sm:flex sm:shrink-0">
+      <section aria-label="Course tools" className="grid gap-2 px-margin-screen pb-4 pt-5 min-[360px]:grid-cols-2 sm:flex sm:justify-end">
         <Button variant="secondary" className="whitespace-nowrap px-2 sm:px-4" onClick={() => onNavigate(INSTRUCTOR_OPENINGS_PATH)}>Instructor waitlist</Button>
         <Button type="button" className="whitespace-nowrap px-2 sm:px-4" onClick={onNewCourse}>
           <MaterialIcon name="add" size={18} />
           Create course
         </Button>
-        </div>
       </section>
 
       {coursesError ? <div className="space-y-2 px-margin-screen pb-2"><AlertMessage>{coursesError}</AlertMessage><Button variant="secondary" onClick={() => void refreshCourses()}>Retry Courses</Button></div> : null}
@@ -107,6 +96,7 @@ export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCou
               seasonStart={seasonByCourseId.get(courseRow.id)?.seasonStart ?? null}
               seasonEnd={seasonByCourseId.get(courseRow.id)?.seasonEnd ?? null}
               onOpenDetails={() => onNavigate(instructorCourseDetailPath(courseRow.id, { from: 'courses' }))}
+              onEdit={() => onNavigate(instructorEditCoursePath(courseRow.id, { from: 'courses' }))}
             />
           })
         )}

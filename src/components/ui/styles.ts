@@ -1,3 +1,5 @@
 export const controlClass =
   // !border-solid: Cladd's input ships border-none, which hides our border.
-  'h-[52px] w-full rounded-lg border !border-solid border-slate-300 bg-white px-3.5 text-body-lg text-on-surface outline-none transition-all placeholder:text-outline [&:is(select)]:focus:shadow-[0_0_0_3px_rgba(11,37,69,0.18)] aria-invalid:shadow-[0_0_0_3px_rgba(186,26,26,0.18)] disabled:cursor-not-allowed disabled:opacity-60'
+  'h-[52px] w-full rounded-lg border !border-solid border-control-border bg-surface px-3.5 text-body-lg text-on-surface outline-none transition-colors placeholder:text-outline [&:is(select)]:focus:border-primary [&:is(select)]:focus:ring-2 [&:is(select)]:focus:ring-primary/20 aria-invalid:border-error aria-invalid:ring-2 aria-invalid:ring-error/20 disabled:cursor-not-allowed disabled:opacity-60'
+
+export const secondaryButtonAppearance = 'border border-control-border bg-surface text-primary hover:bg-surface-dim'

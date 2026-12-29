@@ -67,11 +67,15 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
   const [courseTypesError, setCourseTypesError] = useState<string | null>(null)
   const { pathname, search, navigate, replace } = useAppPath()
   const [baseline, setBaseline] = useState<string | null>(null)
-  const [discardOpen, setDiscardOpen] = useState(false)
+  const [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null)
   const snapshot = JSON.stringify([name, scheduleValues, price, paymentTermsNotes])
   const dirty = !loading && scheduleValues !== null && snapshot !== baseline
   useUnsavedWarning(dirty)
-  const requestBack = () => dirty ? setDiscardOpen(true) : onBack()
+  function confirmNavigation(proceed: () => void) {
+    if (dirty) setPendingNavigation(() => proceed)
+    else proceed()
+  }
+  const requestBack = () => confirmNavigation(onBack)
 
   /** Keep the draft on this history entry too, so browser Back from a setup page restores it. */
   function leaveForSetup(path: string, focusLocation: boolean) {
@@ -225,7 +229,7 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
         schedule,
       })
       setBaseline(snapshot)
-      setDiscardOpen(false)
+      setPendingNavigation(null)
       setSavedMessage('Course saved.')
     } catch (err) {
       setError(formatAppError(err))
@@ -239,6 +243,7 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
       title="Edit course"
       subtitle="Name, schedule, location, enrollment, and payment"
       onBack={requestBack}
+      confirmNavigation={confirmNavigation}
       backLabel="Back to course"
       variant="flow"
       wide
@@ -253,7 +258,7 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
         </div>
       ) : (
         <>
-        {discardOpen ? <div className="mb-4"><DiscardChangesPrompt description="Your edits to this course have not been saved." onKeep={() => setDiscardOpen(false)} onDiscard={onBack} /></div> : null}
+        {pendingNavigation ? <div className="mb-4"><DiscardChangesPrompt description="Your edits to this course have not been saved." onKeep={() => setPendingNavigation(null)} onDiscard={pendingNavigation} /></div> : null}
         <CourseEditWorkspace
           activeTab={activeTab}
           name={name}

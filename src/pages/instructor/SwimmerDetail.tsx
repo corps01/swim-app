@@ -1,3 +1,4 @@
+import { WorkspaceTabs } from '../../components/ui/WorkspaceTabs'
 import { PrivateNoteCard } from '../../components/instructor/PrivateNoteCard'
 import { scheduleRequest } from '../../lib/scheduleRequest'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
@@ -9,6 +10,7 @@ import {
   INSTRUCTOR_SWIMMERS_PATH,
   instructorBackTarget,
   instructorCourseDetailPath,
+  instructorEditCoursePath,
   instructorProgressLogPath,
   instructorSubmissionPath,
   instructorSwimmerPath,
@@ -19,7 +21,8 @@ import { useAuth } from '../../hooks/useAuth'
 import { HealthNotesCard } from '../../components/common/HealthNotesCard'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { AlertMessage, MaterialIcon, ProfileAvatar, SectionCard } from '../../components/ui'
-import { cn } from '../../lib/cn'
+import { ActionButton } from '../../components/ui/ActionButton'
+import { RecordContextMenu } from '../../components/ui/RecordContextMenu'
 import { accentForCourse } from '../../lib/courseAccent'
 import { CompactCourseHeader } from '../../components/home/CompactCourseHeader'
 import { ActivityTab } from './swimmer/ActivityTab'
@@ -152,24 +155,40 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
                   <p className="text-sm text-slate-500">No active course on your roster.</p>
                 ) : (
                   <ul className="flex flex-col gap-2">
-                    {profile.courses.map((swimCourse, index) => (
-                      <li key={swimCourse.courseId}>
-                        <button
-                          type="button"
-                          onClick={() => onNavigate(instructorCourseDetailPath(swimCourse.courseId, { from: 'swimmers' }))}
-                          className="interactive-card w-full overflow-hidden rounded-xl border border-slate-100 bg-white text-left shadow-sm"
-                        >
-                          <CompactCourseHeader accent={accentForCourse(swimCourse.courseId, index)} title={swimCourse.name} />
-                          <span className="flex items-center justify-between gap-3 px-4 pb-4 pt-2">
-                            <span className="min-w-0 break-words text-sm text-slate-600">
-                              {swimCourse.schedule?.trim() || 'Schedule not set'}
-                              {swimCourse.location?.trim() ? ` · ${swimCourse.location}` : ''}
-                            </span>
-                          <MaterialIcon name="chevron_right" size={20} className="shrink-0 text-slate-400" />
-                          </span>
-                        </button>
-                      </li>
-                    ))}
+                    {profile.courses.map((swimCourse, index) => {
+                      const openCourse = () => onNavigate(instructorCourseDetailPath(swimCourse.courseId, { from: 'swimmers' }))
+                      const editCourse = () => onNavigate(instructorEditCoursePath(swimCourse.courseId, { from: 'swimmers' }))
+                      return (
+                        <li key={swimCourse.courseId}>
+                          <RecordContextMenu label={swimCourse.name} actions={[
+                            { label: 'Open course', icon: 'open_in_new', onSelect: openCourse },
+                            { label: 'Edit course', icon: 'edit', onSelect: editCourse },
+                          ]}>
+                            {menuHandlers => (
+                              <div className="interactive-card overflow-hidden rounded-xl border border-outline-variant/25 bg-surface-container-lowest shadow-sm" {...menuHandlers}>
+                                <button type="button" onClick={openCourse} className="block w-full text-left"
+                                  aria-label={`Open ${swimCourse.name}`} data-record-context-trigger>
+                                  <CompactCourseHeader accent={accentForCourse(swimCourse.courseId, index)} title={swimCourse.name} />
+                                  <span className="flex items-center justify-between gap-3 px-4 pb-3 pt-2">
+                                    <span className="min-w-0 break-words text-sm text-slate-600">
+                                      {swimCourse.schedule?.trim() || 'Schedule not set'}
+                                      {swimCourse.location?.trim() ? ` · ${swimCourse.location}` : ''}
+                                    </span>
+                                    <MaterialIcon name="chevron_right" size={20} className="shrink-0 text-slate-400" />
+                                  </span>
+                                </button>
+                                <div className="flex justify-end border-t border-outline-variant/25 px-2 py-1">
+                                  <ActionButton variant="ghost" size="sm" aria-label={`Edit course: ${swimCourse.name}`}
+                                    onClick={editCourse} leadingIcon={<MaterialIcon name="edit" size={18} />}>
+                                    Edit course
+                                  </ActionButton>
+                                </div>
+                              </div>
+                            )}
+                          </RecordContextMenu>
+                        </li>
+                      )
+                    })}
                   </ul>
                 )}
               </SectionCard>
@@ -179,33 +198,8 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
 
             {user?.id ? <PrivateNoteCard key={childId} instructorId={user.id} childId={childId} /> : null}
 
-            <div
-              role="tablist"
-              aria-label="Student workspace"
-              className="mt-2 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1"
-            >
-              {TABS.map((item) => {
-                const active = tab === item.id
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    id={`swimmer-tab-${item.id}`}
-                    aria-selected={active}
-                    aria-controls="swimmer-tab-panel"
-                    onClick={() => selectTab(item.id)}
-                    className={cn(
-                      'flex h-10 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition-colors',
-                      active ? 'bg-white text-sky-700 shadow-sm' : 'text-slate-600 hover:text-slate-900',
-                    )}
-                  >
-                    <MaterialIcon name={item.icon} size={18} className="hidden sm:inline-block" />
-                    {item.label}
-                  </button>
-                )
-              })}
-            </div>
+            <WorkspaceTabs id="swimmer-tab" label="Student workspace" items={TABS} active={tab}
+              onSelect={selectTab} className="mt-2 grid-cols-3" />
 
             <section id="swimmer-tab-panel" role="tabpanel" aria-labelledby={`swimmer-tab-${tab}`}>
               {tab === 'activity' ? (

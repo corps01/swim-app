@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Grid2X2, KeyRound, LocateFixed, Map, Search } from 'lucide-react'
 import { ReferenceMap } from '../../../components/maps/ReferenceMap'
-import { AlertMessage, Button, EmptyState, Popup, ProfileAvatar, StatusBadge, MaterialIcon } from '../../../components/ui'
+import { AlertMessage, Button, EmptyState, Input, Popup, ProfileAvatar, StatusBadge, MaterialIcon } from '../../../components/ui'
 import { SkeletonCards } from '../../../components/ui/LoadingSkeleton'
 import { DiscoverProfile } from './DiscoverProfile'
 import { useAppPath } from '../../../hooks/useAppPath'
@@ -76,7 +76,6 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
   const [schedule, setSchedule] = useState<'weekday' | 'weekend' | ''>('')
   const [inviteCode, setInviteCode] = useState('')
   const invite = parseCourseInviteInput(inviteCode)
-  const codeDialog = useRef<HTMLDialogElement>(null)
   const filters = { format, specialty, facilityId, schedule }
   const specialties = [...new Set(catalog?.instructors.flatMap(instructor => instructor.specialties))].sort()
   const result = catalog && queryDiscoverInstructors(catalog, {
@@ -168,6 +167,8 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
     resetSelection()
   }
 
+  const filterCount = [format, specialty, facilityId, schedule].filter(Boolean).length
+  const filterLabel = filterCount ? `Filters (${filterCount})` : 'Filters'
   const filterFields = (place: string) => catalog && <>
                   <fieldset className="grid gap-1 lg:gap-0.5">
                     <legend className="mb-1 text-label-md lg:mb-0.5">Course format</legend>
@@ -179,6 +180,13 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
                       </label>
                     ))}
                   </fieldset>
+                  {specialties.length > 0 && <label className="grid gap-1 text-label-md">
+                    Specialty
+                    <select className={selectClass} value={specialty} onChange={event => { setSpecialty(event.target.value); resetSelection() }}>
+                      <option value="">All specialties</option>
+                      {specialties.map(item => <option key={item}>{item}</option>)}
+                    </select>
+                  </label>}
                   <label className="grid gap-1 text-label-md">
                     Teaching location
                     <select className={`${selectClass} lg:min-h-11 lg:px-2`} value={facilityId} onChange={event => {
@@ -240,61 +248,32 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
             </div>
           </div>
           {locationStatus && <p role="status" className="text-body-sm">{locationStatus}</p>}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-300/60 pt-3">
-          {catalog && (
-            <div role="group" aria-label="Quick filters" className="flex flex-wrap gap-1.5">
-              {specialties.map(item => (
-                <Button key={item} variant="ghost" size="sm" aria-pressed={specialty === item}
-                  className={specialty === item ? 'rounded-full bg-primary! text-white!' : 'rounded-full border border-slate-300 bg-white! text-slate-700!'}
-                  onClick={() => { setSpecialty(specialty === item ? '' : item); resetSelection() }}>{item}</Button>
-              ))}
-              <Button variant="ghost" size="sm" aria-pressed={format === 'Private'}
-                className={format === 'Private' ? 'rounded-full bg-primary! text-white!' : 'rounded-full border border-slate-300 bg-white! text-slate-700!'}
-                onClick={() => { setFormat(format === 'Private' ? '' : 'Private'); resetSelection() }}>Private 1:1</Button>
-              <Button variant="ghost" size="sm" aria-pressed={schedule === 'weekend'}
-                className={schedule === 'weekend' ? 'rounded-full bg-primary! text-white!' : 'rounded-full border border-slate-300 bg-white! text-slate-700!'}
-                onClick={() => { setSchedule(schedule === 'weekend' ? '' : 'weekend'); resetSelection() }}>Weekends</Button>
-            </div>
-          )}
-          <button type="button" aria-haspopup="dialog" aria-controls="course-code-dialog"
-            onClick={() => codeDialog.current?.showModal()}
-            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-sky-800">
-            <KeyRound size={16} aria-hidden="true" />
-            Have a code or invite link?
-          </button>
+          <div className="flex flex-wrap items-center gap-3 border-t border-border pt-3">
+            <Popup title="Review a course invite" initialFocusId="directory-invite" description="Enter a six-character code or paste your instructor’s invite link."
+              trigger={open => <Button variant="ghost" size="sm" aria-haspopup="dialog"
+                leadingIcon={<KeyRound size={16} aria-hidden="true" />} onClick={() => { setInviteCode(''); open() }}>
+                Have a code or invite link?
+              </Button>}>
+              {close => <form className="grid gap-4" onSubmit={event => {
+                event.preventDefault()
+                if (!invite) return
+                close()
+                onChooseCourse(invite.code, invite.slot)
+              }}>
+                <Input id="directory-invite" label="Course code or invite link" name="course_invite_code" autoComplete="off"
+                  autoCapitalize="characters" spellCheck={false} data-lpignore="true" data-1p-ignore="true"
+                  value={inviteCode} onChange={event => setInviteCode(event.target.value)} aria-describedby="invite-preview" placeholder="ABC123" />
+                <p id="invite-preview" role="status" className="text-sm text-on-surface-variant">
+                  {invite ? `Course ${invite.code}${invite.slot ? ' · ' + formatTime12h(invite.slot) : ''}`
+                    : inviteCode.trim() ? 'Check the code or paste the complete course invite link.' : ''}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="secondary" onClick={close}>Cancel</Button>
+                  <Button type="submit" disabled={!invite}>Review course</Button>
+                </div>
+              </form>}
+            </Popup>
           </div>
-          <dialog ref={codeDialog} id="course-code-dialog" aria-labelledby="course-code-title"
-            onClose={() => setInviteCode('')}
-            onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close() }}
-            className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl bg-white p-0 text-primary shadow-xl backdrop:bg-primary/40">
-            <form className="grid min-w-0 gap-4 p-5" onSubmit={event => {
-              event.preventDefault()
-              if (!invite) return
-              codeDialog.current?.close()
-              onChooseCourse(invite.code, invite.slot)
-            }}>
-              <div>
-                <h2 id="course-code-title" className="text-lg font-bold">Review a course invite</h2>
-                <label htmlFor="course_invite_code" className="mt-1 block text-sm text-slate-600">
-                  Enter a six-character code or paste your instructor’s course invite link.
-                </label>
-              </div>
-              <input id="course_invite_code" name="course_invite_code" type="text" autoComplete="off"
-                autoCapitalize="characters" spellCheck={false} data-lpignore="true" data-1p-ignore="true"
-                value={inviteCode} onChange={event => setInviteCode(event.target.value)}
-                aria-describedby="invite-preview" placeholder="ABC123" className="min-h-12 w-full min-w-0 rounded-lg border border-slate-300 bg-slate-50 px-3 text-center font-mono text-base focus:outline-2 focus:outline-secondary" />
-              <p id="invite-preview" role="status" className="text-sm text-slate-600">
-                {invite ? `Course ${invite.code}${invite.slot ? ' · ' + formatTime12h(invite.slot) : ''}`
-                  : inviteCode.trim() ? 'Check the code or paste the complete course invite link.' : 'You can review the schedule before enrolling.'}
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => codeDialog.current?.close()}
-                  className="min-h-11 rounded-lg border border-slate-300 text-sm font-semibold">Cancel</button>
-                <button type="submit" disabled={!invite}
-                  className="min-h-11 rounded-lg bg-primary text-sm font-semibold text-white disabled:opacity-50">Review course</button>
-              </div>
-            </form>
-          </dialog>
           </div>
         </div>
         <div className="mt-6 grid min-w-0 items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
@@ -302,12 +281,12 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
             {catalog && (
               <div aria-label="Filters" role="group" className="flex items-center justify-between gap-2 lg:block lg:rounded-2xl lg:bg-surface-container-low lg:p-3">
                 <div className="hidden items-center justify-between gap-2 lg:flex">
-                  <h2 className="text-title-lg font-semibold">Filters</h2>
+                  <h2 className="text-title-lg font-semibold">{filterLabel}</h2>
                   <Button variant="ghost" size="sm" className="-mr-3" onClick={resetFilters}>Reset</Button>
                 </div>
                 <div className="hidden gap-2 lg:grid">{filterFields('page')}</div>
                 <div className="w-full lg:hidden">
-                  <Popup title="Filters" trigger={open => <Button variant="secondary" fullWidth onClick={open}>{format || facilityId || schedule ? 'Filters · On' : 'Filters'}</Button>}>
+                  <Popup title="Filters" trigger={open => <Button variant="secondary" fullWidth onClick={open}>{filterLabel}</Button>}>
                     {close => <div className="grid gap-4">
                       {filterFields('popup')}
                       <div className="grid grid-cols-2 gap-2"><Button variant="secondary" onClick={resetFilters}>Reset</Button><Button onClick={close}>Show courses</Button></div>
@@ -322,7 +301,6 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
             <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <div>
               <h2 id="course-directory-results" className="text-headline-sm font-semibold">Courses</h2>
-                <p className="text-body-sm text-slate-500">Find a course that fits your schedule.</p>
               </div>
               {result && <p aria-live="polite" className="rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700">{listings.length} {listings.length === 1 ? 'course' : 'courses'}</p>}
             </header>
@@ -349,15 +327,15 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
                       <li key={course.id} className="min-w-0">
                         <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all hover:border-secondary/40 hover:shadow-md">
                           <div className="flex flex-1 flex-col gap-2 p-4">
-                          <p className="text-sm font-semibold text-slate-700">{course.price > 0 ? `${currency.format(course.price)} per booking` : 'Free'} · {course.format} · {course.minutes} min</p>
                           <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="min-w-0 break-words text-lg font-bold">{course.name}</h3>
                             <StatusBadge tone={course.openTimes.length ? 'positive' : 'neutral'}>{course.openTimes.length ? `${course.openTimes.length} ${course.openTimes.length === 1 ? 'time' : 'times'} open` : 'Full'}</StatusBadge></div>
+                          <p className="text-sm font-semibold text-slate-700">{course.price > 0 ? `${currency.format(course.price)} per booking` : 'Free'} · {course.format} · {course.minutes} min</p>
                           <div className="flex min-w-0 items-center gap-2">
                             <ProfileAvatar name={instructor.name} avatarUrl={instructor.photoUrl} size="sm" />
                             <p className="min-w-0 break-words text-body-sm">{instructor.name}</p>
                           </div>
                           <p className="text-xs text-slate-500">{[location.name, location.mapped && origin !== discoverCenter && `${location.miles.toFixed(1)} mi`, [...new Set(course.slots.map(slot => weekdayShort(slot.day)))].join(', ')].filter(Boolean).join(' · ')}</p>
-                          <Button variant="secondary" size="sm" className="mt-auto min-h-11 w-full rounded-xl border-0! bg-primary! font-semibold text-white! hover:bg-primary-hover!"
+                          <Button variant="secondary" size="sm" className="mt-auto w-full"
                             aria-label={`View ${course.name} with ${instructor.name}`}
                             onClick={event => {
                               profileTrigger.current = event.currentTarget

@@ -19,6 +19,7 @@ import {
 import { AppNavigationHeader } from './AppNavigationHeader'
 import { DesktopSidebar, MobileTabNav, type TabNavItem } from './ResponsiveTabNav'
 import { useAppPath } from '../../hooks/useAppPath'
+import { appBreadcrumbParents } from '../../lib/appBreadcrumbs'
 import { useBranding } from '../../contexts/BrandingContext'
 import { capitalizeLabel } from '../../types/branding'
 import { useAuth } from '../../hooks/useAuth'
@@ -45,6 +46,7 @@ interface InstructorShellProps {
   wideContent?: boolean
   screenTitle?: string
   onBack?: () => void
+  confirmNavigation?: (proceed: () => void) => void
 }
 
 export function InstructorShell({
@@ -55,6 +57,7 @@ export function InstructorShell({
   wideContent = false,
   screenTitle,
   onBack,
+  confirmNavigation,
 }: InstructorShellProps) {
   const { pathname, search, goBack } = useAppPath({ includeCalendarSearch: false })
   const { branding } = useBranding()
@@ -104,6 +107,11 @@ export function InstructorShell({
         profileAvatarUrl={avatarUrl}
         profileMenuItems={[{ label: 'Account', href: INSTRUCTOR_ACCOUNT_PATH, icon: 'account_circle' }, { label: 'Settings', href: SETTINGS_PATH, icon: 'settings' }]}
         screenTitle={resolvedTitle}
+        confirmNavigation={confirmNavigation}
+        breadcrumbParents={appBreadcrumbParents({
+          pathname, search, instructor: true,
+          activeSection: navProps.items.find(item => item.href === activePath),
+        })}
         onBack={INSTRUCTOR_TABS.some(tab => tab.href === pathname) ? undefined : onBack ?? (() => goBack(INSTRUCTOR_HOME_PATH))}
         branding={branding}
       />

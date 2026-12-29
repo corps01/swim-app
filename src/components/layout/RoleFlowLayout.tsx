@@ -7,7 +7,7 @@ import { useAppPath } from '../../hooks/useAppPath'
 import { PARENT_ACCOUNT_PATH, PARENT_COURSES_PATH, PARENT_HOME_PATH, PARENT_SWIMMERS_PATH, PASSWORD_PATH, PASSWORD_RECOVERY_PATH, parseParentRoute, type InstructorTab } from '../../lib/appNavigation'
 
 /** Shared chrome for routed forms, including loading and error states. */
-export function RoleFlowLayout({ children, title, subtitle, onBack, wide, wideContent = false, action }: AppLayoutProps & { action?: ReactNode; wideContent?: boolean }) {
+export function RoleFlowLayout({ children, title, subtitle, onBack, confirmNavigation, wide, wideContent = false, action }: AppLayoutProps & { action?: ReactNode; wideContent?: boolean; confirmNavigation?: (proceed: () => void) => void }) {
   const { user, isInstructor } = useAuth()
   const { pathname: path, search, navigate } = useAppPath()
   const isPassword = path === PASSWORD_PATH || path === PASSWORD_RECOVERY_PATH
@@ -26,6 +26,6 @@ export function RoleFlowLayout({ children, title, subtitle, onBack, wide, wideCo
     <div className={subtitle || action ? 'mt-4' : undefined}>{children}</div>
   </div>
   return isInstructor
-    ? <InstructorShell activeTab={activeTab} onNavigate={navigate} instructorName={user?.fullName ?? ''} screenTitle={title} onBack={onBack} wideContent={wideContent}>{content}</InstructorShell>
-    : <ParentShell activePath={parentPath} onNavigate={navigate} screenTitle={title} onBack={onBack}>{content}</ParentShell>
+    ? <InstructorShell activeTab={activeTab} onNavigate={navigate} instructorName={user?.fullName ?? ''} screenTitle={title} onBack={onBack} confirmNavigation={confirmNavigation} wideContent={wideContent}>{content}</InstructorShell>
+    : <ParentShell activePath={parentPath} onNavigate={navigate} screenTitle={title} onBack={onBack} confirmNavigation={confirmNavigation}>{content}</ParentShell>
 }

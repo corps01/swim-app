@@ -1,3 +1,6 @@
+import { ActionLink } from '../../components/ui/ActionLink'
+import { Field } from '../../components/ui/Field'
+import { controlClass } from '../../components/ui/styles'
 import { timeZoneLabel } from '../../lib/timeZone/calendar'
 import { PAYMENTS_DEMO } from '../../lib/paymentMode'
 import { useEnrollmentSeason } from '../../hooks/useEnrollmentSeason'
@@ -106,7 +109,7 @@ export default function BookingReviewPage() {
           </div>
           <EnrollmentSeasonPreview {...preview} />
           <div><strong>{slot.venue || 'Location to confirm'}</strong><p>{placeLabel(slot.address)}</p>
-            {directionsUrl(slot.address) && <a href={directionsUrl(slot.address)!} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-semibold text-sky-800 underline">Get directions</a>}
+            {directionsUrl(slot.address) && <ActionLink href={directionsUrl(slot.address)!} target="_blank" rel="noopener noreferrer">Get directions</ActionLink>}
             {slot.notes && <p className="text-sm text-slate-600">{slot.notes}</p>}</div>
           <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-3 font-bold">
             <span>Booking price</span><span>{course.price > 0 ? money(course.price, 'USD') : 'Free'}</span>
@@ -114,20 +117,20 @@ export default function BookingReviewPage() {
         </section>
         <form onSubmit={submit}>
           <fieldset disabled={busy} className="grid min-w-0 gap-4 rounded-xl border border-border bg-white p-5">
-            {!isNew ? <div className="grid gap-1"><label className="grid min-w-0 gap-2 font-semibold">Student
-              <select required className="min-h-11 w-full min-w-0 rounded-lg border border-border px-3" value={student?.id || ''}
+            {!isNew ? <div className="grid gap-1"><Field id="booking-student" label="Student">
+              <select id="booking-student" required className={controlClass} value={student?.id || ''}
                 onChange={e => { select(e.target.value); accept(false); setProblem('') }}>
                 <option value="" disabled>Select a student</option>
                 {swimmers.map(s => <option key={s.id} value={s.id}>{s.firstName} {s.lastName}</option>)}
               </select>
-            </label>
-              <button type="button" className="min-h-11 justify-self-start text-sm font-semibold text-sky-800 underline"
-                onClick={() => { created.current = null; setAdding(true); accept(false); setProblem('') }}>Add another student</button>
+            </Field>
+              <Button type="button" variant="ghost" size="sm" className="justify-self-start"
+                onClick={() => { created.current = null; setAdding(true); accept(false); setProblem('') }}>Add another student</Button>
             </div> : <>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-bold">Add a student</h2>
-                {swimmers.length > 0 && <button type="button" className="min-h-11 text-sm font-semibold text-sky-800 underline"
-                  onClick={() => { setAdding(false); accept(false); setProblem('') }}>Choose an existing student</button>}
+                {swimmers.length > 0 && <Button type="button" variant="ghost" size="sm"
+                  onClick={() => { setAdding(false); accept(false); setProblem('') }}>Choose an existing student</Button>}
               </div>
               <p className="text-sm text-on-surface-variant">This can be you or a family member.</p>
               <Input label="First name" required value={newStudent.firstName} onChange={e => setNewStudent({ ...newStudent, firstName: e.target.value })}/>

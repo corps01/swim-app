@@ -1,3 +1,5 @@
+import { ActionButton } from '../ui/ActionButton'
+import { ActionLink } from '../ui/ActionLink'
 import type { SessionDeckSwimmer } from '../../lib/api/sessionDeck'
 import type { DeckFitness } from '../../lib/api/budsClearance'
 import type { AttendanceMark } from '../../lib/sessionAttendance'
@@ -93,36 +95,16 @@ export function DeckSwimmerCard({
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={onLogProgress}
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-800 focus-visible:ring-offset-2 sm:w-auto"
-        >
-          <MaterialIcon name="photo_camera" size={20} />
-          Log progress
-        </button>
-        {onOpenSignedForm ? (
-          <button
-            type="button"
-            onClick={onOpenSignedForm}
-            className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 hover:bg-slate-50"
-          >
-            <MaterialIcon name="picture_as_pdf" size={16} />
-            Signed form
-          </button>
-        ) : null}
-        {phone ? (
-          <a
-            href={`tel:${phone}`}
-            className="inline-flex h-11 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-sky-700 hover:bg-slate-50"
-          >
-            <MaterialIcon name="call" size={16} />
-            Call parent
-          </a>
-        ) : null}
+        <ActionButton onClick={onLogProgress} className="w-full sm:w-auto"
+          leadingIcon={<MaterialIcon name="photo_camera" size={20} />}>Log progress</ActionButton>
+        {onOpenSignedForm && <ActionButton variant="secondary" onClick={onOpenSignedForm}
+          leadingIcon={<MaterialIcon name="picture_as_pdf" size={16} />}>Signed form</ActionButton>}
+        {phone && <ActionLink href={`tel:${phone}`}><MaterialIcon name="call" size={16} />Call parent</ActionLink>}
       </div>
 
-      {mark !== 'unmarked' && <button type="button" disabled={savingAttendance} className="min-h-11 text-sm font-semibold text-sky-800" aria-label={`Clear attendance for ${fullName}`} onClick={() => onMarkAttendance('unmarked')}>Clear attendance</button>}
+      {mark !== 'unmarked' && <ActionButton variant="ghost" size="sm" disabled={savingAttendance}
+        className="self-start" aria-label={`Clear attendance for ${fullName}`}
+        onClick={() => onMarkAttendance('unmarked')}>Clear attendance</ActionButton>}
       <div role="group" aria-label={`Attendance for ${fullName}`} className="grid grid-cols-2 gap-2">
         {(
           [

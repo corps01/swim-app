@@ -127,8 +127,6 @@ export function CourseDetailRosterPanel({
 
   return (
     <div className="flex flex-col gap-3">
-      <ActionButton variant="secondary" className="self-start" onClick={() => onNavigate(instructorCourseWaitlistPath(courseId))}>Booking rules &amp; waitlist</ActionButton>
-      <BookingControls key={courseId} course={courseId}/><BookingLedger course={courseId}/>
       {error ? <AlertMessage>{error}</AlertMessage> : null}
       {rosterError ? <div className="space-y-2"><AlertMessage>{rosterError}</AlertMessage><ActionButton variant="secondary" onClick={() => void onRosterChanged()}>Retry roster</ActionButton></div> : null}
       {justAdded && slotIntervalMinutes ? <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-100 p-3 text-sm text-on-surface"><span>{justAdded.name} is enrolled but has no weekly time yet.</span><ActionButton onClick={() => chooseTime(justAdded.childId)}>Choose a weekly time</ActionButton></div> : null}
@@ -167,10 +165,15 @@ export function CourseDetailRosterPanel({
                 <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} size="sm" />
                 <span className="min-w-0"><span className="block truncate text-base font-semibold text-on-surface">{fullName}</span><span className="block truncate text-sm text-on-surface-variant" title={parentDetails}>{parentDetails || 'Parent details unavailable'}</span></span>
               </button>
-              {confirming ? <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3"><span className="text-sm font-semibold text-on-error-container">Remove {fullName} from this course?</span><div className="flex items-center gap-2"><ActionButton variant="secondary" onClick={() => setConfirmRemoveId(null)}>Cancel</ActionButton><ActionButton className="bg-error text-on-error hover:bg-error/90" disabled={removingId === swimmer.childId} onClick={() => void removeSwimmer(swimmer)}>{removingId === swimmer.childId ? 'Removing…' : 'Confirm remove'}</ActionButton></div></div> : <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:flex-nowrap">
+              {confirming ? <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3"><span className="text-sm font-semibold text-on-error-container">Remove {fullName} from this course?</span><div className="flex items-center gap-2"><ActionButton variant="secondary" onClick={() => setConfirmRemoveId(null)}>Cancel</ActionButton><ActionButton className="bg-error text-on-error hover:bg-error/90" disabled={removingId === swimmer.childId} onClick={() => void removeSwimmer(swimmer)}>{removingId === swimmer.childId ? 'Removing…' : 'Confirm remove'}</ActionButton></div></div> : <div className="flex flex-wrap items-center gap-2 sm:shrink-0 ">
                 {swimmer.enrollmentStatus === 'pending' ? <StatusBadge tone="attention">Pending</StatusBadge> : null}
-                {slot ? <span className="inline-flex min-h-9 items-center rounded-full bg-surface-container-low px-3 text-sm font-semibold text-on-surface-variant">{slot}</span> : slotIntervalMinutes ? <button type="button" onClick={() => chooseTime(swimmer.childId)} aria-label={`Choose a weekly time for ${fullName}`} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-error-container/60 px-3 text-xs font-semibold text-on-error-container hover:bg-error-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><MaterialIcon name="schedule" size={15} />Unassigned · Choose time</button> : <span className="inline-flex min-h-9 items-center rounded-full bg-surface-container-low px-3 text-sm font-semibold text-on-surface-variant">Whole Session</span>}
-                <button type="button" onClick={() => setConfirmRemoveId(swimmer.childId)} disabled={Boolean(rosterError)} aria-label={`Remove ${fullName} from course`} title="Remove from course" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-error focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><MaterialIcon name="person_remove" size={20} /></button>
+                {slot ? <span className="text-sm text-on-surface-variant">{slot}</span> : (
+                  <StatusBadge tone={slotIntervalMinutes ? 'attention' : 'neutral'}>{slotIntervalMinutes ? 'Unassigned' : 'Whole Session'}</StatusBadge>
+                )}
+                {slotIntervalMinutes ? <ActionButton variant="secondary" size="sm" onClick={() => chooseTime(swimmer.childId)}
+                  aria-label={`${slot ? 'Change' : 'Choose'} weekly time for ${fullName}`}>{slot ? 'Change weekly time' : 'Choose weekly time'}</ActionButton> : null}
+                <ActionButton variant="ghost" size="sm" className="text-error" onClick={() => setConfirmRemoveId(swimmer.childId)}
+                  disabled={Boolean(rosterError)} aria-label={`Remove ${fullName} from course`}>Remove</ActionButton>
               </div>}
             </li>
           })}
@@ -190,6 +193,12 @@ export function CourseDetailRosterPanel({
         </ul>}
         <ActionButton className="mt-2 w-full sm:w-auto" disabled={!selectedChildId || assigning || candidatesLoading || Boolean(candidatesError) || Boolean(rosterError)} onClick={() => void assignSelected()}><MaterialIcon name="person_add" size={18} />{assigning ? 'Adding…' : 'Assign student'}</ActionButton>
       </section> : null}
+
+      <section aria-label="Course bookings" className="mt-3 grid gap-3 border-t border-border pt-4">
+        <h3 className="text-title-lg text-on-surface">Bookings</h3>
+      <ActionButton variant="secondary" className="self-start" onClick={() => onNavigate(instructorCourseWaitlistPath(courseId))}>Booking rules &amp; waitlist</ActionButton>
+      <BookingControls key={courseId} course={courseId}/><BookingLedger course={courseId}/>
+      </section>
 
       <p className="text-body-sm text-on-surface-variant">Need to invite new families? Use the <span className="font-semibold text-primary">Share</span> tab to send your course join link or QR code.</p>
     </div>

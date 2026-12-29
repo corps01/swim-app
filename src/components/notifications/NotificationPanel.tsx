@@ -95,13 +95,11 @@ export function NotificationPanel({
             {data && <span className="rounded-full bg-aqua-mist px-2 py-1 text-xs font-semibold tabular-nums text-sky-800">{data.unread} unread</span>}
           </div>
           <div className="ml-auto flex items-center gap-1">
-            <button type="button" disabled={busy || !data?.unread} onClick={() => read()}
-              className="flex min-h-11 items-center gap-1 rounded-lg px-1 text-xs font-semibold text-sky-800 hover:bg-aqua-mist disabled:opacity-50">
-              <MaterialIcon name="done_all" size={16} /> Mark all read
-            </button>
-            {!compact && <Button size="sm" variant="icon" aria-label="Notification settings" onClick={settings}>
+            <Button size="sm" variant="ghost" disabled={busy || !data?.unread} onClick={() => read()}
+              leadingIcon={<MaterialIcon name="done_all" size={16} />} className="text-xs">Mark all read</Button>
+            <Button size="sm" variant="icon" aria-label="Notification settings" onClick={settings}>
               <MaterialIcon name="settings" size={19} />
-            </Button>}
+            </Button>
           </div>
         </div>
         <div role="group" aria-label="Filter notifications" className="-mx-3 flex gap-x-1 overflow-x-auto px-3 pb-2 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
@@ -121,9 +119,7 @@ export function NotificationPanel({
         {!error && data && !data.rows.length && <EmptyState icon="notifications_none"
           title={page > 1 ? 'No older notifications' : filter === 'unread' ? 'You’re all caught up' : filter === 'action' ? 'No alerts need action' : 'No notifications here yet'}
           description={page > 1 ? 'Select Newer to return to recent updates.' : 'New updates will appear here.'}
-          action={page > 1 ? undefined : filter !== 'all'
-            ? <Button size="sm" onClick={() => select('all')}>Show all</Button>
-            : <Button size="sm" onClick={settings}>Notification settings</Button>} />}
+          action={page <= 1 && filter !== 'all' ? <Button size="sm" onClick={() => select('all')}>Show all</Button> : undefined} />}
         <ul className="space-y-2">
           {data?.rows.map(item => {
             const spec = resolveEvent(item.type, role)

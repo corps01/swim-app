@@ -13,9 +13,9 @@ const sessionStatus: Record<SessionStatus, { tone: BadgeTone; label: string }> =
 export const badgeTones: Record<BadgeTone, string> = {
   neutral: 'bg-surface-container text-on-surface-variant',
   primary: 'bg-primary text-on-primary',
-  success: 'bg-emerald-50 text-emerald-800',
-  warning: 'bg-amber-50 text-amber-900',
-  danger: 'bg-red-50 text-red-800',
+  success: 'bg-success-surface text-success',
+  warning: 'bg-warning-surface text-warning',
+  danger: 'bg-danger-surface text-error',
 }
 
 export const badgeShape = 'inline-flex w-fit max-w-full shrink-0 items-center justify-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold leading-5'

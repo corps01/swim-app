@@ -1,6 +1,6 @@
 # Design Principles
 
-How SplashPass screens should look and behave. The reference implementation is the instructor swimmer view:
+How Deep Goal screens should look and behave. The reference implementation is the instructor swimmer view:
 
 - `src/pages/instructor/SwimmerDetail.tsx` — page shell (top bar, hero, context grid, tabs)
 - `src/pages/instructor/swimmer/ActivityTab.tsx` — timeline
@@ -153,9 +153,9 @@ Copy is sentence case ("Recent intake logs", "Export BUDS report"). Uppercase is
 
 ### Shell and page top bar
 
-Only the full-width sticky header containing the title and back button uses `glass-bar` styling: a translucent surface, background blur, soft reflective edges, and opaque fallbacks. Title text and the separate plain back button have no glass capsule. Main navigation and selected tabs retain their original styling, with shadows removed from desktop/mobile navigation and the title header.
+The title header uses a translucent surface with background blur and an opaque fallback. The mobile back button uses a separate solid circular surface with a subtle edge and a dark chevron. This keeps the control legible over scrolling content.
 
-Role shells render the shared `AppPageHeading`: one compact row with a 44px circular back control and a left-aligned page title (20px on phones, 24px from `sm`). The heading shares the content column’s width and gutters; long titles wrap rather than truncate. No decorative stripe or separate back-link row.
+On phones the role shells render the shared `AppPageHeading` with a 44px back control on nested pages. From `md`, the role header shows clickable ancestors and the current page title in one row. Use the route hierarchy for desktop breadcrumbs so direct links provide the same context as in-app navigation. Keep the phone back button alongside the optional left-edge gesture so every screen can be left with a tap.
 
 ```tsx
 <InstructorShell activeTab="courses" onNavigate={onNavigate} instructorName={name}

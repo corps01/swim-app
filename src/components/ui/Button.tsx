@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { Button as CladdButton } from '@cladd-ui/react'
 import { cn } from '../../lib/cn'
+import { secondaryButtonAppearance } from './styles'
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'icon'
 type ButtonSize = 'sm' | 'md' | 'lg'
@@ -26,6 +27,13 @@ const sizes: Record<ButtonSize, 'xl' | '2xl'> = {
   lg: '2xl',
 }
 
+const appearance: Record<ButtonVariant, string> = {
+  primary: 'bg-primary !text-on-primary hover:bg-primary-hover',
+  secondary: secondaryButtonAppearance,
+  ghost: 'h-auto px-3 text-label-md text-action hover:bg-surface-container',
+  icon: 'size-11 rounded-full p-0 text-action hover:bg-surface-container',
+}
+
 export function Button({
   variant = 'primary',
   size = 'lg',
@@ -48,18 +56,15 @@ export function Button({
       rounded={variant === 'icon'}
       square={variant === 'icon'}
       className={cn(
-        'min-h-11 min-w-11 max-w-full rounded-lg whitespace-normal text-center',
+        'min-h-11 min-w-11 max-w-full rounded-lg whitespace-normal text-center shadow-none hover:shadow-none',
         // Cladd pads an inner span too; keep one padding so labels line up and fit narrow phones.
         variant !== 'icon' && 'px-4 [&>span]:!px-0',
-        variant === 'primary' && 'bg-primary text-white hover:bg-primary-hover',
-        variant === 'secondary' && 'border border-slate-300 bg-white text-primary hover:bg-slate-50',
         size === 'md' && 'min-h-12',
         size === 'lg' && 'min-h-[52px] px-5',
-        variant === 'ghost' && 'h-auto px-3 text-label-md',
-        variant === 'icon' && 'size-11 rounded-full p-0',
+        appearance[variant],
         fullWidth && 'w-full',
         className,
-        variant === 'primary' && '!text-white disabled:opacity-50',
+        variant === 'primary' && '!text-on-primary disabled:opacity-50',
       )}
       {...props}
     >

@@ -15,7 +15,7 @@ import {
 } from '../../lib/appNavigation'
 import type { InstructorSwimmerEntry } from '../../lib/api/instructorSwimmers'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
-import { Button, EmptyState, MaterialIcon } from '../../components/ui'
+import { AlertMessage, Button, EmptyState } from '../../components/ui'
 
 interface InstructorSwimmersPageProps {
   onNavigate: (path: string) => void
@@ -62,64 +62,34 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
   }, [swimmers, search])
 
   const heading = filteredCourse ? filteredCourse.name : 'All students'
-  const subheading = loading || error
-    ? 'Search students, parents and courses'
-    : filteredCourse
-      ? `${swimmers.length} student${swimmers.length === 1 ? '' : 's'} in this course`
-      : `${swimmers.length} student${swimmers.length === 1 ? '' : 's'} across your courses`
+  const courseNotFound = courseIdFromUrl && !loading && !filteredCourse && courses.length > 0
+  const studentCount = search.trim() ? `${filtered.length} of ${swimmers.length}` : String(swimmers.length)
 
   return (
     <InstructorShell activeTab="swimmers" onNavigate={onNavigate} instructorName={instructorName} screenTitle={heading}>
-      {courseIdFromUrl && filteredCourse ? (
-        <div
-          className="mx-margin-screen mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-100 px-4 py-3"
-          role="status"
-        >
-          <p className="text-body-sm text-on-surface">
-            Showing: <span className="font-bold text-primary">{filteredCourse.name}</span>
-          </p>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="shrink-0 rounded-full"
-            onClick={() => onNavigate(INSTRUCTOR_SWIMMERS_PATH)}
-          >
-            Show all
-          </Button>
-        </div>
-      ) : null}
-
-      <section className="px-margin-screen pb-3 pt-5">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-body-md text-on-surface-variant">{subheading}</p>
-          </div>
-        </div>
-        {courseIdFromUrl && !loading && !filteredCourse && courses.length > 0 ? (
-          <p className="mt-2 text-body-sm text-on-surface-variant">
-            That course wasn&apos;t found — showing students from your account.
-            <button
-              type="button"
-              className="ml-1 font-semibold text-primary underline"
-              onClick={() => onNavigate(instructorSwimmersPath())}
-            >
-              Clear filter
-            </button>
-          </p>
+      <section aria-label="Student filters" className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-30 space-y-2 bg-surface px-margin-screen pb-2 pt-4">
+        {courseNotFound ? (
+          <AlertMessage>That course wasn&apos;t found.</AlertMessage>
         ) : null}
-      </section>
-
-      <div className="px-margin-screen">
+        {(!loading && !error) || filteredCourse || courseNotFound ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {!loading && !error && !courseNotFound ? (
+              <p role="status" className="text-body-sm text-on-surface-variant">{studentCount} student{swimmers.length === 1 ? '' : 's'}</p>
+            ) : null}
+            {filteredCourse || courseNotFound ? (
+              <Button variant="secondary" size="sm" onClick={() => onNavigate(INSTRUCTOR_SWIMMERS_PATH)}>Show all</Button>
+            ) : null}
+          </div>
+        ) : null}
         <InstructorSwimmersToolbar
           search={search}
           onSearchChange={setSearch}
         />
-      </div>
+      </section>
 
       {error ? (
         <div className="space-y-2 px-margin-screen pt-3">
-          <p role="alert" className="text-body-md text-error">{error}</p>
+          <AlertMessage>{error}</AlertMessage>
           <Button variant="secondary" onClick={() => void refresh()}>Retry students</Button>
         </div>
       ) : null}
@@ -131,16 +101,8 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
           <EmptyState icon="groups" title={filteredCourse ? 'No students in this course yet' : 'No students yet'} description="Share a course code so parents can enroll."
             action={<Button onClick={() => onNavigate(INSTRUCTOR_COURSES_PATH)}>Open courses</Button>} />
         ) : filtered.length === 0 ? (
-          <div className="flex flex-col items-center py-12 text-center">
-            <MaterialIcon name="search_off" size={32} className="mb-3 text-primary" />
-            <h4 className="text-headline-sm text-on-surface">No students found</h4>
-            <p className="mt-1 max-w-xs text-body-sm text-on-surface-variant">
-              Clear your search to see all {swimmers.length} students.
-            </p>
-            <Button type="button" variant="secondary" className="mt-4 rounded-lg" onClick={() => setSearch('')}>
-              Clear search
-            </Button>
-          </div>
+          <EmptyState icon="search_off" title="No students found" description="Try another student, parent or course name."
+            action={<Button variant="secondary" onClick={() => setSearch('')}>Clear search</Button>} />
         ) : (
           <ul className="stagger grid grid-cols-1 items-stretch gap-3 md:grid-cols-2 md:gap-4">
             {filtered.map((entry) => (

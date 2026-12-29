@@ -1,3 +1,4 @@
+import { ActionButton } from '../../ui/ActionButton'
 import { timeZoneLabel } from '../../../lib/timeZone/calendar'
 import { CalendarEmpty } from './CalendarEmpty'
 import type { CalendarSession, InstructorCalendarView } from '../../../lib/instructorCalendar'
@@ -7,9 +8,9 @@ import { cn } from '../../../lib/cn'
 import { Popup } from '../../ui'
 import type { CalendarActions, CalendarStatusProps } from './DaySchedule'
 
-function WeekOpenTimes({ sessions, onAssign, onOpen, showZone }: {
+function WeekOpenTimes({ sessions, onAssign, onOpen, onChange, showZone }: {
   sessions: CalendarSession[]; showZone: boolean
-} & Pick<CalendarActions, 'onAssign' | 'onOpen'>) {
+} & Pick<CalendarActions, 'onAssign' | 'onOpen' | 'onChange'>) {
   const first = sessions[0], last = sessions.at(-1)!
   const open = sessions.filter(s => isAssignableCalendarSession(s)).reduce((n, s) => n + (s.remaining ?? 0), 0)
   return <Popup title={first.courseName} description={`${calendarDateLabel(first.date, { weekday: 'long', month: 'short', day: 'numeric' })} · ${formatTimeRange12h(first.start, last.end)}`}
@@ -18,14 +19,26 @@ function WeekOpenTimes({ sessions, onAssign, onOpen, showZone }: {
       <strong className="break-words text-xs leading-4 text-sky-800">{first.courseName}</strong>
       <span className="mt-1 text-[11px] font-semibold leading-3 text-sky-800"><span>{sessions.length} times · {open ? `${open} open` : 'Unassigned'}</span></span>
     </button>}>
-    <div className="divide-y divide-slate-100">{sessions.map(s => <button key={s.id} type="button" onClick={() => isAssignableCalendarSession(s) ? onAssign(s) : onOpen(s)} aria-label={`${isAssignableCalendarSession(s) ? 'Assign student' : 'Open Session'} · ${s.courseName}, ${s.date}, ${formatTimeRange12h(s.start, s.end)} ${s.timezone}`} className="flex min-h-12 w-full items-center justify-between gap-3 py-2 text-left text-sm hover:bg-slate-50"><span className="font-semibold">{formatTimeRange12h(s.start, s.end)}</span><span className="whitespace-nowrap font-semibold text-sky-800">{isAssignableCalendarSession(s) ? `Assign · ${s.remaining} open` : 'View'}</span></button>)}</div>
+    {close => <div className="divide-y divide-border">{sessions.map(session => (
+      <div key={session.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+        <span className="text-sm font-semibold">{formatTimeRange12h(session.start, session.end)}</span>
+        <div className="flex flex-wrap gap-1">
+          <ActionButton variant="secondary" size="sm" onClick={() => {
+            close()
+            if (isAssignableCalendarSession(session)) onAssign(session)
+            else onOpen(session)
+          }}>{isAssignableCalendarSession(session) ? `Assign · ${session.remaining} open` : 'View'}</ActionButton>
+          {onChange && <ActionButton variant="ghost" size="sm" onClick={() => { close(); onChange(session) }}>Change</ActionButton>}
+        </div>
+      </div>
+    ))}</div>}
   </Popup>
 }
 
-export function WeeklyCalendar({ sessions, date, onDate, onOpen, onAssign, status, availableOnly }: {
+export function WeeklyCalendar({ sessions, date, onDate, onOpen, onAssign, onChange, status, availableOnly }: {
   sessions: CalendarSession[]; date: string; onDate: (date: string) => void
   status: CalendarStatusProps; availableOnly: boolean
-} & Pick<CalendarActions, 'onOpen' | 'onAssign'>) {
+} & Pick<CalendarActions, 'onOpen' | 'onAssign' | 'onChange'>) {
   const range = calendarRange('week', date), dates = calendarDates(range.start, range.end)
   const zones = [...new Set(sessions.map(s => s.timezone))]
   const rows = collapseCancelledCalendarSessions(sessions)
@@ -49,7 +62,7 @@ export function WeeklyCalendar({ sessions, date, onDate, onOpen, onAssign, statu
           <div className="space-y-1.5 p-1.5">
             {!daily.length && <p className="py-3 text-center text-[11px] text-slate-400">No Sessions</p>}
             {groupCalendarOpenSessions(daily).sort((a, b) => calendarSessionInstant(a[0]) - calendarSessionInstant(b[0])).map(group => {
-              if (group.length > 1) return <WeekOpenTimes key={group[0].id} sessions={group} showZone={zones.length > 1} onAssign={onAssign} onOpen={onOpen}/>
+              if (group.length > 1) return <WeekOpenTimes key={group[0].id} sessions={group} showZone={zones.length > 1} onAssign={onAssign} onOpen={onOpen} onChange={onChange}/>
               const s = group[0], vacant = isAssignableCalendarSession(s), empty = !s.childIds.length
               const full = !s.cancelled && s.capacity != null && s.childIds.length >= s.capacity
               const readiness = s.date === date ? calendarSessionReadiness(s, status.agenda) : null
@@ -71,6 +84,8 @@ export function WeeklyCalendar({ sessions, date, onDate, onOpen, onAssign, statu
                   {!s.cancelled && failed > 0 && <span className="mt-1 block text-[11px] font-semibold leading-3 text-red-800">{failed} {failed === 1 ? 'reminder' : 'reminders'} not delivered</span>}
                 </button>
                 {vacant && !empty && <button type="button" onClick={() => onAssign(s)} aria-label={`Assign student · ${label}`} className="min-h-11 w-full border-t border-dashed border-slate-200 px-1 text-[11px] font-semibold text-sky-800 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-800">+{s.remaining} open</button>}
+                {onChange && <ActionButton variant="ghost" size="sm" className="w-full px-1"
+                  aria-label={`Change Session · ${label}`} onClick={() => onChange(s)}>Change</ActionButton>}
               </article>
             })}
           </div>

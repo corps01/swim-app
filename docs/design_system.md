@@ -1,7 +1,7 @@
 ---
-name: 'SplashPass Aquatic Companion'
-description: 'SplashPass shared visual tokens and component guidance.'
-title: 'SplashPass Aquatic Companion'
+name: 'Deep Goal'
+description: 'Deep Goal shared visual tokens and component guidance.'
+title: 'Deep Goal'
 version: 1.0.0
 generated: true
 colors:
@@ -10,21 +10,24 @@ colors:
   primary-hover: '#133663'
   secondary: '#0284C7'
   accent: '#0284C7'
-  neutral: '#FFFDF9'
+  action: '#075985'
+  control-border: '#CBD5E1'
+  warning: '#92400E'
+  neutral: '#F8FAFC'
   surface: '#ffffff'
-  on-surface: '#0f172a'
+  on-surface: '#131B2E'
   on-surface-variant: '#475569'
   surface-dim: '#f8fafc'
   surface-container: '#f1f5f9'
-  background: '#FFFDF9'
-  text-primary: '#0f172a'
+  background: '#F8FAFC'
+  text-primary: '#131B2E'
   text-secondary: '#475569'
-  text-muted: '#94a3b8'
+  text-muted: '#64748B'
   border: '#e2e8f0'
-  outline: '#e2e8f0'
+  outline: '#6E797E'
   border-subtle: '#f1f5f9'
-  error: '#ef4444'
-  success: '#10b981'
+  error: '#B91C1C'
+  success: '#047857'
 typography:
   display:
     fontFamily: 'Plus Jakarta Sans'
@@ -82,36 +85,35 @@ motion:
 # Design System Specification
 
 ## Overview
-Migrated visual design tokens and aesthetic guidelines deterministically extracted from legacy Hatter project.
+Deep Goal uses the palette and typography below on the web and in the Android app.
 
 ## Colors
 
-The front matter above and `tailwind.config.js` hold the values. Use them this way:
+The palette lives in `tailwind.config.js`. Cladd and the app use those same semantic colors. The values above summarize the palette.
 
-- **Strong color means action.** Navy `primary` is for the main button, the selected day, unread counts and selected answers. Blue text (`text-sky-800`) means the text can be tapped.
+- **Strong color means action.** Navy `primary` is for primary controls. Use `text-action` for links and quiet actions. Use cool gray for the canvas and white for working surfaces.
 - **Status color goes on the icon or a small badge.** Amber needs attention, emerald is positive, red is danger.
 - **Never pair a colored outline with a pale tint of the same color.** Notices, errors and health notes use `rounded-xl bg-slate-100` with a colored icon and no border. Cards that need an action are ordinary white cards. *Why: the outlined tint is a generic template look, and several on one page compete with the real action.*
 - **Course color is a small marker.** `CompactCourseHeader` shows a 12px square beside the name. One course page may use the full-color hero.
 - **People are soft tints.** Avatars use a 100 shade with dark initials, so they do not compete with buttons.
 - **No colored side stripes, gradient washes or colored glows.** *Why: they add emphasis to everything, so nothing stands out.*
 
-### Color Palette
-| Role | Token | Hex | Swatch | Luminance | Usage |
-| :--- | :--- | :--- | :---: | :---: | :--- |
-| Primary | `colors.primary` | #0B2545 | ■ | 0.02 | Main action buttons and selected states |
-| Primary Hover | `colors.primary-hover` | #133663 | ■ | 0.04 | Hover state for primary controls |
-| Secondary | `colors.secondary` | #0284C7 | ■ | 0.20 | Focus rings and small accents |
-| Surface | `colors.surface` | #ffffff | ■ | 1.00 | Card containers, modal backgrounds |
-| Surface Dim | `colors.surface-dim` | #f8fafc | ■ | 0.95 | Table headers, secondary card backgrounds |
-| Surface Container | `colors.surface-container` | #f1f5f9 | ■ | 0.91 | Recessed containers, form input backgrounds |
-| Page Background | `colors.background` | #ffffff | ■ | 1.00 | Main viewport canvas background |
-| Primary Text | `colors.text-primary` | #0f172a | ■ | 0.01 | Headings, primary readable content |
-| Secondary Text | `colors.text-secondary` | #475569 | ■ | 0.09 | Subtitles, helper text |
-| Muted Text | `colors.text-muted` | #94a3b8 | ■ | 0.36 | Placeholder text, disabled labels |
-| Border | `colors.border` | #e2e8f0 | ■ | 0.80 | Dividers, card borders |
-| Border Subtle | `colors.border-subtle` | #f1f5f9 | ■ | 0.91 | Subtle container borders |
-| Error | `colors.error` | #ef4444 | ■ | 0.23 | Destructive actions, validation errors |
-| Success | `colors.success` | #10b981 | ■ | 0.36 | Positive status confirmation |
+### Shared controls
+
+**MUST** use the app’s Cladd-backed `Button` for labeled actions and `Input` for standard text fields. `ActionButton` is a compact layout wrapper around `Button`. Update button variants in `Button.tsx` so all callers inherit the change.
+
+**PREFER** a visible, labeled action on an editable record, with the same action available from its desktop context menu. Keep the main Open target and its Edit action as separate controls so each works by touch and keyboard.
+
+### Palette roles
+
+| Role | Token | Use |
+| --- | --- | --- |
+| Primary | `primary`, `primary-hover`, `on-primary` | Filled actions and selected controls |
+| Quiet action | `action` | Links and secondary text actions |
+| Canvas and surfaces | `background`, `surface`, `surface-container` | Viewport, cards and recessed controls |
+| Text | `on-surface`, `on-surface-variant` | Main content and supporting text |
+| Borders | `border`, `control-border` | Dividers and input outlines |
+| Status | `success`, `warning`, `error` | Semantic badges and validation |
 
 ## Typography
 

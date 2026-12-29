@@ -3,12 +3,9 @@ import { cn } from '../../lib/cn'
 
 /** Flat, rectangular actions for the canonical card-based screens. */
 export function ActionButton({ variant = 'primary', className, ...props }: ButtonProps) {
- return <Button {...props} variant={variant} className={cn(
- 'h-auto min-h-11 rounded-lg px-5 py-2 shadow-none hover:shadow-none',
- variant === 'primary' ? 'bg-ocean-navy text-white hover:bg-ocean-navy-hover'
- : variant === 'secondary' ? 'border border-slate-300 bg-white text-slate-900 hover:bg-slate-50'
- : 'px-3 text-sky-800',
- className,
- variant === 'primary' && '!text-white disabled:opacity-50',
- )} />
+  return <Button {...props} variant={variant} className={cn(
+    'h-auto min-h-11 py-2',
+    variant === 'primary' || variant === 'secondary' ? 'px-5' : undefined,
+    className,
+  )} />
 }

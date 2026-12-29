@@ -1,5 +1,26 @@
 # LOG — what happened
 
+## 2026-12-28 — Interface audit completion
+
+- Completed the remaining 23 interface improvements for families and instructors, keeping Plus Jakarta Sans and the existing type scale.
+- Shared keyboard tabs, improved profile and invite popup focus, split family Course links by student, and put instructor roster and calendar controls ahead of secondary tools.
+- Updated the public profile and receipt editors to use shared controls. Chromium fixture checks covered family Course links, keyboard tabs, invite and profile dismissal, the weekly change dialog, roster order and document editor controls.
+
+## 2026-12-28 — Deep Goal palette and record actions
+
+- Centralized navigation, button, field and status colors under the Deep Goal palette. Kept Plus Jakarta Sans and its existing size scale.
+- Added labeled edits and a desktop context menu for Course and family student records. Settings search and groups open individual destinations directly.
+- Updated the remaining product labels in PayPal setup and Android. Kept the existing Android package and stored-data identifiers.
+
+## 2026-12-28 — Mobile back button
+
+- Styled the shared 44px back button with an iPhone-inspired circular surface and a monochrome chevron.
+
+## 2026-12-28 — Desktop breadcrumbs and mobile back gesture
+
+- The authenticated desktop role headers show linked ancestors of the current page. The phone headers keep a back button and support a rightward swipe from the left edge where the app handles touch navigation. iOS browser navigation uses the system gesture.
+- Family bookings and waitlists use app history when going back. Direct links fall back to their section.
+
 ## 2026-12-28 — UI motion
 
 - Added staggered list entry, a 0.97 press, page slides that follow history depth and an 8ms tap vibration in the Android app. CSS only, no new library.

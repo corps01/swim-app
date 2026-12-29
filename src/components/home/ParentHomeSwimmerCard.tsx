@@ -4,13 +4,16 @@ import {
   type SwimmerRosterEntry,
 } from '../../lib/swimmers'
 import { MaterialIcon, ProfileAvatar, StatusBadge, type StatusTone } from '../ui'
+import { ActionButton } from '../ui/ActionButton'
+import { RecordContextMenu } from '../ui/RecordContextMenu'
 
 interface ParentHomeSwimmerCardProps {
   swimmer: SwimmerRosterEntry
   onOpenSwimmer: () => void
+  onEditSwimmer: () => void
 }
 
-export function ParentHomeSwimmerCard({ swimmer, onOpenSwimmer }: ParentHomeSwimmerCardProps) {
+export function ParentHomeSwimmerCard({ swimmer, onOpenSwimmer, onEditSwimmer }: ParentHomeSwimmerCardProps) {
   const age = ageFromDateOfBirth(swimmer.dateOfBirth)
   const born = formatDateOfBirth(swimmer.dateOfBirth)
   const fullName = `${swimmer.firstName} ${swimmer.lastName}`.trim()
@@ -23,25 +26,29 @@ export function ParentHomeSwimmerCard({ swimmer, onOpenSwimmer }: ParentHomeSwim
       : { tone: 'neutral', label: 'Not enrolled' }
 
   return (
-    <button
-      type="button"
-      id={`swimmer-${swimmer.id}`}
-      aria-label={`View ${fullName}'s details`}
-      onClick={onOpenSwimmer}
-      className="interactive-card group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-outline-variant/30 bg-white text-left shadow-sm"
-    >
-      <span className="flex w-full items-center gap-3 border-b border-outline-variant/20 px-4 py-3.5">
-        <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} avatarUrl={swimmer.avatarUrl} />
-        <span className="min-w-0 flex-1 break-words text-headline-sm text-on-surface">{fullName}</span>
-        <MaterialIcon name="chevron_right" size={20} className="shrink-0 text-sky-800" />
-      </span>
-      <span className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3">
-        <span className="text-body-sm text-on-surface-variant">
-          {age != null ? `${age} years old` : 'Age not set'}
-          {born ? ` · Born ${born}` : ''}
-        </span>
-        <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-      </span>
-    </button>
+    <RecordContextMenu label={fullName} actions={[
+      { label: 'View student', icon: 'person', onSelect: onOpenSwimmer },
+      { label: 'Edit profile', icon: 'edit', onSelect: onEditSwimmer },
+    ]}>
+      {handlers => (
+        <article id={`swimmer-${swimmer.id}`} className="flex h-full min-w-0 flex-col rounded-2xl border border-border bg-surface shadow-sm">
+          <button type="button" {...handlers} aria-label={`View ${fullName}'s details`} onClick={onOpenSwimmer}
+            className="flex w-full items-center gap-3 rounded-t-2xl px-4 py-3.5 text-left hover:bg-surface-dim">
+            <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} avatarUrl={swimmer.avatarUrl} />
+            <span className="min-w-0 flex-1">
+              <span className="block break-words text-headline-sm text-on-surface">{fullName}</span>
+              <span className="block text-body-sm text-on-surface-variant">
+                {age != null ? `${age} years old` : born ? `Born ${born}` : 'Age not set'}
+              </span>
+            </span>
+            <MaterialIcon name="chevron_right" size={20} className="text-action" />
+          </button>
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-1">
+            <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+            <ActionButton variant="ghost" size="sm" aria-label={`Edit ${fullName}’s profile`} onClick={onEditSwimmer}>Edit profile</ActionButton>
+          </div>
+        </article>
+      )}
+    </RecordContextMenu>
   )
 }

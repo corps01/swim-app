@@ -78,10 +78,14 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
   const [uploadingLogo, setUploadingLogo] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [baseline, setBaseline] = useState<string | null>(null)
-  const [discardOpen, setDiscardOpen] = useState(false)
+  const [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null)
   const snapshot = JSON.stringify([title, description, isActive, logoPath, selected, courseLinks])
   const dirty = !loading && baseline !== null && snapshot !== baseline
   useUnsavedWarning(dirty)
+  function confirmNavigation(proceed: () => void) {
+    if (dirty) setPendingNavigation(() => proceed)
+    else proceed()
+  }
   const [dragPaletteId, setDragPaletteId] = useState<string | null>(null)
   const [dragQuestionId, setDragQuestionId] = useState<string | null>(null)
   const [dropIndex, setDropIndex] = useState<number | null>(null)
@@ -275,12 +279,12 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
   }
 
   return (
-    <RoleFlowLayout title={editing ? 'Edit form' : 'Form builder'} onBack={() => dirty ? setDiscardOpen(true) : onBack()} wide wideContent>
+    <RoleFlowLayout title={editing ? 'Edit form' : 'Form builder'} onBack={() => confirmNavigation(onBack)} confirmNavigation={confirmNavigation} wide wideContent>
       {loading ? <SkeletonRows label="Loading form builder" count={5} /> : loadError ? (
         <div className="flex flex-col items-start gap-3"><AlertMessage>{loadError}</AlertMessage><Button type="button" variant="secondary" onClick={() => setLoadAttempt((n) => n + 1)}>Retry</Button></div>
       ) : (
         <form onSubmit={(event) => void handleSave(event)} className="flex flex-col gap-4 pb-6">
-          {discardOpen ? <DiscardChangesPrompt description="Your changes to this form have not been saved." onKeep={() => setDiscardOpen(false)} onDiscard={onBack} /> : null}
+          {pendingNavigation ? <DiscardChangesPrompt description="Your changes to this form have not been saved." onKeep={() => setPendingNavigation(null)} onDiscard={pendingNavigation} /> : null}
           {error ? <AlertMessage>{error}</AlertMessage> : null}
           <header className="z-30 flex flex-col gap-2 sm:sticky sm:top-[calc(4rem+env(safe-area-inset-top))] sm:flex-row sm:items-center rounded-2xl border border-slate-100 bg-white p-3 shadow-sm sm:justify-between">
             <div className="flex min-w-0 flex-1 items-center gap-3">

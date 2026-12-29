@@ -1,6 +1,7 @@
 import { timeZoneLabel } from '../../lib/timeZone/calendar'
 import { scheduleRequest } from '../../lib/scheduleRequest'
 import { useMinuteClock } from '../../hooks/useMinuteClock'
+import { useAppPath } from '../../hooks/useAppPath'
 import { MyInstructorLists } from './FamilyOpeningPreferences'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
@@ -13,6 +14,7 @@ import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 
 export function ParentWaitlistsPage({onNavigate}:{onNavigate:(path:string)=>void}) {
+  const { goBack } = useAppPath()
   const [rows,setRows] = useState<ParentWaitlistEntry[]>([])
   const [loading,setLoading] = useState(true)
   const [error,setError] = useState('')
@@ -59,7 +61,7 @@ export function ParentWaitlistsPage({onNavigate}:{onNavigate:(path:string)=>void
     finally { setBusy('') }
   }
 
-  return <ParentShell activePath={PARENT_COURSES_PATH} onNavigate={onNavigate} screenTitle="My waitlists" onBack={()=>onNavigate(PARENT_COURSES_PATH)}>
+  return <ParentShell activePath={PARENT_COURSES_PATH} onNavigate={onNavigate} screenTitle="My waitlists" onBack={() => goBack(PARENT_COURSES_PATH)}>
     <div className="grid min-w-0 gap-4 py-5 text-ocean-navy">
       <MyInstructorLists />
       <div className="flex items-start justify-between gap-2">

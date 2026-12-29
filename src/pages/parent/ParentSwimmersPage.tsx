@@ -11,6 +11,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
 import {
   parentCreateSwimmerPath,
+  parentEditSwimmerPath,
   parentSwimmerPath,
   PARENT_SWIMMERS_PATH,
 } from '../../lib/appNavigation'
@@ -55,10 +56,7 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
       onNavigate={onNavigate}
     >
       <div className="flex flex-col gap-4 pb-10 pt-5">
-        <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="mt-0.5 text-sm text-slate-600">Open a student for progress, health notes, and forms.</p>
-          </div>
+        <section className="flex flex-col gap-3 sm:flex-row sm:justify-end">
           <Button
             className="w-full sm:w-auto"
             leadingIcon={<MaterialIcon name="add" size={18} />}
@@ -67,7 +65,6 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
             Add student
           </Button>
         </section>
-        {parentId && !loading && <OpenBookingCards parentId={parentId} version={swimmers} onNavigate={onNavigate} />}
         {swimmers.length > 0 && <StudentSearch familyView search={search} onSearchChange={setSearch} />}
 
         {error ? <div className="space-y-2"><AlertMessage>{parentErrorMessage(error)}</AlertMessage><Button variant="secondary" onClick={() => void refresh()}>Retry students</Button></div> : null}
@@ -88,11 +85,14 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
           <ul className="stagger grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
             {matches.map((swimmer) => (
               <li key={swimmer.id} className="min-w-0">
-                <ParentHomeSwimmerCard swimmer={swimmer} onOpenSwimmer={() => onNavigate(parentSwimmerPath(swimmer.id))} />
+                <ParentHomeSwimmerCard swimmer={swimmer}
+                  onOpenSwimmer={() => onNavigate(parentSwimmerPath(swimmer.id))}
+                  onEditSwimmer={() => onNavigate(parentEditSwimmerPath(swimmer.id))} />
               </li>
             ))}
           </ul>
         )}
+        {parentId && !loading && <OpenBookingCards parentId={parentId} version={swimmers} onNavigate={onNavigate} />}
       </div>
 
       <Toast message={toast} />

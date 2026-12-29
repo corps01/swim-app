@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ActionButton } from '../ui/ActionButton'
 import type { ParentClearanceStatus } from '../../lib/budsFitness'
 import { MaterialIcon, ProfileAvatar } from '../ui'
 import { cn } from '../../lib/cn'
@@ -35,6 +36,7 @@ interface TodayChildCardProps {
   onCompleteForm: () => void
   onUpdateForm?: () => void
   onOpenChild?: () => void
+  onEditChild?: () => void
   onOpenCourse?: () => void
 }
 
@@ -116,6 +118,7 @@ export function TodayChildCard({
   onCompleteForm,
   onUpdateForm,
   onOpenChild,
+  onEditChild,
   onOpenCourse,
 }: TodayChildCardProps) {
   const [now, setNow] = useState(() => Date.now())
@@ -131,6 +134,10 @@ export function TodayChildCard({
     .join(' · ')
   const detail = budsSubmission ? statusDetail(budsSubmission, name) : null
   const SessionContainer = onOpenCourse ? 'button' : 'div'
+  const editProfile = onEditChild ? (
+    <ActionButton variant="ghost" size="sm" className="self-start" aria-label={`Edit ${fullName}’s profile`}
+      onClick={event => { event.stopPropagation(); onEditChild() }}>Edit profile</ActionButton>
+  ) : null
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000)
@@ -158,18 +165,19 @@ export function TodayChildCard({
           {name} · {timeRange}
         </p>
         <p className="text-body-sm text-slate-600">{[todaySession.courseName, todaySession.location?.trim()].filter(Boolean).join(' · ')}</p>
-        <p className="text-body-sm text-slate-600">Answer a few health questions before the session.</p>
-        <button
+        <ActionButton
           type="button"
-          className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-label-lg text-white hover:bg-primary-hover"
+          className="mt-2"
+          fullWidth
+          leadingIcon={<MaterialIcon name="draw" size={18} />}
           onClick={(event) => {
             event.stopPropagation()
             onCompleteForm()
           }}
         >
-          <MaterialIcon name="draw" size={18} className="shrink-0" />
           Start check-in
-        </button>
+        </ActionButton>
+        {editProfile}
       </article>
     )
   }
@@ -263,6 +271,7 @@ export function TodayChildCard({
           </div>
         </div>
       ) : null}
+      {editProfile}
     </article>
   )
 }

@@ -1,6 +1,6 @@
 {
   "appId": "com.swimapp.app",
-  "appName": "Class App",
+  "appName": "Deep Goal",
   "webDir": "dist",
   "android": {
     "path": "android",

@@ -1,7 +1,10 @@
+import type { HTMLAttributes } from 'react'
 import { LoadingSkeleton } from '../ui/LoadingSkeleton'
 import type { CourseAccentKey } from '../../lib/courseAccent'
 import { CompactCourseHeader } from './CompactCourseHeader'
-import { MaterialIcon, ProfileAvatar } from '../ui'
+import { MaterialIcon, ProfileAvatar, StatusBadge } from '../ui'
+import { ActionButton } from '../ui/ActionButton'
+import { RecordContextMenu } from '../ui/RecordContextMenu'
 
 export interface CourseOverviewSwimmer {
   id: string
@@ -25,13 +28,14 @@ interface CourseOverviewCardProps {
   location: string
   season: string | null
   /** The viewer's own students, one row each (parent view). */
-  swimmers?: CourseOverviewSwimmer[]
+  swimmers?: (CourseOverviewSwimmer & { onOpen: () => void; pending: boolean })[]
   /** Roster size as a single row (instructor view). */
   swimmerCount?: number
   rosterStatus?: 'loading' | 'unavailable'
   /** Instructor roster preview for courses with fewer than five students. */
   rosterPreview?: CourseOverviewSwimmer[]
-  onOpen: () => void
+  onOpen?: () => void
+  onEdit?: () => void
 }
 
 export function CourseOverviewCard({
@@ -51,19 +55,22 @@ export function CourseOverviewCard({
   rosterStatus,
   rosterPreview = [],
   onOpen,
+  onEdit,
 }: CourseOverviewCardProps) {
   const seasonText = season?.replace(/^Season:\s*/, '') || 'Season dates not set'
   const isInstructorCard = swimmerCount != null || Boolean(rosterStatus)
   const previewNames = rosterPreview.slice(0, 2).map((swimmer) => swimmer.shortName || swimmer.name).join(', ')
   const remainingPreviewCount = rosterPreview.length - 2
 
-  return (
-    <article className="interactive-card overflow-hidden rounded-xl border border-outline-variant/25 bg-surface-container-lowest shadow-sm">
-      <button type="button" className="block w-full text-left" onClick={onOpen} aria-label={`Open ${title}`}>
+  const Overview = onOpen ? 'button' : 'div'
+  const renderCard = (menuHandlers?: Pick<HTMLAttributes<HTMLElement>, 'onContextMenu' | 'onKeyDown'>) => (
+    <article className={`interactive-card overflow-hidden rounded-xl border border-outline-variant/25 bg-surface-container-lowest shadow-sm ${onEdit ? 'flex flex-col' : ''}`} {...menuHandlers}>
+      <Overview type={onOpen ? 'button' : undefined} className="block w-full flex-1 content-start text-left" onClick={onOpen} aria-label={onOpen ? `Open ${title}` : undefined}
+        data-record-context-trigger={onEdit ? '' : undefined}>
         <CompactCourseHeader
           accent={accent}
           title={title}
-          aside={(
+          aside={!swimmers.length && (
             <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
               {status === 'pending' ? 'Pending' : activeLabel}
             </span>
@@ -117,30 +124,43 @@ export function CourseOverviewCard({
               {swimmerCount === 0 ? 'No students yet' : `${swimmerCount} students`}
             </p>
           ) : null}
-          {swimmers.length > 0 ? (
-            <div className="mt-4">
-              <p className="mb-2 text-xs font-semibold text-on-surface-variant">
-                Students
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {swimmers.map((swimmer) => {
-                  const [firstName = '', ...lastNames] = swimmer.name.trim().split(/\s+/)
-                  return (
-                    <span
-                      key={swimmer.id}
-                      className="inline-flex min-h-9 max-w-full items-center gap-2 rounded-full bg-surface-container-lowest px-3 py-1.5 text-label-sm text-on-surface-variant shadow-sm"
-                    >
-                      <ProfileAvatar firstName={firstName} lastName={lastNames.join(' ')} size="xs" />
-                      <span className="min-w-0 truncate font-bold text-on-surface">{swimmer.name}</span>
-                    </span>
-                  )
-                })}
-              </div>
-            </div>
-          ) : null}
         </div>
-      </button>
+      </Overview>
+      {swimmers.length > 0 && (
+        <ul aria-label="Students in this course" className="divide-y divide-border border-t border-border px-3 py-1">
+          {swimmers.map(student => (
+            <li key={student.id} className="flex min-w-0 items-center gap-2 py-1">
+              <ActionButton variant="ghost" size="sm" onClick={student.onOpen}
+                aria-label={`View ${student.name}’s course details`}
+                leadingIcon={<ProfileAvatar name={student.name} size="xs" />}
+                className="min-w-0 flex-1 text-left [&>span]:justify-start">
+                <span className="break-words">{student.name}</span>
+              </ActionButton>
+              <StatusBadge tone={student.pending ? 'attention' : 'positive'}>{student.pending ? 'Pending' : 'Enrolled'}</StatusBadge>
+            </li>
+          ))}
+        </ul>
+      )}
+      {onEdit ? (
+        <div className="flex justify-end border-t border-outline-variant/25 px-2 py-1">
+          <ActionButton variant="ghost" size="sm" aria-label={`Edit course: ${title}`} onClick={onEdit}
+            leadingIcon={<MaterialIcon name="edit" size={18} />}>
+            Edit course
+          </ActionButton>
+        </div>
+      ) : null}
     </article>
+  )
+
+  if (!onEdit || !onOpen) return renderCard()
+
+  return (
+    <RecordContextMenu label={title} actions={[
+      { label: 'Open course', icon: 'open_in_new', onSelect: onOpen },
+      { label: 'Edit course', icon: 'edit', onSelect: onEdit },
+    ]}>
+      {renderCard}
+    </RecordContextMenu>
   )
 }
 

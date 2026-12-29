@@ -118,32 +118,25 @@
   }
 }
 
-/* Login-only legacy SplashPass palette. Keeps the authenticated app tokens independent. */
+/* Bridge the Deep Goal palette to Cladd and the launch screen. */
 @layer base {
-  /* SplashPass solid actions use the product's dark-blue fill with white ink.
-     Cladd's default neutral theme otherwise supplies a dark on-primary value. */
-  :root {
-    --cladd-primary: #0B2545;
-    --cladd-on-primary: #FFFFFF;
-  }
-
-  :root .cladd-color-brand {
-    --cladd-primary: #0B2545;
-    --cladd-on-primary: #FFFFFF;
+  :root, :root .cladd-color-brand {
+    --cladd-primary: theme('colors.primary');
+    --cladd-on-primary: theme('colors.on-primary');
   }
 
   :root {
-    --sp-ocean-navy: #0B2545;
-    --sp-pool-cerulean: #0284C7;
-    --sp-aqua-mist: #EFF8FF;
-    --sp-aqua-mist-strong: #F0F9FF;
-    --sp-sand-canvas: #FFFDF9;
-    --sp-success-bg: #ECFDF5;
-    --sp-success-ink: #047857;
-    --sp-warning-bg: #FFFBEB;
-    --sp-warning-ink: #B45309;
-    --sp-danger-bg: #FFF1F2;
-    --sp-danger-ink: #B91C1C;
+    --sp-ocean-navy: theme('colors.primary');
+    --sp-pool-cerulean: theme('colors.secondary');
+    --sp-aqua-mist: theme('colors.aqua-mist');
+    --sp-aqua-mist-strong: theme('colors.aqua-mist-strong');
+    --sp-sand-canvas: theme('colors.background');
+    --sp-success-bg: theme('colors.success-surface');
+    --sp-success-ink: theme('colors.success');
+    --sp-warning-bg: theme('colors.warning-surface');
+    --sp-warning-ink: theme('colors.warning');
+    --sp-danger-bg: theme('colors.danger-surface');
+    --sp-danger-ink: theme('colors.error');
   }
 
   html {
@@ -151,8 +144,7 @@
   }
 
   body {
-    @apply m-0 min-h-svh font-sans text-slate-900 antialiased;
-    background-color: #FFFDF9;
+    @apply m-0 min-h-svh bg-background font-sans text-on-surface antialiased;
     overscroll-behavior-x: none;
   }
 
@@ -360,7 +352,7 @@ html:not(.fonts-ready) .material-symbols-outlined {
     min-height: 44px;
   }
   :is(button, summary, a[href], [role="tab"], [role="button"]):focus-visible {
-    outline: 2px solid theme('colors.sky.700');
+    outline: 2px solid theme('colors.primary');
     outline-offset: 2px;
     box-shadow: 0 0 0 2px white;
   }
@@ -389,6 +381,7 @@ html:has(.popup[open]) { overflow: hidden; }
   .page-back { animation: page-back 220ms cubic-bezier(.2, .7, .2, 1); }
   /* Later items share the sixth delay, so a list settles within 540ms. */
   .stagger > :not(dialog) { animation: card-in 240ms ease-out 300ms backwards; }
+  .stagger > :focus-within { animation: none; }
   .stagger > :nth-child(1) { animation-delay: 0ms; }
   .stagger > :nth-child(2) { animation-delay: 60ms; }
   .stagger > :nth-child(3) { animation-delay: 120ms; }

@@ -8,6 +8,8 @@ import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import { ProfileAvatar } from '../../components/ui'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { TodayChildCard, type TodayBudsState } from '../../components/parent/TodayChildCard'
+import { ActionButton } from '../../components/ui/ActionButton'
+import { RecordContextMenu } from '../../components/ui/RecordContextMenu'
 import { ScheduleChangeNotices } from '../../components/parent/ScheduleChangeNotices'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
@@ -16,6 +18,7 @@ import {
   parentBudsPath,
   parentEnrollPath,
   parentCreateSwimmerPath,
+  parentEditSwimmerPath,
   parentSwimmerCoursePath,
   parentSwimmerPath,
   PARENT_FORM_SIGNED_PARAM,
@@ -148,6 +151,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
           nextStartsAt: upcoming[0]?.nextStartsAt,
           nextLabel: upcoming[0]?.nextLabel ?? null,
           courseName: upcoming[0]?.courseName ?? null,
+          courseId: upcoming[0]?.courseId,
         }
       })
       .sort((a,b) => (a.nextStartsAt ?? '9999').localeCompare(b.nextStartsAt ?? '9999'))
@@ -166,15 +170,6 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
     if (hour < 17) return 'Good afternoon'
     return 'Good evening'
   }, [now])
-  const courseCount = useMemo(() => {
-    const ids = new Set<string>()
-    for (const swimmer of swimmers) {
-      for (const enrollment of swimmer.enrollments) {
-        if (enrollment.courseId && enrollment.status !== 'inactive') ids.add(enrollment.courseId)
-      }
-    }
-    return ids.size
-  }, [swimmers])
   const focusedStudent = swimmers.find(swimmer => swimmer.id === focusedChildId) ?? (swimmers.length === 1 ? swimmers[0] : null)
   const unenrolledStudent = focusedStudent && !focusedStudent.enrollments.some(enrollment => enrollment.status !== 'inactive')
     ? focusedStudent : null
@@ -199,8 +194,6 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
             <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs tabular-nums text-white/75">
               <span className="font-semibold text-[#67E8F9]">{now.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}</span>
               <span><strong className="text-white">{pageLoading || pageError ? '—' : todaySessions.length}</strong> {todaySessions.length === 1 ? 'Session' : 'Sessions'} today</span>
-              <span><strong className="text-white">{loading || error ? '—' : courseCount}</strong> {courseCount === 1 ? 'Course' : 'Courses'}</span>
-              <span><strong className="text-white">{loading || error ? '—' : swimmers.length}</strong> {swimmers.length === 1 ? 'Student' : 'Students'}</span>
               <span className={!pageLoading && !pageError && pendingForms > 0 ? 'font-semibold text-[#FDBA74]' : ''}>
                 <strong>{pageLoading || pageError ? '—' : pendingForms}</strong> {pendingForms === 1 ? 'check-in' : 'check-ins'} to do
               </span>
@@ -230,7 +223,8 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                   key={swimmer.id}
                   type="button"
                   aria-pressed={selected}
-                  className={`interactive-card flex shrink-0 border-0 items-center gap-2 rounded-full px-3.5 py-2 transition-colors focus-visible:ring-inset focus-visible:ring-offset-0 focus-visible:ring-pool-cerulean ${
+                  aria-label={`${swimmer.firstName || "Student"}${needsForm ? ", check-in needed" : !pageLoading && !pageError && session ? ", session today" : ""}`}
+                  className={`interactive-card flex min-h-11 shrink-0 border-0 items-center gap-2 rounded-full px-3.5 py-2 transition-colors focus-visible:ring-inset focus-visible:ring-offset-0 focus-visible:ring-pool-cerulean ${
                     selected
                       ? 'bg-primary text-on-primary'
                       : 'bg-surface-container-lowest text-on-surface-variant'
@@ -240,6 +234,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                   <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} avatarUrl={swimmer.avatarUrl} size="xs" />
                   <span className="text-label-md font-bold">{swimmer.firstName.trim() || 'Student'}</span>
                   <span
+                    aria-hidden="true"
                     className={`size-2 rounded-full ${
                       needsForm ? 'animate-pulse bg-tertiary-container' : !pageLoading && !pageError && session ? 'bg-secondary' : 'bg-outline-variant'
                     }`}
@@ -315,8 +310,15 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                             reasons: session.outlook.reasons,
                           }
                         : null
+                    const student = session.swimmer
+                    const fullName = `${student.firstName} ${student.lastName}`.trim()
+                    const openProfile = () => onNavigate(parentSwimmerPath(student.id, { from: PARENT_HOME_PATH }))
+                    const editProfile = () => onNavigate(parentEditSwimmerPath(student.id))
                     return (
-                      <li key={session.swimmer.id + session.outlook.courseId} className="min-w-0">
+                      <RecordContextMenu key={student.id + session.outlook.courseId} label={fullName} actions={[
+                        { label: 'View student', icon: 'person', onSelect: openProfile },
+                        { label: 'Edit profile', icon: 'edit', onSelect: editProfile },
+                      ]}>{handlers => <li {...handlers} className="min-w-0">
                         <TodayChildCard
                           child={{
                             id: session.swimmer.id,
@@ -336,9 +338,8 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                             endsAt: session.outlook.sessionEndsAt,
                           }}
                           budsSubmission={buds}
-                          onOpenChild={() =>
-                            onNavigate(parentSwimmerPath(session.swimmer.id, { from: PARENT_HOME_PATH }))
-                          }
+                          onOpenChild={openProfile}
+                          onEditChild={editProfile}
                           onOpenCourse={() =>
                             onNavigate(
                               parentSwimmerCoursePath(session.swimmer.id, session.outlook.courseId, {
@@ -356,7 +357,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                             )
                           }}
                         />
-                      </li>
+                      </li>}</RecordContextMenu>
                     )
                   })}
                 </ul>
@@ -367,13 +368,20 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
               <section className="flex flex-col gap-3" aria-label="Upcoming sessions">
                 <h3 className="text-headline-sm text-on-surface">Coming up</h3>
                 <ul className="stagger grid grid-cols-1 gap-stack-base lg:grid-cols-2">
-                  {visibleOthers.map(({ swimmer, nextLabel, courseName }) => {
+                  {visibleOthers.map(({ swimmer, nextLabel, courseName, courseId }) => {
+                    const fullName = `${swimmer.firstName} ${swimmer.lastName}`.trim()
+                    const openProfile = () => onNavigate(parentSwimmerPath(swimmer.id, { from: PARENT_HOME_PATH }))
+                    const editProfile = () => onNavigate(parentEditSwimmerPath(swimmer.id))
                     return (
-                      <li key={swimmer.id}>
+                      <RecordContextMenu key={swimmer.id} label={fullName} actions={[
+                        { label: 'View student', icon: 'person', onSelect: openProfile },
+                        { label: 'Edit profile', icon: 'edit', onSelect: editProfile },
+                      ]}>{handlers => <li className="flex min-w-0 flex-wrap items-center gap-1 rounded-2xl border border-border bg-surface p-2 shadow-sm">
                         <button
                           type="button"
-                          onClick={() => onNavigate(parentSwimmerPath(swimmer.id, { from: PARENT_HOME_PATH }))}
-                          className="interactive-card flex w-full min-w-0 items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-sm"
+                          {...handlers}
+                          onClick={openProfile}
+                          className="interactive-card flex min-w-0 flex-1 basis-36 items-center gap-3 rounded-lg p-2 text-left hover:bg-surface-dim"
                         >
                           <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} avatarUrl={swimmer.avatarUrl} />
                           <div className="min-w-0 flex-1">
@@ -382,15 +390,22 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                                 {swimmer.firstName} {swimmer.lastName}
                               </p>
                             </div>
-                            <p className="truncate text-body-sm text-on-surface-variant">
+                            {!courseId && <p className="truncate text-body-sm text-on-surface-variant">
                               {nextLabel
                                 ? `Next: ${[courseName, nextLabel].filter(Boolean).join(' · ')}`
                                 : 'No upcoming Session'}
-                            </p>
+                            </p>}
                           </div>
                           <MaterialIcon name="chevron_right" size={20} className="shrink-0 text-outline" />
                         </button>
-                      </li>
+                        {courseId && nextLabel && (
+                          <ActionButton variant="secondary" size="sm" className="w-full whitespace-normal order-last"
+                            onClick={() => onNavigate(parentSwimmerCoursePath(swimmer.id, courseId, { from: PARENT_HOME_PATH }))}>
+                            {[courseName, nextLabel].filter(Boolean).join(' · ')}
+                          </ActionButton>
+                        )}
+                        <ActionButton variant="ghost" size="sm" aria-label={`Edit ${fullName}’s profile`} onClick={editProfile}>Edit profile</ActionButton>
+                      </li>}</RecordContextMenu>
                     )
                   })}
                 </ul>

@@ -62,9 +62,13 @@ export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCrea
   const [courseTypesError, setCourseTypesError] = useState<string | null>(null)
   const { navigate } = useAppPath()
   const [startingValues] = useState(() => JSON.stringify(initialScheduleValues()))
-  const [discardOpen, setDiscardOpen] = useState(false)
+  const [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null)
   const dirty = Boolean(name.trim()) || JSON.stringify(scheduleValues) !== startingValues
   useUnsavedWarning(dirty)
+  function confirmNavigation(proceed: () => void) {
+    if (dirty) setPendingNavigation(() => proceed)
+    else proceed()
+  }
 
   /** Keep the draft on this history entry too, so browser Back from a setup page restores it. */
   function leaveForSetup(path: string) {
@@ -176,11 +180,12 @@ export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCrea
     <RoleFlowLayout
       title="New course"
       subtitle="Name, location, weekly times, and sessions"
-      onBack={() => dirty ? setDiscardOpen(true) : onBack()}
+      onBack={() => confirmNavigation(onBack)}
+      confirmNavigation={confirmNavigation}
       variant="flow"
     >
       <form className="flex flex-col gap-4 pb-8" onSubmit={(event) => void handleSubmit(event)}>
-        {discardOpen ? <DiscardChangesPrompt description="This new course has not been created yet." onKeep={() => setDiscardOpen(false)} onDiscard={onBack} /> : null}
+        {pendingNavigation ? <DiscardChangesPrompt description="This new course has not been created yet." onKeep={() => setPendingNavigation(null)} onDiscard={pendingNavigation} /> : null}
         <p className="text-body-sm text-on-surface-variant">
           {branding.businessName} generates a unique 6-character course code.{' '}
           <strong className="font-semibold text-on-surface">Weekly session days and times are required</strong>{' '}

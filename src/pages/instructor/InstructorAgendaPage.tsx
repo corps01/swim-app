@@ -196,21 +196,6 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
         facilityLabel={location || (locations.length === 1 ? locations[0] : 'Your schedule')}
         dateLabel={calendarDateLabel(date, { weekday: 'long', month: 'short', day: 'numeric' })}
         metrics={{ sessionCount: assigned.filter(s => !s.cancelled).length, swimmerCount: new Set(daily.filter(s => !s.cancelled).flatMap(s => s.childIds)).size, safetyFlags: alertCount }}/>
-      {unassigned.length > 0 && <section aria-label="Students without a weekly time" className="rounded-2xl border border-border bg-white p-4 shadow-sm">
-        <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900"><MaterialIcon name="pending_actions" size={20} className="text-amber-700"/>Students without a weekly time</h2>
-        <p className="mt-1 text-sm text-slate-600">They won’t appear on your calendar or roster until you choose one.</p>
-        <ul className="mt-3 grid gap-2">{unassigned.map(row => <li key={row.courseId} className="flex flex-wrap items-center justify-between gap-2">
-          <span className="min-w-0 text-sm text-slate-900"><strong>{courses.find(c => c.id === row.courseId)?.name}</strong> · {row.count} {row.count === 1 ? 'student' : 'students'}</span>
-          <Button size="sm" variant="secondary" onClick={() => onNavigate(instructorCourseDetailPath(row.courseId, { tab: 'schedule', from: 'deck', returnTo: currentPath }))}>Choose a time</Button>
-        </li>)}</ul>
-      </section>}
-      {(requestsLoading || loadError || reviewError || bookingRequests.length > 0) && <section id="incoming-bookings" aria-label="Incoming bookings" className="stagger grid min-w-0 scroll-mt-24 gap-3 text-slate-900">
-        {(loadError || reviewError) && <AlertMessage>{loadError || reviewError}</AlertMessage>}
-        {requestsLoading && !bookingRequests.length ? <SkeletonCards layout="session" count={1} label="Loading incoming bookings…" /> : incoming.map(bookingRow)}
-        {reviewed.length > 0 && <Popup title="Reviewed bookings" trigger={open => <Button variant="secondary" className="justify-self-start" onClick={open}>Reviewed bookings ({reviewed.length})</Button>}>
-          <div className="divide-y divide-slate-200">{reviewed.map(bookingRow)}</div>
-        </Popup>}
-      </section>}
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="Instructor calendar">
         <div className="border-b border-slate-200 p-2.5 sm:p-3">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -242,6 +227,25 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
             </div>
           </div>
         </div>
+        {(unassigned.length > 0 || requestsLoading || loadError || reviewError || bookingRequests.length > 0) && (
+          <div className="grid gap-3 px-3 py-3">
+            {unassigned.length > 0 && <section aria-label="Students without a weekly time" className="rounded-2xl border border-border bg-white p-4 shadow-sm">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900"><MaterialIcon name="pending_actions" size={20} className="text-amber-700"/>Students without a weekly time</h2>
+              <p className="mt-1 text-sm text-slate-600">They won’t appear on your calendar or roster until you choose one.</p>
+              <ul className="mt-3 grid gap-2">{unassigned.map(row => <li key={row.courseId} className="flex flex-wrap items-center justify-between gap-2">
+                <span className="min-w-0 text-sm text-slate-900"><strong>{courses.find(c => c.id === row.courseId)?.name}</strong> · {row.count} {row.count === 1 ? 'student' : 'students'}</span>
+                <Button size="sm" variant="secondary" onClick={() => onNavigate(instructorCourseDetailPath(row.courseId, { tab: 'schedule', from: 'deck', returnTo: currentPath }))}>Choose a time</Button>
+              </li>)}</ul>
+            </section>}
+            {(requestsLoading || loadError || reviewError || bookingRequests.length > 0) && <section id="incoming-bookings" aria-label="Incoming bookings" className="stagger grid min-w-0 scroll-mt-24 gap-3 text-slate-900">
+              {(loadError || reviewError) && <AlertMessage>{loadError || reviewError}</AlertMessage>}
+              {requestsLoading && !bookingRequests.length ? <SkeletonCards layout="session" count={1} label="Loading incoming bookings…" /> : incoming.map(bookingRow)}
+              {reviewed.length > 0 && <Popup title="Reviewed bookings" trigger={open => <Button variant="secondary" className="justify-self-start" onClick={open}>Reviewed bookings ({reviewed.length})</Button>}>
+                <div className="divide-y divide-slate-200">{reviewed.map(bookingRow)}</div>
+              </Popup>}
+            </section>}
+          </div>
+        )}
         <div className={view === 'month' ? 'hidden' : view === 'week' ? 'md:hidden' : undefined}>
           <CalendarDayStrip date={date} sessions={scoped} loading={loading || Boolean(calendarError)} onDate={next => change({ date: next })}/>
         </div>
@@ -249,7 +253,7 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
           <DaySchedule stagger={date === firstDate} date={date} sessions={daily} status={status} showHeading={false} {...actions}/>
         </> : view === 'week' ? <>
           <div className="hidden md:block"><CalendarStatusBar sessions={daily} {...status}/></div>
-          <WeeklyCalendar sessions={planned} date={date} onDate={next => change({ date: next })} status={status} onOpen={onOpen} onAssign={onAssign} availableOnly={availableOnly}/>
+          <WeeklyCalendar sessions={planned} date={date} onDate={next => change({ date: next })} status={status} onOpen={onOpen} onAssign={onAssign} onChange={actions.onChange} availableOnly={availableOnly}/>
           <div className="md:hidden"><DaySchedule stagger={date === firstDate} date={date} sessions={visibleDaily} status={status} showHeading={false} {...actions}/></div>
         </> : <div className="grid items-start lg:grid-cols-2"><MonthlyCalendar date={date} sessions={planned} onDate={next => change({ date: next })}/><DaySchedule stagger={date === firstDate} date={date} sessions={visibleDaily} status={status} {...actions}/></div>}
         {!loading && !calendarError && courses.length > 0 && <p className="border-t border-sky-100 px-3 py-3 text-xs text-slate-500 sm:px-4">Open places change a recurring weekly placement.</p>}

@@ -120,15 +120,20 @@ function SessionRow({ session: s, status, onOpen, onAssign, onReview, onChange, 
     const reminder = status.reminders.find(r => r.courseId === s.courseId && r.childId === student.childId && r.date === s.date)
     const budsState = !ready.due ? { label: 'Due on Session day', tone: 'neutral' as const }
       : !student.budsRequired ? { label: 'Not assigned', tone: 'neutral' as const }
-        : student.hasHealthAlert ? { label: 'Review', tone: 'danger' as const }
-          : student.budsMissing ? { label: 'Missing', tone: 'warning' as const }
-            : { label: 'Cleared', tone: 'success' as const }
+        : student.hasHealthAlert ? { label: 'Needs review', tone: 'danger' as const }
+          : student.budsMissing ? { label: 'Check-in missing', tone: 'warning' as const }
+            : { label: 'Check-in received', tone: 'success' as const }
     const submissionId = student.budsSubmissionId
     return <div key={student.childId} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-1.5">
-      <div className="flex min-w-0 items-center gap-2"><ProfileAvatar firstName={student.firstName} lastName={student.lastName} size="xs"/><div className="min-w-0"><p className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-900">{student.firstName} {student.lastName}{student.hasMedicalFlag && <span aria-label="Medical note on file" title="Medical note on file"><MaterialIcon name="health_and_safety" size={14} className="text-amber-800"/></span>}<Badge tone={budsState.tone} className="h-5 px-2 text-[11px]" onClick={submissionId ? () => onReview(submissionId, s) : budsState.label === 'Missing' ? () => onOpen(s) : undefined} aria-label={`${student.firstName} ${student.lastName}: ${budsState.label}${submissionId ? ', review signed check-in' : budsState.label === 'Missing' ? ', open Session roster' : ''}`}>{budsState.label}</Badge></p>
-        <p className={cn('text-[11px]', ready.due && student.hasHealthAlert ? 'font-semibold text-red-800' : ready.due && student.budsMissing ? 'text-amber-900' : 'text-slate-500')}>{ready.due && student.hasHealthAlert ? 'Check-in to review' : ready.due && student.budsMissing ? 'Check-in missing' : !ready.due ? 'Check-in due on Session day' : student.budsRequired ? 'Check-in received' : 'No daily check-in assigned'}{student.waiverMissing && ' · Form missing'}{!status.remindersLoading && !status.reminderError && reminder && (reminder.failed > 0 ? ` · Reminder not delivered` : reminder.pending > 0 ? ` · Reminder pending` : reminder.sent > 0 ? ` · Reminder sent` : '')}</p>
+      <div className="flex min-w-0 items-center gap-2"><ProfileAvatar firstName={student.firstName} lastName={student.lastName} size="xs"/><div className="min-w-0"><p className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-900">{student.firstName} {student.lastName}{student.hasMedicalFlag && <span aria-label="Medical note on file" title="Medical note on file"><MaterialIcon name="health_and_safety" size={14} className="text-amber-800"/></span>}<Badge tone={budsState.tone}>{budsState.label}</Badge></p>
+        {(student.waiverMissing || (!status.remindersLoading && !status.reminderError && reminder)) && (
+          <p className="text-xs text-on-surface-variant">
+            {[student.waiverMissing && 'Form missing', !status.remindersLoading && !status.reminderError && reminder &&
+              (reminder.failed > 0 ? 'Reminder not delivered' : reminder.pending > 0 ? 'Reminder pending' : reminder.sent > 0 ? 'Reminder sent' : '')].filter(Boolean).join(' · ')}
+          </p>
+        )}
       </div></div>
-      <div className="flex shrink-0 flex-wrap items-center gap-1 pl-8 empty:hidden sm:justify-end sm:pl-0">{ready.due && student.hasHealthAlert && student.budsSubmissionId && <Button size="sm" variant="ghost" onClick={() => onReview(student.budsSubmissionId!, s)} className="px-0 text-xs text-red-800 underline sm:px-3">Review check-in →</Button>}{onMoveStudent && student.slotStartTime !== s.recurringStart && <Button size="sm" variant="ghost" onClick={() => onMoveStudent(student.childId, s)} className="px-0 text-xs text-sky-800 underline sm:px-3">{student.slotStartTime ? 'Move weekly time' : 'Assign weekly time'}</Button>}</div>
+      <div className="flex shrink-0 flex-wrap items-center gap-1 pl-8 empty:hidden sm:justify-end sm:pl-0">{submissionId && <Button size="sm" variant="ghost" onClick={() => onReview(submissionId, s)}>Review check-in</Button>}{onMoveStudent && student.slotStartTime !== s.recurringStart && <Button size="sm" variant="ghost" onClick={() => onMoveStudent(student.childId, s)} className="px-0 text-xs text-sky-800 underline sm:px-3">{student.slotStartTime ? 'Move weekly time' : 'Assign weekly time'}</Button>}</div>
     </div>
   }
   return <article aria-label={`${s.courseName}, ${formatTimeRange12h(s.start, s.end)}${s.cancelled ? ', cancelled' : ''}`}

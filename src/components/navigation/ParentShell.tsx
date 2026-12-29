@@ -11,6 +11,7 @@ import {
 } from '../../lib/appNavigation'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
+import { appBreadcrumbParents } from '../../lib/appBreadcrumbs'
 import { DesktopSidebar, MobileTabNav, type TabNavItem } from './ResponsiveTabNav'
 import { AppNavigationHeader } from './AppNavigationHeader'
 import { useBranding } from '../../contexts/BrandingContext'
@@ -34,6 +35,7 @@ interface ParentShellProps {
   wideContent?: boolean
   screenTitle?: string
   onBack?: () => void
+  confirmNavigation?: (proceed: () => void) => void
 }
 
 export function ParentShell({
@@ -45,9 +47,10 @@ export function ParentShell({
   wideContent = false,
   screenTitle,
   onBack,
+  confirmNavigation,
 }: ParentShellProps) {
   const { user } = useAuth()
-  const { pathname, goBack } = useAppPath()
+  const { pathname, search, goBack } = useAppPath()
   const { branding } = useBranding()
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   useEffect(() => { if (user?.id) void fetchProfile(user.id).then(profile => getProfilePhotoUrl(profile?.avatar_path ?? null)).then(setAvatarUrl).catch(() => setAvatarUrl(null)) }, [user?.id])
@@ -86,6 +89,11 @@ export function ParentShell({
         profileAvatarUrl={avatarUrl}
         profileMenuItems={[{ label: 'Account', href: PARENT_ACCOUNT_PATH, icon: 'account_circle' }, { label: 'Settings', href: SETTINGS_PATH, icon: 'settings' }]}
         screenTitle={resolvedTitle}
+        confirmNavigation={confirmNavigation}
+        breadcrumbParents={publicPreview ? undefined : appBreadcrumbParents({
+          pathname, search, instructor: false,
+          activeSection: navProps.items.find(item => item.href === activePath),
+        })}
         onBack={PARENT_TABS.some(tab => tab.href === pathname) && !onBack ? undefined : onBack ?? (() => goBack(PARENT_HOME_PATH))}
         showProfile={!publicPreview}
         fullWidth={publicPreview}

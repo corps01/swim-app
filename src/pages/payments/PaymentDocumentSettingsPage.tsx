@@ -1,6 +1,12 @@
+import { FileInput } from '../../components/ui/FileInput'
+import { CheckboxField } from '../../components/ui/CheckboxField'
+import { Field } from '../../components/ui/Field'
+import { TextArea } from '../../components/ui/TextArea'
+import { controlClass } from '../../components/ui/styles'
+import { WorkspaceTabs } from '../../components/ui/WorkspaceTabs'
 import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PaymentShell } from './PaymentShell'
 import { INSTRUCTOR_PAYMENT_SETTINGS_PATH } from '../../lib/appNavigation'
 import { AlertMessage, Input, MaterialIcon } from '../../components/ui'
@@ -32,8 +38,6 @@ const sampleWorkspace: BillingWorkspace = { id: 'sample-enrollment', childId: 's
 export function PaymentDocumentSettingsPage() {
  const { user } = useAuth(), { refreshBranding } = useBranding()
  const { pathname, search, navigate } = useAppPath()
- const logoInput = useRef<HTMLInputElement>(null)
- const signatureInput = useRef<HTMLInputElement>(null)
  const instructorId = user?.id
  const requestedTab = new URLSearchParams(search).get('tab')
  const activeTab: EditorTab = editorTabs.some(tab => tab.id === requestedTab) ? requestedTab as EditorTab : 'identity'
@@ -59,11 +63,10 @@ export function PaymentDocumentSettingsPage() {
   </div>
   <div className="grid items-start gap-5 lg:grid-cols-12">
    <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
-    <div role="tablist" aria-label="Receipt editor sections" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 sm:grid-cols-4">
-     {editorTabs.map(tab => <button key={tab.id} type="button" role="tab" id={`receipt-tab-${tab.id}`} aria-selected={activeTab===tab.id} aria-controls={`receipt-panel-${tab.id}`} onClick={()=>selectTab(tab.id)} className={`min-h-11 rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${activeTab===tab.id?'bg-white text-slate-900 shadow-sm':'text-slate-600 hover:text-slate-900'}`}>{tab.label}</button>)}
-    </div>
+    <WorkspaceTabs id="receipt-tab" label="Receipt editor sections" items={editorTabs} active={activeTab}
+      onSelect={selectTab} className="grid-cols-2 sm:grid-cols-4" />
 
-    <section role="tabpanel" id={`receipt-panel-${activeTab}`} aria-labelledby={`receipt-tab-${activeTab}`} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
+    <section role="tabpanel" id="receipt-tab-panel" aria-labelledby={`receipt-tab-${activeTab}`} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
      {activeTab==='identity' && <>
       <h2 className="font-bold text-slate-900">Document identity and labels</h2><p className="mt-1 text-sm text-slate-600">Existing payment invoices and records keep their saved values. Blank business name uses your instructor branding.</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">{textFields.map(([key,label,max]) => <Input key={key} label={label} maxLength={max} value={String(settings[key])} required={key !== 'displayName'} onChange={e=>setSettings(s=>({...s,[key]:e.target.value}))} />)}</div>
@@ -73,11 +76,11 @@ export function PaymentDocumentSettingsPage() {
        <Input label="Default currency" value={settings.currency} maxLength={3} onChange={e=>setSettings(s=>({...s,currency:e.target.value.toUpperCase()}))} />
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-       <label className="flex flex-col gap-1.5 text-sm font-semibold">Page size<select value={settings.pageSize} onChange={e=>setSettings(s=>({...s,pageSize:e.target.value as 'letter'|'a4'}))} className="min-h-11 rounded-lg border border-slate-300 bg-white px-3"><option value="letter">Letter</option><option value="a4">A4</option></select></label>
-       <label className="flex flex-col gap-1.5 text-sm font-semibold">Date format<select value={settings.dateFormat} onChange={e=>setSettings(s=>({...s,dateFormat:e.target.value}))} className="min-h-11 rounded-lg border border-slate-300 bg-white px-3"><option value="medium">Medium (Dec 3, 2026)</option><option value="short">Short (12/03/2026)</option><option value="long">Long (December 3, 2026)</option></select></label>
+       <Field id="receipt-page-size" label="Page size"><select id="receipt-page-size" value={settings.pageSize} onChange={e=>setSettings(s=>({...s,pageSize:e.target.value as 'letter'|'a4'}))} className={controlClass}><option value="letter">Letter</option><option value="a4">A4</option></select></Field>
+       <Field id="receipt-date-format" label="Date format"><select id="receipt-date-format" value={settings.dateFormat} onChange={e=>setSettings(s=>({...s,dateFormat:e.target.value}))} className={controlClass}><option value="medium">Medium (Dec 3, 2026)</option><option value="short">Short (12/03/2026)</option><option value="long">Long (December 3, 2026)</option></select></Field>
        <Input label="Locale" value={settings.locale} maxLength={40} onChange={e=>setSettings(s=>({...s,locale:e.target.value}))} />
-       <label className="flex flex-col gap-1.5 text-sm font-semibold">Thank-you note<textarea rows={2} maxLength={500} value={settings.contact} onChange={e=>setSettings(s=>({...s,contact:e.target.value}))} className="rounded-lg border border-slate-300 p-3" /></label>
-       <label className="flex flex-col gap-1.5 text-sm font-semibold sm:col-span-2">Footer / return policy<textarea rows={3} maxLength={1000} value={settings.footer} onChange={e=>setSettings(s=>({...s,footer:e.target.value}))} className="rounded-lg border border-slate-300 p-3" /></label>
+       <TextArea label="Thank-you note" rows={2} maxLength={500} value={settings.contact} onChange={e=>setSettings(s=>({...s,contact:e.target.value}))} />
+       <TextArea label="Footer / return policy" className="sm:col-span-2" rows={3} maxLength={1000} value={settings.footer} onChange={e=>setSettings(s=>({...s,footer:e.target.value}))} />
       </div>
      </>}
 
@@ -88,20 +91,20 @@ export function PaymentDocumentSettingsPage() {
 
      {activeTab==='branding' && <>
       <h2 className="font-bold text-slate-900">Branding and signature</h2><p className="mt-1 text-sm text-slate-600">Add your instructor logo and tune the document header. The receipt logo can override the shared instructor logo.</p>
-      <label className="mt-4 flex flex-col gap-2 rounded-xl bg-sky-50 p-4 text-sm font-semibold">Instructor logo
+      <div className="mt-4 flex flex-col gap-2 rounded-xl bg-surface-container p-4 text-sm">
        {branding.logoUrl ? <img src={branding.logoUrl} alt="Current instructor logo" className="h-20 w-40 rounded-lg bg-white p-2 object-contain" /> : <span className="flex h-20 w-40 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white text-xs font-medium text-slate-500">No instructor logo</span>}
-       <input ref={logoInput} type="file" disabled={busy} accept="image/png,image/jpeg,image/webp" onChange={e=>{ void logo(e.target.files?.[0]); e.target.value='' }} className="block max-w-full text-sm font-normal" />
+       <FileInput label="Instructor logo" disabled={busy} accept="image/png,image/jpeg,image/webp" onChange={file => void logo(file)} />
        <span className="text-xs font-normal text-slate-600">PNG, JPG or WebP, up to 2 MB. This private logo is shared with your instructor branding.</span>
-      </label>
+      </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
-       <label className="flex flex-col gap-2 rounded-xl bg-sky-50 p-4 text-sm font-semibold">Receipt logo override
+       <div className="flex min-w-0 flex-col gap-2 rounded-xl bg-surface-container p-4 text-sm">
         {logoPreview ? <img src={logoPreview} alt="Current receipt logo" className="h-20 w-40 rounded-lg bg-white p-2 object-contain" /> : <span className="flex h-20 w-40 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white text-xs font-medium text-slate-500">Uses instructor logo</span>}
-        <input type="file" disabled={busy} accept="image/png,image/jpeg,image/svg+xml" onChange={e=>{void asset('logo',e.target.files?.[0]);e.target.value=''}} className="block max-w-full text-sm font-normal" />
+        <FileInput label="Receipt logo override" disabled={busy} accept="image/png,image/jpeg,image/svg+xml" onChange={file => void asset('logo', file)} />
         <span className="text-xs font-normal text-slate-600">PNG, JPG or SVG, up to 2 MB. Save settings to apply changes.</span>
         <Button type="button" variant="secondary" disabled={busy||!settings.logoPath} onClick={()=>void clearAsset('logo')}>Remove receipt logo override</Button>
-       </label>
-       <div className="flex flex-col gap-4 rounded-xl bg-sky-50 p-4">
-        <label className="flex flex-col gap-1.5 text-sm font-semibold">Accent color<input type="color" value={settings.accentColor} onChange={e=>setSettings(s=>({...s,accentColor:e.target.value}))} className="h-11 w-full rounded-lg border border-slate-300 bg-white p-1" /></label>
+       </div>
+       <div className="flex min-w-0 flex-col gap-4 rounded-xl bg-surface-container p-4">
+        <Field id="receipt-accent" label="Accent color"><input id="receipt-accent" type="color" value={settings.accentColor} onChange={e=>setSettings(s=>({...s,accentColor:e.target.value}))} className={controlClass} /></Field>
         <Input label="Printed signer name" value={settings.signerName} maxLength={120} onChange={e=>setSettings(s=>({...s,signerName:e.target.value}))} />
         <Input label="Signer title" value={settings.signerTitle} maxLength={120} onChange={e=>setSettings(s=>({...s,signerTitle:e.target.value}))} />
        </div>
@@ -110,8 +113,7 @@ export function PaymentDocumentSettingsPage() {
        <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">Receipt signature</p><Button type="button" variant="ghost" disabled={busy||!settings.signaturePath} onClick={()=>void clearAsset('signature')}>Remove saved signature</Button></div>
        <div className="flex flex-wrap items-center gap-3 rounded-lg bg-white p-3">
         {signaturePreview ? <img src={signaturePreview} alt="Saved receipt signature" className="max-h-16 max-w-48 object-contain" /> : <p className="text-sm text-slate-600">No signature image saved.</p>}
-        <input ref={signatureInput} type="file" accept="image/png" disabled={busy} aria-label="Upload receipt signature image" className="sr-only" onChange={e=>{void asset('signature',e.target.files?.[0]);e.target.value=''}} />
-        <Button type="button" variant="secondary" disabled={busy} onClick={()=>signatureInput.current?.click()}>{busy ? 'Uploading…' : 'Upload signature image'}</Button>
+        <FileInput label="Upload signature image" accept="image/png" disabled={busy} onChange={file => void asset('signature', file)} />
         <span className="text-xs text-slate-600">PNG up to 2 MB. Save receipt settings to keep it on future documents.</span>
        </div>
        <p className="text-xs text-slate-600">Or draw a signature below. The latest uploaded or drawn signature is used.</p>
@@ -121,19 +123,15 @@ export function PaymentDocumentSettingsPage() {
 
      {activeTab==='fields' && <>
       <h2 className="font-bold text-slate-900">Visible document fields</h2><p className="mt-1 text-sm text-slate-600">Choose which optional details appear in the receipt and invoice PDFs.</p>
-      <div className="mt-4 grid gap-2 sm:grid-cols-2">{checks.map(([key,label])=><label key={key} className="flex min-h-11 items-center gap-3 rounded-lg bg-sky-50 px-3 text-sm"><input type="checkbox" checked={Boolean(settings[key])} onChange={e=>setSettings(s=>({...s,[key]:e.target.checked}))} />{label}</label>)}</div>
+      <div className="mt-4 grid gap-2 sm:grid-cols-2">{checks.map(([key,label])=><CheckboxField key={key} className="flex min-h-11 items-center gap-3 rounded-lg bg-surface-container px-3 text-sm"
+        checked={Boolean(settings[key])} onChange={checked=>setSettings(s=>({...s,[key]:checked}))}>{label}</CheckboxField>)}</div>
       <p className="mt-3 text-xs text-slate-500">Amounts and recorded/provider status labels always remain visible. Calendar and roster layouts are separate.</p>
      </>}
     </section>
 
-    <section aria-label="Try sample payment receipts" className="rounded-2xl bg-sky-50 p-4 sm:p-5">
-     <h2 className="font-semibold text-slate-900">Try sample payment receipts</h2><p className="mt-1 text-sm text-slate-600">Synthetic records for previewing PDF exports. They are never saved as student payments.</p>
-     <div className="mt-3 divide-y divide-slate-200">{samplePayments.map(({ plan, obligation }, index) => <div key={obligation.id} className="flex flex-col gap-3 py-3 first:pt-0 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-semibold">{obligation.name}</p><p className="text-sm text-slate-600">Alex Sample (Demo) · {plan.session_date} · $45.00 USD</p></div><div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={()=>void sampleDocument(index,'download')}><MaterialIcon name="download" size={18}/>Download PDF</Button><Button type="button" variant="secondary" disabled={busy} onClick={()=>void sampleDocument(index,'print')}><MaterialIcon name="print" size={18}/>Print</Button></div></div>)}</div>
-     <p className="mt-2 text-xs text-slate-600">Uses current editor values, including unsaved changes. It does not change receipt numbering or real payments.</p>
-    </section>
    </div>
 
-   <aside className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-20 lg:col-span-5">
+   <aside className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-20 lg:col-span-5 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
     <section className="rounded-2xl bg-sky-50 p-4 sm:p-5">
      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-semibold text-slate-900">Live document preview</h2>
       <div role="group" aria-label="Preview document type" className="inline-flex rounded-xl bg-white p-1">
@@ -143,6 +141,11 @@ export function PaymentDocumentSettingsPage() {
      </div>
      <p className="mt-1 text-sm text-slate-600">Updates as you edit. This uses the same document model as PDF export.</p>
      {previewModel && <div className="mt-4"><PaymentDocumentPreview model={previewModel} logoUrl={logoPreview} signatureUrl={signaturePreview} /></div>}
+    </section>
+    <section aria-label="Try sample payment receipts" className="rounded-2xl bg-sky-50 p-4 sm:p-5">
+     <h2 className="font-semibold text-slate-900">Try sample payment receipts</h2><p className="mt-1 text-sm text-slate-600">Synthetic records for previewing PDF exports. They are never saved as student payments.</p>
+     <div className="mt-3 divide-y divide-slate-200">{samplePayments.map(({ plan, obligation }, index) => <div key={obligation.id} className="flex flex-col gap-3 py-3 first:pt-0 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-semibold">{obligation.name}</p><p className="text-sm text-slate-600">Alex Sample (Demo) · {plan.session_date} · $45.00 USD</p></div><div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={()=>void sampleDocument(index,'download')}><MaterialIcon name="download" size={18}/>Download PDF</Button><Button type="button" variant="secondary" disabled={busy} onClick={()=>void sampleDocument(index,'print')}><MaterialIcon name="print" size={18}/>Print</Button></div></div>)}</div>
+     <p className="mt-2 text-xs text-slate-600">Uses current editor values, including unsaved changes. It does not change receipt numbering or real payments.</p>
     </section>
    </aside>
   </div>

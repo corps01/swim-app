@@ -90,7 +90,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
-  const [discardOpen, setDiscardOpen] = useState(false)
+  const [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null)
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
 
   const applyFormFields = useCallback((fields: FormFields) => {
@@ -153,22 +153,23 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
     try { const path = await updateChildPhoto(childId, file); setAvatarUrl(await getChildPhotoUrl(path)); await refresh() } catch (err) { setError(formatAppError(err)) }
   }
 
-  function leaveEditor() {
+  function leaveEditor(proceed: () => void) {
     if (swimmer) {
       resetFormFromSwimmer(swimmer)
     } else {
       applyFormFields(EMPTY_FORM)
     }
-    setDiscardOpen(false)
-    onBack()
+    setPendingNavigation(null)
+    proceed()
+  }
+
+  function confirmNavigation(proceed: () => void) {
+    if (dirty) setPendingNavigation(() => proceed)
+    else leaveEditor(proceed)
   }
 
   function requestBack() {
-    if (dirty) {
-      setDiscardOpen(true)
-      return
-    }
-    leaveEditor()
+    confirmNavigation(onBack)
   }
 
   if (loading && !swimmer) {
@@ -193,7 +194,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
   const displayName = `${swimmer.firstName} ${swimmer.lastName}`
 
   return (
-    <RoleFlowLayout title="Edit student profile" onBack={requestBack} onSignOut={onSignOut} variant="flow">
+    <RoleFlowLayout title="Edit student profile" onBack={requestBack} confirmNavigation={confirmNavigation} onSignOut={onSignOut} variant="flow">
       <div className="flex flex-col gap-4 pb-8">
         {dirty ? (
           <div className="flex items-center justify-between rounded-2xl bg-slate-100 px-3.5 py-3">
@@ -204,7 +205,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
             <button
               type="button"
               className="text-label-sm font-bold text-tertiary"
-              onClick={() => setDiscardOpen(true)}
+              onClick={requestBack}
             >
               Discard
             </button>
@@ -296,7 +297,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
 
           {error ? <p className="text-body-sm text-error" role="alert">{parentErrorMessage(error)}</p> : null}
 
-          {discardOpen ? (
+          {pendingNavigation ? (
             <section
               className="rounded-2xl bg-slate-100 p-card-padding"
               aria-labelledby="discard-edits-title"
@@ -313,11 +314,11 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
                   variant="secondary"
                   fullWidth
                   className="rounded-full bg-error text-on-error"
-                  onClick={leaveEditor}
+                  onClick={() => leaveEditor(pendingNavigation)}
                 >
                   Discard edits
                 </Button>
-                <Button type="button" fullWidth className="rounded-lg" onClick={() => setDiscardOpen(false)}>
+                <Button type="button" fullWidth className="rounded-lg" onClick={() => setPendingNavigation(null)}>
                   Keep editing
                 </Button>
               </div>

@@ -4,6 +4,7 @@ import { ActionButton as Button } from '../../components/ui/ActionButton'
 import { AlertMessage, Card, EmptyState, MaterialIcon } from '../../components/ui'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { useAuth } from '../../hooks/useAuth'
+import { useAppPath } from '../../hooks/useAppPath'
 import { cancelCourseBooking, fetchMyCourseBookings, type ParentCourseBooking } from '../../lib/api/courseWaitlist'
 import { PARENT_BOOKINGS_PATH, PARENT_COURSES_PATH, PARENT_PAYMENTS_PATH, parentEnrollPath, parentSwimmerCoursePath } from '../../lib/appNavigation'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
@@ -19,6 +20,7 @@ const insideCutoff = (row: ParentCourseBooking) => Boolean(row.next_session) && 
 
 export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) => void }) {
   const { user } = useAuth()
+  const { goBack } = useAppPath()
   const { swimmers } = useParentSwimmers(user?.id)
   const [rows, setRows] = useState<ParentCourseBooking[]>()
   const [error, setError] = useState('')
@@ -60,7 +62,7 @@ export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) 
   const past = rows?.filter(ended) ?? []
 
   return (
-    <ParentShell activePath={PARENT_COURSES_PATH} onNavigate={onNavigate} screenTitle="My bookings" onBack={() => onNavigate(PARENT_COURSES_PATH)}>
+    <ParentShell activePath={PARENT_COURSES_PATH} onNavigate={onNavigate} screenTitle="My bookings" onBack={() => goBack(PARENT_COURSES_PATH)}>
       <div className="flex flex-col gap-5 pb-10 pt-5">
         <BookingLedger openOnly />
         {error && <div className="grid justify-items-start gap-2">
@@ -95,8 +97,8 @@ export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) 
                         <Button variant="secondary" disabled={Boolean(busy)} onClick={() => setConfirm('')}>Keep my place</Button>
                       </div>
                     </div> : <div className="flex flex-wrap gap-2">
-                      <Button variant="secondary" className="flex-auto whitespace-nowrap px-3" onClick={() => onNavigate(parentSwimmerCoursePath(row.child_id, row.class_id, { from: PARENT_BOOKINGS_PATH }))}>View course</Button>
-                      <Button variant="ghost" className="flex-auto whitespace-nowrap px-3" onClick={() => { setError(''); setTooLate(insideCutoff(row)); setConfirm(row.enrollment_id) }}>Cancel enrollment</Button>
+                      <Button className="whitespace-nowrap px-3" onClick={() => onNavigate(parentSwimmerCoursePath(row.child_id, row.class_id, { from: PARENT_BOOKINGS_PATH }))}>View course</Button>
+                      <Button variant="ghost" className="whitespace-nowrap px-3 text-error" onClick={() => { setError(''); setTooLate(insideCutoff(row)); setConfirm(row.enrollment_id) }}>Cancel enrollment</Button>
                     </div>}
                   </Card>
                 </li>)}</ul>}

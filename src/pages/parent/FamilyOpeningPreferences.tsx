@@ -48,10 +48,10 @@ export function MyInstructorLists() {
 }
 
 export default function FamilyOpeningPreferences({teacher}: {teacher: string}) {
-  const {navigate} = useAppPath()
+  const {navigate, goBack} = useAppPath()
   const {lists,status} = useLists(teacher)
   return <ParentShell activePath={PARENT_COURSES_PATH} onNavigate={navigate}
-    screenTitle="Instructor waitlist" onBack={() => navigate(PARENT_WAITLIST_PATH)}>
+    screenTitle="Instructor waitlist" onBack={() => goBack(PARENT_WAITLIST_PATH)}>
     <div className="mx-auto grid max-w-2xl gap-4 py-5 text-ocean-navy">
       {status ?? (lists?.[0] ? <PreferenceForm list={lists[0]} /> :
         <AlertMessage>This waitlist isn’t available. Ask your instructor for their current link.</AlertMessage>)}

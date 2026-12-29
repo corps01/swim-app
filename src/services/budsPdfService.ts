@@ -1,3 +1,4 @@
+import { APP_NAME } from '../lib/brand'
 import { cleanPdfText, pdfTextSetup } from './pdfText'
 import { sessionQuestionLabel } from '../lib/sessionTerminology'
 import type { jsPDF } from 'jspdf'
@@ -104,9 +105,9 @@ async function dataUrlFromImageUrl(url: string | null): Promise<string | null> {
 }
 
 async function preparePdfBranding(branding?: InstructorBranding, fallbackName?: string): Promise<PdfBranding> {
-  const base = branding ?? defaultBranding('', fallbackName || 'Deep Goal')
+  const base = branding ?? defaultBranding('', fallbackName || APP_NAME)
   return {
-    businessName: base.businessName || fallbackName || 'Deep Goal',
+    businessName: base.businessName || fallbackName || APP_NAME,
     studentTermSingular: base.studentTermSingular,
     studentTermPlural: base.studentTermPlural,
     logoDataUrl: await dataUrlFromImageUrl(base.logoUrl),
@@ -1169,7 +1170,7 @@ export async function downloadFormSubmissionPdf(
     signature,
   }
   const filename = signedFormPdfFilename(form)
-  await savePdf(await generateSignedFormPdf(form, branding ?? defaultBranding('', options.instructorName || 'Deep Goal')), filename)
+  await savePdf(await generateSignedFormPdf(form, branding ?? defaultBranding('', options.instructorName || APP_NAME)), filename)
   return filename
 }
 

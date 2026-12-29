@@ -1,4 +1,5 @@
 import { PAYMENTS_DEMO } from '../../lib/paymentMode'
+import { APP_NAME } from '../../lib/brand'
 import { paypalSeller, type SellerConnection } from '../../lib/api/paypal'
 import { useEffect, useMemo, useState } from 'react'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
@@ -200,7 +201,7 @@ function PayPalSellerPanel() {
               </div>
               <label className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-slate-700">
                 <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-primary" checked={consent} disabled={loading} onChange={e => setConsent(e.target.checked)} />
-                I agree to share my account connection details with PayPal and authorize SplashPass to process test booking payments on my behalf.
+                I agree to share my account connection details with PayPal and authorize {APP_NAME} to process test booking payments on my behalf.
               </label>
             </>
           )}

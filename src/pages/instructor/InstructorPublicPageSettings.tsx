@@ -1,3 +1,5 @@
+import { CheckboxField } from '../../components/ui/CheckboxField'
+import { TextArea } from '../../components/ui/TextArea'
 import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { useEffect, useState, type FormEvent } from 'react'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
@@ -36,7 +38,7 @@ export function InstructorPublicPageSettings() {
 
   async function save(event: FormEvent) {
     event.preventDefault()
-    if (!settings) return
+    if (!settings || saving) return
     setSaving(true)
     setError(null)
     setNotice('')
@@ -81,11 +83,9 @@ export function InstructorPublicPageSettings() {
               <p className="text-sm text-slate-600">Your name appears as {user?.fullName}.</p>
               <Input label="Headline" value={settings.headline} maxLength={120} placeholder="Courses for confident, happy students"
                 onChange={event => setSettings({ ...settings, headline: event.target.value })} />
-              <label className="flex flex-col gap-2 text-sm font-semibold">About you
-                <textarea rows={5} maxLength={3000} value={settings.bio} className="rounded-lg border border-slate-200 p-3 font-normal"
+              <TextArea label="About you" rows={5} maxLength={3000} value={settings.bio}
                   placeholder="Tell families about your experience, teaching approach and the ages you teach."
                   onChange={event => setSettings({ ...settings, bio: event.target.value })} />
-              </label>
             </section>
             <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-4 sm:p-5 shadow-sm">
               <h2 className="text-lg font-bold">Courses to show</h2>
@@ -94,26 +94,22 @@ export function InstructorPublicPageSettings() {
               {courses.map(course => {
                 const selected = settings.courses.find(row => row.courseId === course.id)
                 return <div key={course.id} className="rounded-xl bg-slate-50 p-4">
-                  <label className="flex min-h-11 items-center gap-3 font-semibold">
-                    <input type="checkbox" className="size-5" checked={!!selected} onChange={event => setSettings({ ...settings,
-                      courses: event.target.checked ? [...settings.courses, { courseId: course.id, description: '' }]
+                  <CheckboxField className="flex min-h-11 items-center gap-3 font-semibold" checked={!!selected} onChange={checked => setSettings({ ...settings,
+                      courses: checked ? [...settings.courses, { courseId: course.id, description: '' }]
                         : settings.courses.filter(row => row.courseId !== course.id),
-                    })} />{course.name}
-                  </label>
-                  {selected && <label className="mt-2 flex flex-col gap-2 text-sm font-semibold">Course details
-                    <textarea rows={3} maxLength={3000} value={selected.description} className="rounded-lg border border-slate-200 p-3 font-normal"
+                    })}>{course.name}</CheckboxField>
+                  {selected && <TextArea label="Course details" className="mt-2" rows={3} maxLength={3000} value={selected.description}
                       placeholder="Ages, skill level, session goals and what to bring."
                       onChange={event => setSettings({ ...settings, courses: settings.courses.map(row => row.courseId === course.id
-                        ? { ...row, description: event.target.value } : row) })} />
-                  </label>}
+                        ? { ...row, description: event.target.value } : row) })} />}
                 </div>
               })}
             </section>
-            <label className="flex min-h-11 items-center gap-3 rounded-xl bg-sky-50 p-4 text-sm font-semibold">
-              <input type="checkbox" className="size-5" checked={settings.published} onChange={event => setSettings({ ...settings, published: event.target.checked })} />
+            <CheckboxField className="flex min-h-11 items-center gap-3 rounded-xl bg-surface-container p-4 text-sm font-semibold"
+              checked={settings.published} onChange={published => setSettings({ ...settings, published })}>
               Make my page publicly accessible
-            </label>
-            <Button type="submit" className="rounded-lg bg-none bg-primary hover:bg-primary-hover text-white">{saving ? 'Saving…' : 'Save public page'}</Button>
+            </CheckboxField>
+            <Button type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save public page'}</Button>
           </fieldset>
         </form>}
         {published && <section className="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white p-4 sm:p-5 shadow-sm">

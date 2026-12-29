@@ -103,7 +103,7 @@ export function InstructorPaymentCenter({instructorId, rows, totals, loading, er
               <div><dt>Student / Session</dt><dd className="text-base font-bold text-secondary">{money(effectivePrice(r),effectiveCurrency(r))}</dd></div>
             </dl><p className="mt-1 text-xs text-slate-500">{r.plans.length ? r.plans.length + (r.plans.length===1?' plan issued':' plans issued') : 'No plan issued'}</p></div>
             <div className="flex min-w-0 flex-wrap items-start gap-2 xl:justify-end"><Button className="whitespace-normal" variant="secondary" onClick={()=>navigate(billingEnrollmentPath(r.id,true))}>Student pricing &amp; payments</Button>
-              <Button variant="ghost" aria-label={'Edit course price for '+r.courseName} onClick={()=>navigate(instructorEditCoursePath(r.courseId,{from:'payments'}))}>Edit course price</Button>
+              <Button variant="ghost" aria-label={'Edit course price for '+r.courseName} onClick={()=>navigate(instructorEditCoursePath(r.courseId,{from:'payments',tab:'payment'}))}>Edit course price</Button>
             </div>
           </article>)}</div>}
       </section>
