@@ -6,7 +6,6 @@ import { useAuth } from '../hooks/useAuth'
 import { resendConfirmation } from '../lib/api/auth'
 import { cn } from '../lib/cn'
 import type { UserRole } from '../types/database'
-import { BrandMark } from './layout'
 import { TestPaymentNotice } from './payments/TestPaymentNotice'
 import { Button, Input } from './ui'
 
@@ -184,7 +183,6 @@ export function AuthForm() {
   return (
     <div className="auth-enter flex min-w-0 flex-col gap-6 pb-6">
       <header className="flex flex-col items-center gap-4 text-center">
-        <BrandMark size="sm" />
         <div>
           <h1 className="text-2xl font-bold text-slate-900">{signingUp ? 'Create your account' : 'Sign in to Deep Goal'}</h1>
           <p className="mx-auto mt-2 max-w-sm text-sm text-slate-600">
