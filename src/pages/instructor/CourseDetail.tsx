@@ -197,7 +197,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
           <EmptyState title="Course not found" description="It may have been deleted, or it belongs to another instructor." />
         ) : (
           <div className="flex flex-col gap-4 pb-10">
-            <section aria-label="Course overview" className="relative isolate overflow-hidden rounded-2xl border border-outline-variant/50 bg-surface-container-lowest p-4 shadow-sm sm:p-5">
+            <section aria-label="Course overview" className="relative isolate overflow-hidden rounded-2xl bg-surface-container-low p-card-padding">
               <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
                 <div className="course-overview-wave-box">
                   <div className="course-overview-wave" />
@@ -218,19 +218,19 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                     <ActionButton variant="secondary" className="whitespace-nowrap px-2 sm:px-4" disabled={!meta} onClick={openEditCourse}><MaterialIcon name="edit" size={18} />Edit course</ActionButton>
                   </div>
                 </div>
-                <div className="border-t border-slate-200/80 pt-3">
+                <div className="pt-1">
                   <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-5">
                     <li className="flex min-w-0 items-start gap-2.5">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-800"><MaterialIcon name="schedule" size={20} /></span>
-                      <span className="min-w-0"><span className="block text-xs font-semibold text-slate-600">Schedule</span><span className="mt-0.5 block break-words text-sm font-medium text-slate-900">{tidyScheduleDays(meta.scheduleDetails) || 'Schedule not set'}</span></span>
+                      <MaterialIcon name="schedule" size={20} className="mt-0.5 shrink-0 text-slate-500" />
+                      <span className="min-w-0"><span className="sr-only">Schedule</span><span className="block break-words text-sm font-medium text-slate-900">{tidyScheduleDays(meta.scheduleDetails) || 'Schedule not set'}</span></span>
                     </li>
                     <li className="flex min-w-0 items-start gap-2.5">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-800"><MaterialIcon name="location_on" size={20} /></span>
-                      <span className="min-w-0"><span className="block text-xs font-semibold text-slate-600">Location</span><span className="mt-0.5 block break-words text-sm font-medium text-slate-900">{meta.location?.trim() || 'Location not set'}</span>{directionsUrl(meta.location) ? <a href={directionsUrl(meta.location)!} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary underline-offset-2 hover:underline sm:min-h-8"><MaterialIcon name="directions" size={16} />Get directions</a> : null}</span>
+                      <MaterialIcon name="location_on" size={20} className="mt-0.5 shrink-0 text-slate-500" />
+                      <span className="min-w-0"><span className="sr-only">Location</span><span className="block break-words text-sm font-medium text-slate-900">{meta.location?.trim() || 'Location not set'}</span>{directionsUrl(meta.location) ? <a href={directionsUrl(meta.location)!} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-primary underline-offset-2 hover:underline sm:min-h-8"><MaterialIcon name="directions" size={16} />Get directions</a> : null}</span>
                     </li>
                     <li className="flex min-w-0 items-start gap-2.5">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-800"><MaterialIcon name="payments" size={20} /></span>
-                      <span className="min-w-0"><span className="block text-xs font-semibold text-slate-600">Price &amp; terms</span><span className="mt-0.5 block break-words text-sm font-medium text-slate-900">{meta.price == null ? 'Price not set' : `${money(meta.price, meta.currency)} / Session`}{meta.paymentTermsNotes?.trim() ? ` · ${meta.paymentTermsNotes.trim()}` : ''}</span></span>
+                      <MaterialIcon name="payments" size={20} className="mt-0.5 shrink-0 text-slate-500" />
+                      <span className="min-w-0"><span className="sr-only">Price &amp; terms</span><span className="block break-words text-sm font-medium text-slate-900">{meta.price == null ? 'Price not set' : `${money(meta.price, meta.currency)} / Session`}{meta.paymentTermsNotes?.trim() ? ` · ${meta.paymentTermsNotes.trim()}` : ''}</span></span>
                     </li>
                   </ul>
                   {meta.paymentSchedule ? <div className="mt-4"><Popup title="Payment schedule" trigger={open => <ActionButton variant="secondary" onClick={open}>Payment schedule</ActionButton>}><CoursePaymentScheduleSummary paymentSchedule={meta.paymentSchedule} currency={meta.currency} /></Popup></div> : null}

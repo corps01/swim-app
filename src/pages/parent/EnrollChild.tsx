@@ -497,9 +497,9 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
   const showNewStudentFields = showStudentSection && mode === 'new' && (courseReady || !isFirstChildFlow)
 
   const familyPanel = familyCourses.length > 0 ? (
-    <section aria-labelledby="family-courses" className="grid gap-2 rounded-2xl bg-surface-container-low p-4">
+    <section aria-labelledby="family-courses" className="grid gap-3">
       <h2 id="family-courses" className="text-title-lg font-semibold">Family courses</h2>
-      <ul className="grid gap-2">
+      <ul className="flat-list">
         {familyCourses.map(({ course, students }) => {
           const courseId = course.courseId!
           const existingEnrollment = mode === 'existing' && selectedSwimmer?.enrollments.some(
@@ -517,7 +517,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
                   if (pending || existingEnrollment) navigate(parentSwimmerCoursePath(studentId, courseId))
                   else void chooseSuggestedCourse(courseId)
                 }}
-                className="flex h-full min-h-11 w-full items-center gap-3 rounded-xl bg-surface-container-lowest p-3 text-left hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50"
+                className="flex h-full min-h-11 w-full items-center gap-3 text-left focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50"
               >
                 <span className="grid min-w-0 flex-1 gap-1">
                   <span className="flex flex-wrap items-center gap-2">
@@ -756,7 +756,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
             </Button>
           ) : null}
           {showStudentSection && courseFull && resolvedCourse && resolvedCourse.status !== 'cancelled' && resolvedCourse.status !== 'completed' ? (
-            <div className="grid gap-3 rounded-2xl border border-border bg-white p-4">
+            <div className="flat-section grid gap-3">
               <p className="text-sm text-on-surface">{resolvedCourse.waitlistEnabled
                 ? 'This course is full. Join the waitlist and we’ll let you know if a place opens.'
                 : 'This course is full. Ask your instructor about other times.'}</p>
@@ -787,7 +787,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
 
       {step === 'success' && successResult ? (
         <div className="flex flex-col gap-4">
-          <div className="rounded-2xl border border-border bg-white p-6 text-center">
+          <div className="text-center">
             <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-secondary text-on-secondary">
               <MaterialIcon name="check_circle" size={32} filled />
             </div>

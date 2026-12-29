@@ -14,7 +14,6 @@ import { courseMeetingDayCount, validateCourseSchedule } from '../lib/courseSche
 import { estimateCourseTotal, validateCoursePaymentSchedule } from '../lib/coursePaymentSchedule'
 import type { CourseType, SwimCourse } from '../types/course'
 import { Button, MaterialIcon } from '../components/ui'
-import { useBranding } from '../contexts/BrandingContext'
 import { useAppPath } from '../hooks/useAppPath'
 import { INSTRUCTOR_CREATE_COURSE_PATH, instructorCourseTypesPath, instructorLocationsPath } from '../lib/appNavigation'
 import { fetchInstructorLocations, type InstructorLocation } from '../lib/api/instructorLocations'
@@ -42,7 +41,6 @@ const initialScheduleValues = (): CourseScheduleFormValues => ({
 
 export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCreateCoursePageProps) {
   const { user } = useAuth()
-  const { branding } = useBranding()
   const instructorId = user?.id
 
   const submitLock = useRef(false)
@@ -179,19 +177,12 @@ export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCrea
   return (
     <RoleFlowLayout
       title="New course"
-      subtitle="Name, location, weekly times, and sessions"
       onBack={() => confirmNavigation(onBack)}
       confirmNavigation={confirmNavigation}
       variant="flow"
     >
       <form className="flex flex-col gap-4 pb-8" onSubmit={(event) => void handleSubmit(event)}>
         {pendingNavigation ? <DiscardChangesPrompt description="This new course has not been created yet." onKeep={() => setPendingNavigation(null)} onDiscard={pendingNavigation} /> : null}
-        <p className="text-body-sm text-on-surface-variant">
-          {branding.businessName} generates a unique 6-character course code.{' '}
-          <strong className="font-semibold text-on-surface">Weekly session days and times are required</strong>{' '}
-          so this course appears on your <strong className="font-semibold text-on-surface">Today</strong> agenda.
-        </p>
-
         <CourseScheduleFormFields
           price={scheduleValues.price?.toString()}
           onPriceChange={(value) => setScheduleValues(v => ({ ...v, price: value }))}

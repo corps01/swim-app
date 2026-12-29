@@ -57,8 +57,8 @@ export function PaymentDocumentSettingsPage() {
  return <PaymentShell title="Invoice, receipt & PDF settings" backPath={INSTRUCTOR_PAYMENT_SETTINGS_PATH} wideContent>
  {error && <AlertMessage>{error}</AlertMessage>}
  {loading ? <SkeletonRows count={3} label="Loading document settings…" /> : !branding ? <Button onClick={() => { setLoading(true); setError(''); setAttempt(n=>n+1) }}>Retry loading settings</Button> : <form onSubmit={e => { e.preventDefault(); void save() }}>
-  <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
-   <div className="min-w-0"><p className="text-sm font-semibold text-slate-900">Receipt and invoice designer</p><p className="mt-1 text-sm text-slate-600">Changes update the sample preview before you save.</p></div>
+  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+   <div className="min-w-0"><p className="text-sm text-slate-600">The preview updates before you save.</p></div>
    <div className="grid w-full gap-2 sm:flex sm:w-auto"><Button type="button" variant="secondary" disabled={busy} onClick={()=>setSettings({...defaultDocumentSettings,displayName:branding.businessName})}>Reset to default</Button><Button disabled={busy} type="submit">{busy ? 'Saving…' : 'Save receipt settings'}</Button></div>
   </div>
   <div className="grid items-start gap-5 lg:grid-cols-12">
@@ -66,9 +66,9 @@ export function PaymentDocumentSettingsPage() {
     <WorkspaceTabs id="receipt-tab" label="Receipt editor sections" items={editorTabs} active={activeTab}
       onSelect={selectTab} className="grid-cols-2 sm:grid-cols-4" />
 
-    <section role="tabpanel" id="receipt-tab-panel" aria-labelledby={`receipt-tab-${activeTab}`} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
+    <section role="tabpanel" id="receipt-tab-panel" aria-labelledby={`receipt-tab-${activeTab}`}>
      {activeTab==='identity' && <>
-      <h2 className="font-bold text-slate-900">Document identity and labels</h2><p className="mt-1 text-sm text-slate-600">Existing payment invoices and records keep their saved values. Blank business name uses your instructor branding.</p>
+      <h2 className="font-bold text-slate-900">Document identity and labels</h2><p className="mt-1 text-sm text-slate-600">Leave the business name blank to use your branding.</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">{textFields.map(([key,label,max]) => <Input key={key} label={label} maxLength={max} value={String(settings[key])} required={key !== 'displayName'} onChange={e=>setSettings(s=>({...s,[key]:e.target.value}))} />)}</div>
       <div className="mt-5 grid gap-4 border-t border-slate-200 pt-4 sm:grid-cols-3">
        <Input label="Receipt prefix" value={settings.receiptPrefix} maxLength={20} onChange={e=>setSettings(s=>({...s,receiptPrefix:e.target.value}))} />
@@ -85,12 +85,12 @@ export function PaymentDocumentSettingsPage() {
      </>}
 
      {activeTab==='business' && <>
-      <h2 className="font-bold text-slate-900">Business profile and tax details</h2><p className="mt-1 text-sm text-slate-600">Legal identity and contact details printed on exported documents.</p>
+      <h2 className="font-bold text-slate-900">Business profile and tax details</h2><p className="mt-1 text-sm text-slate-600">Printed on exported documents.</p>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">{([['legalName','Legal name'],['addressLine1','Address line 1'],['addressLine2','Address line 2'],['city','City'],['region','State / region'],['postalCode','Postal code'],['country','Country'],['phone','Phone'],['email','Email'],['website','Website'],['taxIdLabel','Tax ID label'],['taxId','Tax ID / RFC / VAT']] as const).map(([key,label])=><Input key={key} label={label} maxLength={160} value={String(settings[key])} onChange={e=>setSettings(s=>({...s,[key]:e.target.value}))} />)}</div>
      </>}
 
      {activeTab==='branding' && <>
-      <h2 className="font-bold text-slate-900">Branding and signature</h2><p className="mt-1 text-sm text-slate-600">Add your instructor logo and tune the document header. The receipt logo can override the shared instructor logo.</p>
+      <h2 className="font-bold text-slate-900">Branding and signature</h2><p className="mt-1 text-sm text-slate-600">A receipt logo replaces your instructor logo on documents.</p>
       <div className="mt-4 flex flex-col gap-2 rounded-xl bg-surface-container p-4 text-sm">
        {branding.logoUrl ? <img src={branding.logoUrl} alt="Current instructor logo" className="h-20 w-40 rounded-lg bg-white p-2 object-contain" /> : <span className="flex h-20 w-40 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white text-xs font-medium text-slate-500">No instructor logo</span>}
        <FileInput label="Instructor logo" disabled={busy} accept="image/png,image/jpeg,image/webp" onChange={file => void logo(file)} />
@@ -122,10 +122,10 @@ export function PaymentDocumentSettingsPage() {
      </>}
 
      {activeTab==='fields' && <>
-      <h2 className="font-bold text-slate-900">Visible document fields</h2><p className="mt-1 text-sm text-slate-600">Choose which optional details appear in the receipt and invoice PDFs.</p>
+      <h2 className="font-bold text-slate-900">Visible document fields</h2>
       <div className="mt-4 grid gap-2 sm:grid-cols-2">{checks.map(([key,label])=><CheckboxField key={key} className="flex min-h-11 items-center gap-3 rounded-lg bg-surface-container px-3 text-sm"
         checked={Boolean(settings[key])} onChange={checked=>setSettings(s=>({...s,[key]:checked}))}>{label}</CheckboxField>)}</div>
-      <p className="mt-3 text-xs text-slate-500">Amounts and recorded/provider status labels always remain visible. Calendar and roster layouts are separate.</p>
+      <p className="mt-3 text-xs text-slate-500">Amounts and payment status always show.</p>
      </>}
     </section>
 
@@ -139,13 +139,12 @@ export function PaymentDocumentSettingsPage() {
        <Button type="button" variant={previewKind==='receipt'?'primary':'ghost'} className="min-h-11 rounded-lg px-3 text-xs" onClick={()=>setPreviewKind('receipt')}>Payment record</Button>
       </div>
      </div>
-     <p className="mt-1 text-sm text-slate-600">Updates as you edit. This uses the same document model as PDF export.</p>
      {previewModel && <div className="mt-4"><PaymentDocumentPreview model={previewModel} logoUrl={logoPreview} signatureUrl={signaturePreview} /></div>}
     </section>
-    <section aria-label="Try sample payment receipts" className="rounded-2xl bg-sky-50 p-4 sm:p-5">
-     <h2 className="font-semibold text-slate-900">Try sample payment receipts</h2><p className="mt-1 text-sm text-slate-600">Synthetic records for previewing PDF exports. They are never saved as student payments.</p>
+    <section aria-label="Try sample payment receipts" className="flat-section">
+     <h2 className="font-semibold text-slate-900">Try sample payment receipts</h2><p className="mt-1 text-sm text-slate-600">Example records, never saved as real payments.</p>
      <div className="mt-3 divide-y divide-slate-200">{samplePayments.map(({ plan, obligation }, index) => <div key={obligation.id} className="flex flex-col gap-3 py-3 first:pt-0 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-semibold">{obligation.name}</p><p className="text-sm text-slate-600">Alex Sample (Demo) · {plan.session_date} · $45.00 USD</p></div><div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={()=>void sampleDocument(index,'download')}><MaterialIcon name="download" size={18}/>Download PDF</Button><Button type="button" variant="secondary" disabled={busy} onClick={()=>void sampleDocument(index,'print')}><MaterialIcon name="print" size={18}/>Print</Button></div></div>)}</div>
-     <p className="mt-2 text-xs text-slate-600">Uses current editor values, including unsaved changes. It does not change receipt numbering or real payments.</p>
+     <p className="mt-2 text-xs text-slate-600">Includes your unsaved changes.</p>
     </section>
    </aside>
   </div>

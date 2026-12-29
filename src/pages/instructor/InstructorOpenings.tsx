@@ -11,7 +11,7 @@ import { formatAppError } from '../../lib/errors'
 import { formatTimeRange12h, weekdayListLabel, weekdayLong } from '../../lib/courseSchedule'
 import { formatDateOnlyForDisplay } from '../../lib/dateOnly'
 
-const card = 'grid min-w-0 gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5'
+const card = 'flat-section grid min-w-0 gap-3'
 const openingKey = (item: Opening) => [item.preference,item.rule,item.start].join('/')
 
 export default function InstructorOpenings() {

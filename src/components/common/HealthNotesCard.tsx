@@ -6,23 +6,17 @@ interface HealthNotesCardProps {
   /** Shown when there are no notes. */
   emptyText: string
   onEdit?: () => void
-  variant?: 'card' | 'embedded'
   className?: string
 }
 
-export function HealthNotesCard({ notes, emptyText, onEdit, variant = 'card', className }: HealthNotesCardProps) {
+export function HealthNotesCard({ notes, emptyText, onEdit, className }: HealthNotesCardProps) {
   const text = notes.trim()
 
   return (
     <section
       aria-labelledby="health-notes-title"
       className={cn(
-        variant === 'embedded'
-          ? 'border-t border-slate-100 pt-4'
-          : cn(
-              'rounded-2xl border bg-white p-4 sm:p-5 shadow-sm',
-              'border-border',
-            ),
+        'flat-section',
         className,
       )}
     >
@@ -51,7 +45,7 @@ export function HealthNotesCard({ notes, emptyText, onEdit, variant = 'card', cl
           {text}
         </p>
       ) : (
-        <p className="mt-3 text-sm text-slate-500">{emptyText}</p>
+        <p className="mt-1 text-sm text-slate-500">{emptyText}</p>
       )}
     </section>
   )

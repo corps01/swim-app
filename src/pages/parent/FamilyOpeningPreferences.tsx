@@ -9,7 +9,7 @@ import { ISO_WEEKDAYS, weekdayListLabel } from '../../lib/courseSchedule'
 import { publicAppOrigin } from '../../lib/env'
 import { formatAppError } from '../../lib/errors'
 
-const card = 'grid min-w-0 gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5'
+const card = 'flat-section grid min-w-0 gap-3'
 const choice = 'min-h-11 rounded-lg border border-slate-300 px-3 text-sm font-semibold aria-pressed:border-sky-800 aria-pressed:bg-sky-50 aria-pressed:text-sky-900'
 function toggle<T>(values: T[], value: T) {
   return values.includes(value) ? values.filter(item => item !== value) : [...values,value]

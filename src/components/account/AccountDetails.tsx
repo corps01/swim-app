@@ -75,7 +75,7 @@ export function AccountDetails({ role, onNavigate, onSignOut }: AccountPageProps
       }
     >
       {photoError && <AlertMessage className="mb-4">{role === 'parent' ? parentErrorMessage(photoError) : photoError}</AlertMessage>}
-      <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-surface px-4 shadow-sm sm:px-6">
+      <div className="divide-y divide-slate-100">
         {email && <section className="flex items-center gap-3 py-5">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-800"><MaterialIcon name="mail" size={20} /></span>
           <div className="min-w-0 flex-1"><h2 className="font-semibold text-primary">Email</h2><p className="break-words text-sm text-slate-600">{email}</p></div>

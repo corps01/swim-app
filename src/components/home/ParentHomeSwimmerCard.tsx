@@ -3,7 +3,7 @@ import {
   formatDateOfBirth,
   type SwimmerRosterEntry,
 } from '../../lib/swimmers'
-import { MaterialIcon, ProfileAvatar, StatusBadge, type StatusTone } from '../ui'
+import { ProfileAvatar, StatusBadge, type StatusTone } from '../ui'
 import { ActionButton } from '../ui/ActionButton'
 import { RecordContextMenu } from '../ui/RecordContextMenu'
 
@@ -31,9 +31,9 @@ export function ParentHomeSwimmerCard({ swimmer, onOpenSwimmer, onEditSwimmer }:
       { label: 'Edit profile', icon: 'edit', onSelect: onEditSwimmer },
     ]}>
       {handlers => (
-        <article id={`swimmer-${swimmer.id}`} className="flex h-full min-w-0 flex-col rounded-2xl border border-border bg-surface shadow-sm">
+        <article id={`swimmer-${swimmer.id}`} className="flex min-w-0 items-center gap-2">
           <button type="button" {...handlers} aria-label={`View ${fullName}'s details`} onClick={onOpenSwimmer}
-            className="flex w-full items-center gap-3 rounded-t-2xl px-4 py-3.5 text-left hover:bg-surface-dim">
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left hover:bg-surface-dim">
             <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} avatarUrl={swimmer.avatarUrl} />
             <span className="min-w-0 flex-1">
               <span className="block break-words text-headline-sm text-on-surface">{fullName}</span>
@@ -41,12 +41,9 @@ export function ParentHomeSwimmerCard({ swimmer, onOpenSwimmer, onEditSwimmer }:
                 {age != null ? `${age} years old` : born ? `Born ${born}` : 'Age not set'}
               </span>
             </span>
-            <MaterialIcon name="chevron_right" size={20} className="text-action" />
-          </button>
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-1">
             <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
-            <ActionButton variant="ghost" size="sm" aria-label={`Edit ${fullName}’s profile`} onClick={onEditSwimmer}>Edit profile</ActionButton>
-          </div>
+          </button>
+          <ActionButton variant="ghost" size="sm" aria-label={`Edit ${fullName}’s profile`} onClick={onEditSwimmer}>Edit</ActionButton>
         </article>
       )}
     </RecordContextMenu>

@@ -67,7 +67,7 @@ function matchesQuery(query: string, ...values: string[]) {
 }
 
 function SettingRow({ icon, title, description, onClick }: { icon: string; title: string; description: string; onClick: () => void }) {
-  return <button type="button" onClick={onClick} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none">
+  return <button type="button" onClick={onClick} className="flex min-h-16 w-full items-center gap-3 py-3 text-left transition-colors hover:bg-surface-container-low focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none">
     <MaterialIcon name={icon} size={20} className="shrink-0 text-primary" />
     <span className="min-w-0 flex-1"><span className="block font-semibold text-on-surface">{title}</span><span className="block text-sm text-on-surface-variant">{description}</span></span>
     <MaterialIcon name="chevron_right" size={20} className="shrink-0 text-on-surface-variant" />
@@ -77,8 +77,8 @@ function SettingRow({ icon, title, description, onClick }: { icon: string; title
 function SettingRows({ items, onNavigate, heading }: { items: SettingItem[]; onNavigate: (path: string) => void; heading?: string }) {
   return (
     <section>
-      {heading && <h2 className="mb-2 px-1 text-base font-semibold text-on-surface">{heading}</h2>}
-      <div className="divide-y divide-outline-variant/40 overflow-hidden rounded-2xl border border-outline-variant/40 bg-surface-container-lowest">
+      {heading && <h2 className="mb-1 text-base font-semibold text-on-surface">{heading}</h2>}
+      <div className="divide-y divide-outline-variant/40">
         {items.map(({ path, icon, title, description }) => (
           <SettingRow key={path} icon={icon} title={title} description={description} onClick={() => onNavigate(path)} />
         ))}
@@ -92,7 +92,7 @@ function NotificationsDetails() {
   const { preferences, loading, saving, error, saved, update, save } = useNotificationPreferences(user?.id)
   return (
     <Surface as="section" variant="transparent" outline={false} aria-labelledby="notification-preferences"
-      className="w-full rounded-2xl border border-slate-200 bg-white text-primary"
+      className="w-full text-primary"
       contentClassName="h-auto p-2 sm:p-4">
       <h2 id="notification-preferences" className="px-3 py-3 text-base font-semibold text-primary">
         How you get notified

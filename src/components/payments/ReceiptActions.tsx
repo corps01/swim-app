@@ -18,7 +18,7 @@ export function ReceiptActions({ receipt, disabled = false }: { receipt: Receipt
     catch (problem) { setError(formatAppError(problem)) }
     finally { setBusy(null) }
   }
-  return <div className="min-w-0 space-y-2 rounded-xl border border-slate-200 p-3">
+  return <div className="min-w-0 space-y-2">
     <p className="break-words text-sm font-semibold text-slate-900">{receipt.name}</p>
     <div className="flex flex-wrap gap-2">
       <Button variant="secondary" disabled={disabled || Boolean(busy)} aria-label={`Download receipt PDF · ${receipt.name}`} onClick={() => void run('download')}><MaterialIcon name="download" size={18}/>{busy === 'download' ? 'Preparing PDF…' : 'Download PDF'}</Button>

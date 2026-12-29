@@ -139,7 +139,7 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
     const initials = r.swimmer_name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'S'
     const outcome = r.status === 'declined' ? 'Declined' : r.payment_status === 'refunded' ? 'Refunded' :
       r.payment_status === 'paid' ? 'Accepted · Paid' : r.payment_status === 'pending_paypal' ? 'Accepted · Payment processing' : 'Accepted · Awaiting payment'
-    return r.status === 'pending_review' ? <article key={r.id} className="min-w-0 rounded-2xl border border-border bg-white p-4 shadow-sm sm:p-5">
+    return r.status === 'pending_review' ? <article key={r.id} className="flat-row min-w-0">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-1 items-start gap-3">
           <div aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-slate-200 text-sm font-bold text-slate-800">{initials}</div>
@@ -162,7 +162,7 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
           <Button disabled={!r.swimmer_id || !!bookingRequestBusy} onClick={() => void reviewRequest(r, 'approve')}>Accept</Button>
         </div>}
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-slate-200 pt-3 text-sm text-slate-600">
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
         <MaterialIcon name="person" size={17} className="text-slate-500" />
         <span>Parent: <strong className="font-semibold text-slate-900">{r.parent_name}</strong></span>
         <span aria-hidden="true" className="hidden text-slate-400 sm:inline">·</span>
@@ -196,8 +196,8 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
         facilityLabel={location || (locations.length === 1 ? locations[0] : 'Your schedule')}
         dateLabel={calendarDateLabel(date, { weekday: 'long', month: 'short', day: 'numeric' })}
         metrics={{ sessionCount: assigned.filter(s => !s.cancelled).length, swimmerCount: new Set(daily.filter(s => !s.cancelled).flatMap(s => s.childIds)).size, safetyFlags: alertCount }}/>
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm" aria-label="Instructor calendar">
-        <div className="border-b border-slate-200 p-2.5 sm:p-3">
+      <section aria-label="Instructor calendar">
+        <div>
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Button variant="secondary" className="size-11 shrink-0 rounded-lg border-0 bg-slate-100 p-0 text-slate-700 hover:bg-slate-200/80" aria-label={`Previous ${view}`} onClick={() => shift(-1)}><MaterialIcon name="chevron_left" size={20}/></Button>
@@ -228,20 +228,20 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
           </div>
         </div>
         {(unassigned.length > 0 || requestsLoading || loadError || reviewError || bookingRequests.length > 0) && (
-          <div className="grid gap-3 px-3 py-3">
-            {unassigned.length > 0 && <section aria-label="Students without a weekly time" className="rounded-2xl border border-border bg-white p-4 shadow-sm">
+          <div className="grid gap-4 pt-4">
+            {unassigned.length > 0 && <section aria-label="Students without a weekly time" className="rounded-2xl bg-surface-container-low p-card-padding">
               <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900"><MaterialIcon name="pending_actions" size={20} className="text-amber-700"/>Students without a weekly time</h2>
-              <p className="mt-1 text-sm text-slate-600">They won’t appear on your calendar or roster until you choose one.</p>
+              <p className="mt-1 text-sm text-slate-600">They stay off your roster until you choose one.</p>
               <ul className="mt-3 grid gap-2">{unassigned.map(row => <li key={row.courseId} className="flex flex-wrap items-center justify-between gap-2">
                 <span className="min-w-0 text-sm text-slate-900"><strong>{courses.find(c => c.id === row.courseId)?.name}</strong> · {row.count} {row.count === 1 ? 'student' : 'students'}</span>
                 <Button size="sm" variant="secondary" onClick={() => onNavigate(instructorCourseDetailPath(row.courseId, { tab: 'schedule', from: 'deck', returnTo: currentPath }))}>Choose a time</Button>
               </li>)}</ul>
             </section>}
-            {(requestsLoading || loadError || reviewError || bookingRequests.length > 0) && <section id="incoming-bookings" aria-label="Incoming bookings" className="stagger grid min-w-0 scroll-mt-24 gap-3 text-slate-900">
+            {(requestsLoading || loadError || reviewError || bookingRequests.length > 0) && <section id="incoming-bookings" aria-label="Incoming bookings" className="stagger grid min-w-0 scroll-mt-24 gap-4 rounded-2xl bg-surface-container-low p-card-padding text-slate-900">
               {(loadError || reviewError) && <AlertMessage>{loadError || reviewError}</AlertMessage>}
               {requestsLoading && !bookingRequests.length ? <SkeletonCards layout="session" count={1} label="Loading incoming bookings…" /> : incoming.map(bookingRow)}
               {reviewed.length > 0 && <Popup title="Reviewed bookings" trigger={open => <Button variant="secondary" className="justify-self-start" onClick={open}>Reviewed bookings ({reviewed.length})</Button>}>
-                <div className="divide-y divide-slate-200">{reviewed.map(bookingRow)}</div>
+                <div className="flat-list">{reviewed.map(bookingRow)}</div>
               </Popup>}
             </section>}
           </div>
@@ -249,14 +249,14 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
         <div className={view === 'month' ? 'hidden' : view === 'week' ? 'md:hidden' : undefined}>
           <CalendarDayStrip date={date} sessions={scoped} loading={loading || Boolean(calendarError)} onDate={next => change({ date: next })}/>
         </div>
-        {loading ? <PlannerSkeleton view={view} date={date} /> : calendarError ? <div className="space-y-2 p-5"><AlertMessage>{calendarError}</AlertMessage><Button variant="secondary" onClick={() => calendar.invalidate(key => key === rangeKey)}>Retry calendar</Button></div> : !courses.length ? <div className="p-5"><EmptyState title="Create your first Course" description="Add a schedule to see Sessions, daily check-ins and available places here." action={<Button onClick={onNewCourse}>Create Course</Button>}/></div> : view === 'day' ? <>
+        {loading ? <PlannerSkeleton view={view} date={date} /> : calendarError ? <div className="space-y-2 py-5"><AlertMessage>{calendarError}</AlertMessage><Button variant="secondary" onClick={() => calendar.invalidate(key => key === rangeKey)}>Retry calendar</Button></div> : !courses.length ? <div className="py-5"><EmptyState title="Create your first Course" description="Add a schedule to see Sessions, daily check-ins and available places here." action={<Button onClick={onNewCourse}>Create Course</Button>}/></div> : view === 'day' ? <>
           <DaySchedule stagger={date === firstDate} date={date} sessions={daily} status={status} showHeading={false} {...actions}/>
         </> : view === 'week' ? <>
           <div className="hidden md:block"><CalendarStatusBar sessions={daily} {...status}/></div>
           <WeeklyCalendar sessions={planned} date={date} onDate={next => change({ date: next })} status={status} onOpen={onOpen} onAssign={onAssign} onChange={actions.onChange} availableOnly={availableOnly}/>
           <div className="md:hidden"><DaySchedule stagger={date === firstDate} date={date} sessions={visibleDaily} status={status} showHeading={false} {...actions}/></div>
-        </> : <div className="grid items-start lg:grid-cols-2"><MonthlyCalendar date={date} sessions={planned} onDate={next => change({ date: next })}/><DaySchedule stagger={date === firstDate} date={date} sessions={visibleDaily} status={status} {...actions}/></div>}
-        {!loading && !calendarError && courses.length > 0 && <p className="border-t border-sky-100 px-3 py-3 text-xs text-slate-500 sm:px-4">Open places change a recurring weekly placement.</p>}
+        </> : <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-0"><MonthlyCalendar date={date} sessions={planned} onDate={next => change({ date: next })}/><DaySchedule stagger={date === firstDate} date={date} sessions={visibleDaily} status={status} {...actions}/></div>}
+        {!loading && !calendarError && courses.length > 0 && <p className="py-3 text-xs text-slate-500">Open places change a recurring weekly placement.</p>}
       </section>
 
     </div>
@@ -270,20 +270,20 @@ function PlannerSkeleton({ view, date }: { view: InstructorCalendarView; date: s
   const monthCells = calendarDates(month.start, month.end).length
   return (
     <div className={view === 'month' ? 'grid items-start lg:grid-cols-2' : undefined}>
-      {view === 'month' && <LoadingSkeleton label="Loading month" className="p-3">
+      {view === 'month' && <LoadingSkeleton label="Loading month" className="py-3">
         <div className="grid grid-cols-7 gap-1">
           {Array.from({ length: monthCells }, (_, index) => <div key={index} className="h-12 rounded-lg bg-aqua-mist sm:h-16" />)}
         </div>
       </LoadingSkeleton>}
-      {view === 'week' && <LoadingSkeleton label="Loading week" className="hidden p-3 md:block">
+      {view === 'week' && <LoadingSkeleton label="Loading week" className="hidden py-3 md:block">
         <div className="grid gap-2">
           {Array.from({ length: 7 }, (_, index) => <div key={index} className="h-12 rounded-lg bg-aqua-mist" />)}
         </div>
       </LoadingSkeleton>}
-      <LoadingSkeleton label="Loading Sessions" className={view === 'week' ? 'p-3 md:hidden' : 'p-3'}>
+      <LoadingSkeleton label="Loading Sessions" className={view === 'week' ? 'py-3 md:hidden' : 'py-3'}>
         <div className="grid gap-2">
           {['morning', 'afternoon', 'evening'].map(band => (
-            <div key={band} className="rounded-xl bg-slate-50 p-2">
+            <div key={band} className="py-2">
               <div className="mb-2 h-5 w-24 rounded-lg bg-aqua-mist" />
               <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-2 sm:grid-cols-[5.5rem_minmax(0,1fr)]">
                 <div className="h-14 rounded-lg bg-aqua-mist-strong" />

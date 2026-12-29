@@ -319,7 +319,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
         />
       ) : form ? (
         <form className="flex flex-col gap-4 pb-10" onSubmit={(event) => void handleSubmit(event)}>
-          {form.logoUrl ? <div className="rounded-2xl border border-slate-100 bg-white p-4"><img src={form.logoUrl} alt={`${form.title} logo`} className="max-h-24 max-w-56 object-contain object-left" /></div> : null}
+          {form.logoUrl ? <div><img src={form.logoUrl} alt={`${form.title} logo`} className="max-h-24 max-w-56 object-contain object-left" /></div> : null}
           {form.description ? (
             <p className="text-body-md text-on-surface-variant">{form.description}</p>
           ) : null}
@@ -377,7 +377,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
                 <div
                   role="group"
                   aria-labelledby={`question-label-${question.questionId}`}
-                  className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-card-padding shadow-sm"
+                  className="flat-section flex flex-col gap-3"
                 >
                   <p id={`question-label-${question.questionId}`} className="text-headline-sm text-on-surface">
                     {sessionQuestionLabel(question.displayLabel ?? question.questionText)}

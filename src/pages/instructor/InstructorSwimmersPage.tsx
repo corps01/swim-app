@@ -104,7 +104,7 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
           <EmptyState icon="search_off" title="No students found" description="Try another student, parent or course name."
             action={<Button variant="secondary" onClick={() => setSearch('')}>Clear search</Button>} />
         ) : (
-          <ul className="stagger grid grid-cols-1 items-stretch gap-3 md:grid-cols-2 md:gap-4">
+          <ul className="stagger flat-grid grid grid-cols-1 gap-x-10 md:grid-cols-2">
             {filtered.map((entry) => (
               <li key={entry.childId}>
                 <InstructorSwimmerCard

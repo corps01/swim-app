@@ -89,15 +89,15 @@ export function HostedProviderPanel({ provider }: { provider: HostedProvider }) 
   const canDisconnect = Boolean(result?.account) && state !== 'disconnected'
 
   return <div className="mx-auto w-full max-w-2xl px-margin-screen py-5 sm:py-8">
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <header className="flex items-center gap-3 bg-slate-50 p-4 sm:p-5">
+    <section>
+      <header className="flex items-center gap-3">
         <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary text-white"><MaterialIcon name={icons[provider]} size={25} /></span>
         <div className="min-w-0">
           <h2 className="text-xl font-bold tracking-tight text-primary">{name}</h2>
           <p className="text-sm text-slate-600">Test payments only. No real money moves.</p>
         </div>
       </header>
-      <div className="grid gap-5 p-4 sm:p-5">
+      <div className="grid gap-5 pt-5">
         {!result ? <SkeletonRows count={1} label={`Checking ${name}…`} /> : <div role="status" className="flex items-start gap-3">
           <MaterialIcon size={22} name={ready ? 'check_circle' : canStart ? 'link' : 'info'} className={ready ? 'shrink-0 text-emerald-700' : 'shrink-0 text-slate-500'} />
           <div className="min-w-0">
@@ -110,7 +110,7 @@ export function HostedProviderPanel({ provider }: { provider: HostedProvider }) 
           <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-primary" checked={consent} disabled={busy} onChange={e => setConsent(e.target.checked)} />
           I allow {APP_NAME} to create test checkouts, read their payments and refund a payment for a booking that has closed.
         </label>}
-        {result && <div className="grid gap-2 border-t border-slate-100 pt-4">
+        {result && <div className="grid gap-2">
           {canStart && <Button fullWidth disabled={busy || !consent} onClick={() => void start()}>{busy ? `Opening ${name}…` : `Continue to ${name}`}</Button>}
           <Button fullWidth variant="secondary" disabled={busy} leadingIcon={<MaterialIcon name="refresh" size={18} />} onClick={() => { setBusy(true); refresh(n => n + 1) }}>Check connection</Button>
           {canDisconnect && <Popup title={`Disconnect ${name}?`} description={`Families won’t be able to pay with ${name}. Past receipts stay.${provider === 'square' ? ' New refunds made in Square won’t show here.' : ''}`}

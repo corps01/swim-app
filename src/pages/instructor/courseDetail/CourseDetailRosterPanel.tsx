@@ -153,14 +153,14 @@ export function CourseDetailRosterPanel({
       ) : filteredRoster.length === 0 ? (
         <EmptyState title="No students found" icon="search_off" description="Try another student or parent name." action={<ActionButton onClick={() => setRosterQuery('')}>Clear search</ActionButton>} />
       ) : (
-        <ul className="overflow-hidden rounded-2xl border border-outline-variant/40 bg-surface-container-lowest divide-y divide-outline-variant/40" aria-label="Enrolled students">
+        <ul className="divide-y divide-outline-variant/40" aria-label="Enrolled students">
           {filteredRoster.map(swimmer => {
             const fullName = `${swimmer.firstName} ${swimmer.lastName}`.trim()
             const age = swimmer.dateOfBirth ? ageFromDateOfBirth(swimmer.dateOfBirth) : null
             const parentDetails = [swimmer.parentName, swimmer.parentPhone, age != null ? `Age ${age}` : null].filter(Boolean).join(' · ')
             const slot = formatSlotAssignmentsCondensed(swimmer.slotAssignments, swimmer.slotIntervalMinutes)
             const confirming = confirmRemoveId === swimmer.childId
-            return <li key={swimmer.childId} className={cn('flex flex-col gap-2 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3', confirming && 'bg-error-container/40')}>
+            return <li key={swimmer.childId} className={cn('flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3', confirming && '-mx-3 rounded-xl bg-error-container/40 px-3')}>
               <button type="button" onClick={() => onNavigate(instructorSwimmerPath(swimmer.childId, { from: selfPath }))} className="flex min-w-0 flex-1 items-center gap-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
                 <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} size="sm" />
                 <span className="min-w-0"><span className="block truncate text-base font-semibold text-on-surface">{fullName}</span><span className="block truncate text-sm text-on-surface-variant" title={parentDetails}>{parentDetails || 'Parent details unavailable'}</span></span>
@@ -180,12 +180,12 @@ export function CourseDetailRosterPanel({
         </ul>
       )}
 
-      {addOpen ? <section id="add-student-panel" aria-label="Add a student" className="rounded-2xl border border-outline-variant/40 bg-surface-container-lowest p-3 sm:p-4">
+      {addOpen ? <section id="add-student-panel" aria-label="Add a student" className="rounded-2xl bg-surface-container-low p-card-padding">
         <div className="mb-3"><h3 className="font-semibold text-on-surface">Add a student</h3><p className="mt-1 text-sm text-on-surface-variant">Choose a student already in another course. New families can join from Share.</p></div>
         <label className="relative block"><span className="sr-only">Search students to add</span><MaterialIcon name="search" size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" /><input type="search" value={candidateQuery} onChange={event => setCandidateQuery(event.target.value)} placeholder="Search students to add" className="h-11 w-full rounded-lg border border-outline-variant/50 bg-surface-container-lowest pl-9 pr-3 text-body-md text-on-surface outline-none focus:border-primary" /></label>
         {candidatesLoading ? <SkeletonRows label="Loading students to add" count={2} className="mt-2" />
           : candidatesError ? <div className="mt-2 space-y-2"><AlertMessage>{candidatesError}</AlertMessage><ActionButton variant="secondary" onClick={() => void refreshCandidates()}>Retry students</ActionButton></div>
-          : available.length === 0 ? <p className="mt-2 text-sm text-on-surface-variant">{candidateQuery.trim() ? 'No students match that search.' : 'Every student on your roster is already in this course.'}</p> : <ul role="listbox" aria-label="Students to add" className="mt-2 max-h-64 overflow-y-auto divide-y divide-outline-variant/40 rounded-xl border border-outline-variant/40">
+          : available.length === 0 ? <p className="mt-2 text-sm text-on-surface-variant">{candidateQuery.trim() ? 'No students match that search.' : 'Every student on your roster is already in this course.'}</p> : <ul role="listbox" aria-label="Students to add" className="mt-2 max-h-64 overflow-y-auto divide-y divide-outline-variant/40">
           {available.map(entry => {
             const selected = selectedChildId === entry.childId
             return <li key={entry.childId} role="option" aria-selected={selected}><button type="button" onClick={() => setSelectedChildId(selected ? null : entry.childId)} className={cn('flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left', selected ? 'bg-primary-fixed/40' : 'hover:bg-surface-container-low')}><ProfileAvatar firstName={entry.firstName} lastName={entry.lastName} size="sm" /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-on-surface">{entry.firstName} {entry.lastName}</span><span className="block truncate text-xs text-on-surface-variant">{entry.courseLabel} · Parent: {entry.parentName}</span></span>{selected ? <MaterialIcon name="check_circle" size={20} className="text-primary" filled /> : null}</button></li>
@@ -199,8 +199,6 @@ export function CourseDetailRosterPanel({
       <ActionButton variant="secondary" className="self-start" onClick={() => onNavigate(instructorCourseWaitlistPath(courseId))}>Booking rules &amp; waitlist</ActionButton>
       <BookingControls key={courseId} course={courseId}/><BookingLedger course={courseId}/>
       </section>
-
-      <p className="text-body-sm text-on-surface-variant">Need to invite new families? Use the <span className="font-semibold text-primary">Share</span> tab to send your course join link or QR code.</p>
     </div>
   )
 }

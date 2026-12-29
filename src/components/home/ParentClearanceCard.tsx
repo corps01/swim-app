@@ -250,7 +250,7 @@ function NotFitFollowUp({
 }) {
   return (
     <>
-      <div className="flex flex-col gap-stack-tight rounded-2xl border border-slate-200 bg-surface-container-lowest p-card-padding">
+      <div className="flat-section flex flex-col gap-stack-tight">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <div className="flex size-9 items-center justify-center rounded-full bg-secondary-container text-on-secondary-container">

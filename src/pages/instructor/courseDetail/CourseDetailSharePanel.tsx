@@ -20,16 +20,16 @@ export function CourseDetailSharePanel({ courseCode, onToast }: CourseDetailShar
   }
 
   return (
-    <SectionCard title="Invite parents" icon="qr_code_2" description="Parents scan, open the link, or enter the code." className="mx-auto w-full max-w-3xl p-4 sm:p-5">
+    <SectionCard title="Invite parents" icon="qr_code_2" description="Parents scan, open the link, or enter the code." className="w-full max-w-3xl">
       <div className="grid items-center gap-4 sm:grid-cols-[152px_minmax(0,1fr)] sm:gap-6">
-        <div className="mx-auto rounded-xl border border-slate-100 bg-white p-2.5 shadow-sm">
+        <div className="mx-auto rounded-xl border border-slate-200 bg-white p-2.5">
           <QRCodeSVG value={inviteLink} size={144} level="M" marginSize={0} aria-label="Course invite QR code" />
         </div>
 
         <div className="flex min-w-0 flex-col gap-3">
         <div>
           <p className="text-xs font-semibold text-slate-500">Join code</p>
-          <div className="mt-1 flex min-h-11 items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2">
+          <div className="mt-1 flex min-h-11 items-center justify-between gap-3">
             <span className="whitespace-nowrap font-mono text-lg font-bold text-slate-900 sm:text-xl">
               {formatCourseCodeDisplay(courseCode)}
             </span>
@@ -46,7 +46,7 @@ export function CourseDetailSharePanel({ courseCode, onToast }: CourseDetailShar
 
         <div>
           <p className="text-xs font-semibold text-slate-500">Invite link</p>
-          <div className="mt-1 flex flex-col items-stretch gap-2 rounded-lg bg-slate-50 px-3 py-2 sm:flex-row sm:items-center">
+          <div className="mt-1 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
             <span className="min-w-0 flex-1 truncate text-sm text-slate-700" title={inviteLink}>
               {inviteLink}
             </span>

@@ -54,9 +54,7 @@ export function DeckSwimmerCard({
   return (
     <article
       aria-label={`${fullName}, ${clearance.label}`}
-      className={cn(
-        'flex flex-col gap-4 rounded-2xl border border-border bg-white p-4 sm:p-5 shadow-sm',
-      )}
+      className="flex flex-col gap-3"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">

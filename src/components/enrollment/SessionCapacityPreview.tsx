@@ -16,7 +16,7 @@ export function SessionCapacityPreview({ code, selected, onSelect, refreshKey = 
  useEffect(()=>{let active=true;void fetchSlotAvailability(code).then(data=>{if(active)setRows(data)}).catch(e=>{if(active)setError(formatAppError(e))});return()=>{active=false}},[code,attempt,refreshKey])
  const starts = [...new Set(rows?.map(row => row.start) ?? [])].sort()
  return (
-   <section className="rounded-2xl border border-slate-100 bg-white p-4">
+   <section className="flat-section">
      <h3 className="font-bold text-slate-900">Weekly session times</h3>
      <Button type="button" variant="ghost" onClick={() => { setAttempt(n => n+1); onRefresh?.() }}>
        Refresh availability

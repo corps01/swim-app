@@ -37,7 +37,7 @@ function SessionPlans({ totals, loading, error, reload }: Pick<Props,'totals'|'l
             </div>)}
         </dl>
       </div>)}
-    <p className="text-xs leading-relaxed text-slate-600">Recorded and confirmed amounts can overlap. Booking payments are tracked separately.</p>
+    <p className="text-xs leading-relaxed text-slate-600">Recorded and confirmed amounts can overlap.</p>
   </section>
 }
 
@@ -45,7 +45,7 @@ export function InstructorPaymentCenter({instructorId, rows, totals, loading, er
   const { navigate } = useAppPath()
   return <div className="mx-auto grid w-full min-w-0 max-w-7xl grid-cols-1 gap-8 overflow-x-hidden bg-surface break-words font-sans text-ocean-navy sm:gap-10">
     <TestPaymentNotice>No real money moves. Amounts here are test bookings, not earnings.</TestPaymentNotice>
-    <section className="min-w-0 rounded-2xl bg-aqua-mist p-4 sm:p-5"><PaymentProviderList/></section>
+    <section className="min-w-0"><PaymentProviderList/></section>
     <BookingLedger onRefresh={reload} plans={<SessionPlans totals={totals} loading={loading} error={error} reload={reload}/>}/>
     <section className="grid min-w-0 gap-6" aria-labelledby="studio-billing-heading">
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-3 border-t border-border pt-6">
@@ -59,7 +59,7 @@ export function InstructorPaymentCenter({instructorId, rows, totals, loading, er
       <CoursePaymentWorkspace instructorId={instructorId} rows={loading||error?undefined:rows} navigate={navigate}/>
       <section className="min-w-0 border-t border-border pt-6">
         <h3 className="text-xl font-bold tracking-tight">Student pricing &amp; payment plans</h3>
-        <p className="mb-4 text-sm text-slate-600">Student overrides apply to future Sessions. Issued invoices keep their original amounts.</p>
+        <p className="mb-4 text-sm text-slate-600">Price changes apply to future Sessions only.</p>
         {loading ? <SkeletonRows label="Loading student pricing" count={3}/> : error ?
           <Button variant="secondary" onClick={reload}>Retry student pricing</Button> : !rows.length ?
           <p className="text-sm">Enroll a student to set individual pricing.</p> :

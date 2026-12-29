@@ -166,7 +166,7 @@ export function BudsDailyCheckIn({
         <button
           type="button"
           onClick={onCloneYesterday}
-          className="interactive-card flex items-center justify-between gap-3 rounded-xl border border-border bg-white px-4 py-3 text-left"
+          className="rounded-2xl bg-surface-container-low p-card-padding interactive-card flex items-center justify-between gap-3 text-left"
         >
           <span>
             <span className="block text-label-md font-bold text-on-surface">Copy previous check-in</span>
@@ -178,7 +178,7 @@ export function BudsDailyCheckIn({
         </button>
       ) : null}
 
-      {form.logoUrl ? <div className="rounded-2xl border border-slate-100 bg-white p-4"><img src={form.logoUrl} alt={`${form.title} logo`} className="max-h-20 max-w-48 object-contain object-left" /></div> : null}
+      {form.logoUrl ? <div><img src={form.logoUrl} alt={`${form.title} logo`} className="max-h-20 max-w-48 object-contain object-left" /></div> : null}
 
       {form.questions.map((question) => (
         <div key={question.questionId} id={`question-${question.questionId}`}>
@@ -186,7 +186,7 @@ export function BudsDailyCheckIn({
             <div
               role="group"
               aria-labelledby={`question-label-${question.questionId}`}
-              className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-surface-container-lowest p-card-padding"
+              className="flat-section flex flex-col gap-3"
             >
               <div className="flex items-start gap-2.5">
                 <MaterialIcon name={questionIcon(question.questionText)} size={22} className="mt-0.5 text-primary" />
@@ -228,7 +228,7 @@ export function BudsDailyCheckIn({
               ) : null}
             </div>
           ) : (
-            <div className="rounded-2xl border border-slate-200 bg-surface-container-lowest p-card-padding">
+            <div className="flat-section">
               <Field
                 id={`answer-${question.questionId}`}
                 label={sessionQuestionLabel(question.displayLabel ?? question.questionText)}

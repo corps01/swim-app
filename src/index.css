@@ -185,29 +185,50 @@
     }
   }
 
-  .interactive-card {
-    @apply border border-transparent transition-all duration-150;
+  /* Sections and rows sit on the page. One hairline separates them, never a box. */
+  .flat-section {
+    @apply border-t border-border pt-5;
+  }
+
+  .flat-row {
+    @apply border-t border-border pt-3;
+  }
+
+  .flat-list > * {
+    @apply py-4;
+  }
+
+  .flat-list > * + * {
+    @apply border-t border-border;
+  }
+
+  .flat-list > :first-child {
+    @apply pt-0;
+  }
+
+  .flat-list > :last-child {
+    @apply pb-0;
+  }
+
+  /* Two columns: every item carries its own rule so both columns line up. */
+  .flat-grid > * {
+    @apply border-t border-border py-4;
+  }
+
+  .flat-section:first-child,
+  .flat-row:first-child {
+    @apply border-t-0 pt-0;
   }
 
   @media (hover: hover) and (pointer: fine) {
     .interactive-card:hover {
-      @apply border-sky-200 shadow-md;
+      @apply bg-slate-50;
     }
   }
 
   .interactive-card:focus-visible,
   .interactive-card:focus-within {
     @apply outline-none ring-2 ring-sky-800 ring-offset-2;
-  }
-
-  .today-session-card {
-    @apply border border-transparent transition-all duration-150;
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .today-session-card:hover:not(:has(.today-session-preview:hover)) {
-      @apply border-sky-200 shadow-md;
-    }
   }
 
   .today-session-card:focus-visible {

@@ -84,7 +84,7 @@ export function InstructorRevenue({ payments, bookings, open, plans, refresh, up
       <div className="min-w-0 max-w-full overflow-x-auto rounded-xl">
         <table className="block w-full text-left text-sm md:table md:min-w-[48rem] md:text-xs xl:text-sm">
           <thead className="hidden bg-aqua-mist text-xs text-slate-600 md:table-header-group">
-            <tr>{['Receipt #','Date & time','Parent / student','Course & time','Gross','Fee','Net','Refunded','Paid with','Status'].map(h=><th className="px-2 py-3" scope="col" key={h}>{h}</th>)}</tr>
+            <tr>{['Receipt #','Date & time','Parent / student','Course & time','Gross','Fee','Net','Refunded','Paid with','Status'].map(h=><th className="whitespace-nowrap px-2 py-3" scope="col" key={h}>{h}</th>)}</tr>
           </thead>
           <tbody className="block divide-y divide-slate-200 md:table-row-group">
             {rows.map(p => <tr key={p.id} className="grid grid-cols-2 items-start gap-3 border-slate-200 py-4 [overflow-wrap:anywhere] md:table-row md:[overflow-wrap:normal] md:[&>td]:px-2 md:[&>td]:py-4">
@@ -93,12 +93,12 @@ export function InstructorRevenue({ payments, bookings, open, plans, refresh, up
               <td><strong>{p.snapshot.parent}</strong><p className="text-xs text-slate-600">{p.snapshot.swimmer}</p></td>
               <td>{p.snapshot.course}<p className="text-xs text-slate-600">{weekdayShort(p.snapshot.day)} · {formatTime12h(p.snapshot.time)}</p></td>
               {(['gross_amount','paypal_fee','net_amount','refunded_amount'] as const).map((key,i)=>
-                <td key={key} className={'tabular-nums ' + (i===2?'font-bold text-emerald-800':'')}>
+                <td key={key} className={'whitespace-nowrap tabular-nums ' + (i===2?'font-bold text-emerald-800':'')}>
                   <span className="mr-1 text-xs text-slate-600 md:hidden">{['Gross','Fee','Net','Refunded'][i]}</span>{amount(p[key])}
                 </td>)}
               <td className="text-xs"><p className="text-sm font-semibold">{providerName(p.provider)}</p><p className="break-all font-mono md:min-w-24">{p.paypal_capture_id || '—'}</p>
                 <span className={'mt-1 inline-block rounded-full px-2 py-1 font-medium '+(p.webhook_verified?'bg-emerald-50 text-emerald-800':'bg-surface-container text-slate-600')}>{p.webhook_verified?'Confirmed by '+providerName(p.provider):'Not confirmed'}</span></td>
-              <td><span className={'inline-block rounded-full px-2.5 py-1 text-xs font-bold capitalize '+(tones[p.status] || 'bg-slate-100')}>{p.status}</span></td>
+              <td><span className={'inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold capitalize '+(tones[p.status] || 'bg-slate-100')}>{p.status}</span></td>
             </tr>)}
           </tbody>
         </table>

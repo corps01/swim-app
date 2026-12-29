@@ -24,7 +24,7 @@ export function SeasonSummary({season, assigned}: {season: EnrollmentSeason; ass
   const unit = assigned ? 'session' : 'course day'
   const total = sessions.length
   return (
-    <section aria-label="Season schedule" className="grid min-w-0 gap-2 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">
+    <section aria-label="Season schedule" className="flat-section grid min-w-0 gap-2 text-sm text-slate-700">
       <div aria-live="polite" className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-semibold text-slate-900">
           {formatDateOnlyForDisplay(from)} – {until ? formatDateOnlyForDisplay(until) : 'ongoing'}

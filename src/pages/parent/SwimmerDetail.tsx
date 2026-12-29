@@ -148,7 +148,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
       onBack={() => goBack(backTarget)}
     >
       <div className="flex flex-col pb-8 pt-5">
-        <section className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <section className="relative">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex min-w-0 flex-1 basis-36 items-start gap-3.5">
               <ProfileAvatar firstName={swimmer?.firstName} lastName={swimmer?.lastName} avatarUrl={swimmer?.avatarUrl} size="xl" />
@@ -182,18 +182,17 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
           </div>
           {swimmer ? (
             <HealthNotesCard
-              variant="embedded"
               className="mt-5"
               notes={swimmer.notes}
-              emptyText="No health notes yet. Use Edit profile to add allergies, medications, or anything the instructor should know."
+              emptyText="None added. Include allergies or medications in Edit profile."
             />
           ) : null}
         </section>
 
-        {parentId && !loading ? <div className="mt-3"><OpenBookingCards parentId={parentId} childId={childId} version={swimmer} onNavigate={onNavigate} /></div> : null}
+        {parentId && !loading ? <div className="mt-5"><OpenBookingCards parentId={parentId} childId={childId} version={swimmer} onNavigate={onNavigate} /></div> : null}
 
         <WorkspaceTabs id="family-student" label="Student workspace" items={tabs} active={tab}
-          onSelect={setTab} className="mt-3 grid-cols-3" />
+          onSelect={setTab} className="mt-5 grid-cols-3" />
 
         {error ? (
           <p role="alert" className="mt-3 rounded-2xl bg-error-container px-3 py-2 text-body-sm text-on-error-container">
@@ -206,7 +205,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
         {loading ? <SkeletonCards layout="studentSummary" count={1} label="Loading student…" /> : null}
 
         {!loading && tab === 'activity' ? (
-          <section className="mt-3 pb-8" aria-label="Activity and photos">
+          <section className="mt-5 pb-8" aria-label="Activity and photos">
             <ProgressTimeline
               logs={logs}
               emptyTitle="No updates yet"
@@ -249,10 +248,10 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
         ) : null}
 
         {!loading && tab === 'courses' ? (
-          <section className="mt-3 flex flex-col gap-3 pb-8" aria-label="Courses and schedule">
+          <section className="mt-5 flex flex-col gap-3 pb-8" aria-label="Courses and schedule">
             <ScheduleChangeNotices childId={childId} onNavigate={onNavigate} />
             {courses.length === 0 ? (
-              <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-outline-variant/50 px-4 py-8 text-center">
+              <div className="rounded-2xl bg-surface-container-low p-card-padding flex flex-col items-center gap-3 text-center">
                 <p className="text-body-sm text-on-surface-variant">Not enrolled in a course yet.</p>
                 <Button
                   type="button"
@@ -264,7 +263,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
                 </Button>
               </div>
             ) : (
-              <ul className="stagger grid grid-cols-1 gap-3 lg:grid-cols-2">
+              <ul className="stagger flat-grid grid grid-cols-1 gap-x-10 lg:grid-cols-2">
                 {courses.map((enrollment, index) => {
                   const courseId = enrollment.courseId
                   const sessionTime = parentEnrollmentTimeLabel(enrollment)
@@ -283,7 +282,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
                         courseType={enrollment.courseTypeName}
                         status={enrollment.status === 'pending' ? 'pending' : 'active'}
                         activeLabel="Enrolled"
-                        instructor={enrollment.instructorName?.trim() || 'not set'}
+                        instructor={enrollment.instructorName?.trim() || 'Instructor not set'}
                         schedule={sessionTime}
                         scheduleLabel="Session time"
                         scheduleNote={sessionTime === 'Time not assigned yet' ? 'Your instructor will assign a session time.' : undefined}
@@ -309,12 +308,8 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
         ) : null}
 
         {!loading && tab === 'waivers' ? (
-          <section className="mt-3 flex flex-col gap-4 pb-8" aria-label="Forms and waivers">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900">Forms &amp; waivers</h2>
-              <p className="mt-1 text-sm text-slate-600">Sign pending course forms or open Document history for previous records.</p>
-            </div>
-            <section className="rounded-2xl border border-slate-100 bg-white p-4 sm:p-5 shadow-sm" aria-labelledby="pending-forms-title">
+          <section className="mt-5 flex flex-col gap-4 pb-8" aria-label="Forms and waivers">
+            <section aria-labelledby="pending-forms-title">
               <div className="flex items-center justify-between gap-2">
                 <h3 id="pending-forms-title" className="flex items-center gap-1.5 font-bold text-slate-900">
                   <MaterialIcon name="draw" size={20} className="text-sky-800" /> Forms to sign
@@ -323,7 +318,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
               </div>
               {pendingFormGroups.length === 0 ? (
                 <p className="mt-3 text-sm text-slate-500">
-                  {hasCourseForms ? 'All assigned course forms are signed.' : 'No course forms assigned yet. Your instructor will add them here when needed.'}
+                  {hasCourseForms ? 'Everything is signed.' : 'No forms assigned yet.'}
                 </p>
               ) : (
                 <div className="mt-4 flex flex-col gap-4">
@@ -357,21 +352,17 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
             <button
               type="button"
               onClick={() => onNavigate(parentDocumentHistoryPath(childId))}
-              className="interactive-card flex w-full items-center gap-3 rounded-2xl border border-slate-100 bg-white p-4 sm:p-5 text-left shadow-sm hover:bg-slate-50"
+              className="flat-row interactive-card flex w-full items-center gap-3 text-left"
             >
               <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-800"><MaterialIcon name="history" size={22} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block font-bold text-slate-900">Document history</span>
-                <span className="mt-1 block text-sm text-slate-600">View and download previous signed forms and daily check-ins.</span>
               </span>
               <MaterialIcon name="chevron_right" size={22} className="shrink-0 text-sky-800" />
             </button>
-            <div className="rounded-xl bg-slate-50 p-4">
-              <p className="text-sm text-slate-600">Need to complete today’s check-in? Open Today before the session.</p>
-              <button type="button" onClick={() => onNavigate(PARENT_HOME_PATH)} className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-sky-800 hover:underline">
-                Go to Today <MaterialIcon name="arrow_forward" size={18} />
-              </button>
-            </div>
+            <button type="button" onClick={() => onNavigate(PARENT_HOME_PATH)} className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-sky-800 hover:underline">
+              Daily check-ins are on Today <MaterialIcon name="arrow_forward" size={18} />
+            </button>
           </section>
         ) : null}
         </div>

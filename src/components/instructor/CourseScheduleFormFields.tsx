@@ -26,19 +26,11 @@ function timeZoneOptions(current: string): string[] {
   return [...new Set([current, ...known])].filter(Boolean).sort()
 }
 
-function FormSection({ id, icon, title, description, children, compact = false }: { id: string; icon: string; title: string; description: string; children: ReactNode; compact?: boolean }) {
+function FormSection({ id, title, children, compact = false }: { id: string; title: string; children: ReactNode; compact?: boolean }) {
   return (
-    <section id={id} className={`scroll-mt-24 rounded-2xl border border-slate-100 bg-white shadow-xs ${compact ? 'p-4 md:p-5' : 'p-5 md:p-6'}`} aria-labelledby={id}>
-      <div className="flex items-start gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-fixed/60 text-primary">
-          <MaterialIcon name={icon} size={22} />
-        </span>
-        <div className="min-w-0">
-          <h2 id={id} className="text-lg font-semibold text-on-surface">{title}</h2>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-on-surface-variant">{description}</p>
-        </div>
-      </div>
-      <div className={`${compact ? 'mt-4 gap-3' : 'mt-5 gap-4'} flex flex-col`}>{children}</div>
+    <section className="flat-section scroll-mt-24" aria-labelledby={id}>
+      <h2 id={id} className="text-lg font-semibold text-on-surface">{title}</h2>
+      <div className={`${compact ? 'mt-3 gap-3' : 'mt-4 gap-4'} flex flex-col`}>{children}</div>
     </section>
   )
 }
@@ -139,16 +131,16 @@ export function CourseScheduleFormFields({
     values.slotIntervalMinutes && values.startTime && values.endTime ? (
       <p className="text-body-sm text-on-surface-variant">
         {generatedSlots.length > 0
-          ? `${generatedSlots.length} full Session times of ${values.slotIntervalMinutes} minutes (${formatTimeRange12h(generatedSlots[0].start, generatedSlots[generatedSlots.length - 1].end)}). Capacity is set separately for each weekly day below.`
+          ? `${generatedSlots.length} full Session times of ${values.slotIntervalMinutes} minutes (${formatTimeRange12h(generatedSlots[0].start, generatedSlots[generatedSlots.length - 1].end)}).`
           : 'Session length must fit inside the scheduled session.'}
-        {leftover ? ` Unused remainder: ${formatTimeRange12h(generatedSlots[generatedSlots.length - 1].end, values.endTime)}. This is buffer time, not a planned break or a partial Session.` : ''}
+        {leftover ? ` Unused remainder: ${formatTimeRange12h(generatedSlots[generatedSlots.length - 1].end, values.endTime)}. This stays as buffer time.` : ''}
       </p>
     ) : null
 
   return (
     <>
       {showName && onNameChange && showSection('details') ? (
-        <FormSection id="course-details-heading" icon="school" title="Course details" description="Give families a clear name they’ll recognize when they enroll." compact={compact}>
+        <FormSection id="course-details-heading" title="Course details" compact={compact}>
           <Input
             label="Course name"
             value={name}
@@ -157,7 +149,7 @@ export function CourseScheduleFormFields({
             required
             autoFocus
           />
-          <Field id="course-type" label="Course type" hint="Optional · organize offerings such as Full Session / ISR, Refresher, or Maintenance">
+          <Field id="course-type" label="Course type" hint="Optional">
             <div className="flex flex-col gap-2 sm:flex-row">
               <select
                 id="course-type"
@@ -183,7 +175,7 @@ export function CourseScheduleFormFields({
         </FormSection>
       ) : null}
 
-      {showSection('schedule') ? <FormSection id="course-schedule-heading" icon="calendar_month" title="Schedule" description="Set the weekly days, session times, length, and season dates." compact={compact}>
+      {showSection('schedule') ? <FormSection id="course-schedule-heading" title="Schedule" compact={compact}>
         <Field id="course-days" label="Meets on" hint="Required">
           <div className="flex flex-wrap gap-2" role="group" aria-labelledby="course-days">
             {ISO_WEEKDAYS.map((day) => {
@@ -234,7 +226,6 @@ export function CourseScheduleFormFields({
         <Field
           id="slot-interval"
           label="Session length"
-          hint="Choose a whole-session course or assign individual student times after enrollment"
         >
           <select
             id="slot-interval"
@@ -255,18 +246,7 @@ export function CourseScheduleFormFields({
           </select>
         </Field>
         {slotPreview}
-        <div className="rounded-xl bg-slate-100 px-4 py-3" role="status">
-          <p className="text-sm font-semibold text-on-surface">Planned teaching schedule</p>
-          <p className="mt-1 text-sm text-on-surface-variant">
-            {meetingDayCount != null
-              ? `${meetingDayCount} teaching day${meetingDayCount === 1 ? '' : 's'} in this season.`
-              : 'Add season start and end dates to calculate the total teaching days.'}
-            {totalSessionCount != null
-              ? ` With ${availableSlotCount} time${availableSlotCount === 1 ? '' : 's'} per day, that is ${totalSessionCount} scheduled Sessions.`
-              : ''}
-          </p>
-        </div>
-        {values.slotIntervalMinutes && values.daysOfWeek.length > 0 ? <div className="rounded-xl border border-slate-200 bg-white p-4"><h3 className="font-semibold text-slate-900">Capacity per Session</h3><p className="mt-1 text-sm text-slate-600">1 = one-on-one. Use a larger number for group Sessions. Each day shares the availability window and duration above.</p><div className="mt-3 grid gap-3 sm:grid-cols-2">{values.daysOfWeek.map(day => <Input key={day} label={`${ISO_WEEKDAYS.find(d => d.value === day)?.label} maximum per Session`} type="number" min="1" max="100" step="1" required value={values.capacityByDay?.[day] ?? 1} onChange={e => onChange({ capacityByDay: { ...values.capacityByDay, [day]: Number(e.target.value) } })} />)}</div></div> : null}
+        {values.slotIntervalMinutes && values.daysOfWeek.length > 0 ? <div><h3 className="font-semibold text-slate-900">Students per Session</h3><p className="mt-1 text-sm text-slate-600">1 = one-on-one. Use more for groups.</p><div className="mt-3 grid gap-3 sm:grid-cols-2">{values.daysOfWeek.map(day => <Input key={day} label={ISO_WEEKDAYS.find(d => d.value === day)?.label ?? ''} aria-label={`${ISO_WEEKDAYS.find(d => d.value === day)?.label} maximum per Session`} type="number" min="1" max="100" step="1" required value={values.capacityByDay?.[day] ?? 1} onChange={e => onChange({ capacityByDay: { ...values.capacityByDay, [day]: Number(e.target.value) } })} />)}</div></div> : null}
 
         <div className="grid gap-3 min-[360px]:grid-cols-2">
           <Field id="season-start" label="Season start (optional)">
@@ -288,9 +268,13 @@ export function CourseScheduleFormFields({
             />
           </Field>
         </div>
+        {meetingDayCount != null ? <p role="status" className="text-sm text-on-surface-variant">
+          {meetingDayCount} teaching day{meetingDayCount === 1 ? '' : 's'}
+          {totalSessionCount != null ? ` · ${totalSessionCount} scheduled Sessions` : ''}
+        </p> : null}
       </FormSection> : null}
 
-      {showSection('location') ? <FormSection id="course-location-heading" icon="location_on" title="Location" description="Tell families where the sessions take place." compact={compact}>
+      {showSection('location') ? <FormSection id="course-location-heading" title="Location" compact={compact}>
         <Field id="course-location" label="Saved location" hint={locationsLoading ? 'Loading saved locations…' : undefined}>
           <select id="course-location" value={values.location} onChange={(event) => onChange({ location: event.target.value })} className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-4 text-body-md text-on-surface">
             <option value="">Choose a location</option>
@@ -303,18 +287,17 @@ export function CourseScheduleFormFields({
           {locationsError ? <span role="alert" className="text-sm text-error">{locationsError}</span> : null}
           {!locationsLoading && !locationsError && locations.length === 0 ? <span className="text-sm text-on-surface-variant">No saved locations yet.</span> : null}
         </div>
-        <Field id="course-timezone" label="Location time zone" hint="Required">
+        <Field id="course-timezone" label="Location time zone" hint="Session times use this zone">
           <select id="course-timezone" required value={values.timezone} onChange={(event) => onChange({ timezone: event.target.value })} className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-4 text-body-md text-on-surface">
             {timeZoneOptions(values.timezone).map(zone => <option key={zone} value={zone}>{zone.replaceAll('_', ' ')}</option>)}
           </select>
         </Field>
-        <p className="flex items-start gap-2 rounded-2xl bg-surface-container-low px-4 py-3 text-sm leading-relaxed text-on-surface-variant"><MaterialIcon name="schedule" size={18} className="mt-0.5 shrink-0 text-primary" />Session times use this location’s time zone, including daylight-saving changes.</p>
       </FormSection> : null}
 
-      {showSection('enrollment') ? <FormSection id="course-enrollment-heading" icon="groups" title="Enrollment" description="Set the number of students this course can accept." compact={compact}>
+      {showSection('enrollment') ? <FormSection id="course-enrollment-heading" title="Enrollment" compact={compact}>
         <Input
           label="Maximum students (optional)"
-          hint={availableSlotCount != null && availableSlotCount > 0 && values.daysOfWeek.length > 0 ? `${availableSlotCount * values.daysOfWeek.reduce((total, day) => total + (values.capacityByDay?.[day] ?? 1), 0)} available student time slots across selected days` : undefined}
+          hint={availableSlotCount != null && availableSlotCount > 0 && values.daysOfWeek.length > 0 ? `${availableSlotCount * values.daysOfWeek.reduce((total, day) => total + (values.capacityByDay?.[day] ?? 1), 0)} places across your weekly times. The limit can’t be higher.` : undefined}
           error={capacityError ?? undefined}
           type="number"
           min="1"
@@ -322,30 +305,25 @@ export function CourseScheduleFormFields({
           value={values.maxCapacity ?? ''}
           onChange={(event) => onChange({ maxCapacity: event.target.value ? Number(event.target.value) : null })}
         />
-        <p className="flex items-start gap-2 rounded-2xl bg-surface-container-low px-4 py-3 text-sm leading-relaxed text-on-surface-variant"><MaterialIcon name="info" size={18} className="mt-0.5 shrink-0 text-primary" />Course enrollment cannot exceed the total student time slots available across the selected weekly days.</p>
       </FormSection> : null}
 
-      {showSection('payment') ? <FormSection id="course-payment-heading" icon="payments" title="Course payment" description="Set what families are charged for each scheduled session. Payment Center reads this course pricing." compact={compact}>
+      {showSection('payment') ? <FormSection id="course-payment-heading" title="Course payment" compact={compact}>
         <div>
-          <Field id="price" label="Price per session (USD)" hint={price?.trim() ? 'Saved course price' : 'Not set yet'}>
+          <Field id="price" label="Price per session (USD)">
             <div className="relative flex items-center">
               <span className="pointer-events-none absolute left-4 text-lg font-semibold text-primary">$</span>
               <input id="price" type="text" inputMode="decimal" value={price ?? ''} onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault() }} onChange={(event) => onPriceChange?.(event.target.value)} placeholder="15.99" className="h-14 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-4 pl-10 text-lg font-semibold text-on-surface outline-none transition focus:border-primary" />
               <span className="pointer-events-none absolute right-4 text-sm font-medium text-on-surface-variant">/ session</span>
             </div>
           </Field>
-          <div className="mt-4 flex items-start gap-3 rounded-xl bg-slate-100 px-4 py-3 text-sm leading-relaxed text-on-surface-variant" role="status">
-            <MaterialIcon name="receipt_long" size={19} className="mt-0.5 shrink-0 text-primary" />
-            <p>{price?.trim() ? `Families will see $${price} USD per scheduled session in Payment Center.` : 'Add a price to show families what they will be charged for each scheduled session.'}</p>
-          </div>
         </div>
 
         <Field id="payment-terms" label="Payment terms notes (optional)" hint="Shown to families">
           <textarea id="payment-terms" rows={2} value={payment_terms_notes || ''} onChange={(event) => onPaymentTermsChange?.(event.target.value)} placeholder="Add any extra payment details for families" className="min-h-20 w-full resize-y rounded-lg border border-slate-300 bg-surface-container-lowest px-4 py-3 text-body-md text-on-surface" />
         </Field>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 md:p-5">
+        <div className="flat-section">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div><h3 className="font-semibold text-on-surface">Payment schedule</h3><p className="mt-1 max-w-xl text-sm text-on-surface-variant">Shown to families as a guide to when each part is due. It does not charge anyone; booking payments are handled separately in Payments.</p></div>
+            <div><h3 className="font-semibold text-on-surface">Payment schedule</h3><p className="mt-1 max-w-xl text-sm text-on-surface-variant">A guide for families. It does not charge anyone.</p></div>
             <div className="grid grid-cols-2 gap-3 sm:min-w-[20rem]">
             <Field id="payment-count" label="Payments">
               <select id="payment-count" value={installmentCount} onChange={(event) => {
@@ -367,12 +345,12 @@ export function CourseScheduleFormFields({
             </Field>
             </div>
           </div>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl bg-slate-50 px-4 py-3">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <span className="text-sm text-slate-600">Estimated Course total</span>
             <strong className="text-lg font-bold text-slate-900">${courseTotal.toFixed(2)}</strong>
-            <span className="w-full text-xs text-slate-500">{meetingDayCount == null ? 'Estimate based on per-Session price; add season dates to calculate scheduled Sessions.' : `${sessionCount} scheduled Session${sessionCount === 1 ? '' : 's'} × per-Session price`}</span>
+            <span className="w-full text-xs text-slate-500">{meetingDayCount == null ? 'For one Session. Add season dates for the full total.' : `${sessionCount} scheduled Session${sessionCount === 1 ? '' : 's'} × per-Session price`}</span>
           </div>
-          <div className="mt-4 space-y-3">{paymentSchedule.stages.map((stage,index) => <div key={index} className="rounded-xl border border-slate-200 p-4">
+          <div className="flat-list mt-4">{paymentSchedule.stages.map((stage,index) => <div key={index}>
             <div className="mb-3 flex items-baseline justify-between gap-3"><h4 className="font-semibold text-slate-900">Payment {index + 1}</h4><p className="text-base font-bold tabular-nums text-sky-800">${(stageAmounts[index] ?? 0).toFixed(2)}</p></div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field id={`installment-value-${index}`} label={paymentSchedule.kind === 'percent' ? 'Share (%)' : 'Amount (USD)'}>

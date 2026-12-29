@@ -24,20 +24,19 @@ export function OpenBookingCards({ parentId, childId, version, onNavigate }: {
   if (!visible.length) return null
   return (
     <section aria-label="Booking requests" className="grid gap-2">
-      <ul className="stagger grid gap-2 lg:grid-cols-2">
+      <ul className="stagger flat-list">
         {visible.map(row => {
           const waiting = row.status === 'pending_review'
           return (
             <li key={row.id}>
               <button type="button" onClick={() => onNavigate(bookingPaymentPath(row.id))}
-                className="interactive-card flex w-full items-center gap-3 rounded-2xl border border-border bg-white p-4 text-left shadow-sm">
+                className="interactive-card flex w-full rounded-lg items-center gap-3 text-left">
                 <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${waiting ? 'bg-aqua-mist text-sky-800' : 'bg-amber-50 text-amber-900'}`}>
                   <MaterialIcon name={waiting ? 'hourglass_top' : 'payments'} size={20} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-bold text-on-surface">{waiting ? 'Waiting for approval' : PAYMENTS_DEMO ? 'Approved: try a test payment' : 'Approved: payment due'}</span>
-                  <span className="block break-words text-sm text-on-surface-variant">{row.swimmer_name} · {row.details.course}</span>
-                  <span className="block text-sm text-on-surface-variant">{weekdayLong(row.day_of_week)}s at {formatTime12h(row.slot_start_time)}</span>
+                  <span className="block break-words text-sm text-on-surface-variant">{row.swimmer_name} · {row.details.course} · {weekdayLong(row.day_of_week)}s at {formatTime12h(row.slot_start_time)}</span>
                 </span>
                 <MaterialIcon name="chevron_right" size={20} className="shrink-0 text-outline" />
               </button>

@@ -73,16 +73,14 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
   return (
     <RoleFlowLayout
       title="Add a student"
-      subtitle="Add yourself or a family member. You can choose a course next."
-      onBack={onBack}
+            onBack={onBack}
       onSignOut={onSignOut}
       wide
     >
-      <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-4 pb-8">
-        <section className="flex flex-col gap-4 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-6">
+      <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-6 pb-8">
+        <section className="flat-section flex flex-col gap-4">
           <div>
             <h2 className="text-lg font-bold text-slate-900">Student details</h2>
-            <p className="text-sm text-slate-600">Name and date of birth are required.</p>
           </div>
           <ProfilePhotoEditor name={displayName || 'Student'} size="lg" onChange={setPhotoFile} />
           <div role="group" aria-label="Who is the student?" className="grid grid-cols-2 gap-1 rounded-xl bg-surface-container-low p-1">
@@ -116,7 +114,7 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
           />
         </section>
 
-        <section className="flex flex-col gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-6">
+        <section className="flat-section flex flex-col gap-3">
           <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
             <MaterialIcon name="health_and_safety" size={20} className="text-amber-600" />
             Additional notes

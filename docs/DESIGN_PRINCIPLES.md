@@ -22,14 +22,15 @@ When building or redesigning a view, copy the patterns below rather than inventi
 2. **Workspaces are routes, not pop-ups.** `Popup` is only for extra lists, filters, QR codes and small forms. Each tab or sub-view has its own URL (e.g. `/instructor/swimmers/:id/buds`), so back/forward, refresh, and shared links all work. Switching tabs keeps the header and doesn't refetch.
 3. **One primary action per screen.** Keep it in the workspace header on desktop and allow a full-width action beside the task on mobile. Everything else is secondary, ghost, or a row tap. Repeated roster rows may repeat the same operational action.
 4. **The app tabs never disappear.** Every screen, including detail screens, renders inside its role shell (`InstructorShell` / `ParentShell`) so the Today / Courses / Students / Payments / Account tabs stay visible, with the section the screen belongs to highlighted.
-5. **Flat and calm.** Separate sections with spacing and surface color. Reserve borders for controls, meaningful boundaries, and subtle row dividers. Use color for status, highlights, and primary actions.
+5. **Flat and calm.** Sections sit on the page, separated by space and one hairline. **NEVER** put a light-bordered card around a section or list row, or a box inside a box. *Why: the user found the app read as “cards on cards on cards” (2026-12-29); when everything is boxed, nothing stands out.* Reserve borders for controls, meaningful boundaries, and subtle row dividers. Use color for status, highlights, and primary actions.
 6. **Shape tells you what something is.** Big cards are `rounded-2xl`, blocks inside them `rounded-xl`, anything you press or type into `rounded-lg`. Fully round (`rounded-full`) is only for avatars, dots, and tiny pills — never cards, inputs, or rows.
 7. **Status is color + word + icon.** Never color alone. Today's status gets a bold solid banner; history gets small soft badges.
 8. **Be honest about state.** Unknown is not "fine": show a neutral state ("No check-in due") instead of a reassuring one ("Cleared"). Don't show buttons that don't work or that go somewhere unexpected — show plain text instead (e.g. "No phone on file").
 9. **Every empty state says what to do next.** "No progress logged yet — Use Log progress after a session…", not just "Nothing here".
-10. **Confirm in place.** Destructive actions turn into an inline **Keep / Remove** pair on the same card. No confirmation dialogs.
-11. **Mobile first, then widen.** Single column on phones; grids and table columns appear from `sm`/`md` up. Hide affordances that are redundant on small screens (e.g. a "View" label when the whole row is tappable).
-12. **Keep the brand moments.** Progress photos use `WavyImageFrame`, and one course's own page uses the colorful `CourseContextBanner` (accent gradient, drift waves, course-code badge) as their hero. Those stay playful; everything around them stays calm.
+10. **Say it once.** Cut text that repeats a heading, button or field label. **MUST** keep wording about money, deadlines, safety, privacy and cancellation. *Why: families skim, so extra lines hide the ones that matter.*
+11. **Confirm in place.** Destructive actions turn into an inline **Keep / Remove** pair on the same card. No confirmation dialogs.
+12. **Mobile first, then widen.** Single column on phones; grids and table columns appear from `sm`/`md` up. Hide affordances that are redundant on small screens (e.g. a "View" label when the whole row is tappable).
+13. **Keep the brand moments.** Progress photos use `WavyImageFrame`, and one course's own page uses the colorful `CourseContextBanner` (accent gradient, drift waves, course-code badge) as their hero. Those stay playful; everything around them stays calm.
 
 ---
 
@@ -86,7 +87,7 @@ Use the [Discover instructor profile](../src/pages/parent/discover/DiscoverProfi
 | Role | Classes |
 | --- | --- |
 | Page background | `bg-surface text-slate-900` (#faf8ff, the app's original background, shared by every screen). Don't set `bg-slate-50` on page roots; `bg-slate-50` is for blocks inside cards. |
-| Card surface | `bg-white border border-slate-100 shadow-sm` |
+| Soft panel (one per screen, for the summary or main task) | `rounded-2xl bg-surface-container-low p-card-padding`, no border or shadow |
 | Inner block / row | `bg-slate-50` (hover `bg-slate-100`) |
 | Primary action | `bg-primary hover:bg-primary-hover text-white`, `rounded-lg`, at least 44px tall |
 | Text field | `controlClass` from `src/components/ui/styles.ts` (white, outlined) |
@@ -118,7 +119,7 @@ Copy is sentence case ("Recent intake logs", "Export BUDS report"). Uppercase is
 
 - Page width: `mx-auto max-w-5xl px-margin-screen`; top padding `pt-5`, bottom `pb-10` inside the content stack.
 - Vertical rhythm: sections stack with `gap-4`.
-- Card padding: hero `p-6`, regular cards `p-5`, inner blocks `p-4` or `px-4 py-3`.
+- Flat sections and rows have no side padding, so their text lines up with the page edge. Soft panels use `p-card-padding`.
 - Two-up context cards: `grid grid-cols-1 gap-4 md:grid-cols-2`.
 
 ### Icons
@@ -192,44 +193,29 @@ Keep task navigation (Schedule, Forms, Share) in its existing URL-backed tabs. S
 
 **MUST** show fetch errors with recovery rather than empty onboarding, and keep unknown readiness distinct from a positive status. *Why: unavailable data must not suggest that no students, Courses or obligations exist.*
 
-### Hero card
+### Hero
 
-`rounded-2xl border border-slate-100 bg-white p-6 shadow-sm`, `flex-col` on phones and `md:flex-row md:items-center md:justify-between` on wide screens. Left: `ProfileAvatar size="xl"`, name, one meta line. Right: a related block in `rounded-xl bg-slate-50 p-4` (eyebrow label, value, then actions in a `grid grid-cols-2 gap-2`).
+Sits straight on the page: `flex-col` on phones and `md:flex-row md:items-center md:justify-between` on wide screens. Left: `ProfileAvatar size="xl"`, name, one meta line. Right: the related facts and actions, with no box around them.
 
-### Card with header
+### Section with header
 
-Use `<SectionCard title icon count description action>`. It renders:
+Use `<SectionCard title icon count description action>`. It renders a `flat-section`: a heading and its content on the page, with one hairline above unless it comes first. Leave `description` out when it would repeat the title.
 
-```tsx
-<section aria-labelledby="x-title" className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
-  <div className="flex items-center justify-between gap-2">
-    <h2 id="x-title" className="flex items-center gap-1.5 font-bold text-slate-900">
-      <MaterialIcon name="pool" size={20} className="text-slate-500" /> Active courses
-    </h2>
-    <span className="text-sm text-slate-500">{count}</span>
-  </div>
-  {/* content with mt-3 */}
-</section>
-```
+### List of records
 
-### List card (one item in a grid of records)
+Swimmers, courses, bookings and forms are divided rows, never a card each:
 
-The parent swimmer card is the model for any "list of things" screen (swimmers, courses, forms):
-
-- Card shell without inner dividers: `flex h-full flex-col rounded-2xl border border-slate-100 bg-white shadow-sm`.
-- Header (`p-5 pb-4`): avatar or icon, `text-lg font-bold` name, one `text-sm text-slate-600` meta line; a `StatusBadge` on the right.
-- Body (`px-5 pb-5`): one eyebrow for the whole group (`Courses · 2`), never one per item; then navigational rows (course rows are `rounded-lg`).
-- Each row shows at most three lines: name (`font-semibold text-sky-800`), the key detail (`text-sm text-slate-700`), and one combined meta line (`text-xs text-slate-500`, joined with ` · `). Secondary facts (season dates, IDs) live on the detail page.
-- Footer: a full-width text link (`border-t border-slate-100 px-5 py-3.5 text-sm font-semibold text-sky-800`, trailing `arrow_forward`) instead of a big filled button — the screen's primary action stays in the top bar.
-- Grid: `grid grid-cols-1 gap-4 lg:grid-cols-2`.
+- Put `flat-list` on the parent of a single column, or `flat-grid` on a multi-column grid. Use `flat-row` only when the rows are direct siblings (inside `<li>` it is always the first child, so it draws no line).
+- Row: avatar or color marker, name, a `StatusBadge` on the right, then up to three quiet `text-sm` lines. Drop visible labels such as “Schedule” when an icon already says it, and keep them as `sr-only`.
+- Secondary facts live on the detail page. Keep the labelled Edit action visible.
 
 ### Navigational rows
 
-A full-width button inside the card: `flex w-full items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 py-3 text-left hover:bg-slate-100` (`rounded-lg` when the row is a course), with up to three lines (title `font-semibold text-sky-800`, detail `text-sm text-slate-600`, meta `text-xs text-slate-500`) and a trailing `chevron_right` in `text-slate-400`.
+A full-width button in a `flat-list` with up to three lines and a trailing `chevron_right`. No fill of its own; hover uses `hover:bg-surface-container-low`.
 
-### Highlighted card
+### Highlighted note
 
-For information that needs attention but isn't an error (health notes): add `border-amber-200 border-l-4 border-l-amber-400` to the card and put the content in `rounded-xl bg-amber-50 px-4 py-3`. Use the plain card when there's nothing to highlight. On the parent swimmer profile, Health notes sits inside the main swimmer card using `HealthNotesCard variant="embedded"`, with a top divider and the same highlighted note block.
+For information that needs attention but isn't an error (health notes): a neutral `rounded-xl bg-slate-100` block with an amber icon. No outline.
 
 ### Segmented control (tabs, filters, period pickers)
 
@@ -270,21 +256,21 @@ Use `<StatusBadge tone="positive | attention | danger | neutral">`. Rectangular,
 
 ### Data rows (table on wide screens, stacked on phones)
 
-- Container: card with `divide-y divide-slate-100`; header row `hidden sm:grid … bg-slate-50 border-y border-slate-100 text-xs font-semibold text-slate-500`.
-- Each row is one `button` with `grid grid-cols-2 sm:grid-cols-[…]`, `px-5 py-3 hover:bg-slate-50`, opening the full record.
+- Container: `divide-y divide-slate-100` on the page; header row `hidden sm:grid … border-b border-slate-200 text-xs font-semibold text-slate-500`.
+- Each row is one `button` with `grid grid-cols-2 sm:grid-cols-[…]`, `py-3 hover:bg-slate-50`, opening the full record.
 - On phones, prefix values with small inline labels (`<span className="text-xs text-slate-500 sm:hidden">Sleep </span>`).
 - Missing values show `—`, never blank.
 
 ### Timeline
 
-Use `<ProgressTimeline>` (`src/components/progress/`), shared by the instructor and parent swimmer views; pass `footerFor` for role-specific actions (cheer, remove) and `contextFor` / `badgeFor` for extra header details. Group by day with an eyebrow header (`Today · Monday, Nov 1`, `Yesterday · …`, then dates). Items sit on a rail: `ol.ml-2.border-l-2.border-slate-200.pl-4` with a `size-3 rounded-full bg-teal-600` dot per card. Each card: icon chip (`size-8 rounded-lg bg-sky-50 text-slate-500`) + author + time in the header, content, then a footer separated by `border-t border-slate-100 pt-2`. The feed is capped at `max-w-xl`; cards use `p-3 sm:p-4`. Single photos cap at `max-w-xs`, and multi-photo posts use a two-column gallery capped at `max-w-md`.
+Use `<ProgressTimeline>` (`src/components/progress/`), shared by the instructor and parent swimmer views; pass `footerFor` for role-specific actions (cheer, remove) and `contextFor` / `badgeFor` for extra header details. Group by day with an eyebrow header (`Today · Monday, Nov 1`, `Yesterday · …`, then dates). Posts are flat entries: icon chip, author and time, then content and a quiet footer. The feed is capped at `max-w-xl`. Single photos cap at `max-w-xs`, and multi-photo posts use a two-column gallery capped at `max-w-md`.
 
 ### Status card (one person, one status, quick actions)
 
 The deck swimmer card (`src/components/instructor/DeckSwimmerCard.tsx`) is the model for cards that must be read at a glance:
 
-- Status shown three ways: a colored left edge (`border-l-4` emerald / red / amber), a `StatusBadge` next to the name, and a one-line reason with the status icon in the matching text color. No large colored blocks.
-- Log progress is a prominent teal action (`min-h-11`, full width on phones); Signed form and Call parent use outlined 44px buttons. Existing health notes are always visible in a labelled amber block above the actions.
+- Status shown two ways: a `StatusBadge` next to the name and a one-line reason with the status icon in the matching text color. No large colored blocks.
+- Log progress is a prominent teal action (`min-h-11`, full width on phones); Signed form and Call parent use outlined 44px buttons. Existing health notes are always visible in a labelled neutral block with an amber icon above the actions.
 - Only show actions that work (e.g. **Call parent** only when a phone exists; otherwise say "No phone on file" in the meta line).
 
 ### Choice control (e.g. attendance)
@@ -318,9 +304,9 @@ Replace the trigger with two buttons on the same line: a ghost **Keep** (`text-s
 | State | Pattern |
 | --- | --- |
 | Loading | Centered `text-sm text-slate-500` sentence ("Loading swimmer…") |
-| Empty | `<EmptyState title description action />` (dashed `rounded-2xl` card, title, next step, optional button) |
+| Empty | `<EmptyState title description action />` (soft panel, title, next step, optional button) |
 | Error | `<AlertMessage>` (`role="alert"`, neutral block with a red icon) |
-| Not found / no access | Plain card with one sentence explaining why |
+| Not found / no access | One sentence explaining why |
 
 ---
 

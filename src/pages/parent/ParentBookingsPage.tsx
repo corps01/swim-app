@@ -1,7 +1,7 @@
 import { BookingLedger } from '../../components/payments/BookingLedger'
 import { useEffect, useState } from 'react'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
-import { AlertMessage, Card, EmptyState, MaterialIcon } from '../../components/ui'
+import { AlertMessage, EmptyState, MaterialIcon } from '../../components/ui'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
@@ -63,7 +63,7 @@ export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) 
 
   return (
     <ParentShell activePath={PARENT_COURSES_PATH} onNavigate={onNavigate} screenTitle="My bookings" onBack={() => goBack(PARENT_COURSES_PATH)}>
-      <div className="flex flex-col gap-5 pb-10 pt-5">
+      <div className="flex flex-col gap-8 pb-10 pt-5">
         <BookingLedger openOnly />
         {error && <div className="grid justify-items-start gap-2">
           <AlertMessage>{parentErrorMessage(error)}</AlertMessage>
@@ -75,13 +75,12 @@ export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) 
               <h2 id="current-bookings" className="text-base font-bold">Enrolled</h2>
               {current.length === 0 ? <EmptyState title="No enrolled courses yet" description="Courses you join appear here." icon="event_available"
                 action={<Button onClick={() => onNavigate(parentEnrollPath({ from: PARENT_BOOKINGS_PATH }))}>Find a course</Button>} />
-                : <ul className="stagger grid gap-3">{current.map(row => <li key={row.enrollment_id}>
-                  <Card variant="outline" className="gap-3 rounded-2xl bg-white">
+                : <ul className="stagger flat-list">{current.map(row => <li key={row.enrollment_id}>
+                  <div className="flex flex-col gap-3">
                     <div className="grid gap-1">
                       <h3 className="text-lg font-bold">{row.course_name}</h3>
                       <p className="text-sm text-on-surface-variant">{row.child_name} with {row.instructor_name}</p>
-                      <p className="text-sm">{ownTime(row) || tidyScheduleDays(row.schedule_details) || 'Schedule to be confirmed'}</p>
-                      <p className="text-sm">{row.location || 'Location to be confirmed'}</p>
+                      <p className="text-sm">{ownTime(row) || tidyScheduleDays(row.schedule_details) || 'Schedule to be confirmed'} · {row.location || 'Location to be confirmed'}</p>
                       <p className="flex items-center gap-1.5 text-sm font-semibold">
                         <MaterialIcon name="event_available" size={18} className="text-sky-800" />
                         {row.next_session ? `Next Session ${new Date(row.next_session).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: row.timezone })}` : 'No upcoming Session'}
@@ -97,15 +96,15 @@ export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) 
                         <Button variant="secondary" disabled={Boolean(busy)} onClick={() => setConfirm('')}>Keep my place</Button>
                       </div>
                     </div> : <div className="flex flex-wrap gap-2">
-                      <Button className="whitespace-nowrap px-3" onClick={() => onNavigate(parentSwimmerCoursePath(row.child_id, row.class_id, { from: PARENT_BOOKINGS_PATH }))}>View course</Button>
+                      <Button variant="secondary" className="whitespace-nowrap px-3" onClick={() => onNavigate(parentSwimmerCoursePath(row.child_id, row.class_id, { from: PARENT_BOOKINGS_PATH }))}>View course</Button>
                       <Button variant="ghost" className="whitespace-nowrap px-3 text-error" onClick={() => { setError(''); setTooLate(insideCutoff(row)); setConfirm(row.enrollment_id) }}>Cancel enrollment</Button>
                     </div>}
-                  </Card>
+                  </div>
                 </li>)}</ul>}
             </section>
             {past.length > 0 && <section className="grid gap-3" aria-labelledby="past-bookings">
               <h2 id="past-bookings" className="text-base font-bold">Past or cancelled</h2>
-              <ul className="stagger grid gap-2">{past.map(row => <li key={row.enrollment_id} className="rounded-xl bg-surface-container-low p-3">
+              <ul className="stagger flat-list">{past.map(row => <li key={row.enrollment_id}>
                 <p className="font-semibold">{row.course_name}</p>
                 <p className="text-sm text-on-surface-variant">{row.child_name} · {row.course_status === 'cancelled' ? 'Course cancelled' : 'Enrollment ended'}</p>
               </li>)}</ul>

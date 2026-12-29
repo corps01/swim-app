@@ -82,7 +82,7 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
             <Button variant="secondary" onClick={() => setSearch('')}>Clear search</Button>
           </div>
         ) : (
-          <ul className="stagger grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
+          <ul className="stagger flat-grid grid grid-cols-1 gap-x-10 md:grid-cols-2">
             {matches.map((swimmer) => (
               <li key={swimmer.id} className="min-w-0">
                 <ParentHomeSwimmerCard swimmer={swimmer}

@@ -78,9 +78,9 @@ export function BillingOverviewPage({ reports = false }: { reports?: boolean }) 
   description={students.size || from || through ? 'Try a wider due-date range or choose different students.' : 'Issued Session payment plans will appear here.'}
  /> : visible.map(r => <SectionCard key={r.id} title={r.studentName} icon="person" description={r.courseName}>
  <div className="mt-3 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => navigate(billingEnrollmentPath(r.id, true))}>Student pricing &amp; payments</Button></div>
- {reports && r.plans.map(p => <div key={p.id} className="mt-3 rounded-xl bg-slate-50 p-3 text-sm"><h3 className="font-semibold">Session {formatDateOnlyForDisplay(p.session_date)}</h3>{p.obligations.map(o => <p key={o.id} className="mt-2">{o.name} · {money(o.amount, o.currency)} · due {formatDateOnlyForDisplay(o.due_date)}<br />{recordedLabel(o)} · {providerLabel(o)}</p>)}<Button variant="ghost" onClick={() => navigate(billingEnrollmentPath(r.id, isInstructor, 'documents', { plan: p.id }))}>View Session payment documents</Button></div>)}
+ {reports && r.plans.map(p => <div key={p.id} className="flat-row mt-3 text-sm"><h3 className="font-semibold">Session {formatDateOnlyForDisplay(p.session_date)}</h3>{p.obligations.map(o => <p key={o.id} className="mt-2">{o.name} · {money(o.amount, o.currency)} · due {formatDateOnlyForDisplay(o.due_date)}<br />{recordedLabel(o)} · {providerLabel(o)}</p>)}<Button variant="ghost" onClick={() => navigate(billingEnrollmentPath(r.id, isInstructor, 'documents', { plan: p.id }))}>View Session payment documents</Button></div>)}
  </SectionCard>))}
  </>}
- <section className="mt-6 border-t border-border pt-4" aria-label="Booking payments"><h2 className="text-lg font-bold text-text-primary">Booking payments</h2><p className="mb-3 text-sm text-text-secondary">All Course bookings. The student and date filters above apply to Session plans only.</p><BookingLedger/></section>
+ <section className="mt-6 border-t border-border pt-4" aria-label="Booking payments"><h2 className="text-lg font-bold text-text-primary">Booking payments</h2><p className="mb-3 text-sm text-text-secondary">Not affected by the filters above.</p><BookingLedger/></section>
  </PaymentShell>
 }

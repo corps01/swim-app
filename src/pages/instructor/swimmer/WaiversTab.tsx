@@ -21,7 +21,7 @@ export function WaiversTab({ waivers, onOpenSubmission }: WaiversTabProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <section className="rounded-2xl border border-slate-100 bg-white p-4 sm:p-5 shadow-sm">
+      <section>
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="text-lg font-bold text-slate-900">Seasonal forms & waivers</h2>
           <p className="shrink-0 whitespace-nowrap text-sm text-slate-600">
@@ -51,11 +51,11 @@ export function WaiversTab({ waivers, onOpenSubmission }: WaiversTabProps) {
           description="Forms linked to this student's courses will appear here."
         />
       ) : (
-        <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
+        <ul className="divide-y divide-slate-100">
           {sorted.map((waiver) => {
             const date = signedDate(waiver.signedAt)
             return (
-              <li key={waiver.key} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <li key={waiver.key} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-start gap-3">
                   <span
                     className={cn(

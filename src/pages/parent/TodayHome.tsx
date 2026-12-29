@@ -186,7 +186,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
 
   return (
     <ParentShell wideContent activePath={PARENT_HOME_PATH} onNavigate={onNavigate}>
-      <div className="flex flex-col gap-4 pb-8 pt-5">
+      <div className="flex flex-col gap-6 pb-8 pt-5">
         <section className="relative overflow-hidden rounded-2xl bg-primary p-4 text-white shadow-sm sm:p-5">
           <AgendaBackdrop />
           <div className="relative z-10 min-w-0">
@@ -257,14 +257,14 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
         {pageLoading ? <SkeletonCards label="Checking today’s Sessions" count={Math.min(3, Math.max(1, swimmers.length || 2))} />
           : pageError ? <div role="alert" className="grid justify-items-start gap-2 rounded-xl bg-red-50 px-3 py-3 text-sm text-red-800"><p>{parentErrorMessage(pageError)}</p><Button variant="secondary" size="sm" onClick={() => void refresh()}>Try again</Button></div>
           : swimmers.length === 0 ? (
-          <Card variant="outline" className="items-center gap-3 rounded-2xl border border-slate-200 bg-white py-8 text-center">
+          <Card className="items-center gap-3 text-center">
             <div className="flex size-14 items-center justify-center rounded-full bg-primary-fixed/50 text-primary">
               <MaterialIcon name="person_add" size={28} />
             </div>
             <div>
               <h3 className="text-headline-sm text-on-surface">Welcome! Who is taking the course?</h3>
               <p className="mx-auto mt-1 max-w-xs text-body-sm text-on-surface-variant">
-                Add yourself or a family member, then pick a course and time. You can also look around first.
+                Add yourself or a family member to get started.
               </p>
             </div>
             <Button type="button" className="rounded-lg" onClick={() => onNavigate(parentCreateSwimmerPath(PARENT_HOME_PATH))}>
@@ -277,10 +277,9 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
             </Button>
           </Card>
         ) : unenrolledStudent ? (
-          <Card variant="outline" className="gap-3 rounded-2xl border border-slate-200 bg-white p-4">
+          <Card className="gap-3">
             <MaterialIcon name="explore" size={28} className="text-primary" />
             <h3 className="text-headline-sm font-semibold">Find a course for {unenrolledStudent.firstName}</h3>
-            <p className="text-body-sm text-on-surface-variant">Explore instructors and their teaching locations, or join with a course code.</p>
             <Button
               size="md"
               className="w-full bg-primary! text-on-primary! hover:bg-primary-hover! sm:w-auto"
@@ -295,12 +294,9 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
             <section className="flex flex-col gap-3" aria-label="Today's sessions">
               <h3 className="text-headline-sm text-on-surface">Today&apos;s sessions</h3>
               {visibleSessions.length === 0 ? (
-                <Card variant="outline" className="items-center gap-2 rounded-2xl border border-slate-200 bg-white py-6 text-center">
-                  <MaterialIcon name="event_available" size={28} className="text-primary" />
-                  <p className="text-body-sm text-on-surface-variant">No session on the schedule today.</p>
-                </Card>
+                <p className="text-body-sm text-on-surface-variant">Nothing scheduled today.</p>
               ) : (
-                <ul className="stagger grid grid-cols-1 items-start gap-stack-base lg:grid-cols-2">
+                <ul className="stagger flat-grid grid grid-cols-1 items-start gap-x-10 lg:grid-cols-2">
                   {visibleSessions.map((session) => {
                     const buds: TodayBudsState | null =
                       session.outlook.templateId && session.outlook.status
@@ -367,7 +363,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
             {visibleOthers.length > 0 ? (
               <section className="flex flex-col gap-3" aria-label="Upcoming sessions">
                 <h3 className="text-headline-sm text-on-surface">Coming up</h3>
-                <ul className="stagger grid grid-cols-1 gap-stack-base lg:grid-cols-2">
+                <ul className="stagger flat-grid grid grid-cols-1 gap-x-10 lg:grid-cols-2">
                   {visibleOthers.map(({ swimmer, nextLabel, courseName, courseId }) => {
                     const fullName = `${swimmer.firstName} ${swimmer.lastName}`.trim()
                     const openProfile = () => onNavigate(parentSwimmerPath(swimmer.id, { from: PARENT_HOME_PATH }))
@@ -376,12 +372,12 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                       <RecordContextMenu key={swimmer.id} label={fullName} actions={[
                         { label: 'View student', icon: 'person', onSelect: openProfile },
                         { label: 'Edit profile', icon: 'edit', onSelect: editProfile },
-                      ]}>{handlers => <li className="flex min-w-0 flex-wrap items-center gap-1 rounded-2xl border border-border bg-surface p-2 shadow-sm">
+                      ]}>{handlers => <li className="flex min-w-0 flex-wrap items-center gap-1">
                         <button
                           type="button"
                           {...handlers}
                           onClick={openProfile}
-                          className="interactive-card flex min-w-0 flex-1 basis-36 items-center gap-3 rounded-lg p-2 text-left hover:bg-surface-dim"
+                          className="interactive-card flex min-w-0 flex-1 basis-36 items-center gap-3 rounded-lg text-left"
                         >
                           <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} avatarUrl={swimmer.avatarUrl} />
                           <div className="min-w-0 flex-1">

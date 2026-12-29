@@ -34,7 +34,7 @@ function AnswerCard({ answer, index }: { answer: AnswerSnapshot; index: number }
   const compact = Boolean(label) && (answer.input_type === 'yes_no' || answer.input_type === 'select' || label.length <= 40)
 
   return (
-    <li className="flex flex-col gap-2.5 rounded-2xl bg-surface-container-lowest p-card-padding shadow-sm">
+    <li className="flat-row flex flex-col gap-2.5">
       <div className="flex items-start gap-2.5">
         <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-container text-label-sm text-primary">
           {index + 1}
@@ -153,14 +153,9 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
             </div>
           </div>
 
-          <section className="relative mb-stack-loose overflow-hidden rounded-2xl bg-surface-container-lowest p-card-padding shadow-sm">
-            <div className="pointer-events-none absolute -bottom-6 -right-6 size-24 rounded-full bg-secondary-container/20" />
-            <div className="absolute right-0 top-0 flex h-7 items-center gap-1 rounded-bl-xl bg-surface-container px-3 text-label-sm text-on-surface-variant">
-              <MaterialIcon name="lock" size={14} />
-              Read-only record
-            </div>
+          <section className="relative mb-stack-loose">
 
-            <div className="mb-3 flex items-center gap-3.5 pb-3 pr-24">
+            <div className="mb-3 flex items-center gap-3.5 pb-3">
               <div className="relative">
                 <ProfileAvatar name={review.swimmerName} size="lg" />
                 <div className="absolute -bottom-1 -right-1 flex size-5 items-center justify-center rounded-full bg-secondary text-on-secondary">
@@ -224,12 +219,8 @@ export function InstructorSubmissionPage({ submissionId, onBack }: InstructorSub
                 <MaterialIcon name="draw" size={20} className="text-primary" />
                 <h3 className="text-headline-sm text-on-surface">Parent signature</h3>
               </div>
-              <div className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-label-sm text-primary">
-                <MaterialIcon name="lock" size={14} />
-                Read-only
-              </div>
             </div>
-            <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-surface-container-lowest p-card-padding">
+            <div className="flat-section flex flex-col gap-3">
               {review.legalTextSnapshot ? (
                 <div className="rounded-xl bg-surface-container-low p-3">
                   <p className="whitespace-pre-wrap break-words text-body-sm italic leading-relaxed text-on-surface-variant">

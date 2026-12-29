@@ -97,7 +97,7 @@ export default function BookingReviewPage() {
         <Button onClick={back}>Choose another time</Button>
         <Button variant="secondary" onClick={() => navigate(PARENT_BOOKINGS_PATH)}>My bookings</Button>
       </> : <>
-        <section className="grid min-w-0 gap-4 break-words rounded-xl border border-border bg-white p-5">
+        <section className="flat-section grid min-w-0 gap-4 break-words">
           <div className="flex items-center gap-3">
             <ProfileAvatar name={teacher.name} size="md"/>
             <div className="min-w-0"><h2 className="text-lg font-bold">{course.name}</h2>
@@ -116,7 +116,7 @@ export default function BookingReviewPage() {
           </div>
         </section>
         <form onSubmit={submit}>
-          <fieldset disabled={busy} className="grid min-w-0 gap-4 rounded-xl border border-border bg-white p-5">
+          <fieldset disabled={busy} className="flat-section grid min-w-0 gap-4">
             {!isNew ? <div className="grid gap-1"><Field id="booking-student" label="Student">
               <select id="booking-student" required className={controlClass} value={student?.id || ''}
                 onChange={e => { select(e.target.value); accept(false); setProblem('') }}>

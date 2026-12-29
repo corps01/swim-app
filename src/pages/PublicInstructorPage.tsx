@@ -61,11 +61,11 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
     {user?.id === instructorId && <a onClick={followAppLink} href={INSTRUCTOR_PUBLIC_PAGE_PATH} className="flex min-h-11 items-center text-sm font-semibold text-sky-800">← Edit your public page</a>}
     {loading ? <SkeletonCards label="Loading instructor and sessions" count={3} layout="course" />
       : error ? <><AlertMessage>We couldn’t load this instructor’s page. Please try again.</AlertMessage><Button onClick={() => { setLoading(true); setError(null); setAttempt(attempt + 1) }}>Try again</Button></>
-      : !page ? <section className="rounded-2xl border border-slate-100 bg-white p-4 sm:p-6 shadow-sm">
+      : !page ? <section>
         <h1 className="text-2xl font-bold">This page isn’t available</h1>
         <p className="mt-3 text-sm text-slate-600">Ask your instructor for their current public page link or course code.</p>
       </section> : <>
-        <section id="profile" className="scroll-mt-20 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-xs">
+        <section id="profile" className="scroll-mt-20">
           <div className="flex flex-wrap items-center gap-4">
             <ProfileAvatar name={page.name} size="lg" />
             <div className="min-w-0 flex-1 basis-48"><h1 className="break-words text-2xl sm:text-3xl font-bold tracking-tight text-primary">{page.name}</h1>{page.headline && <p className="mt-1 text-base text-slate-700">{page.headline}</p>}</div>
@@ -78,17 +78,17 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
             <span className="rounded-full bg-aqua-mist px-3 py-1.5">{page.courses.length} {page.courses.length === 1 ? 'course' : 'courses'}</span>
           </div>
         </section>
-        {page.bio && <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-xs"><h2 className="text-xl font-bold text-primary">About {page.name}</h2>
+        {page.bio && <section className="flat-section"><h2 className="text-xl font-bold text-primary">About {page.name}</h2>
           <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">{page.bio}</p></section>}
         <section id="courses" aria-labelledby="courses-title" className="flex scroll-mt-20 flex-col gap-4">
           <div><h2 id="courses-title" className="text-2xl font-bold text-primary">Courses</h2>
-            <p className="mt-1 text-sm text-slate-700">Compare courses and pick a weekly time.</p></div>
-          {page.courses.length === 0 && <p className="rounded-2xl border border-dashed border-slate-300 p-4 sm:p-6 text-sm text-slate-600">New sessions haven’t been published yet. Check back here for courses and times.</p>}
-          <div className="grid gap-4 sm:gap-6 xl:grid-cols-2">{page.courses.map((course, index) => {
+            {page.courses.length > 0 && <p className="mt-1 text-sm text-slate-700">Pick a weekly time and keep it all season. Your instructor confirms each request.{user ? '' : ' You’ll sign in first.'}</p>}</div>
+          {page.courses.length === 0 && <p className="rounded-2xl bg-surface-container-low p-card-padding text-sm text-slate-600">New sessions haven’t been published yet. Check back here for courses and times.</p>}
+          <div className="flat-grid grid xl:grid-cols-2 xl:gap-x-10">{page.courses.map((course, index) => {
             const hasSchedule = course.schedule.length > 0
             const openSlots = (course.openSlots ?? []).filter(slot=>slot.remaining_spots>0)
             const available = !course.full && hasSchedule && openSlots.length > 0
-            return <article key={course.id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all hover:border-secondary/40 hover:shadow-md">
+            return <article key={course.id}>
               <CompactCourseHeader
                 accent={accentForCourse(course.id, index)}
                 title={course.name}
@@ -98,33 +98,25 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
                   </span>
                 )}
               />
-              <div className="flex flex-col gap-4 p-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-xl bg-sky-50 p-4"><p className="text-xs font-semibold text-sky-800">Price</p>
-                  <p className="mt-1 text-lg font-bold">{course.price == null ? 'Ask instructor for pricing' : `${money(course.price, course.currency)} per booking`}</p>
-                  {course.slot_minutes && <p className="mt-1 text-sm text-slate-600">{course.slot_minutes}-minute sessions</p>}
-                </div>
-                <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-semibold text-slate-500">Location</p>
-                  <p className="mt-1 break-words text-sm">{course.location || 'Location to be confirmed'}</p>
-                  <p className="mt-1 break-words text-xs text-slate-500">All times in {timeZoneLabel(course.timezone)}</p>
-                </div>
+              <div className="flex flex-col gap-3 pt-2">
+              <div>
+                  <p className="font-bold">{course.price == null ? 'Ask instructor for pricing' : `${money(course.price, course.currency)} per booking`}</p>
+                  <p className="mt-1 break-words text-sm text-slate-600">{[course.slot_minutes && `${course.slot_minutes}-minute sessions`, course.location || 'Location to be confirmed', timeZoneLabel(course.timezone)].filter(Boolean).join(' · ')}</p>
               </div>
               {course.description && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600">{course.description}</p>}
               {course.payment_terms && <p className="whitespace-pre-wrap text-sm text-slate-600">{course.payment_terms}</p>}
               {!hasSchedule && <p className="text-sm text-slate-600">No upcoming times yet. Check back soon.</p>}
               {hasSchedule && !available && <ul className="grid gap-2">
-                {course.schedule.map((rule, index) => <li key={index} className="rounded-lg bg-slate-50 px-3 py-2 text-sm">
+                {course.schedule.map((rule, index) => <li key={index} className="text-sm">
                   <p className="font-medium">{weekdayLong(rule.day)} · {formatTimeRange12h(rule.start, rule.end)}</p>
                   <p className="mt-1 text-xs text-slate-500">{seasonLabel(rule)}</p>
                 </li>)}
               </ul>}
               {available && course.slot_minutes != null && <div>
-                <h4 className="font-semibold">Pick a weekly time</h4>
-                <p className="mt-1 text-sm text-slate-600">You keep the same time every week. Your instructor confirms each request.{user ? '' : ' You’ll sign in first.'}</p>
-                <div className="mt-3 grid gap-3">
+                <div className="grid gap-3">
                   {course.schedule.map((rule, index) => {
                     const times = openSlots.filter(slot => slot.day === rule.day && slot.start >= rule.start && slot.start < rule.end)
-                    return times.length > 0 && <div key={index} role="group" aria-label={weekdayLong(rule.day)} className="grid gap-2 border-t border-slate-200 pt-3">
+                    return times.length > 0 && <div key={index} role="group" aria-label={weekdayLong(rule.day)} className="grid gap-2">
                       <p className="flex flex-wrap items-baseline gap-x-3 text-sm"><strong>{weekdayLong(rule.day)}</strong><span className="text-xs text-slate-500">{seasonLabel(rule)}</span></p>
                       <div className="flex flex-wrap gap-2">
                         {times.map(slot => <button key={slot.id+slot.start} type="button" disabled={user?.role==='instructor'}
@@ -144,11 +136,11 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
           })}</div>
         </section>
         {page.facilities.length > 0 && <section className="flex flex-col gap-3"><h2 className="text-xl font-bold text-primary">Teaching locations</h2>
-          <div className="grid gap-3 sm:grid-cols-2">{page.facilities.map(facility => <article key={facility.id} className="rounded-xl bg-aqua-mist p-4">
+          <div className="flat-grid grid sm:grid-cols-2 sm:gap-x-10">{page.facilities.map(facility => <article key={facility.id}>
             <h3 className="font-semibold text-primary">{facility.name}</h3>
             <p className="mt-1 text-sm text-slate-600">{[facility.neighborhood, facility.address].filter(Boolean).join(' · ') || 'Location details available after booking'}</p>
             {directionsUrl(facility.address) && <a href={directionsUrl(facility.address)!} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-sky-800 underline"><MaterialIcon name="directions" size={18} />Get directions</a>}
-            {(facility.pool_type || facility.access_type) && <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold capitalize">{[facility.pool_type, facility.access_type].filter(Boolean).map(tag => <span key={tag} className="rounded-lg bg-white px-2 py-1">{tag}</span>)}</div>}
+            {(facility.pool_type || facility.access_type) && <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold capitalize">{[facility.pool_type, facility.access_type].filter(Boolean).map(tag => <span key={tag} className="rounded-lg bg-slate-100 px-2 py-1">{tag}</span>)}</div>}
           </article>)}</div></section>}
         <section id="registration" className="flex scroll-mt-20 flex-col gap-3 rounded-2xl bg-slate-100 p-4 sm:p-5">
           <h2 className="text-xl font-bold">Ready to join a course?</h2>

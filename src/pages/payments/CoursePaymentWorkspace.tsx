@@ -14,7 +14,6 @@ export function CoursePaymentWorkspace({ instructorId, rows, navigate }: { instr
  useEffect(()=>{let active=true;void fetchCourseSeasonRanges(courses.map(c=>c.id)).then(data=>{if(active){setSeasons(data);setProblem('')}}).catch(e=>{if(active)setProblem(formatAppError(e))});return()=>{active=false}},[courses,attempt])
  return <section className="min-w-0">
    <h3 className="text-xl font-bold tracking-tight">Active courses</h3>
-   <p className="text-sm text-slate-600">Edit the default price and payment schedule for each course.</p>
    {loading ? <SkeletonCards layout="course" count={2} label="Loading courses…" /> :
     error ? <><AlertMessage>{error}</AlertMessage><Button variant="secondary" onClick={()=>void refresh()}>Retry courses</Button></> :
     !courses.length ? <div className="mt-3"><p className="text-sm text-slate-600">Create a course to set a base price and schedule.</p>
@@ -23,7 +22,7 @@ export function CoursePaymentWorkspace({ instructorId, rows, navigate }: { instr
       {courses.map(c=>{
         const season=seasons?.get(c.id)
         const enrolled=rows?.filter(r=>r.courseId===c.id && r.enrollmentStatus!=='inactive').length
-        return <article key={c.id} className="grid min-w-0 items-start gap-3 rounded-xl border border-border bg-white px-4 py-3 md:grid-cols-[minmax(0,1fr)_auto]">
+        return <article key={c.id} className="flat-row grid min-w-0 items-start gap-3 md:grid-cols-[minmax(0,1fr)_auto]">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h4 className="text-base font-bold">{c.name}</h4>

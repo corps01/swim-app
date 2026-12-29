@@ -286,16 +286,16 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
         <form onSubmit={(event) => void handleSave(event)} className="flex flex-col gap-4 pb-6">
           {pendingNavigation ? <DiscardChangesPrompt description="Your changes to this form have not been saved." onKeep={() => setPendingNavigation(null)} onDiscard={pendingNavigation} /> : null}
           {error ? <AlertMessage>{error}</AlertMessage> : null}
-          <header className="z-30 flex flex-col gap-2 sm:sticky sm:top-[calc(4rem+env(safe-area-inset-top))] sm:flex-row sm:items-center rounded-2xl border border-slate-100 bg-white p-3 shadow-sm sm:justify-between">
+          <header className="z-30 flex flex-col gap-2 sm:sticky sm:top-[calc(4rem+env(safe-area-inset-top))] sm:flex-row sm:items-center bg-surface pb-3 sm:justify-between">
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <div className="min-w-0 flex-1">
                 <label htmlFor="form-title" className="sr-only">Form title</label>
-                <input id="form-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Untitled form" className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-lg font-bold text-slate-900 hover:border-slate-200 focus:border-sky-700 focus:outline-none" />
-                <div className="px-2 text-xs text-slate-500">{selected.length} field{selected.length === 1 ? '' : 's'} · {courseLinks.length} course{courseLinks.length === 1 ? '' : 's'}</div>
+                <input id="form-title" value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Untitled form" className="w-full rounded-lg border border-transparent bg-transparent py-1 text-lg font-bold text-slate-900 hover:border-slate-200 focus:border-sky-700 focus:outline-none" />
+                <div className="text-xs text-slate-500">{selected.length} field{selected.length === 1 ? '' : 's'} · {courseLinks.length} course{courseLinks.length === 1 ? '' : 's'}</div>
               </div>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <label className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-700">
+              <label className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-700">
                 <input type="checkbox" checked={isActive} onChange={(event) => setIsActive(event.target.checked)} className="size-4 accent-sky-700" />
                 Active
               </label>
@@ -304,21 +304,21 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
           </header>
 
           <div className="grid min-h-0 grid-cols-1 gap-4 xl:h-[calc(100svh-190px)] xl:grid-cols-[minmax(200px,250px)_minmax(0,1fr)_minmax(230px,300px)]">
-            <aside aria-label="Field palette" className="rounded-2xl border border-slate-100 bg-white p-3 shadow-sm xl:h-full xl:min-h-0 xl:overflow-y-auto">
+            <aside aria-label="Field palette" className="xl:h-full xl:min-h-0 xl:overflow-y-auto">
               <h2 className="font-bold text-slate-900">Add fields</h2>
               <p className="mt-1 text-sm text-slate-600">Click to add or drag onto the form.</p>
               <div className="mt-3 grid grid-cols-2 gap-2 xl:grid-cols-1">
                 {PALETTE_TYPES.map((item) => {
                   const compatible = visibleQuestions.filter((question) => question.inputType === item.type && !selectedIds.has(question.id))
                   return (
-                    <div key={item.type} className="rounded-xl border border-slate-100 bg-slate-50 p-2">
+                    <div key={item.type}>
                       <div className="flex items-center gap-2 text-sm font-semibold text-slate-800"><MaterialIcon name={item.icon} size={18} className="text-sky-800" />{item.label}</div>
                       {compatible.slice(0, 2).map((question) => (
                         <button key={question.id} type="button" draggable onDragStart={(event) => { setDragPaletteId(question.id); event.dataTransfer.setData('text/plain', question.id) }} onClick={() => addQuestion(question.id)} className="mt-2 flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2 text-left text-xs text-slate-700 hover:border-sky-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-700">
                           <span className="min-w-0 flex-1 whitespace-normal break-words leading-4">{question.questionText.replace(/\//g, '/\u200b')}</span><MaterialIcon name="add" size={16} />
                         </button>
                       ))}
-                      {compatible.length === 0 ? <p className="px-1 pt-2 text-xs text-slate-500">No unused {item.label.toLowerCase()} fields</p> : null}
+                      {compatible.length === 0 ? <p className="pt-1 text-xs text-slate-500">None left</p> : null}
                     </div>
                   )
                 })}
@@ -348,7 +348,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
               </Popup>
             </aside>
 
-            <section aria-label="Live form preview" className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-100 bg-slate-50 p-3 sm:p-4">
+            <section aria-label="Live form preview" className="rounded-2xl bg-surface-container-low p-card-padding flex min-h-0 min-w-0 flex-col">
               <div className="mb-2 flex shrink-0 items-center justify-between gap-3 px-1">
                 <div><h2 className="font-bold text-slate-900">Live preview</h2><p className="text-xs text-slate-500">Select a field to edit it. Drag fields to reorder.</p></div>
                 <Badge tone="neutral">Parent view</Badge>
@@ -377,7 +377,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
               </ol>
             </section>
 
-            <aside aria-label="Form and field settings" className="rounded-2xl border border-slate-100 bg-white p-3 shadow-sm xl:h-full xl:min-h-0 xl:overflow-y-auto">
+            <aside aria-label="Form and field settings" className="xl:h-full xl:min-h-0 xl:overflow-y-auto">
               {selectedQuestion ? <>
                 <div className="flex items-start justify-between gap-2"><div><p className="text-xs font-semibold text-slate-500">Field settings</p><h2 className="mt-1 font-bold text-slate-900">{inputTypeLabel(questionById.get(selectedQuestion.questionId)?.inputType ?? 'text')}</h2></div><button type="button" aria-label="Form settings" onClick={() => setSelectedId(null)} className="grid size-11 place-items-center rounded-lg text-slate-500 hover:bg-slate-50"><MaterialIcon name="tune" size={20} /></button></div>
                 <div className="mt-4 flex flex-col gap-3">
@@ -392,7 +392,7 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
                 <h2 className="mt-1 font-bold text-slate-900">Header & assignment</h2>
                 <div className="mt-4 flex flex-col gap-3">
                   <Field id="form-description" label="Description"><textarea id="form-description" rows={4} value={description} onChange={(event) => setDescription(event.target.value)} className={cn(controlClass, 'h-auto py-2')} maxLength={1000} /></Field>
-                  <div className="rounded-xl border border-slate-200 p-3">
+                  <div className="flat-section">
                     <p className="text-sm font-semibold text-slate-800">Form logo</p>
                     <p className="mt-1 text-xs text-slate-500">PNG, JPG or WebP · up to 2 MB</p>
                     <input ref={logoInputRef} type="file" accept="image/png,image/jpeg,image/webp" onChange={(event) => void handleLogoChange(event)} className="sr-only" aria-label="Choose form logo" />

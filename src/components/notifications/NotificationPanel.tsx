@@ -86,7 +86,7 @@ export function NotificationPanel({
   return (
     <Surface as="section" variant="transparent" outline={false} aria-label={compact ? 'Recent notifications' : 'Notification history'}
       className={compact ? 'absolute right-0 top-[calc(100%+0.75rem)] z-50 w-[min(25rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl bg-white/95 text-primary shadow-xl backdrop-blur-2xl'
-        : 'mx-auto my-5 w-full max-w-3xl border border-slate-200 rounded-2xl bg-white/95 text-primary shadow-sm'}
+        : 'mx-auto my-5 w-full max-w-3xl text-primary'}
       contentClassName={compact ? 'flex h-auto max-h-[min(40rem,calc(100dvh-6rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)))] flex-col' : 'h-auto sm:p-2'}>
       <div className="shrink-0 px-3 pt-2 sm:px-4">
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-1">

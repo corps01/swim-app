@@ -43,7 +43,7 @@ export function ParentPaymentCenter({ rows, totals, loading, error, reload }: Pr
     <BookingLedger plans={plans} onRefresh={reload}/>
     <section id="student-plans" className="min-w-0 scroll-mt-32 border-t border-border pt-6">
       <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Student plans &amp; documents</h2>
-      <p className="mb-4 text-sm text-slate-600">Current rates apply to future Sessions. Issued invoices keep their original amounts.</p>
+      <p className="mb-4 text-sm text-slate-600">Rates apply to future Sessions only.</p>
       {loading ? <SkeletonRows label="Loading student plans" count={3}/> : error ?
         <Button variant="secondary" onClick={reload}>Retry student plans</Button> : !rows.length ?
         <p className="text-sm">Your students’ courses will appear here after enrollment.</p> :

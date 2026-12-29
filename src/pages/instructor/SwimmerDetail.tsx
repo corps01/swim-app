@@ -95,7 +95,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
         {error ? <AlertMessage className="mb-4">{error}</AlertMessage> : null}
         {loading && !record ? <SkeletonCards layout="studentSummary" count={1} label="Loading student…" /> : null}
         {!loading && !profile && !error ? (
-          <p className="rounded-2xl border border-slate-100 bg-white p-4 sm:p-6 text-sm text-slate-600 shadow-sm">
+          <p className="text-sm text-slate-600">
             This student is not on your roster.
           </p>
         ) : null}
@@ -104,7 +104,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
           <div className="flex flex-col gap-4 pb-10">
             <section
               aria-label="Student profile"
-              className="flex flex-col gap-5 rounded-2xl border border-slate-100 bg-white p-4 sm:p-6 shadow-sm md:flex-row md:items-center md:justify-between"
+              className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between"
             >
               <div className="flex min-w-0 items-center gap-4">
                 <ProfileAvatar firstName={profile.firstName} lastName={profile.lastName} avatarUrl={profile.avatarUrl} size="xl" />
@@ -117,7 +117,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
                 </div>
               </div>
 
-              <div className="flex flex-col gap-3 rounded-xl bg-slate-50 p-4 md:min-w-72">
+              <div className="flex flex-col gap-3 md:min-w-72">
                 <div>
                   <p className="text-xs font-semibold text-slate-500">Parent contact</p>
                   <p className="mt-1 flex items-center gap-1.5 font-semibold text-slate-900">
@@ -154,7 +154,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
                 {profile.courses.length === 0 ? (
                   <p className="text-sm text-slate-500">No active course on your roster.</p>
                 ) : (
-                  <ul className="flex flex-col gap-2">
+                  <ul className="flat-list">
                     {profile.courses.map((swimCourse, index) => {
                       const openCourse = () => onNavigate(instructorCourseDetailPath(swimCourse.courseId, { from: 'swimmers' }))
                       const editCourse = () => onNavigate(instructorEditCoursePath(swimCourse.courseId, { from: 'swimmers' }))
@@ -165,22 +165,21 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
                             { label: 'Edit course', icon: 'edit', onSelect: editCourse },
                           ]}>
                             {menuHandlers => (
-                              <div className="interactive-card overflow-hidden rounded-xl border border-outline-variant/25 bg-surface-container-lowest shadow-sm" {...menuHandlers}>
-                                <button type="button" onClick={openCourse} className="block w-full text-left"
+                              <div className="flex items-start gap-2" {...menuHandlers}>
+                                <button type="button" onClick={openCourse} className="interactive-card block min-w-0 flex-1 text-left"
                                   aria-label={`Open ${swimCourse.name}`} data-record-context-trigger>
                                   <CompactCourseHeader accent={accentForCourse(swimCourse.courseId, index)} title={swimCourse.name} />
-                                  <span className="flex items-center justify-between gap-3 px-4 pb-3 pt-2">
+                                  <span className="block pl-[22px] pt-1">
                                     <span className="min-w-0 break-words text-sm text-slate-600">
                                       {swimCourse.schedule?.trim() || 'Schedule not set'}
                                       {swimCourse.location?.trim() ? ` · ${swimCourse.location}` : ''}
                                     </span>
-                                    <MaterialIcon name="chevron_right" size={20} className="shrink-0 text-slate-400" />
                                   </span>
                                 </button>
-                                <div className="flex justify-end border-t border-outline-variant/25 px-2 py-1">
+                                <div className="-my-2 shrink-0">
                                   <ActionButton variant="ghost" size="sm" aria-label={`Edit course: ${swimCourse.name}`}
                                     onClick={editCourse} leadingIcon={<MaterialIcon name="edit" size={18} />}>
-                                    Edit course
+                                    Edit
                                   </ActionButton>
                                 </div>
                               </div>
@@ -193,7 +192,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
                 )}
               </SectionCard>
 
-              <HealthNotesCard notes={profile.notes} emptyText="The parent hasn't added any health notes." />
+              <HealthNotesCard className="md:border-t-0 md:pt-0" notes={profile.notes} emptyText="The parent hasn't added any health notes." />
             </div>
 
             {user?.id ? <PrivateNoteCard key={childId} instructorId={user.id} childId={childId} /> : null}

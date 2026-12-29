@@ -93,7 +93,7 @@ The palette lives in `tailwind.config.js`. Cladd and the app use those same sema
 
 - **Strong color means action.** Navy `primary` is for primary controls. Use `text-action` for links and quiet actions. Use cool gray for the canvas and white for working surfaces.
 - **Status color goes on the icon or a small badge.** Amber needs attention, emerald is positive, red is danger.
-- **Never pair a colored outline with a pale tint of the same color.** Notices, errors and health notes use `rounded-xl bg-slate-100` with a colored icon and no border. Cards that need an action are ordinary white cards. *Why: the outlined tint is a generic template look, and several on one page compete with the real action.*
+- **Never pair a colored outline with a pale tint of the same color.** Notices, errors and health notes use `rounded-xl bg-slate-100` with a colored icon and no border. Items that need an action are plain rows with a colored icon. *Why: the outlined tint is a generic template look, and several on one page compete with the real action.*
 - **Course color is a small marker.** `CompactCourseHeader` shows a 12px square beside the name. One course page may use the full-color hero.
 - **People are soft tints.** Avatars use a 100 shade with dark initials, so they do not compete with buttons.
 - **No colored side stripes, gradient washes or colored glows.** *Why: they add emphasis to everything, so nothing stands out.*
@@ -142,13 +142,13 @@ One font, Plus Jakarta Sans, and one scale. Older class names such as `text-body
 - **Border Radius**: 2px (`rounded-sm`), 4px (`rounded`), 6px (`rounded-md`), 8px (`rounded-lg`), 12px (`rounded-xl`), 9999px (`rounded-full`).
 
 ## Elevation & Depth
-- **Resting (`shadow-sm`)**: Cards. Barely visible; the border does the work.
-- **Hover (`shadow-md`)**: Tappable cards under a pointer.
+- **Resting (`shadow-sm`)**: Small raised controls such as the selected tab. Never sections or rows.
+- **Hover (`shadow-md`)**: Not used on rows; they change fill instead.
 - **Floating (`shadow-lg`, `shadow-xl`)**: Menus, panels and messages above the page.
 
 ## Shapes
 - **Border Radius**: rounded-full (9999px)
-- **Card Radius**: rounded-xl (12px)
+- **Soft panel radius**: rounded-2xl (16px)
 
 ## Motion & Micro-interaction
 - **Fast (`150ms ease-out`)**: Button hover states, focus rings, and toggle switches.
@@ -168,5 +168,5 @@ One font, Plus Jakarta Sans, and one scale. Older class names such as `text-body
 
 ## Component Guidelines
 - **Buttons**: Primary buttons use `bg-primary hover:bg-primary-hover text-white rounded font-medium px-4 py-2`. Secondary buttons use `bg-surface-container hover:bg-surface-dim text-text-primary border border-border rounded px-4 py-2`.
-- **Cards**: Surface containers use `bg-surface border border-border rounded-lg p-6`.
+- **Sections and lists**: Use `flat-section`, `flat-list` and `flat-grid` on the page. One soft panel per screen can use `rounded-2xl bg-surface-container-low p-card-padding`. Outlines stay on controls, pop-ups and document previews. See [DESIGN_PRINCIPLES.md](DESIGN_PRINCIPLES.md).
 - **Inputs**: Form fields use `bg-surface border border-border focus:border-primary text-text-primary rounded px-3 py-2`.

@@ -241,7 +241,6 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
   return (
     <RoleFlowLayout
       title="Edit course"
-      subtitle="Name, schedule, location, enrollment, and payment"
       onBack={requestBack}
       confirmNavigation={confirmNavigation}
       backLabel="Back to course"
@@ -365,8 +364,8 @@ function CourseEditWorkspace({
 
   return <div className="flex flex-col gap-4 pb-10">
     <form id="course-edit-form" className="flex flex-col gap-4" onSubmit={onSubmit}>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm sm:p-5">
-        <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{name.trim() || 'Untitled course'}</p><p className="mt-1 text-sm text-slate-600">Review each section, then save your Course changes.</p></div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{name.trim() || 'Untitled course'}</p></div>
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0"><Button type="button" variant="secondary" onClick={onBack}>Back</Button><Button type="submit" disabled={submitting}>{submitting ? 'Saving…' : 'Save'}<MaterialIcon name="check" size={18}/></Button></div>
       </div>
 
@@ -390,33 +389,33 @@ function CourseEditWorkspace({
           {error ? <AlertMessage>{error}</AlertMessage> : null}
           {savedMessage ? <p role="status" className="rounded-xl bg-slate-100 px-4 py-3 text-sm font-medium text-slate-900"><svg aria-hidden="true" className="saved-check mr-2 inline size-5" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" fill="none" stroke="currentColor" strokeWidth="3" pathLength="1" /></svg>{savedMessage}</p> : null}
 
-          <button type="button" onClick={onOpenSessions} className="interactive-card flex min-h-20 w-full items-center gap-3 rounded-2xl border-border bg-white p-4 text-left transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          <button type="button" onClick={onOpenSessions} className="interactive-card flex min-h-14 w-full items-center gap-3 border-t border-border py-3 text-left transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><MaterialIcon name="view_timeline" size={22}/></span>
-            <span className="min-w-0 flex-1"><span className="block font-semibold text-slate-900">Sessions</span><span className="block text-sm text-slate-600">Place students into session times and share each time’s QR code.</span></span>
+            <span className="min-w-0 flex-1"><span className="block font-semibold text-slate-900">Sessions</span><span className="block text-sm text-slate-600">Assign students and share QR codes</span></span>
             <MaterialIcon name="chevron_right" size={22} className="shrink-0 text-slate-500"/>
           </button>
         </div>
 
         <aside aria-label="Live course summary" className="flex min-w-0 flex-col gap-3 lg:sticky lg:top-20 lg:col-span-5">
           <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold text-slate-900">Live course summary</h2><span className="rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-semibold text-emerald-900">{meetingDays == null ? 'Schedule estimate' : `${meetingDays} teaching days`}</span></div>
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex flex-wrap items-start justify-between gap-3 bg-primary p-5 text-on-primary">
-              <div className="min-w-0"><span className="inline-flex rounded-md bg-white/15 px-2 py-1 text-xs font-semibold">{courseType?.name ?? 'No Course type'}</span><p className="mt-3 break-words text-lg font-bold">{name.trim() || 'Untitled course'}</p></div>
-              <div className="text-right"><p className="text-xl font-bold tabular-nums">{price.trim() ? `$${Number(price).toFixed(2)}` : 'Not set'}</p><p className="text-xs text-white/80">per Session</p></div>
+          <div className="rounded-2xl bg-surface-container-low p-card-padding">
+            <div className="flex flex-wrap items-start justify-between gap-3 text-slate-900">
+              <div className="min-w-0"><span className="inline-flex text-xs font-semibold text-slate-600">{courseType?.name ?? 'No Course type'}</span><p className="mt-1 break-words text-lg font-bold">{name.trim() || 'Untitled course'}</p></div>
+              <div className="text-right"><p className="text-xl font-bold tabular-nums">{price.trim() ? `$${Number(price).toFixed(2)}` : 'Not set'}</p><p className="text-xs text-slate-600">per Session</p></div>
             </div>
-            <div className="flex flex-col gap-4 p-4 sm:p-5">
+            <div className="mt-4 flex flex-col gap-4">
               <div className="grid grid-cols-2 gap-4">
                 <SummaryFact label="Weekly schedule" value={weekdayNames.join(' · ') || 'Days not selected'} detail={scheduleLabel}/>
                 <SummaryFact label="Season dates" value={seasonLabel} detail={meetingDays == null ? 'Add dates to estimate totals' : `${meetingDays} teaching days`}/>
               </div>
-              <div className="border-t border-slate-200 pt-4"><SummaryFact label="Location & time zone" value={scheduleValues.location || 'Location not selected'} detail={[location?.address, scheduleValues.timezone && timeZoneLabel(scheduleValues.timezone)].filter(Boolean).join(' · ') || 'Timezone not set'}/></div>
-              <div className="grid grid-cols-2 gap-4 border-t border-slate-200 pt-4">
+              <div><SummaryFact label="Location & time zone" value={scheduleValues.location || 'Location not selected'} detail={[location?.address, scheduleValues.timezone && timeZoneLabel(scheduleValues.timezone)].filter(Boolean).join(' · ') || 'Timezone not set'}/></div>
+              <div className="grid grid-cols-2 gap-4">
                 <SummaryFact label="Session capacity" value={capacitySummary} detail={timeSlotsPerDay == null ? 'No individual time slots' : `${timeSlotsPerDay} time${timeSlotsPerDay===1?'':'s'} per selected day`}/>
                 <SummaryFact label="Enrollment cap" value={scheduleValues.maxCapacity ? `Max ${scheduleValues.maxCapacity} students` : 'No limit set'} detail="Across selected weekly days"/>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-sky-50 p-4"><div><p className="text-sm font-semibold text-slate-900">Estimated Course total</p><p className="mt-1 text-xs text-slate-600">{meetingDays == null ? 'Based on one Session until season dates are set' : `${courseTotal.sessionCount} teaching days × per-Session price`}</p></div><p className="text-lg font-bold tabular-nums text-slate-900">${courseTotal.amount.toFixed(2)}</p></div>
-              <div className="border-t border-slate-200 pt-4"><SummaryFact label="Payment schedule" value={`${paymentCount} payment${paymentCount===1?'':'s'} · ${paymentMethod}`} detail={scheduleValues.payment_schedule?.stages[0]?.dueRule === 'enrollment' ? 'First payment due at enrollment' : 'Payment timing set in the Payment tab'}/></div>
-              {paymentTermsNotes.trim() && <div className="rounded-xl bg-slate-50 p-3"><p className="text-xs font-semibold text-slate-600">Payment terms</p><p className="mt-1 break-words text-sm text-slate-700">{paymentTermsNotes}</p></div>}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4"><div><p className="text-sm font-semibold text-slate-900">Estimated Course total</p><p className="mt-1 text-xs text-slate-600">{meetingDays == null ? 'Based on one Session until season dates are set' : `${courseTotal.sessionCount} teaching days × per-Session price`}</p></div><p className="text-lg font-bold tabular-nums text-slate-900">${courseTotal.amount.toFixed(2)}</p></div>
+              <div><SummaryFact label="Payment schedule" value={`${paymentCount} payment${paymentCount===1?'':'s'} · ${paymentMethod}`} detail={scheduleValues.payment_schedule?.stages[0]?.dueRule === 'enrollment' ? 'First payment due at enrollment' : 'Payment timing set in the Payment tab'}/></div>
+              {paymentTermsNotes.trim() && <div><p className="text-xs font-semibold text-slate-600">Payment terms</p><p className="mt-1 break-words text-sm text-slate-700">{paymentTermsNotes}</p></div>}
             </div>
           </div>
         </aside>

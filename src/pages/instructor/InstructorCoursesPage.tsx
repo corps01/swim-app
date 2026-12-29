@@ -23,7 +23,7 @@ export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCou
   const instructorName = user?.fullName ?? 'Instructor'
   const { courses, loading: coursesLoading, error: coursesError, refresh: refreshCourses } = useInstructorCourses(instructorId)
   const { swimmers: allSwimmers, loading: swimmersLoading, error: swimmersError, refresh: refreshSwimmers } = useInstructorSwimmers()
-  const gridClassName = 'grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4'
+  const gridClassName = 'flat-grid grid grid-cols-1 md:grid-cols-2 md:gap-x-10'
   const [seasonByCourseId, setSeasonByCourseId] = useState<Map<string, CourseSeasonRange>>(new Map())
 
   useEffect(() => {

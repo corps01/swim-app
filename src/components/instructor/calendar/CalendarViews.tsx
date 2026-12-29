@@ -14,7 +14,7 @@ function WeekOpenTimes({ sessions, onAssign, onOpen, onChange, showZone }: {
   const first = sessions[0], last = sessions.at(-1)!
   const open = sessions.filter(s => isAssignableCalendarSession(s)).reduce((n, s) => n + (s.remaining ?? 0), 0)
   return <Popup title={first.courseName} description={`${calendarDateLabel(first.date, { weekday: 'long', month: 'short', day: 'numeric' })} · ${formatTimeRange12h(first.start, last.end)}`}
-    trigger={show => <button type="button" onClick={show} className="flex min-h-16 w-full flex-col justify-center rounded-lg border border-dashed border-slate-300 bg-white px-2 py-1.5 text-left hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-800">
+    trigger={show => <button type="button" onClick={show} className="flex min-h-16 w-full flex-col justify-center rounded-lg bg-slate-50 px-2 py-1.5 text-left hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-800">
       <span className="text-[11px] leading-4 text-slate-500">{formatTimeRange12h(first.start, last.end)}{showZone && ` ${calendarSessionZoneLabel(first)}`}</span>
       <strong className="break-words text-xs leading-4 text-sky-800">{first.courseName}</strong>
       <span className="mt-1 text-[11px] font-semibold leading-3 text-sky-800"><span>{sessions.length} times · {open ? `${open} open` : 'Unassigned'}</span></span>
@@ -44,7 +44,7 @@ export function WeeklyCalendar({ sessions, date, onDate, onOpen, onAssign, onCha
   const rows = collapseCancelledCalendarSessions(sessions)
   if (!sessions.length) return <CalendarEmpty week />
   return <section className="hidden overflow-x-auto overscroll-x-contain md:block" aria-label="Weekly calendar">
-    <div className="flex flex-wrap items-center justify-between gap-1 border-b border-slate-100 px-4 py-2 text-xs text-slate-500">
+    <div className="flex flex-wrap items-center justify-between gap-1 border-b border-slate-100 py-2 text-xs text-slate-500">
       <span>{zones.length === 1 ? `Times in ${timeZoneLabel(zones[0])}` : 'Location times · time zone shown per Session'}</span>
       <span>{availableOnly ? 'Open recurring places' : 'Sessions in time order'}</span>
     </div>
@@ -74,7 +74,7 @@ export function WeeklyCalendar({ sessions, date, onDate, onOpen, onAssign, onCha
               const label = `${s.courseName}, ${calendarDateLabel(s.date, { weekday: 'long', month: 'short', day: 'numeric' })}, ${formatTimeRange12h(s.start, s.end)} ${s.timezone}, ${s.childIds.length} assigned${s.capacity == null ? '' : ` of ${s.capacity}`}${vacant ? `, ${s.remaining} open places` : ''}${s.cancelled ? ', cancelled' : ''}`
               const issue = flagged ? `${readiness.flagged.length} to review` : missing ? `${missing} ${missing === 1 ? 'check-in' : 'check-ins'} missing` : null
               return <article key={`${s.id}:${d}`} aria-label={label} title={`${label} · ${s.location}`}
-                className={cn('min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm', empty && vacant && 'border-dashed border-slate-300', s.cancelled && 'bg-slate-50')}>
+                className={cn('min-w-0 overflow-hidden rounded-lg bg-slate-50', s.cancelled && 'opacity-70')}>
                 <button type="button" onClick={() => empty && vacant ? onAssign(s) : onOpen(s)} aria-label={empty && vacant ? `Assign student · ${label}` : `Open Session · ${label}`}
                   className="min-h-16 w-full min-w-0 px-2 py-1.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-800">
                   <span className="block text-[11px] leading-4 text-slate-500">{formatTime12h(s.start)}{zones.length > 1 && ` ${calendarSessionZoneLabel(s)}`}</span>
@@ -83,7 +83,7 @@ export function WeeklyCalendar({ sessions, date, onDate, onOpen, onAssign, onCha
                   {!s.cancelled && issue && <span className={cn('mt-1 inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold leading-3', flagged ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800')}>{issue}</span>}
                   {!s.cancelled && failed > 0 && <span className="mt-1 block text-[11px] font-semibold leading-3 text-red-800">{failed} {failed === 1 ? 'reminder' : 'reminders'} not delivered</span>}
                 </button>
-                {vacant && !empty && <button type="button" onClick={() => onAssign(s)} aria-label={`Assign student · ${label}`} className="min-h-11 w-full border-t border-dashed border-slate-200 px-1 text-[11px] font-semibold text-sky-800 hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-800">+{s.remaining} open</button>}
+                {vacant && !empty && <button type="button" onClick={() => onAssign(s)} aria-label={`Assign student · ${label}`} className="min-h-11 w-full px-1 text-[11px] font-semibold text-sky-800 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-800">+{s.remaining} open</button>}
                 {onChange && <ActionButton variant="ghost" size="sm" className="w-full px-1"
                   aria-label={`Change Session · ${label}`} onClick={() => onChange(s)}>Change</ActionButton>}
               </article>
@@ -98,8 +98,8 @@ export function WeeklyCalendar({ sessions, date, onDate, onOpen, onAssign, onCha
 
 export function MonthlyCalendar({ date, sessions, onDate }: { date: string; sessions: CalendarSession[]; onDate: (date: string) => void }) {
   const range = calendarRange('month', date), dates = calendarDates(range.start, range.end)
-  return <section className="border-b border-slate-100 overflow-x-auto bg-white p-1 sm:p-3 lg:border-b-0 lg:border-r" aria-label="Month calendar">
-    <div className="grid grid-cols-7 gap-0.5 sm:gap-2 border-b border-slate-200/80">{dates.slice(0, 7).map(d => <span key={d} className="py-1 text-center text-[11px] font-semibold uppercase text-slate-500">{calendarDateLabel(d, { weekday: 'narrow' })}</span>)}</div>
+  return <section className="overflow-x-auto py-2 lg:pr-8" aria-label="Month calendar">
+    <div className="grid grid-cols-7 gap-0.5 sm:gap-2">{dates.slice(0, 7).map(d => <span key={d} className="py-1 text-center text-[11px] font-semibold uppercase text-slate-500">{calendarDateLabel(d, { weekday: 'narrow' })}</span>)}</div>
     <div className="grid grid-cols-7 gap-0.5 sm:gap-2">{dates.map(d => {
       const scheduled = sessions.filter(s => s.date === d && !s.cancelled && s.childIds.length > 0)
       const remaining = sessions.filter(s => s.date === d && isAssignableCalendarSession(s)).reduce((n, s) => n + (s.remaining ?? 0), 0)

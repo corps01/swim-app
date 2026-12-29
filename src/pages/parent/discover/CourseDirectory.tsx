@@ -220,8 +220,8 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
   return (
     <section aria-label="Course discovery" className="min-w-0 text-primary">
       <div hidden={Boolean(instructorId)}>
-        <div className="overflow-hidden rounded-xl border border-slate-300 bg-white shadow-xs">
-          <div className="grid gap-3 p-4">
+        <div>
+          <div className="grid gap-3">
           <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
             <form className="flex min-w-0 flex-1 basis-64 gap-2" onSubmit={searchDirectory} role="search">
               <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-slate-200 px-3 focus-within:ring-2 focus-within:ring-secondary">
@@ -248,9 +248,9 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
             </div>
           </div>
           {locationStatus && <p role="status" className="text-body-sm">{locationStatus}</p>}
-          <div className="flex flex-wrap items-center gap-3 border-t border-border pt-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Popup title="Review a course invite" initialFocusId="directory-invite" description="Enter a six-character code or paste your instructor’s invite link."
-              trigger={open => <Button variant="ghost" size="sm" aria-haspopup="dialog"
+              trigger={open => <Button variant="ghost" size="sm" className="-ml-3" aria-haspopup="dialog"
                 leadingIcon={<KeyRound size={16} aria-hidden="true" />} onClick={() => { setInviteCode(''); open() }}>
                 Have a code or invite link?
               </Button>}>
@@ -276,10 +276,10 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
           </div>
           </div>
         </div>
-        <div className="mt-6 grid min-w-0 items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <div className="mt-4 grid min-w-0 items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
           <aside className="grid min-w-0 gap-4" aria-label="Course filters and family courses">
             {catalog && (
-              <div aria-label="Filters" role="group" className="flex items-center justify-between gap-2 lg:block lg:rounded-2xl lg:bg-surface-container-low lg:p-3">
+              <div aria-label="Filters" role="group" className="flex items-center justify-between gap-2 lg:block ">
                 <div className="hidden items-center justify-between gap-2 lg:flex">
                   <h2 className="text-title-lg font-semibold">{filterLabel}</h2>
                   <Button variant="ghost" size="sm" className="-mr-3" onClick={resetFilters}>Reset</Button>
@@ -322,11 +322,11 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
                 </>
               ) : (
                 <>
-                  <ul className="stagger grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 xl:grid-cols-3">
+                  <ul className="stagger flat-grid grid grid-cols-1 min-[560px]:grid-cols-2 min-[560px]:gap-x-8 xl:grid-cols-3">
                     {listings.slice(0, limit).map(({ instructor, course, location }) => (
                       <li key={course.id} className="min-w-0">
-                        <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all hover:border-secondary/40 hover:shadow-md">
-                          <div className="flex flex-1 flex-col gap-2 p-4">
+                        <article className="flex h-full flex-col">
+                          <div className="flex flex-1 flex-col gap-2">
                           <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="min-w-0 break-words text-lg font-bold">{course.name}</h3>
                             <StatusBadge tone={course.openTimes.length ? 'positive' : 'neutral'}>{course.openTimes.length ? `${course.openTimes.length} ${course.openTimes.length === 1 ? 'time' : 'times'} open` : 'Full'}</StatusBadge></div>
                           <p className="text-sm font-semibold text-slate-700">{course.price > 0 ? `${currency.format(course.price)} per booking` : 'Free'} · {course.format} · {course.minutes} min</p>

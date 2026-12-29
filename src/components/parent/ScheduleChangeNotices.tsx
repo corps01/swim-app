@@ -1,7 +1,7 @@
 import { scheduleRequest } from '../../lib/scheduleRequest'
 import { SkeletonRows } from '../ui/LoadingSkeleton'
 import { useCallback, useEffect, useState } from 'react'
-import { Card, MaterialIcon } from '../ui'
+import { MaterialIcon } from '../ui'
 import { fetchParentScheduleChangeNotifications, markScheduleChangeNotificationRead, type ParentScheduleChangeNotification } from '../../lib/api/scheduleChangeNotifications'
 import { formatDeviceCalendarDateKey } from '../../lib/timeZone/calendar'
 import { formatAppError } from '../../lib/errors'
@@ -81,7 +81,7 @@ export function ScheduleChangeNotices({ onNavigate, childId, unreadOnly = false 
   return <section aria-label="Schedule updates" className="mb-4">
     <div className="mb-2 flex items-center justify-between gap-2"><h2 className="text-headline-sm text-on-surface">Schedule updates</h2>{error && <button type="button" onClick={() => void load()} className="min-h-11 rounded-lg px-3 text-sm font-semibold text-primary underline">Retry</button>}</div>
     {error ? <p role="alert" className="mb-2 rounded-xl bg-error-container px-3 py-2 text-sm text-on-error-container">Couldn’t load schedule updates. {error}</p> : null}
-    <ul className="grid gap-2" aria-live="polite">{visibleItems.map(item => {
+    <ul className="flat-list" aria-live="polite">{visibleItems.map(item => {
       const title = item.isCancelled ? 'Session canceled'
         : item.eventType === 'session_restored' ? 'Usual schedule restored'
           : item.eventType === 'student_time_changed' ? 'Weekly time changed'
@@ -91,15 +91,14 @@ export function ScheduleChangeNotices({ onNavigate, childId, unreadOnly = false 
       const timing = item.sessionDate
         ? calendarDateLabel(item.sessionDate, { weekday: 'long', month: 'short', day: 'numeric' })
         : item.days.length > 1 ? formatDaySpanLabel(item.days) : item.dayOfWeek ? `Every ${weekdayLong(item.dayOfWeek)}` : 'Weekly schedule'
-      return <li key={item.id}><Card variant="outline" className={`gap-2 border-0 ${item.readAt ? 'bg-surface' : 'bg-primary/5'}`}>
+      return <li key={item.id}>
         <div className="flex items-start gap-3"><MaterialIcon name={item.isCancelled ? 'event_busy' : 'event_available'} size={21} className={item.isCancelled ? 'mt-0.5 text-error' : 'mt-0.5 text-primary'}/><div className="min-w-0 flex-1">
           <p className="font-semibold text-on-surface">{title}</p>
           <p className="text-sm text-on-surface">{item.childName}: {timing}{time ? `, ${time}` : ''}</p>
-          <p className="text-sm text-on-surface-variant">{item.courseName}</p>
-          {item.note ? <p className="mt-1 text-sm text-on-surface-variant">{item.note}</p> : null}
+          <p className="text-sm text-on-surface-variant">{[item.courseName, item.note].filter(Boolean).join(' · ')}</p>
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1"><button type="button" onClick={() => onNavigate(parentSwimmerCoursePath(item.childId, item.courseId, { from: childId ? undefined : PARENT_HOME_PATH }))} className="min-h-11 text-sm font-semibold text-primary underline">View course</button>{!item.readAt && <button type="button" disabled={busyId === item.id} onClick={() => void markRead(item)} className="min-h-11 text-sm font-semibold text-on-surface-variant underline">{busyId === item.id ? 'Saving…' : 'Mark as read'}</button>}</div>
         </div></div>
-      </Card></li>
+      </li>
     })}</ul>
   </section>
 }

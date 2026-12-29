@@ -158,17 +158,17 @@ export function TodayChildCard({
             onOpenChild()
           }
         }}
-        className="today-session-card flex cursor-pointer flex-col gap-1 rounded-2xl border border-border bg-white p-4 shadow-sm"
+        className="today-session-card flex cursor-pointer flex-col gap-1"
       >
         <p className="flex items-center gap-1.5 text-label-sm text-amber-800"><MaterialIcon name="pending_actions" size={16} />Daily check-in needed</p>
         <p className="text-headline-sm text-slate-900">
           {name} · {timeRange}
         </p>
         <p className="text-body-sm text-slate-600">{[todaySession.courseName, todaySession.location?.trim()].filter(Boolean).join(' · ')}</p>
+        <div className="mt-2 flex items-center gap-1">
         <ActionButton
           type="button"
-          className="mt-2"
-          fullWidth
+          className="flex-1"
           leadingIcon={<MaterialIcon name="draw" size={18} />}
           onClick={(event) => {
             event.stopPropagation()
@@ -178,6 +178,7 @@ export function TodayChildCard({
           Start check-in
         </ActionButton>
         {editProfile}
+        </div>
       </article>
     )
   }
@@ -196,7 +197,7 @@ export function TodayChildCard({
         }
       }}
       className={cn(
-        'today-session-card flex cursor-pointer flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm',
+        'today-session-card flex cursor-pointer flex-col gap-3',
       )}
     >
       <div className="flex items-start gap-3.5">
@@ -229,8 +230,8 @@ export function TodayChildCard({
             }}
             aria-label={onOpenCourse ? `View ${todaySession.courseName} course and session at ${timeRange}` : undefined}
             className={cn(
-              'interactive-card today-session-preview border-0 mt-2.5 flex w-full flex-wrap items-center gap-2 rounded-2xl bg-surface-container-low p-2 text-left',
-              onOpenCourse && 'hover:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+              'today-session-preview mt-1 flex min-h-11 w-full flex-wrap items-center gap-2 rounded-lg text-left',
+              onOpenCourse && 'hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
             )}
           >
             <div className="min-w-0 flex-1 basis-44">

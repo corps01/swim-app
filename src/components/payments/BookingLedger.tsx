@@ -44,7 +44,7 @@ function Receipt({payment:p}:{payment:Payment}){
     ['Reference',p.paypal_capture_id],
     ['Refunded',p.refunded_amount>0 && usd(p.refunded_amount)],
   ]
-  return <article id="paypal-receipt" className="grid gap-4 break-words rounded-2xl border border-border bg-white p-4 sm:p-5 shadow-sm">
+  return <article id="paypal-receipt" className="grid gap-4 break-words">
     <style>{'@media print { body * {visibility:hidden} #paypal-receipt,#paypal-receipt * {visibility:visible} #paypal-receipt {position:absolute;inset:0;display:block} #paypal-receipt button {display:none} }'}</style>
     <TestPaymentNotice>Test receipt. No real money was charged, and this is not proof of payment.</TestPaymentNotice>
     <header className="flex flex-wrap items-baseline justify-between gap-2">
@@ -154,7 +154,7 @@ export function BookingLedger({course,plans,openOnly=false,onRefresh}:{course?:s
           :processing?['primary','Payment processing','This payment is still being confirmed. Refresh in a moment before trying again.']
           :b.payment_status==='failed'?['danger','Payment failed','The payment didn’t go through. You can try again.']
           :['success','Approved',PAYMENTS_DEMO?'The place is yours. Make a test payment to finish the demo booking.':'The place is yours. Pay now to finish the booking.']
-        return <article key={b.id} className="grid min-w-0 gap-4 break-words rounded-2xl border border-border bg-white p-4 sm:p-5 shadow-sm">
+        return <article key={b.id} className="flat-section grid min-w-0 gap-4 break-words">
           <header className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0"><h3 className="text-lg font-bold">{b.details.course}</h3>
               <p className="text-sm text-on-surface-variant">{b.swimmer_name}{b.details.instructor && ' with '+b.details.instructor}</p></div>

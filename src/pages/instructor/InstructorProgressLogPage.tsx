@@ -248,13 +248,6 @@ export function InstructorProgressLogPage() {
                   </p>
                 </div>
               </div>
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-fixed text-primary">
-                <MaterialIcon name="edit_note" size={24} />
-              </div>
-            </div>
-            <div className="flex items-center gap-2.5 rounded-xl bg-surface-container px-3 py-2 text-on-surface">
-              <MaterialIcon name="photo_camera" size={20} className="shrink-0 text-primary" />
-              <p className="flex-1 text-body-sm">Share a note or photo from the Session</p>
             </div>
           </div>
         </section>
@@ -314,7 +307,7 @@ export function InstructorProgressLogPage() {
         ) : null}
 
         <section className="mt-4">
-          <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-surface-container-lowest p-card-padding">
+          <div className="flat-section flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <MaterialIcon name="photo_camera" size={20} className="text-primary" />
@@ -341,7 +334,7 @@ export function InstructorProgressLogPage() {
                 </button>
               </div>
             ) : null}
-            <p className="text-sm text-on-surface">Only you and this student’s linked parents can view these photos in the app. Leave out sensitive details.</p>
+            <p className="text-sm text-on-surface">Leave out sensitive details.</p>
             {photoFiles.length > 0 && <label className="flex min-h-11 items-center gap-2 text-sm text-on-surface">
               <input type="checkbox" checked={photoConsent} onChange={event => setPhotoConsent(event.target.checked)} />
               I have the rights and permission from each person or their guardian to share these photos with this student’s family.
@@ -372,7 +365,7 @@ export function InstructorProgressLogPage() {
         </section>
 
         <section className="mt-4">
-          <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-surface-container-lowest p-card-padding">
+          <div className="flat-section flex flex-col gap-3">
             <div className="flex items-center gap-2">
               <MaterialIcon name="edit_note" size={20} className="text-primary" />
               <h3 className="text-headline-sm text-on-surface">Progress note</h3>

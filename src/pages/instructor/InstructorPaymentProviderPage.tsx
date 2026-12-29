@@ -81,8 +81,8 @@ function PayPalSellerPanel() {
 
   return (
     <div className="mx-auto w-full max-w-2xl px-margin-screen py-5 sm:py-8">
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-surface shadow-sm">
-        <header className="flex items-center gap-3 bg-slate-50 p-5 sm:p-6">
+      <section>
+        <header className="flex items-center gap-3">
           <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary text-white">
             <MaterialIcon name="account_balance_wallet" size={25} />
           </span>
@@ -95,7 +95,7 @@ function PayPalSellerPanel() {
           </div>
         </header>
 
-        <div className="space-y-5 p-5 sm:p-6">
+        <div className="space-y-5 pt-5">
           <div role="status" className="flex items-start gap-3">
             <MaterialIcon size={22} name={loading ? 'sync' : ready ? 'check_circle' : warning ? 'error_outline' : 'link'}
               className={loading ? 'motion-safe:animate-spin text-sky-800' : ready ? 'text-emerald-700' : warning ? 'text-amber-700' : 'text-sky-800'} />
@@ -110,7 +110,7 @@ function PayPalSellerPanel() {
 
           {canStart && (
             <>
-              <div className="rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">
+              <div className="text-sm leading-6 text-slate-700">
                 <p className="font-semibold text-primary">Use a separate seller account</p>
                 <p>Choose a different account from the platform and buyer accounts.</p>
                 <a className="mt-2 inline-flex items-center gap-1 font-semibold text-sky-800 hover:underline" target="_blank" rel="noreferrer" href="https://www.paypal.com/us/legalhub/seller-protection">
@@ -125,7 +125,7 @@ function PayPalSellerPanel() {
             </>
           )}
 
-          <div className="flex flex-col gap-2 border-t border-slate-100 pt-4">
+          <div className="flex flex-col gap-2">
             {canStart && showLink && !loading && (
               <a className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-bold text-white hover:bg-primary-hover" target="_blank" rel="noopener noreferrer" href={link}>
                 Sign in at PayPal <MaterialIcon name="open_in_new" size={18} />

@@ -13,28 +13,16 @@ export function InstructorSwimmerCard({ entry, onOpen }: InstructorSwimmerCardPr
     <button
       type="button"
       onClick={onOpen}
-      className="interactive-card group flex w-full flex-col overflow-hidden rounded-2xl border border-outline-variant/30 bg-surface-container-lowest text-left shadow-sm"
+      className="interactive-card group flex w-full items-center gap-3 rounded-lg text-left"
       data-name={fullName.toLowerCase()}
     >
-      <div className="flex items-center justify-between gap-3 border-b border-outline-variant/20 px-4 py-3.5">
-        <div className="flex min-w-0 items-center gap-3">
-          <ProfileAvatar firstName={entry.firstName} lastName={entry.lastName} avatarUrl={entry.avatarUrl} />
-          <h3 className="truncate text-headline-sm text-on-surface group-hover:text-primary">{fullName}</h3>
-        </div>
-        <MaterialIcon name="chevron_right" size={20} className="shrink-0 text-outline" />
+      <ProfileAvatar firstName={entry.firstName} lastName={entry.lastName} avatarUrl={entry.avatarUrl} />
+      <div className="min-w-0 flex-1">
+        <h3 className="truncate text-title-lg text-on-surface">{fullName}</h3>
+        <p className="truncate text-body-sm text-on-surface-variant">{entry.courseLabel}</p>
+        <p className="truncate text-body-sm text-on-surface-variant"><span className="sr-only">Parent: </span>{entry.parentName}</p>
       </div>
-
-      <div className="flex flex-col gap-1 px-4 py-3 text-body-sm text-on-surface-variant">
-        <p className="flex items-center gap-1">
-          <MaterialIcon name="family_restroom" size={15} />
-          Parent: <span className="font-medium text-on-surface">{entry.parentName}</span>
-        </p>
-        <p className="flex min-w-0 items-center gap-1.5">
-          <MaterialIcon name="menu_book" size={15} className="shrink-0 text-primary" />
-          <span className="shrink-0">{entry.courseLabel.includes(', ') ? 'Courses:' : 'Course:'}</span>
-          <span className="truncate font-semibold text-primary">{entry.courseLabel}</span>
-        </p>
-      </div>
+      <MaterialIcon name="chevron_right" size={20} className="shrink-0 text-outline" />
     </button>
   )
 }

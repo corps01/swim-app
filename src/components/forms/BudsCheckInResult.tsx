@@ -190,7 +190,7 @@ export function BudsCheckInResult({
         </section>
       ) : null}
 
-      <section className="flex flex-col gap-3 rounded-3xl bg-surface-container-lowest p-card-padding shadow-sm">
+      <section className="flat-section flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <MaterialIcon name="draw" size={20} className="text-primary" />
           <h3 className="text-headline-sm text-on-surface">Parent acknowledgment</h3>

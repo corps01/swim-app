@@ -15,7 +15,7 @@ interface AccountPageFrameProps {
 export function AccountPageFrame({ name, roleLabel, compact, actions, avatarUrl, onAvatarChange, children }: AccountPageFrameProps) {
   return (
     <div className="mx-auto w-full max-w-4xl px-margin-screen pb-12 pt-5">
-      <header className={compact ? "mb-4 flex flex-col gap-5 rounded-2xl border border-border bg-white p-4 min-[440px]:flex-row min-[440px]:items-center min-[440px]:justify-between sm:p-6" : "mb-6 flex flex-col items-stretch gap-4 rounded-2xl border border-slate-100 bg-white p-4 sm:p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between"}>
+      <header className={compact ? "mb-4 flex flex-col gap-5 min-[440px]:flex-row min-[440px]:items-center min-[440px]:justify-between" : "mb-6 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between"}>
         <div className="flex min-w-0 items-center gap-4">
           {onAvatarChange ? <ProfilePhotoEditor compact={compact} size={compact ? 'xl' : 'lg'} name={name} avatarUrl={avatarUrl} onChange={onAvatarChange} /> : <ProfileAvatar name={name} avatarUrl={avatarUrl} size={compact ? 'xl' : 'lg'} />}
           <div className="min-w-0 flex-1">

@@ -1,12 +1,12 @@
 import type { HTMLAttributes } from 'react'
 import { cn } from '../../lib/cn'
 
-type CardVariant = 'elevated' | 'muted' | 'outline'
+type CardVariant = 'elevated' | 'muted' | 'plain'
 
 const variants: Record<CardVariant, string> = {
-  elevated: 'border border-border bg-white p-card-padding shadow-sm',
-  muted: 'bg-surface-container-low p-4 shadow-sm',
-  outline: 'border border-border bg-white p-card-padding',
+  elevated: 'rounded-2xl bg-surface-container-low p-card-padding',
+  muted: 'rounded-2xl bg-surface-container-low p-4',
+  plain: 'flat-section',
 }
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
@@ -22,7 +22,7 @@ export function Card({
   return (
     <div
       className={cn(
-        'flex min-w-0 flex-col gap-stack-base rounded-2xl text-on-surface',
+        'flex min-w-0 flex-col gap-stack-base text-on-surface',
         variants[variant],
         className,
       )}

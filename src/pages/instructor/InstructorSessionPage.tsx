@@ -253,7 +253,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
             </div>}
           />
         ) : error && !courseMeta ? null : (
-          <section aria-label="Session" className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
+          <section aria-label="Session">
             <CompactCourseHeader
               accent={accentForCourse(courseId)}
               title={courseMeta?.name ?? 'Course session'}
@@ -275,7 +275,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
                 </button>
               )}
             />
-            <div className="p-4">
+            <div className="pt-2">
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600">
               <span className="inline-flex items-center gap-1">
                 <MaterialIcon name="calendar_today" size={16} className="text-sky-700" />

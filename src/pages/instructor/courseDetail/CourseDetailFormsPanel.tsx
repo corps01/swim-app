@@ -146,7 +146,6 @@ export function CourseDetailFormsPanel({
       <SectionCard
         title="Forms for this course"
         icon="assignment"
-        description="Manage the forms assigned to this course."
         action={
           <button
             type="button"
@@ -178,13 +177,13 @@ export function CourseDetailFormsPanel({
             }
           />
         ) : (
-          <ul className="stagger grid grid-cols-1 gap-3 md:grid-cols-2">
+          <ul className="stagger flat-grid grid grid-cols-1 md:grid-cols-2 md:gap-x-10">
             {courseTemplates.map((template) => (
               <li key={template.id}>
                 <button
                   type="button"
                   onClick={() => onNavigate(instructorCourseFormPath(courseId, template.id))}
-                  className="interactive-card flex w-full flex-col gap-3 rounded-xl border border-slate-100 bg-white p-4 text-left shadow-sm"
+                  className="interactive-card flex w-full flex-col gap-1.5 text-left"
                 >
                   <span className="flex items-start justify-between gap-3">
                     <span className="font-semibold text-slate-900">{template.title}</span>
@@ -192,9 +191,7 @@ export function CourseDetailFormsPanel({
                       {template.isActive ? 'Active' : 'Inactive'}
                     </Badge>
                   </span>
-                  <span className="line-clamp-2 text-sm text-slate-600">
-                    {template.description || 'No description'}
-                  </span>
+                  {template.description ? <span className="line-clamp-2 text-sm text-slate-600">{template.description}</span> : null}
                   <span className="flex items-center justify-between gap-2 text-xs text-sky-700">
                     <span>
                       {template.questionCount} question{template.questionCount === 1 ? '' : 's'}
@@ -245,7 +242,7 @@ export function CourseDetailFormsPanel({
             {dailyError ? <AlertMessage>{dailyError}</AlertMessage> : null}
             <EmptyState
               title="No daily check-in"
-              description="Add the standard daily health questions so families complete them on each Session day. You can edit the form afterwards."
+              description="Families answer the standard health questions each Session day. You can edit them later."
               action={<Button type="button" disabled={addingDaily} onClick={() => void addDailyCheck()}>{addingDaily ? 'Adding…' : 'Add daily check'}</Button>}
             />
           </div>

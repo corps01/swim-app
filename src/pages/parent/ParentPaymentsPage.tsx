@@ -36,22 +36,22 @@ export function ParentPaymentDemoPage() {
             ['Paid this season', '$675', 'check_circle', 'text-emerald-700'],
             ['Receipts', '2', 'receipt_long', 'text-sky-800'],
           ].map(([label, value, icon, color]) => (
-            <Card key={label} variant="outline" className="gap-2 p-4"><MaterialIcon name={icon} size={22} className={color} /><p className="text-xs font-semibold text-slate-500">{label}</p><p className="text-2xl font-bold tracking-tight text-slate-900">{value}</p></Card>
+            <Card key={label} variant="plain" className="gap-2"><MaterialIcon name={icon} size={22} className={color} /><p className="text-xs font-semibold text-slate-500">{label}</p><p className="text-2xl font-bold tracking-tight text-slate-900">{value}</p></Card>
           ))}
         </div>
 
-        <Card variant="outline">
+        <Card variant="plain">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-800"><MaterialIcon name="schedule" size={20} /></span><div><p className="font-bold text-slate-900">Your next payment is coming up</p><p className="mt-1 text-sm text-slate-600">Ava’s Foundations balance of $375 is due December 15.</p></div></div>
             <Button size="md" onClick={() => navigate(parentPaymentCheckoutPath('ava-foundations', import.meta.env.DEV))} leadingIcon={<MaterialIcon name="open_in_new" size={17} />}>{import.meta.env.DEV ? 'Preview hosted checkout' : 'Open hosted checkout'}</Button>
           </div>
         </Card>
 
-        <Card variant="outline">
+        <Card variant="plain">
           <div className="flex items-start justify-between gap-3"><div><h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><MaterialIcon name="school" size={20} className="text-sky-800" />Course balances</h2><p className="mt-1 text-sm text-slate-600">Each student’s balance and provider handoff stays separate and easy to follow.</p></div><StatusBadge tone="neutral">Preview data</StatusBadge></div>
           <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
             {courses.map((course) => (
-              <div key={course.swimmer} className="rounded-xl border border-slate-100 bg-slate-50 p-4">
+              <div key={course.swimmer} className="flat-row">
                 <div className="flex items-start justify-between gap-3"><div><p className="font-bold text-slate-900">{course.swimmer}</p><p className="mt-1 text-sm font-semibold text-sky-800">{course.course}</p><p className="mt-1 text-xs text-slate-500">{course.instructor}</p></div><StatusBadge tone={course.tone}>{course.tone === 'positive' ? 'Paid' : 'Due soon'}</StatusBadge></div>
                 <div className="mt-4 h-2 rounded-full bg-white"><div className="h-2 rounded-full bg-sky-600" style={{ width: `${course.progress}%` }} /></div>
                 <div className="mt-3 flex items-end justify-between gap-3"><div><p className="text-xs text-slate-500">Paid of {course.total}</p><p className="font-bold text-slate-900">{course.paid}</p></div><div className="text-right"><p className="text-xs text-slate-500">{course.dueDate}</p><p className="font-bold text-amber-800">{course.due}</p></div></div>
@@ -62,14 +62,14 @@ export function ParentPaymentDemoPage() {
         </Card>
 
         <section className="grid grid-cols-1 gap-5 lg:grid-cols-[1.1fr_0.9fr]">
-          <Card variant="outline">
+          <Card variant="plain">
             <div className="flex items-start justify-between gap-3"><div><h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><MaterialIcon name="receipt_long" size={20} className="text-sky-800" />Receipts and payment history</h2><p className="mt-1 text-sm text-slate-600">Provider receipts appear here after confirmation; Deep Goal does not verify the external payment itself.</p></div><StatusBadge tone="neutral">Provider history</StatusBadge></div>
             <div className="mt-3 divide-y divide-slate-100">
               {receipts.map((receipt) => <div key={receipt.title} className="flex items-center gap-3 py-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-800"><MaterialIcon name="description" size={19} /></span><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-900">{receipt.title}</p><p className="truncate text-xs text-slate-500">{receipt.detail}</p></div><div className="text-right"><p className="font-bold text-slate-900">{receipt.amount}</p><span className="text-xs font-semibold text-slate-500">Available after confirmation</span></div></div>)}
             </div>
           </Card>
 
-          <Card variant="outline">
+          <Card variant="plain">
             <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><MaterialIcon name="payments" size={20} className="text-sky-800" />Hosted checkout</h2>
             <p className="mt-1 text-sm text-slate-600">The instructor’s connected provider opens outside Deep Goal. You do not enter card details here.</p>
             <div className="mt-4 space-y-2">

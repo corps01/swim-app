@@ -26,7 +26,6 @@ export function PaymentReportFilters({ rows, students, from, through, rangeError
   return (
     <SectionCard
       title="Report filters"
-      description="Choose students and filter installments by their due date."
       action={(students.size > 0 || from || through) && <Button variant="ghost" onClick={onClear}>Clear filters</Button>}
     >
       <div className="grid items-start gap-3 md:grid-cols-3">

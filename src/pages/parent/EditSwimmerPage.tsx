@@ -11,7 +11,6 @@ import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import {
   ageFromDateOfBirth,
   formatDateOfBirth,
-  swimmerHasActiveCourse,
   type SwimmerCourseEnrollment,
   type SwimmerRosterEntry,
 } from '../../lib/swimmers'
@@ -212,18 +211,15 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
           </div>
         ) : null}
 
-        <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <div className="flex flex-col gap-3">
           <div>
             <ProfilePhotoEditor name={`${swimmer.firstName} ${swimmer.lastName}`} avatarUrl={avatarUrl} size="2xl" onChange={handlePhoto} />
           </div>
           <h2 className="text-headline-md text-on-surface">{displayName}</h2>
-          <p className="text-body-sm text-on-surface-variant">
-            {swimmerHasActiveCourse(swimmer) ? 'Enrolled in course' : 'Not enrolled in a course'}
-          </p>
         </div>
 
-        <form className="flex flex-col gap-4" onSubmit={(event) => void handleSave(event)}>
-          <section className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+        <form className="flex flex-col gap-6" onSubmit={(event) => void handleSave(event)}>
+          <section className="flat-section flex flex-col gap-4">
             <h3 className="flex items-center gap-2 text-headline-sm text-on-surface">
               <MaterialIcon name="badge" size={22} className="text-primary" />
               Personal information
@@ -262,18 +258,18 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
               </p>
             ) : null}
 
-            <div className="rounded-2xl bg-surface-container-high/60 p-3.5">
+            <div>
               <p className="text-label-sm font-bold text-primary">Enrolled courses</p>
               <div className="mt-2">
                 <EnrollmentSummary enrollments={swimmer.enrollments} />
               </div>
-              <p className="mt-2 text-body-sm italic text-on-surface-variant">
+              <p className="mt-1 text-body-sm text-on-surface-variant">
                 To change a course, contact your instructor.
               </p>
             </div>
           </section>
 
-          <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+          <section className="flat-section flex flex-col gap-3">
             <h3 className="flex items-center gap-2 text-headline-sm text-on-surface">
               <MaterialIcon name="health_and_safety" size={22} className="text-tertiary" />
             Additional notes

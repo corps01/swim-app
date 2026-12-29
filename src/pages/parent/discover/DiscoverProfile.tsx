@@ -63,7 +63,7 @@ export function DiscoverProfile({catalog,instructorId,locationId,offering,error,
     </header>
     {!venues.size && <p>No open sessions at this location.</p>}
     {[...venues].map(([id,venue])=><section key={id} className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,32%)]">
-      <aside className="min-w-0 overflow-hidden rounded-2xl border border-border bg-white shadow-sm lg:col-start-2 lg:row-start-1">
+      <aside className="rounded-2xl bg-surface-container-low p-card-padding min-w-0 lg:col-start-2 lg:row-start-1">
         {photos?.locations?.[id] && <img src={photos.locations?.[id]} alt={venue.venue || 'Teaching location'}
           className="aspect-[5/3] max-h-60 w-full object-cover" onError={event=>{event.currentTarget.hidden=true;setPhotoFailed(true)}} key={photos.locations?.[id]}/>}
         <div className="grid gap-1 break-words p-4">
@@ -96,7 +96,7 @@ function CourseTimes({course,locationId}:{course:DiscoverOffering; locationId:st
     else groups.set(key, [session])
   }
 
-  return <article className="grid min-w-0 gap-4 rounded-2xl border border-border bg-white p-4 shadow-sm sm:p-5">
+  return <article className="flat-section grid min-w-0 gap-4">
     <header className="grid gap-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h4 className="min-w-0 break-words text-lg font-bold">{course.name}</h4>

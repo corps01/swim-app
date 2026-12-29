@@ -72,8 +72,8 @@ export function CourseWeeklySchedule({
           action={rows.length ? <Button onClick={() => setFilter('all')}>Show all times</Button> : undefined} />
       ) : (
         <>
-          <div className="max-h-[55vh] overflow-auto overscroll-contain rounded-xl md:max-h-[min(70vh,42rem)]">
-            <div className={cn('hidden rounded-xl border border-slate-100 bg-white shadow-sm md:block', view === 'week' && 'md:block', view === 'list' && 'md:hidden')}>
+          <div className="max-h-[55vh] overflow-auto overscroll-contain md:max-h-[min(70vh,42rem)]">
+            <div className={cn('hidden md:block', view === 'week' && 'md:block', view === 'list' && 'md:hidden')}>
               <table className="w-full min-w-[640px] border-collapse text-left">
               <thead className="sticky top-0 z-10"><tr className="border-b border-slate-100 bg-slate-50">
                 <th scope="col" className="w-40 px-4 py-3 text-xs font-semibold text-slate-500">Session time</th>
@@ -97,9 +97,9 @@ export function CourseWeeklySchedule({
               </tbody>
             </table>
           </div>
-            <ul className={cn('flex flex-col gap-2.5 px-1 py-1', view === 'week' ? 'md:hidden' : 'md:flex')}>
+            <ul className={cn('flat-list flex flex-col', view === 'week' ? 'md:hidden' : 'md:flex')}>
               {visibleRows.map(({ slot, cells }) => (
-                <li key={slot.start} className="rounded-xl border border-slate-100 bg-white p-3 shadow-sm">
+                <li key={slot.start}>
                   <h3 className="mb-2 text-sm font-semibold tabular-nums text-slate-900">{formatTimeRange12h(slot.start, slot.end)}</h3>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {cells.map(cell => <ScheduleCellButton key={cell.day} cell={cell} onClick={() => onSelectCell(cell.day, slot.start)} showDay />)}
@@ -123,9 +123,8 @@ function ScheduleCellButton({ cell, onClick, showDay = false }: {
   const available = cell.remaining > 0
   const used = Math.max(0, cell.capacity - cell.remaining)
   return <button type="button" onClick={onClick} aria-label={`${weekdayShort(cell.day)}: ${names || 'Open'}, ${used} of ${cell.capacity} places assigned, ${cell.remaining} places open`}
-    className={cn('flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-800',
-      !available ? 'border-slate-200 bg-white text-on-surface hover:bg-slate-50'
-        : names ? 'border-slate-200 bg-white text-slate-900 hover:bg-slate-50' : 'border-dashed border-slate-300 bg-slate-50 text-slate-700 hover:border-slate-500 hover:bg-slate-100')}>
+    className={cn('flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-800',
+      names || !available ? 'bg-slate-100 text-slate-900 hover:bg-slate-200/70' : 'text-sky-800 hover:bg-slate-100')}>
     <span className="flex min-w-0 items-center gap-1.5">
       {showDay ? <span className="shrink-0 font-semibold">{weekdayShort(cell.day)}</span> : null}
       {cell.swimmers.length > 0 ? <>

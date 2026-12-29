@@ -708,3 +708,5 @@ Shared Account details and Today backdrop. Aligned family student search, cards,
 - 2026-12-28 — Kept signup open at the user’s request, added a demo notice to it and hid Google and Facebook sign-in, which are off in Supabase Auth. Checked in a browser. No deployment.
 
 - 2026-12-28 — Scanned 127 live browser files with no privileged credentials found. Recorded the user’s report that leaked keys were replaced. Disabled status and Edge Function behavior not yet confirmed.
+
+- 2026-12-29 — Replaced bordered and nested cards across parent, instructor, payment and public screens with flat sections and divided rows, and cut repeated helper text. Build and lint completed. 77 routes checked in a browser at 390px and 1280px with synthetic data. No commit or deployment.

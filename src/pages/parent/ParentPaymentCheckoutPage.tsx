@@ -25,7 +25,7 @@ export function ParentPaymentCheckoutPage() {
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-sky-50">You’ll finish payment on {record.provider} and return to Deep Goal after the provider sends confirmation.</p>
         </section>
 
-        <Card variant="outline">
+        <Card variant="plain">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div><p className="text-xs font-semibold text-slate-500">Payment record</p><h2 className="mt-1 text-xl font-bold text-slate-900">{record.student}</h2><p className="mt-1 text-sm text-sky-800">{record.course}</p></div>
             <div className="text-left sm:text-right"><p className="text-xs text-slate-500">Amount due</p><p className="text-2xl font-bold text-slate-900">{record.amount}</p><p className="mt-1 text-xs text-slate-500">Due {record.dueDate}</p></div>

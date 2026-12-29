@@ -62,7 +62,7 @@ export function CourseDetailSchedulePanel({
         <EmptyState
           icon="groups"
           title="Everyone attends the whole Session"
-          description={`This Course meets ${formatDaySpanLabel(board.daysOfWeek)} and is not split into shorter times, so students do not need a weekly time. Set a Session length to offer separate times.`}
+          description={`This Course meets ${formatDaySpanLabel(board.daysOfWeek)} and is not split into shorter times, so students do not need a weekly time.`}
           action={editSchedule}
         />
       ) : !board.slotIntervalMinutes || board.daysOfWeek.length === 0 || board.slots.length === 0 ? (
@@ -78,7 +78,7 @@ export function CourseDetailSchedulePanel({
             title="Session times"
             icon="view_timeline"
             count={board.slots.length}
-            description={`${board.slotIntervalMinutes}-minute sessions on ${formatDaySpanLabel(board.daysOfWeek)}. Choose a day and time to manage student assignments.`}
+            description={`${board.slotIntervalMinutes}-minute sessions on ${formatDaySpanLabel(board.daysOfWeek)}. Tap a time to assign students.`}
           >
             <CourseWeeklySchedule
               rows={cellsBySlot}
@@ -94,7 +94,7 @@ export function CourseDetailSchedulePanel({
       )}
       {!loading && !error && board && board.slotIntervalMinutes && board.daysOfWeek.length > 0 && board.slots.length > 0 && waiting.length > 0 ? (
         <SectionCard title={`Unassigned students · ${waiting.length}`} icon="pending_actions">
-          <p className="mb-3 text-sm text-slate-600">These enrolled students need a recurring Session time. Choose a name, then pick a time.</p>
+          <p className="mb-3 text-sm text-slate-600">Choose a name, then pick a time.</p>
           <ul className="flex flex-wrap gap-2">
             {waiting.map((swimmer) => (
               <li key={swimmer.childId}><button type="button" aria-pressed={swimmer.childId === selectedChildId} onClick={() => { onNavigate(instructorCourseDetailPath(courseId, { tab: 'schedule', from: 'courses', childId: swimmer.childId })); window.scrollTo(0, 0) }} className="inline-flex min-h-11 items-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-primary hover:bg-primary/5">

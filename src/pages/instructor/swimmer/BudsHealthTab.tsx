@@ -58,7 +58,7 @@ export function BudsHealthTab({ childId, todayFitness, healthDays, onOpenSubmiss
     <div className="flex flex-col gap-4">
       <section
         aria-label="Today's status"
-        className={cn('flex items-start gap-4 rounded-2xl p-4 sm:p-5 shadow-sm', bannerStyle)}
+        className={cn('flex items-start gap-4 rounded-2xl p-card-padding', bannerStyle)}
       >
         <MaterialIcon name={clearance?.icon ?? 'event_available'} size={32} className="shrink-0" />
         <div className="min-w-0">
@@ -74,8 +74,8 @@ export function BudsHealthTab({ childId, todayFitness, healthDays, onOpenSubmiss
 
       <BudsReportExportCard childId={childId} />
 
-      <section aria-labelledby="intake-logs-title" className="rounded-2xl border border-slate-100 bg-white shadow-sm">
-        <div className="flex items-center justify-between gap-2 px-5 pt-5">
+      <section aria-labelledby="intake-logs-title" className="flat-section">
+        <div className="flex items-center justify-between gap-2">
           <h2 id="intake-logs-title" className="text-lg font-bold text-slate-900">
             Recent intake logs
           </h2>
@@ -83,12 +83,12 @@ export function BudsHealthTab({ childId, todayFitness, healthDays, onOpenSubmiss
         </div>
 
         {healthDays.length === 0 ? (
-          <p className="px-5 pb-5 pt-2 text-sm text-slate-500">No daily check-ins yet.</p>
+          <p className="pt-2 text-sm text-slate-500">No daily check-ins yet.</p>
         ) : (
           <>
             <div
               aria-hidden
-              className="mt-4 hidden grid-cols-[minmax(0,1.6fr)_1fr_1fr_minmax(0,1.4fr)_auto] gap-3 border-y border-slate-100 bg-slate-50 px-5 py-2 text-xs font-semibold text-slate-500 sm:grid"
+              className="mt-4 hidden grid-cols-[minmax(0,1.6fr)_1fr_1fr_minmax(0,1.4fr)_auto] gap-3 border-b border-slate-200 py-2 text-xs font-semibold text-slate-500 sm:grid"
             >
               <span>Date</span>
               <span>Sleep</span>
@@ -96,7 +96,7 @@ export function BudsHealthTab({ childId, todayFitness, healthDays, onOpenSubmiss
               <span>Status</span>
               <span className="w-12" />
             </div>
-            <ul className="mt-3 divide-y divide-slate-100 border-t border-slate-100 sm:mt-0 sm:border-t-0">
+            <ul className="mt-2 divide-y divide-slate-100 sm:mt-0">
               {healthDays.map((day) => {
                 const flags = dayFlags(day)
                 const flagged = flags.length > 0
@@ -105,7 +105,7 @@ export function BudsHealthTab({ childId, todayFitness, healthDays, onOpenSubmiss
                     <button
                       type="button"
                       onClick={() => onOpenSubmission(day.submissionId)}
-                      className="grid w-full grid-cols-2 items-center gap-x-3 gap-y-1.5 px-5 py-3 text-left hover:bg-slate-50 sm:grid-cols-[minmax(0,1.6fr)_1fr_1fr_minmax(0,1.4fr)_auto]"
+                      className="grid w-full grid-cols-2 items-center gap-x-3 gap-y-1.5 py-3 text-left hover:bg-slate-50 sm:grid-cols-[minmax(0,1.6fr)_1fr_1fr_minmax(0,1.4fr)_auto]"
                     >
                       <span className="min-w-0">
                         <span className="block truncate font-semibold text-slate-900">{dayLabel(day.date)}</span>

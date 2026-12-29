@@ -170,7 +170,7 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
           </Button>
         </div>
       ) : (
-        <div className="flex flex-col gap-5 pb-10 pt-5">
+        <div className="flex flex-col gap-6 pb-10 pt-5">
           {match.kids.length > 1 ? (
             <nav aria-label="Students in this course" className="flex flex-wrap gap-2">
               {match.kids.map(kid => (
@@ -196,10 +196,10 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
               title={PAYMENTS_DEMO ? 'Price' : 'Pay your instructor'}
               description={PAYMENTS_DEMO ? undefined : `Pay ${match.enrollment.instructorName || 'your instructor'} directly using their payment details.`}
             />
-            <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+            <div className="flex flex-col gap-4">
               <div className="flex flex-col gap-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-surface-container text-primary">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-container text-primary">
                     <MaterialIcon name="attach_money" size={22} />
                   </div>
                   <div className="min-w-0">
@@ -215,7 +215,7 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
               </div>
 
               {PAYMENTS_DEMO ? (
-                <TestPaymentNotice>No real money is due. Any payment you make in the app is a test.</TestPaymentNotice>
+                <TestPaymentNotice>No real money is due.</TestPaymentNotice>
               ) : paymentLoading ? (
                 <SkeletonRows count={1} label="Loading payment options…" />
               ) : paymentError ? (
@@ -275,7 +275,7 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
                 <Badge tone={signedCount === forms.length ? 'success' : 'warning'}>{signedCount} of {forms.length} signed</Badge>
               ) : null}
             />
-            <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+            <div className="flat-list">
               {formsError ? (
                 <div role="alert" className="grid justify-items-start gap-2">
                   <p className="text-body-sm text-error">Couldn’t load the forms for this course.</p>
@@ -287,7 +287,7 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
                 <p className="text-body-sm text-on-surface-variant">No forms to sign for this course.</p>
               ) : (
                 forms.map((form) => (
-                  <div key={form.templateId} className="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-low p-3">
+                  <div key={form.templateId} className="flex items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
                       <div
                         className={cn(
@@ -317,19 +317,19 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
           </section>
 
           <section className="flex flex-col gap-3">
-            <SectionHeader title="Course details" description="Instructor, location, and season." />
-            <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+            <SectionHeader title="Course details" />
+            <div>
               <div className="flex items-center gap-3">
                   <ProfileAvatar name={match.enrollment.instructorName ?? 'Instructor'} size="lg" />
                 <div>
-                  <h4 className="text-headline-sm text-on-surface">{match.enrollment.instructorName?.trim() || 'Instructor'}</h4>
-                  <p className="text-body-sm text-on-surface-variant">Lead instructor</p>
+                  <h4 className="text-label-lg text-on-surface">{match.enrollment.instructorName?.trim() || 'Instructor'}</h4>
+                  <p className="text-body-sm text-on-surface-variant">Instructor</p>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-              <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-surface-container text-primary">
+            <div className="flat-row flex items-start gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-container text-primary">
                 <MaterialIcon name="location_on" size={24} />
               </div>
               <div>
@@ -340,8 +340,8 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
               </div>
             </div>
 
-            <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-              <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-secondary-container/50 text-secondary">
+            <div className="flat-row flex items-start gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-container text-primary">
                 <MaterialIcon name="date_range" size={24} />
               </div>
               <div className="min-w-0 flex-1">
@@ -356,19 +356,18 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
                 <p className="text-body-md text-on-surface-variant">{season?.replace(/^Season:\s*/, '') || 'Season dates not set'}</p>
                 {progress ? (
                   <>
-                    <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-surface-container">
+                    <div role="progressbar" aria-label="Season progress" aria-valuenow={progress.percent} className="mt-2.5 h-2 overflow-hidden rounded-full bg-surface-container">
                       <div className="h-full rounded-full bg-secondary" style={{ width: `${progress.percent}%` }} />
                     </div>
-                    <p className="mt-1.5 text-body-sm font-semibold text-secondary">{progress.percent}% of the season</p>
                   </>
                 ) : null}
               </div>
             </div>
 
             {courseCode ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+              <div className="flat-row flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-surface-container text-primary">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-container text-primary">
                     <MaterialIcon name="tag" size={22} />
                   </div>
                   <div className="min-w-0">
