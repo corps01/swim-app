@@ -29,12 +29,12 @@ export function InstructorPaymentProviderPage() {
 }
 
 const sellerMessages: Record<SellerConnection['state'],string> = {
-  setup: 'The platform administrator needs to configure the PayPal test Platform app first.',
-  disconnected: 'Connect your PayPal test business account to test booking payments.',
+  setup: 'The platform administrator needs to set up PayPal first.',
+  disconnected: 'Connect your PayPal business account to take booking payments.',
   pending: 'Complete setup in PayPal, then return here and check your connection.',
   restricted: 'PayPal has not confirmed your payment permissions. Check your business account and email confirmation in PayPal.',
-  duplicate: 'This test account is already linked to another instructor.',
-  connected: 'Your business account is ready to receive test payments for bookings.',
+  duplicate: 'This account is already linked to another instructor.',
+  connected: 'Your business account is ready to receive payments for bookings.',
   unavailable: 'PayPal could not confirm the connection. Check the Platform app settings and try again.',
 }
 
@@ -89,9 +89,7 @@ function PayPalSellerPanel() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-xl font-bold tracking-tight text-primary">PayPal</h2>
-              <span className="rounded-full bg-sky-100 px-2.5 py-1 text-xs font-bold text-sky-900">Test only</span>
             </div>
-            <p className="mt-1 text-sm text-slate-600">Test payments only. No real money moves.</p>
           </div>
         </header>
 
@@ -120,7 +118,7 @@ function PayPalSellerPanel() {
               </div>
               <label className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-slate-700">
                 <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-primary" checked={consent} disabled={loading} onChange={e => setConsent(e.target.checked)} />
-                I agree to share my account connection details with PayPal and authorize {APP_NAME} to process test booking payments on my behalf.
+                I agree to share my account connection details with PayPal and authorize {APP_NAME} to process booking payments on my behalf.
               </label>
             </>
           )}

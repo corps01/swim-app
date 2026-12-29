@@ -1,4 +1,3 @@
-import { PAYMENTS_DEMO } from '../../lib/paymentMode'
 import { useState, type ReactNode } from 'react'
 import type { Booking, Payment } from '../../lib/api/paypal'
 import { providerName } from '../../lib/api/checkout'
@@ -44,7 +43,7 @@ export function InstructorRevenue({ payments, bookings, open, plans, refresh, up
     <div className={plans ? 'grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}>
       <section className="flex min-w-0 flex-col gap-4">
         <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0"><h2 className="text-xl font-bold tracking-tight sm:text-2xl">{PAYMENTS_DEMO ? 'Test payments (USD)' : <>Revenue &amp; payouts (USD)</>}</h2>
+          <div className="min-w-0"><h2 className="text-xl font-bold tracking-tight sm:text-2xl">Revenue &amp; payouts (USD)</h2>
             <p className="text-sm text-slate-600">All bookings across your courses</p></div>
           <button disabled={refreshing} onClick={refresh} className="-mr-2 flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-sm font-bold text-sky-800 hover:bg-sky-50">
             <MaterialIcon name="refresh" size={18}/>{refreshing ? 'Refreshing…' : 'Refresh'}
@@ -52,7 +51,7 @@ export function InstructorRevenue({ payments, bookings, open, plans, refresh, up
         </div>
         <dl className="grid grid-cols-2 gap-3">
           {[
-            [PAYMENTS_DEMO ? 'Test net earnings' : 'Net earnings', net, 'After fees and refunds', 'col-span-2 bg-primary text-white'],
+            ['Net earnings', net, 'After fees and refunds', 'col-span-2 bg-primary text-white'],
             ['Total gross volume', amount(cents('gross_amount') / 100), captured.length + (captured.length === 1 ? ' payment' : ' payments'), 'bg-surface-dim'],
             ['Pending / unpaid', pending + unpaid, pending + ' in review · ' + unpaid + ' unpaid', 'bg-surface-dim'],
             ['Provider fees', fees, null, 'bg-surface-dim'],

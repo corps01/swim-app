@@ -8,7 +8,6 @@ import { PaymentProviderList } from '../../components/payments/PaymentProviderLi
 import { billingEnrollmentPath, instructorEditCoursePath,
   INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH, INSTRUCTOR_PAYMENT_SETTINGS_PATH, INSTRUCTOR_PAYMENT_REPORTS_PATH } from '../../lib/appNavigation'
 import { effectiveCurrency, effectivePrice, money, type BillingWorkspace } from '../../lib/billing'
-import { TestPaymentNotice } from '../../components/payments/TestPaymentNotice'
 import { CoursePaymentWorkspace } from './CoursePaymentWorkspace'
 
 type Totals = Map<string, { expected: number; confirmed: number; recorded: number }>
@@ -44,7 +43,6 @@ function SessionPlans({ totals, loading, error, reload }: Pick<Props,'totals'|'l
 export function InstructorPaymentCenter({instructorId, rows, totals, loading, error, reload}: Props) {
   const { navigate } = useAppPath()
   return <div className="mx-auto grid w-full min-w-0 max-w-7xl grid-cols-1 gap-8 overflow-x-hidden bg-surface break-words font-sans text-ocean-navy sm:gap-10">
-    <TestPaymentNotice>No real money moves. Amounts here are test bookings, not earnings.</TestPaymentNotice>
     <section className="min-w-0"><PaymentProviderList/></section>
     <BookingLedger onRefresh={reload} plans={<SessionPlans totals={totals} loading={loading} error={error} reload={reload}/>}/>
     <section className="grid min-w-0 gap-6" aria-labelledby="studio-billing-heading">

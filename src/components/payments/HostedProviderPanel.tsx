@@ -12,13 +12,14 @@ const icons = { stripe: 'credit_card', square: 'storefront' }
 function copy(provider: HostedProvider): Record<HostedConnection['state'], [string, string]> {
   const name = providerName(provider)
   return {
-    setup: [`${name} isn’t available yet`, `The ${APP_NAME} team still has to add its ${name} test account. There is nothing for you to do.`],
+    setup: [`${name} isn’t available yet`, `The ${APP_NAME} team still has to set up ${name}. There is nothing for you to do.`],
     disconnected: ['Connect your account', provider === 'stripe'
-      ? 'Stripe will ask you to sign in or create an account. Use made-up business details in this demo.'
+      ? 'Stripe will ask you to sign in or create an account.'
       : 'Open your Square test account in another tab first, then connect it here.'],
     pending: [`Finish setup in ${name}`, `${name} still needs some details before you can take payments.`],
-    restricted: ['Your account needs attention', provider === 'stripe'
-      ? 'Stripe has your details but card payments are not on yet. Open Stripe to see what is missing.'
+    // For Stripe this means nothing is waiting on the instructor.
+    restricted: [provider === 'stripe' ? 'Stripe is checking your details' : 'Your account needs attention', provider === 'stripe'
+      ? 'This usually takes a few minutes. Check the connection again soon, or open Stripe if it doesn’t change.'
       : 'Square did not confirm an active US location that can take cards. Check the account, or disconnect and use another one.'],
     connected: ['Account connected', `Families can pay for bookings with ${name}.`],
     duplicate: ['Account already in use', `This ${name} account is connected to another instructor. Connect a different one.`],
@@ -94,7 +95,6 @@ export function HostedProviderPanel({ provider }: { provider: HostedProvider }) 
         <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary text-white"><MaterialIcon name={icons[provider]} size={25} /></span>
         <div className="min-w-0">
           <h2 className="text-xl font-bold tracking-tight text-primary">{name}</h2>
-          <p className="text-sm text-slate-600">Test payments only. No real money moves.</p>
         </div>
       </header>
       <div className="grid gap-5 pt-5">
@@ -108,7 +108,7 @@ export function HostedProviderPanel({ provider }: { provider: HostedProvider }) 
         </div>}
         {canStart && <label className="flex cursor-pointer items-start gap-3 text-sm leading-6 text-slate-700">
           <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-primary" checked={consent} disabled={busy} onChange={e => setConsent(e.target.checked)} />
-          I allow {APP_NAME} to create test checkouts, read their payments and refund a payment for a booking that has closed.
+          I allow {APP_NAME} to create checkouts, read their payments and refund a payment for a booking that has closed.
         </label>}
         {result && <div className="grid gap-2">
           {canStart && <Button fullWidth disabled={busy || !consent} onClick={() => void start()}>{busy ? `Opening ${name}…` : `Continue to ${name}`}</Button>}

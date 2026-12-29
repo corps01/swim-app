@@ -47,7 +47,7 @@ export async function paypalOrder(bookingRequestId:string,merchantId:string|null
 export async function paypalConfig(bookingRequestId:string){
   const {data,error}=await getSupabaseClient().functions.invoke('paypal-create-order',{body:{config:true,bookingRequestId}})
   if(data?.state==='seller_unavailable') throw new Error('The instructor needs to finish connecting PayPal before checkout.')
-  if(error || !data?.clientId) throw new Error('Could not load PayPal test settings. Reload checkout or contact your instructor.')
+  if(error || !data?.clientId) throw new Error('Could not load PayPal settings. Reload checkout or contact your instructor.')
   return data as {clientId:string;merchantId:string|null;bnCode?:string}
 }
 

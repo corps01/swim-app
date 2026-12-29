@@ -8,9 +8,11 @@ Rules use **MUST** / **NEVER** / **PREFER**. Every rule carries a *why* — a ru
 
 ## Project card
 
-- **Flat layout (2026-12-29):** Bordered and nested cards became flat sections and divided rows on both roles’ screens, with shorter copy. Local only; checked at phone and desktop width with synthetic data. Rules: [DESIGN_PRINCIPLES.md](docs/DESIGN_PRINCIPLES.md).
+- **Flat layout (2026-12-29):** Bordered and nested cards became flat sections and divided rows on both roles’ screens, with shorter copy. Live December 29; checked at phone and desktop width with synthetic data. Rules: [DESIGN_PRINCIPLES.md](docs/DESIGN_PRINCIPLES.md).
 
-- **Stripe and Square (2026-12-29):** Test checkout sits beside PayPal, with one account per instructor and the provider's own payment page. Migration 61, four new functions and the PayPal function update are live. Sandbox accounts, webhooks and test keys are set up, and the new functions use their own access checks. The client is not released and no real test payment has run. The Stripe platform account is in Mexico, so connecting US instructors needs checking. Setup: [docs/sql/README.md](docs/sql/README.md#stripe-and-square-test-checkout).
+- **Stripe and Square (2026-12-29):** Test checkout sits beside PayPal, with one account per instructor and the provider's own payment page. Migration 61, four new functions and the PayPal function update are live. Sandbox accounts, webhooks and test keys are set up, and the new functions use their own access checks. The client is live. Stripe and Square are connected for one test instructor. A real test payment with each provider remains open. Setup: [docs/sql/README.md](docs/sql/README.md#stripe-and-square-test-checkout).
+
+- **Sign-in artwork (2026-12-28):** Deep Goal sign-in and sign-up use the client’s pool artwork in a responsive side-by-side or stacked layout. Vercel deployed commit `6399c7f`. Both image sizes were verified on the production domain.
 
 - **Deep Goal design system (2026-12-28):** The product name is Deep Goal. The [shared palette and component rules](docs/design_system.md) keep Plus Jakarta Sans and the existing type scale. Course and family student records have labeled editing actions and desktop context menus. Settings opens grouped destinations directly. All 40 [interface audit](docs/DEEP_GOAL_INTERFACE_AUDIT.md) improvements are implemented locally across two passes. Native device and production checks remain open.
 
@@ -30,7 +32,7 @@ Rules use **MUST** / **NEVER** / **PREFER**. Every rule carries a *why* — a ru
 
 - **Feature audit (2026-12-28):** [FEATURES.md](docs/FEATURES.md) lists every feature with its status and the requests not built. The completion pass and migration 59 are live. Shared instructor links work for signed-out visitors. Signed-in live review remains open.
 
-- **Demo launch (2026-12-28):** The first release is a [free demo](docs/DECISIONS.md) with open signup and PayPal sandbox payments. `PAYMENTS_DEMO` in `src/lib/paymentMode.ts` controls the notices and hides instructor payment links from families. Google and Facebook sign-in are hidden until enabled in Supabase Auth. The demo client went live December 28 and is free of admin keys. The user reports the leaked keys were replaced. Confirming the old keys are disabled, migration 54 and a hosted walkthrough remain open.
+- **Demo launch (2026-12-28):** The first release is a [free demo](docs/DECISIONS.md) with open signup and PayPal sandbox payments. `PAYMENTS_DEMO` in `src/lib/paymentMode.ts` titles receipts “Test receipt” and hides instructor payment links from families. Demo notices were removed at the client’s request on December 29. Google and Facebook sign-in are hidden until enabled in Supabase Auth. The demo client went live December 28 and is free of admin keys. The user reports the leaked keys were replaced. Confirming the old keys are disabled, migration 54 and a hosted walkthrough remain open.
 
 - **Lint (2026-12-17):** Cleared the 82 Oxlint warnings without changing rule configuration. Production build and Android sync completed. Synthetic browser checks covered Course draft restoration and account switching. Full manual review remains open.
 

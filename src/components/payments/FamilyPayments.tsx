@@ -7,13 +7,11 @@ import { money } from '../../lib/billing'
 import { placeLabel } from '../../lib/directions'
 import { addMinutesToClock, formatTimeRange12h, weekdayLong } from '../../lib/courseSchedule'
 import { formatDateOnlyForDisplay } from '../../lib/dateOnly'
-import { PAYMENTS_DEMO } from '../../lib/paymentMode'
 import { EmptyState, MaterialIcon, ProfileAvatar } from '../ui'
-import { TestPaymentNotice } from './TestPaymentNotice'
 import { ActionButton as Button } from '../ui/ActionButton'
 
 const usd = (value: number) => money(value, 'USD')
-const payLabel = PAYMENTS_DEMO ? 'Make test payment' : 'Pay now'
+const payLabel = 'Pay now'
 const heading = 'text-xl font-bold tracking-tight sm:text-2xl'
 const badges = {
   'Ready to pay': 'bg-amber-50 text-amber-950',
@@ -78,12 +76,11 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
       .join(' ').toLowerCase().includes(term))
 
   return <>
-    <TestPaymentNotice />
     <div className="grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <section className="grid min-w-0 gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div><h2 className={heading}>Family payments</h2>
-            <p className="text-sm text-slate-600">Test amounts in USD</p></div>
+            <p className="text-sm text-slate-600">Amounts in USD</p></div>
           <button disabled={refreshing} onClick={refresh} className="-mr-2 flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-sm font-bold text-sky-800 hover:bg-sky-50">
             <MaterialIcon name="refresh" size={18}/>{refreshing ? 'Refreshing…' : 'Refresh'}
           </button>
@@ -100,7 +97,7 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
               }}>Review bookings</Button>}
           </div>
           {[
-            [PAYMENTS_DEMO ? 'Test total paid' : 'Total paid',usd(paid / 100),'bg-surface-dim'],
+            ['Total paid',usd(paid / 100),'bg-surface-dim'],
             ['In review',rows.filter(r=>r.status==='In review').length,'bg-surface-dim'],
             ['Refunded',usd(refunded / 100),'bg-surface-dim'],
             ['Processing',rows.filter(r=>r.status==='Processing').length,'bg-surface-dim'],

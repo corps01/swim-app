@@ -119,7 +119,7 @@ function SessionRow({ session: s, status, onOpen, onAssign, onReview, onChange, 
   function studentRow(student: (typeof students)[number]) {
     const reminder = status.reminders.find(r => r.courseId === s.courseId && r.childId === student.childId && r.date === s.date)
     const budsState = !ready.due ? { label: 'Due on Session day', tone: 'neutral' as const }
-      : !student.budsRequired ? { label: 'Not assigned', tone: 'neutral' as const }
+      : !student.budsRequired ? { label: 'No check-in', tone: 'neutral' as const }
         : student.hasHealthAlert ? { label: 'Needs review', tone: 'danger' as const }
           : student.budsMissing ? { label: 'Check-in missing', tone: 'warning' as const }
             : { label: 'Check-in received', tone: 'success' as const }

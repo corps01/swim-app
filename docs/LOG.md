@@ -4,7 +4,23 @@
 
 - Added instructor connections, hosted card checkout, signed webhooks and shared receipts for Stripe and Square. Removed the old Square mock-up.
 - Ran 23 scenarios through the real function code with stand-in providers: connecting, paying, refunds, duplicate events, switching provider, closed bookings, renewals and access. Checked the screens at phone and desktop width. Build completed. No real provider was contacted.
-- Applied migration 61 to the live project (three existing payments unchanged) and deployed `hosted-checkout`, `payment-accounts`, `stripe-webhook` and `square-webhook`. Later the same day the sandbox accounts, webhooks and test keys were set up, Supabase's JWT gate was turned off for the four functions with the user's approval, and `paypal-create-order` and `paypal-capture-order` were updated. All six refuse unsigned requests. The client is not released and no real test payment has run.
+- Applied migration 61 to the live project (three existing payments unchanged) and deployed `hosted-checkout`, `payment-accounts`, `stripe-webhook` and `square-webhook`. Later the same day the sandbox accounts, webhooks and test keys were set up, Supabase's JWT gate was turned off for the four functions with the user's approval, and `paypal-create-order` and `paypal-capture-order` were updated. All six refuse unsigned requests. The client went live and one test instructor connected Square. Stripe rejected its older account API for new platforms, so account setup now uses Accounts v2. All 23 scenarios were run again and the three affected functions were redeployed. The Mexico-based platform can create US instructor accounts. No real test payment has run.
+- Stripe now reads “Stripe is checking your details” and “In review” while it reviews an instructor. It used to say something was missing. Build completed. Viewed locally with a stand-in reply.
+- Replaced the shared checkbox. It showed a tick when it was empty, including on the booking terms. Viewed locally in both states.
+- Requested two labelled $25 test bookings on the live site for new students “Stripe Test Booking” and “Square Test Booking”. Both were accepted as the instructor and await a test payment.
+- The first real Stripe checkout was refused: API version 2026-12-16 replaced `payment_method_types` with `allowed_payment_method_types`. Checkout also offered pesos to a visitor in Mexico, so Adaptive Pricing is now off and every page charges the booking's USD price. All 23 scenarios were run again and `hosted-checkout` was redeployed. Refused provider requests now log the setting's name.
+- A simulated $25 Square payment completed, but `square-webhook` refused Square's events. The saved Square signature key has the same fingerprint as the Stripe webhook secret, so the user saved the right one. Square's next retry was accepted and the booking turned to paid with receipt RCP-20261229-000003, without anyone returning to the app.
+- Stripe's page also showed a Bank option through Link. It is now hidden and the page shows cards and Apple Pay only.
+- The first Stripe payment page expired before it was paid. Reopening the booking made a new $25 page. No Stripe payment has completed yet.
+- Removed the demo wording from the app at the client's request: notices on sign-up, payments, course, billing and provider pages, plus “test” in payment labels. Receipts keep the short “Test receipt” title. Payments are still test only and families still can't see instructors' own payment links. Build and lint completed. Viewed locally with made-up data.
+- Calendar students in a course without a check-in form now read “No check-in”. “Not assigned” looked like a missing Session time. Not viewed.
+- Account shows “Loading…” until the saved phone number arrives. It briefly said “No number added”. The loaded state was viewed locally.
+- The same test instructor now has Stripe connected on the live site, with card payments and payouts active in Stripe's sandbox. Stripe asked for the last four SSN digits, then the full test number, then a simulated ID check before it turned cards on.
+- Released the changes above to the live site, first on their own and then together with the flat-layout redesign.
+
+## 2026-12-28 — Deep Goal sign-in artwork
+
+- Added the client’s pool artwork to sign-in and sign-up. Desktop frames the full image beside the form and mobile places it above the form. Optimized image sizes keep smaller screens lighter.
 
 ## 2026-12-28 — Interface audit completion
 

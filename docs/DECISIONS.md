@@ -9,6 +9,10 @@ One entry per decision that someone will later ask "why on earth…" about. Not 
 - Status and open tasks do **not** live here; those are rewritten in place in `AGENTS.md`.
 - Only `user decided` lines are binding. Anything marked `[inferred]` was reconstructed by an agent from code/docs and has not been confirmed — correct or delete it.
 
+## 2026-12-29 — No demo wording in the app
+
+`user decided` The client already knows this is a demo, so sign-up and payment screens no longer say so. Receipts keep the short title “Test receipt” so nobody mistakes one for proof of a real payment. Payments remain test only.
+
 ## 2026-12-29 — Add Stripe and Square test checkout
 
 **User decided:** set up Stripe and Square. This supersedes the December 28 note that left Square out of the demo. Live money stays out of scope.
@@ -29,7 +33,7 @@ One entry per decision that someone will later ask "why on earth…" about. Not 
 
 ## 2026-12-28 — Launch as a free demo with test payments
 
-The user chose a demo for testers, with no real families yet. Signup stays open, so anyone with the link can join. The signup form asks for made-up student details. This replaces the earlier plan to limit signup to invited testers. Bookings keep the PayPal sandbox and every payment screen says so. Square and live PayPal are out of scope for this release.
+The user chose a demo for testers, with no real families yet. Signup stays open, so anyone with the link can join. The signup form asks for made-up student details. This replaces the earlier plan to limit signup to invited testers. Bookings keep the PayPal sandbox and every payment screen says so. *(Wording superseded 2026-12-29: no demo notices.)* Square and live PayPal are out of scope for this release.
 
 Instructors' own payment links move real money, so families cannot see them while `PAYMENTS_DEMO` in `src/lib/paymentMode.ts` is true. Saved links are kept. Switching the flag off does not enable live PayPal, which the server functions still refuse.
 

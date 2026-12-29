@@ -6,7 +6,6 @@ import { useAuth } from '../hooks/useAuth'
 import { resendConfirmation } from '../lib/api/auth'
 import { cn } from '../lib/cn'
 import type { UserRole } from '../types/database'
-import { TestPaymentNotice } from './payments/TestPaymentNotice'
 import { Button, Input } from './ui'
 
 // Google and Facebook are off in Supabase Auth. Enable both there before turning this on.
@@ -215,12 +214,6 @@ export function AuthForm() {
                 Instructor
               </button>
             </div>
-          ) : null}
-
-          {signingUp ? (
-            <TestPaymentNotice title="This is a demo">
-              Use made-up student names, birth dates, health answers and photos. Payments are tests, and no real money moves.
-            </TestPaymentNotice>
           ) : null}
 
           {signingUp ? (

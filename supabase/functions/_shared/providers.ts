@@ -33,20 +33,23 @@ async function read(provider: string, response: Response) {
   const data = await response.json().catch(() => ({}))
   if (response.ok) return data
   const code = data.error?.code ?? data.error?.type ?? data.errors?.[0]?.code ?? data.type ?? 'unknown'
-  console.error(provider, response.status, code)
+  console.error(provider, response.status, code, data.error?.param ?? data.errors?.[0]?.field ?? '')
   throw new ProviderError(String(code), response.status)
 }
 
-export async function stripe(path: string, options: { account?: string; body?: Record<string, string>; key?: string } = {}) {
+export async function stripe(path: string, options: { account?: string; body?: Record<string, unknown>; key?: string } = {}) {
   if (!configured('stripe')) throw new Error('Stripe test mode is not configured')
+  // Stripe's v2 endpoints take JSON, v1 takes form fields.
+  const v2 = path.startsWith('/v2/')
   return read('Stripe', await fetch('https://api.stripe.com' + path, {
     method: options.body ? 'POST' : 'GET',
     headers: {
       Authorization: 'Bearer ' + secret('STRIPE_TEST_SECRET_KEY').trim(), 'Stripe-Version': STRIPE_VERSION,
+      ...(v2 && options.body ? { 'Content-Type': 'application/json' } : {}),
       ...(options.account ? { 'Stripe-Account': options.account } : {}),
       ...(options.key ? { 'Idempotency-Key': options.key } : {}),
     },
-    body: options.body && new URLSearchParams(options.body),
+    body: options.body && (v2 ? JSON.stringify(options.body) : new URLSearchParams(options.body as Record<string, string>)),
   }))
 }
 
@@ -126,21 +129,25 @@ export async function startConnection(provider: HostedProvider, user: { id: stri
   const page = origin + '/instructor/payments/providers'
   if (provider === 'stripe') {
     if (!row.account_id) {
-      const account = await stripe('/v1/accounts', {
-        key: 'account-' + user.id,
+      const account = await stripe('/v2/core/accounts', {
+        key: 'account-v2-' + user.id,
         body: {
-          country: 'US', 'controller[stripe_dashboard][type]': 'full', 'controller[fees][payer]': 'account',
-          'controller[losses][payments]': 'stripe', 'controller[requirement_collection]': 'stripe',
-          'capabilities[card_payments][requested]': 'true', 'capabilities[transfers][requested]': 'true',
-          'metadata[instructor_id]': user.id,
+          // The instructor owns the account, pays Stripe's fees and uses Stripe's own dashboard.
+          dashboard: 'full', identity: { country: 'US' },
+          configuration: { merchant: { capabilities: { card_payments: { requested: true } } } },
+          defaults: { responsibilities: { fees_collector: 'stripe', losses_collector: 'stripe' } },
+          metadata: { instructor_id: user.id },
         },
       })
       await change(row, { account_id: account.id })
     }
-    const link = await stripe('/v1/account_links', {
+    const link = await stripe('/v2/core/account_links', {
       body: {
-        account: row.account_id, type: 'account_onboarding',
-        refresh_url: page + '?provider=stripe', return_url: page + '?provider=stripe',
+        account: row.account_id,
+        use_case: {
+          type: 'account_onboarding',
+          account_onboarding: { refresh_url: page + '?provider=stripe', return_url: page + '?provider=stripe' },
+        },
       },
     })
     return link.url as string
@@ -178,9 +185,11 @@ export async function verifyConnection(row: Connection | null): Promise<'disconn
   let ready = false, started = true
   try {
     if (row.provider === 'stripe') {
-      const account = await stripe('/v1/accounts/' + encodeURIComponent(row.account_id))
-      ready = account.charges_enabled === true
-      started = account.details_submitted === true
+      const account = await stripe('/v2/core/accounts/' + encodeURIComponent(row.account_id) +
+        '?include[0]=configuration.merchant&include[1]=requirements')
+      ready = account.closed !== true && account.configuration?.merchant?.capabilities?.card_payments?.status === 'active'
+      // Anything Stripe still needs from the instructor means setup is not finished.
+      started = !(account.requirements?.entries ?? []).some((entry: { awaiting_action_from?: string }) => entry.awaiting_action_from === 'user')
     } else {
       const { locations = [] } = await square('/v2/locations', await squareToken(row))
       const usable = locations.filter((place: { status: string; currency: string; capabilities?: string[] }) =>
@@ -234,11 +243,15 @@ export async function openCheckout(payment: Attempt, returnUrl: string): Promise
   const name = Array.from(payment.snapshot.course + ' · ' + payment.snapshot.swimmer).slice(0, 120).join('')
   if (payment.provider === 'stripe') {
     const session = await stripe('/v1/checkout/sessions', {
-      account: payment.provider_account_id, key: 'checkout-' + payment.id,
+      account: payment.provider_account_id, key: 'checkout-v2-' + payment.id,
       body: {
-        mode: 'payment', 'payment_method_types[0]': 'card',
+        mode: 'payment', 'allowed_payment_method_types[0]': 'card',
         'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'usd',
         'line_items[0][price_data][unit_amount]': String(cents), 'line_items[0][price_data][product_data][name]': name,
+        // Without this Stripe offers to charge in the visitor's own currency. Prices and receipts are in USD.
+        'adaptive_pricing[enabled]': 'false',
+        // Link adds a Bank option even when only cards are allowed.
+        'wallet_options[link][display]': 'never',
         client_reference_id: payment.id, 'metadata[booking]': payment.booking_request_id,
         'payment_intent_data[metadata][payment]': payment.id, 'payment_intent_data[metadata][booking]': payment.booking_request_id,
         // Settle immediately so the fee is known when the payment is confirmed.

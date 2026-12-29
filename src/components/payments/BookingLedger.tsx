@@ -18,7 +18,6 @@ import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import { PAYMENTS_DEMO } from '../../lib/paymentMode'
 import { CheckoutOptions } from './CheckoutOptions'
 import { providerName } from '../../lib/api/checkout'
-import { TestPaymentNotice } from './TestPaymentNotice'
 
 const usd=(value:number|null)=>value==null?'—':money(value,'USD')
 const time=(day:number,start:string,minutes:number)=>weekdayLong(day)+'s · '+formatTimeRange12h(start,addMinutesToClock(start,minutes) || start)
@@ -46,7 +45,6 @@ function Receipt({payment:p}:{payment:Payment}){
   ]
   return <article id="paypal-receipt" className="grid gap-4 break-words">
     <style>{'@media print { body * {visibility:hidden} #paypal-receipt,#paypal-receipt * {visibility:visible} #paypal-receipt {position:absolute;inset:0;display:block} #paypal-receipt button {display:none} }'}</style>
-    <TestPaymentNotice>Test receipt. No real money was charged, and this is not proof of payment.</TestPaymentNotice>
     <header className="flex flex-wrap items-baseline justify-between gap-2">
       <h2 className="text-lg font-bold">{PAYMENTS_DEMO ? 'Test receipt' : 'Receipt'} {p.receipt_number}</h2>
       <strong className="text-2xl tabular-nums">{usd(p.gross_amount)}</strong>
@@ -153,7 +151,7 @@ export function BookingLedger({course,plans,openOnly=false,onRefresh}:{course?:s
           :b.details.price===0?['success','Confirmed','The place is booked. There is nothing to pay.']
           :processing?['primary','Payment processing','This payment is still being confirmed. Refresh in a moment before trying again.']
           :b.payment_status==='failed'?['danger','Payment failed','The payment didn’t go through. You can try again.']
-          :['success','Approved',PAYMENTS_DEMO?'The place is yours. Make a test payment to finish the demo booking.':'The place is yours. Pay now to finish the booking.']
+          :['success','Approved','The place is yours. Pay now to finish the booking.']
         return <article key={b.id} className="flat-section grid min-w-0 gap-4 break-words">
           <header className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0"><h3 className="text-lg font-bold">{b.details.course}</h3>
@@ -172,11 +170,10 @@ export function BookingLedger({course,plans,openOnly=false,onRefresh}:{course?:s
           {closed && <Button variant="secondary" onClick={()=>navigate(parentEnrollPath())}>Choose another time</Button>}
           {paid?<Button variant="secondary" onClick={()=>show('receipt',paid.id)}>View receipt</Button> :
             due(b) && !processing && (focus===b.id ? <>
-              <TestPaymentNotice />
               {b.waivers_acknowledged?.booking_policy_v1 === true
                 ? <CheckoutOptions booking={b.id} onPaid={p=>{save(p);show('receipt',p.id)}}/>
                 : <PolicyReview booking={b.id} reload={()=>refresh(v=>v+1)}/>}
-            </>:<Button onClick={()=>navigate(bookingPaymentPath(b.id))}>{PAYMENTS_DEMO ? 'Make test payment' : 'Pay now'} · {usd(b.details.price)}</Button>)}
+            </>:<Button onClick={()=>navigate(bookingPaymentPath(b.id))}>Pay now · {usd(b.details.price)}</Button>)}
           {focus && !closed && <Button variant="ghost" onClick={()=>navigate(PARENT_BOOKINGS_PATH)}>See all my bookings</Button>}
         </article>
       })}
