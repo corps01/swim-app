@@ -231,3 +231,12 @@ Apply [49](../../supabase/migrations/20261216000900_49_in_app_events.sql) after 
 [59](../../supabase/migrations/20261228000100_59_public_page_and_private_notes.sql) requires 53. It restores the public instructor page for signed-out visitors, removes course codes from that page and adds instructor-only student notes. Safe to replay. Replaying 24 afterwards undoes the page repair, so run 59 again.
 
 [60](../../supabase/migrations/20261228000200_60_student_next_session.sql) requires 33 and the private schema from 34. A booking's next Session and its cancellation cutoff now follow the student's own weekly time, with cancelled and shifted days applied. `get_my_course_bookings` also returns the course time zone. Live December 28. Safe to replay. Replaying 33 afterwards undoes it, so run 60 again.
+
+### Stripe and Square test checkout
+
+Apply [61](../../supabase/migrations/20261229000100_61_stripe_square_checkout.sql) after 45, before deploying the matching client. It adds private `payment_connections`, records each payment's provider and pins its recipient. Safe to replay. Never replay 45 afterwards, because that restores the PayPal-only recipient trigger. Then deploy `payment-accounts`, `hosted-checkout`, `stripe-webhook`, `square-webhook` and the updated `paypal-create-order` and `paypal-capture-order`, all with JWT verification off (they check the user or the provider's signature themselves).
+
+Secrets, test values only: `STRIPE_TEST_SECRET_KEY` and `STRIPE_TEST_WEBHOOK_SECRET`; `SQUARE_SANDBOX_APPLICATION_ID`, `SQUARE_SANDBOX_APPLICATION_SECRET` and `SQUARE_SANDBOX_WEBHOOK_SIGNATURE_KEY`. Optional `APP_ORIGIN` overrides the web address families return to. A live Stripe key is refused. Changing the Square application secret means instructors reconnect.
+
+- Stripe: enable Connect in the sandbox. Add a webhook for **connected accounts** at `/functions/v1/stripe-webhook` with `checkout.session.completed`, `checkout.session.expired`, `charge.updated`, `charge.refunded`, `refund.updated` and `account.updated`.
+- Square: set the sandbox OAuth redirect URL to `https://swim-app-corps01s-projects.vercel.app/instructor/payments/providers`. Add a sandbox webhook at `/functions/v1/square-webhook` with `payment.created`, `payment.updated`, `refund.created`, `refund.updated` and `oauth.authorization.revoked`. The URL must match exactly because it is part of the signature.

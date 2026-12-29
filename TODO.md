@@ -37,7 +37,7 @@ This is the canonical backlog. Track active work here.
 
 - [ ] Make Course pricing, installments, and due dates clear to families.
 - [ ] Make the hosted payment link easy to find during enrollment and verify it on phones.
-- [ ] Connect hosted PayPal and Square checkout and verify provider payment updates.
+- [ ] Release Stripe and Square test checkout, then verify a real sandbox payment and refund with each provider.
 - [ ] Finish invoice and receipt customization, downloads, and payment history.
 
 ## 5. Decide what ships first

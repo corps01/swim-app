@@ -141,7 +141,7 @@ export default function BookingReviewPage() {
             <p className="text-sm text-slate-600"> {waiting ? 'This time is full. Join the waitlist for this weekly Session. If a place opens, we’ll ask if you still want it.' :
               'Your instructor must accept this request to reserve the spot.'}
               {!waiting && slot.waitlist && ' If another student gets the last spot first, we’ll add you to the waitlist.'}
-              {course.price > 0 && (PAYMENTS_DEMO ? ' After acceptance you can try a test payment. No real money moves.' : ' PayPal checkout opens after acceptance. Nothing is charged now.')}</p>
+              {course.price > 0 && (PAYMENTS_DEMO ? ' After acceptance you can try a test payment. No real money moves.' : ' Checkout opens after acceptance. Nothing is charged now.')}</p>
             {problem && <AlertMessage>{problem}</AlertMessage>}
             <Button type="submit" fullWidth disabled={busy || !preview.ready || !accepted || (!isNew && !student)}>
               {busy ? 'Sending request…' : waiting ? 'Join waitlist' : 'Request booking'}

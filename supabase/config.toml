@@ -29,3 +29,16 @@ verify_jwt = false
 # Requires the private scheduler secret. No request-supplied recipients or payloads.
 [functions.notification-worker]
 verify_jwt = false
+
+# Stripe and Square. The first two check the signed-in user, the webhooks check the provider's signature.
+[functions.payment-accounts]
+verify_jwt = false
+
+[functions.hosted-checkout]
+verify_jwt = false
+
+[functions.stripe-webhook]
+verify_jwt = false
+
+[functions.square-webhook]
+verify_jwt = false

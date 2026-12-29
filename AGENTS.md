@@ -8,6 +8,8 @@ Rules use **MUST** / **NEVER** / **PREFER**. Every rule carries a *why* — a ru
 
 ## Project card
 
+- **Stripe and Square (2026-12-29):** Test checkout sits beside PayPal, with one account per instructor and the provider's own payment page. Migration 61, four new functions and the PayPal function update are live. Sandbox accounts, webhooks and test keys are set up, and the new functions use their own access checks. The client is not released and no real test payment has run. The Stripe platform account is in Mexico, so connecting US instructors needs checking. Setup: [docs/sql/README.md](docs/sql/README.md#stripe-and-square-test-checkout).
+
 - **Deep Goal design system (2026-12-28):** The product name is Deep Goal. The [shared palette and component rules](docs/design_system.md) keep Plus Jakarta Sans and the existing type scale. Course and family student records have labeled editing actions and desktop context menus. Settings opens grouped destinations directly. All 40 [interface audit](docs/DEEP_GOAL_INTERFACE_AUDIT.md) improvements are implemented locally across two passes. Native device and production checks remain open.
 
 - **Navigation (2026-12-28):** Both desktop role headers show breadcrumbs. Phone headers use an iPhone-inspired circular back button and support a left-edge back swipe. Native gesture verification remains open. See [DESIGN_PRINCIPLES.md](docs/DESIGN_PRINCIPLES.md#shell-and-page-top-bar).

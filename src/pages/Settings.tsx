@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Surface } from '@cladd-ui/react'
 import { ParentShell } from '../components/navigation/ParentShell'
 import { InstructorShell } from '../components/navigation/InstructorShell'
-import { instructorPaymentProviderPath, INSTRUCTOR_ACCOUNT_PATH, INSTRUCTOR_BRANDING_PATH, INSTRUCTOR_COURSE_TYPES_PATH, INSTRUCTOR_LOCATIONS_PATH, INSTRUCTOR_PAYMENT_SETTINGS_PATH, INSTRUCTOR_PUBLIC_PAGE_PATH, NOTIFICATION_SETTINGS_PATH, PARENT_ACCOUNT_PATH, PARENT_PAYMENTS_PATH, SETTINGS_PATH } from '../lib/appNavigation'
+import { INSTRUCTOR_PAYMENT_PROVIDERS_PATH, INSTRUCTOR_ACCOUNT_PATH, INSTRUCTOR_BRANDING_PATH, INSTRUCTOR_COURSE_TYPES_PATH, INSTRUCTOR_LOCATIONS_PATH, INSTRUCTOR_PAYMENT_SETTINGS_PATH, INSTRUCTOR_PUBLIC_PAGE_PATH, NOTIFICATION_SETTINGS_PATH, PARENT_ACCOUNT_PATH, PARENT_PAYMENTS_PATH, SETTINGS_PATH } from '../lib/appNavigation'
 import { SettingsToggle } from '../components/settings/SettingsToggle'
 import { AlertMessage, Button, EmptyState, Input, MaterialIcon } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
@@ -29,12 +29,12 @@ const notifications: SettingItem = {
   path: NOTIFICATION_SETTINGS_PATH,
 }
 
-const paypal: SettingItem = {
-  title: 'PayPal connection',
-  description: 'Connect or check your test account',
+const providers: SettingItem = {
+  title: 'Payment connections',
+  description: 'Stripe, Square and PayPal test accounts',
   icon: 'account_balance_wallet',
-  keywords: 'pay pal billing checkout payouts payment provider merchant seller login sign in',
-  path: instructorPaymentProviderPath('paypal'),
+  keywords: 'stripe square card pay pal paypal billing checkout payouts payment provider merchant seller login sign in',
+  path: INSTRUCTOR_PAYMENT_PROVIDERS_PATH,
 }
 
 const SETUP_GROUPS: Record<'teaching' | 'business', { title: string; items: SettingItem[] }> = {
@@ -168,7 +168,7 @@ export function Settings({ onBack }: SettingsProps) {
   const roleCanViewTab = instructor || requestedTab === 'notifications'
   const tab = roleCanViewTab && validTabs.includes(requestedTab as SettingsTab) ? requestedTab as SettingsTab : null
   const groups = [
-    { title: '', items: instructor ? [notifications, paypal] : [notifications] },
+    { title: '', items: instructor ? [notifications, providers] : [notifications] },
     ...(instructor ? Object.values(SETUP_GROUPS) : []),
   ]
   const matchingGroups = groups

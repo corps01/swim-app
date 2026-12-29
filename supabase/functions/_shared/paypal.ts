@@ -1,4 +1,5 @@
 import { validCheckoutBody } from './checkoutBody.ts'
+import { release } from './hosted.ts'
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
 export function secret(key: string) {
@@ -131,10 +132,13 @@ export function checkout(capture: boolean, handler: (api: Provider, payment: any
       })
       if ((merchantId ?? null)!==seller) return json({},409)
       const {data:attempt,error:attemptError}=await db.from('payments')
-        .select('id,paypal_seller_id,capture_started_at,paypal_capture_id').eq('booking_request_id',bookingRequestId)
+        .select('*').eq('booking_request_id',bookingRequestId)
         .in('status',['created','pending']).maybeSingle()
       if (attemptError) throw attemptError
-      if (attempt && attempt.paypal_seller_id!==seller) {
+      if (attempt && attempt.provider!=='paypal') {
+        // Close the Stripe or Square page first, so only one checkout can take money.
+        if (capture || (await release(attempt)).receipt_number) return json({},409)
+      } else if (attempt && attempt.paypal_seller_id!==seller) {
         if (capture || attempt.capture_started_at || attempt.paypal_capture_id) return json({},409)
         const {error:expireError}=await db.from('payments').update({status:'failed'}).eq('id',attempt.id)
           .in('status',['created','pending']).is('capture_started_at',null).is('paypal_capture_id',null).select('id').single()
@@ -145,7 +149,7 @@ export function checkout(capture: boolean, handler: (api: Provider, payment: any
         p_user:user.id,p_booking:bookingRequestId,p_order:capture ? orderId : null,
       })
       if (unavailable || !data) return json({error:'Refresh Payments to check the booking and price.'},409)
-      if (data.paypal_seller_id!==seller || data.paypal_capture_id) return json({},409)
+      if ((data.provider ?? 'paypal')!=='paypal' || data.paypal_seller_id!==seller || data.paypal_capture_id) return json({},409)
       return await handler(api,data)
     } catch {
       return json({error:'PayPal unavailable. Check Payments before retrying.'},502)

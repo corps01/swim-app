@@ -164,7 +164,7 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
       </div>
       {!visible.length && <EmptyState icon="event_available"
         title={rows.length ? 'No matching bookings' : 'No bookings yet'}
-        description={rows.length ? 'Try another search or booking status.' : 'Your booking requests and PayPal receipts will appear here.'}
+        description={rows.length ? 'Try another search or booking status.' : 'Your booking requests and payment receipts will appear here.'}
         action={rows.length
           ? <Button onClick={() => { search(''); setFilter('') }}>Clear filters</Button>
           : <Button onClick={() => navigate(parentEnrollPath())}>Find a course</Button>} />}

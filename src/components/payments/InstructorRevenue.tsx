@@ -1,6 +1,7 @@
 import { PAYMENTS_DEMO } from '../../lib/paymentMode'
 import { useState, type ReactNode } from 'react'
 import type { Booking, Payment } from '../../lib/api/paypal'
+import { providerName } from '../../lib/api/checkout'
 import { formatTime12h, weekdayShort } from '../../lib/courseSchedule'
 import { ActionButton as Button } from '../ui/ActionButton'
 import { EmptyState, MaterialIcon } from '../ui'
@@ -29,21 +30,21 @@ export function InstructorRevenue({ payments, bookings, open, plans, refresh, up
   const cents = (key: 'gross_amount' | 'paypal_fee' | 'net_amount' | 'refunded_amount') =>
     captured.reduce((total, p) => total + Math.round(Number(p[key]) * 100), 0)
   const refunds = cents('refunded_amount')
-  const fees = captured.some(p => p.paypal_fee == null) ? 'Awaiting PayPal' : amount(cents('paypal_fee') / 100)
-  const net = captured.some(p => p.net_amount == null) ? 'Awaiting PayPal' : amount((cents('net_amount') - refunds) / 100)
+  const fees = captured.some(p => p.paypal_fee == null) ? 'Awaiting provider' : amount(cents('paypal_fee') / 100)
+  const net = captured.some(p => p.net_amount == null) ? 'Awaiting provider' : amount((cents('net_amount') - refunds) / 100)
   const pending = bookings.filter(b => b.status === 'pending_review').length
   const unpaid = bookings.filter(b => ['approved','enrolled'].includes(b.status) && b.details.price > 0 &&
     !['paid','refunded'].includes(b.payment_status)).length
   const term = query.trim().toLowerCase()
   const rows = payments.filter(p => (!status || p.status === status) &&
-    [p.receipt_number,p.snapshot.parent,p.snapshot.swimmer,p.snapshot.course,p.paypal_capture_id,p.paypal_order_id]
+    [p.receipt_number,providerName(p.provider),p.snapshot.parent,p.snapshot.swimmer,p.snapshot.course,p.paypal_capture_id,p.paypal_order_id]
       .join(' ').toLowerCase().includes(term))
 
   return <div className="grid min-w-0 grid-cols-1 gap-8 sm:gap-10">
     <div className={plans ? 'grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}>
       <section className="flex min-w-0 flex-col gap-4">
         <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0"><h2 className="text-xl font-bold tracking-tight sm:text-2xl">{PAYMENTS_DEMO ? 'PayPal test payments (USD)' : <>PayPal revenue &amp; payouts (USD)</>}</h2>
+          <div className="min-w-0"><h2 className="text-xl font-bold tracking-tight sm:text-2xl">{PAYMENTS_DEMO ? 'Test payments (USD)' : <>Revenue &amp; payouts (USD)</>}</h2>
             <p className="text-sm text-slate-600">All bookings across your courses</p></div>
           <button disabled={refreshing} onClick={refresh} className="-mr-2 flex min-h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-sm font-bold text-sky-800 hover:bg-sky-50">
             <MaterialIcon name="refresh" size={18}/>{refreshing ? 'Refreshing…' : 'Refresh'}
@@ -54,7 +55,7 @@ export function InstructorRevenue({ payments, bookings, open, plans, refresh, up
             [PAYMENTS_DEMO ? 'Test net earnings' : 'Net earnings', net, 'After fees and refunds', 'col-span-2 bg-primary text-white'],
             ['Total gross volume', amount(cents('gross_amount') / 100), captured.length + (captured.length === 1 ? ' payment' : ' payments'), 'bg-surface-dim'],
             ['Pending / unpaid', pending + unpaid, pending + ' in review · ' + unpaid + ' unpaid', 'bg-surface-dim'],
-            ['PayPal fees', fees, null, 'bg-surface-dim'],
+            ['Provider fees', fees, null, 'bg-surface-dim'],
             ['Refunded', amount(refunds / 100), null, 'bg-surface-dim'],
           ].map(([label,value,hint,style], index) => <div key={label} className={'flex min-w-0 flex-col gap-1 rounded-xl p-3 sm:p-4 ' + style}>
             <dt className="text-sm font-semibold">{label}</dt>
@@ -83,7 +84,7 @@ export function InstructorRevenue({ payments, bookings, open, plans, refresh, up
       <div className="min-w-0 max-w-full overflow-x-auto rounded-xl">
         <table className="block w-full text-left text-sm md:table md:min-w-[48rem] md:text-xs xl:text-sm">
           <thead className="hidden bg-aqua-mist text-xs text-slate-600 md:table-header-group">
-            <tr>{['Receipt #','Date & time','Parent / student','Course & time','Gross','Fee','Net','Refunded','PayPal ID','Status'].map(h=><th className="px-2 py-3" scope="col" key={h}>{h}</th>)}</tr>
+            <tr>{['Receipt #','Date & time','Parent / student','Course & time','Gross','Fee','Net','Refunded','Paid with','Status'].map(h=><th className="px-2 py-3" scope="col" key={h}>{h}</th>)}</tr>
           </thead>
           <tbody className="block divide-y divide-slate-200 md:table-row-group">
             {rows.map(p => <tr key={p.id} className="grid grid-cols-2 items-start gap-3 border-slate-200 py-4 [overflow-wrap:anywhere] md:table-row md:[overflow-wrap:normal] md:[&>td]:px-2 md:[&>td]:py-4">
@@ -95,15 +96,15 @@ export function InstructorRevenue({ payments, bookings, open, plans, refresh, up
                 <td key={key} className={'tabular-nums ' + (i===2?'font-bold text-emerald-800':'')}>
                   <span className="mr-1 text-xs text-slate-600 md:hidden">{['Gross','Fee','Net','Refunded'][i]}</span>{amount(p[key])}
                 </td>)}
-              <td className="text-xs"><p className="break-all font-mono md:min-w-24">{p.paypal_capture_id || '—'}</p>
-                <span className={'mt-1 inline-block rounded-full px-2 py-1 font-medium '+(p.webhook_verified?'bg-emerald-50 text-emerald-800':'bg-surface-container text-slate-600')}>{p.webhook_verified?'Confirmed by PayPal':'Not confirmed'}</span></td>
+              <td className="text-xs"><p className="text-sm font-semibold">{providerName(p.provider)}</p><p className="break-all font-mono md:min-w-24">{p.paypal_capture_id || '—'}</p>
+                <span className={'mt-1 inline-block rounded-full px-2 py-1 font-medium '+(p.webhook_verified?'bg-emerald-50 text-emerald-800':'bg-surface-container text-slate-600')}>{p.webhook_verified?'Confirmed by '+providerName(p.provider):'Not confirmed'}</span></td>
               <td><span className={'inline-block rounded-full px-2.5 py-1 text-xs font-bold capitalize '+(tones[p.status] || 'bg-slate-100')}>{p.status}</span></td>
             </tr>)}
           </tbody>
         </table>
       </div>
       {!rows.length && <EmptyState icon="receipt_long"
-        title={payments.length ? 'No matching transactions' : 'No PayPal transactions yet'}
+        title={payments.length ? 'No matching transactions' : 'No transactions yet'}
         description={payments.length ? 'Try another search or status.' : 'Captured payments and refunds will appear here.'}
         action={payments.length
           ? <Button onClick={() => { search(''); filter('') }}>Clear filters</Button>

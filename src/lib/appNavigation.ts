@@ -70,7 +70,7 @@ export const INSTRUCTOR_CREATE_COURSE_PATH = '/instructor/courses/new'
 export const INSTRUCTOR_FORMS_PATH = '/instructor/forms'
 export const INSTRUCTOR_FORM_NEW_PATH = '/instructor/forms/new'
 
-export type PaymentProviderSetupId = 'paypal' | 'square'
+export type PaymentProviderSetupId = 'paypal' | 'stripe' | 'square'
 
 export function instructorPaymentProviderPath(provider: PaymentProviderSetupId): string {
   return `${INSTRUCTOR_PAYMENT_PROVIDERS_PATH}?provider=${encodeURIComponent(provider)}`

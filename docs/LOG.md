@@ -1,5 +1,11 @@
 # LOG — what happened
 
+## 2026-12-29 — Stripe and Square test checkout
+
+- Added instructor connections, hosted card checkout, signed webhooks and shared receipts for Stripe and Square. Removed the old Square mock-up.
+- Ran 23 scenarios through the real function code with stand-in providers: connecting, paying, refunds, duplicate events, switching provider, closed bookings, renewals and access. Checked the screens at phone and desktop width. Build completed. No real provider was contacted.
+- Applied migration 61 to the live project (three existing payments unchanged) and deployed `hosted-checkout`, `payment-accounts`, `stripe-webhook` and `square-webhook`. Later the same day the sandbox accounts, webhooks and test keys were set up, Supabase's JWT gate was turned off for the four functions with the user's approval, and `paypal-create-order` and `paypal-capture-order` were updated. All six refuse unsigned requests. The client is not released and no real test payment has run.
+
 ## 2026-12-28 — Interface audit completion
 
 - Completed the remaining 23 interface improvements for families and instructors, keeping Plus Jakarta Sans and the existing type scale.

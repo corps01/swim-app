@@ -16,7 +16,8 @@ import { placeLabel } from '../../lib/directions'
 import { addMinutesToClock, formatTimeRange12h, weekdayLong } from '../../lib/courseSchedule'
 import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import { PAYMENTS_DEMO } from '../../lib/paymentMode'
-import { PayPalButton } from './PayPalButton'
+import { CheckoutOptions } from './CheckoutOptions'
+import { providerName } from '../../lib/api/checkout'
 import { TestPaymentNotice } from './TestPaymentNotice'
 
 const usd=(value:number|null)=>value==null?'—':money(value,'USD')
@@ -38,7 +39,8 @@ function Receipt({payment:p}:{payment:Payment}){
     ['Weekly time',time(s.day,s.time,s.minutes)],
     ['Season',season(s.start,s.end)],
     ['Location',placeLabel(s.facility,s.address)],
-    ['PayPal account',p.payer_email],
+    ['Paid with',providerName(p.provider)],
+    [p.provider==='paypal'?'PayPal account':'Email',p.payer_email],
     ['Reference',p.paypal_capture_id],
     ['Refunded',p.refunded_amount>0 && usd(p.refunded_amount)],
   ]
@@ -70,7 +72,7 @@ function PolicyReview({booking,reload}:{booking:string;reload:()=>void}){
       try {await acceptBookingPolicy(booking);reload()}
       catch(e){fail(formatAppError(e))}
       finally{wait(false)}
-    }}>Continue to PayPal</Button>
+    }}>Continue to payment</Button>
   </>
 }
 
@@ -104,6 +106,7 @@ export function BookingLedger({course,plans,openOnly=false,onRefresh}:{course?:s
   function show(key?:string,value?:string){
     params.delete('booking')
     params.delete('receipt')
+    params.delete('checkout')
     if(key && value)params.set(key,value)
     navigate(pathname+(params.size?'?'+params:''))
   }
@@ -148,7 +151,7 @@ export function BookingLedger({course,plans,openOnly=false,onRefresh}:{course?:s
           :b.payment_status==='refunded'?['neutral','Refunded','This payment was refunded.']
           :b.payment_status==='paid'?['success','Confirmed','The place is booked and paid.']
           :b.details.price===0?['success','Confirmed','The place is booked. There is nothing to pay.']
-          :processing?['primary','Payment processing','PayPal is still confirming this payment. Refresh in a moment before trying again.']
+          :processing?['primary','Payment processing','This payment is still being confirmed. Refresh in a moment before trying again.']
           :b.payment_status==='failed'?['danger','Payment failed','The payment didn’t go through. You can try again.']
           :['success','Approved',PAYMENTS_DEMO?'The place is yours. Make a test payment to finish the demo booking.':'The place is yours. Pay now to finish the booking.']
         return <article key={b.id} className="grid min-w-0 gap-4 break-words rounded-2xl border border-border bg-white p-4 sm:p-5 shadow-sm">
@@ -171,7 +174,7 @@ export function BookingLedger({course,plans,openOnly=false,onRefresh}:{course?:s
             due(b) && !processing && (focus===b.id ? <>
               <TestPaymentNotice />
               {b.waivers_acknowledged?.booking_policy_v1 === true
-                ? <PayPalButton booking={b.id} onPaid={p=>{save(p);show('receipt',p.id)}}/>
+                ? <CheckoutOptions booking={b.id} onPaid={p=>{save(p);show('receipt',p.id)}}/>
                 : <PolicyReview booking={b.id} reload={()=>refresh(v=>v+1)}/>}
             </>:<Button onClick={()=>navigate(bookingPaymentPath(b.id))}>{PAYMENTS_DEMO ? 'Make test payment' : 'Pay now'} · {usd(b.details.price)}</Button>)}
           {focus && !closed && <Button variant="ghost" onClick={()=>navigate(PARENT_BOOKINGS_PATH)}>See all my bookings</Button>}

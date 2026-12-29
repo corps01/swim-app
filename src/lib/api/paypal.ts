@@ -10,7 +10,7 @@ export interface Booking {
   waivers_acknowledged:{booking_policy_v1?:boolean}; day_of_week:number; slot_start_time:string; details:Details; course_id:string; instructor_note?:string|null
 }
 export interface Payment {
-  id:string; booking_request_id:string; receipt_number:string|null; status:string
+  id:string; provider:'paypal'|'stripe'|'square'; booking_request_id:string; receipt_number:string|null; status:string
   gross_amount:number; paypal_fee:number|null; net_amount:number|null; refunded_amount:number
   payer_email?:string; paid_at:string|null; created_at:string; paypal_order_id:string; paypal_capture_id:string; webhook_verified:boolean
   snapshot:Details & {swimmer:string;parent:string;day:number;time:string}
@@ -33,7 +33,7 @@ export async function bookingLedger(instructor:boolean,user:string,course?:strin
   }
   const [bookings,payments]=await Promise.all([
     pages<Booking>('booking_requests','id,status,payment_status,parent_name,swimmer_name,day_of_week,slot_start_time,details,course_id,waivers_acknowledged,instructor_note'),
-    course ? Promise.resolve<Payment[]>([]) : pages<Payment>('payments','id,booking_request_id,receipt_number,status,gross_amount,paypal_fee,net_amount,refunded_amount,payer_email,paid_at,created_at,paypal_order_id,paypal_capture_id,webhook_verified,snapshot'),
+    course ? Promise.resolve<Payment[]>([]) : pages<Payment>('payments','id,provider,booking_request_id,receipt_number,status,gross_amount,paypal_fee,net_amount,refunded_amount,payer_email,paid_at,created_at,paypal_order_id,paypal_capture_id,webhook_verified,snapshot'),
   ])
   return {bookings,payments}
 }

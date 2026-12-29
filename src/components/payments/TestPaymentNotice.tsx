@@ -10,7 +10,7 @@ export function TestPaymentNotice({ title = 'Demo: test payments only', children
       <MaterialIcon name="science" size={22} className="shrink-0 text-slate-500" />
       <div className="min-w-0 text-sm leading-relaxed">
         <p className="font-semibold text-slate-900">{title}</p>
-        <p>{children ?? 'No real money moves. Use the PayPal test account you were given, not your own PayPal account or card.'}</p>
+        <p>{children ?? 'No real money moves. Use the test account or test card you were given, not your own.'}</p>
       </div>
     </div>
   )

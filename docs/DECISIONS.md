@@ -9,6 +9,16 @@ One entry per decision that someone will later ask "why on earth…" about. Not 
 - Status and open tasks do **not** live here; those are rewritten in place in `AGENTS.md`.
 - Only `user decided` lines are binding. Anything marked `[inferred]` was reconstructed by an agent from code/docs and has not been confirmed — correct or delete it.
 
+## 2026-12-29 — Add Stripe and Square test checkout
+
+**User decided:** set up Stripe and Square. This supersedes the December 28 note that left Square out of the demo. Live money stays out of scope.
+
+**How:** each instructor connects their own account. Families pay on the provider's page and Deep Goal reads the result from the provider before saving it. Only one unpaid checkout can be open for a booking. A payment that arrives after the booking closed is refunded in full.
+
+**Why:** card details stay with the provider, and a family cannot pay twice by switching between providers.
+
+**Rules out:** live keys, card fields inside the app and platform fees.
+
 ## 2026-12-28 — Pop-ups instead of expand/collapse sections
 
 `user decided` Dropdown sections break the flow, so they become visible content, a pop-up or another screen. This replaces the earlier ban on modals. Tabs and full views still need their own URL.
