@@ -243,7 +243,7 @@ Secrets, test values only: `STRIPE_TEST_SECRET_KEY` and `STRIPE_TEST_WEBHOOK_SEC
 
 ### Dated Sessions, locations and cancellations · December 30
 
-Local only until applied. Run in number order after 61, then deploy the matching client. Each is safe to replay, but later files adjust functions from earlier ones. After replaying any file, also replay every later one through 71. Replaying anything from 03 to 60 restores older booking rules, so run 62 to 71 again.
+Local only until applied. Follow the [release steps](../RELEASE_62-71.md), which start with a read-only [preflight](release-62-71-preflight.sql). Run in number order after 61, then deploy the matching client. Each is safe to replay, but later files adjust functions from earlier ones. After replaying any file, also replay every later one through 71. Replaying anything from 03 to 60 restores older booking rules, so run 62 to 71 again.
 
 - [62](../../supabase/migrations/20261230000100_62_locations_and_access.sql): more fields for saved locations, and gate codes in a private table. It moves existing location notes and access notes into the private entry instructions, and removes them from saved booking and payment snapshots. A course that points at another instructor's location loses that link, and the database refuses new ones. Instructors should check which details they want to show publicly afterwards.
 - [63](../../supabase/migrations/20261230000200_63_dated_sessions.sql): one resolver for every dated Session, plus requests, group reviews, reschedules and moves. Families and instructors can no longer write enrollments directly, so older clients cannot enroll a linked student after this runs. Release the client at the same time.

@@ -1,5 +1,11 @@
 # LOG — what happened
 
+## 2026-12-31 — Release preparation for 62 to 71
+
+- Merged `main` into `flat-layout`. Only this log and the project card conflicted. The branch already held the sign-in redesign and the website icon.
+- Wrote the [release steps](RELEASE_62-71.md) and a read-only preflight that compares the live database with what the migrations expect.
+- Rehearsed 61 to 71 on a disposable database with older bookings, payments and a cancelled course. No records or payments were lost, and a second run changed nothing. 25 database and browser suites passed. Nothing live was touched.
+
 ## 2026-12-31 — Website icon
 
 - Replaced the starter-template icon with the Deep Goal logo on a white tile, so it reads on light and dark browser tabs. Added an iPhone home-screen icon. The `?v=2` in `index.html` makes browsers drop the old cached icon.
