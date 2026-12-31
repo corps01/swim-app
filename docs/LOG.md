@@ -1,5 +1,9 @@
 # LOG — what happened
 
+## 2026-12-31 — Website icon
+
+- Replaced the starter-template icon with the Deep Goal logo on a white tile, so it reads on light and dark browser tabs. Added an iPhone home-screen icon. The `?v=2` in `index.html` makes browsers drop the old cached icon.
+
 ## 2026-12-31 — Deep Goal sign-in redesign
 
 - Centered the sign-in layout, grouped the branding and feature icons, and restored contrast with a subtle shade behind the larger white wordmark. The translucent card blurs the pool behind it and becomes opaque for visitors who prefer reduced transparency.
