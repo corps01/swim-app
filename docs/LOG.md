@@ -2,6 +2,7 @@
 
 ## 2026-12-31 — Deep Goal sign-in redesign
 
+- Centered the sign-in layout, grouped the branding and feature icons, and restored contrast with a subtle shade behind the larger white wordmark. The translucent card blurs the pool behind it and becomes opaque for visitors who prefer reduced transparency.
 - Used ImageGen to remove the baked-in branding from the client’s pool artwork, then placed live text and separate SVGs on top. Sign-in and sign-up use the white mark. The original blue-and-orange variant remains available.
 - Added a subtle six-second loop for the water and clouds. Visitors who prefer reduced motion receive the still image. The three feature icons and labels sit directly over the artwork.
 

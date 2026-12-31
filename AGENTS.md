@@ -12,7 +12,7 @@ Rules use **MUST** / **NEVER** / **PREFER**. Every rule carries a *why* — a ru
 
 - **Stripe and Square (2026-12-29):** Test checkout sits beside PayPal, with one account per instructor and the provider's own payment page. Migration 61, four new functions and the PayPal function update are live. Sandbox accounts, webhooks and test keys are set up, and the new functions use their own access checks. The client is live. Stripe and Square are connected for one test instructor. A real test payment with each provider remains open. Setup: [docs/sql/README.md](docs/sql/README.md#stripe-and-square-test-checkout).
 
-- **Sign-in redesign (2026-12-31):** The client’s pool scene fills sign-in and sign-up, with a white Deep Goal SVG mark and separate Connect, Organize, and Achieve icons and labels. The pool GIF plays by default and visitors who prefer reduced motion receive the still image.
+- **Sign-in redesign (2026-12-31):** The client’s pool scene fills sign-in and sign-up, with a white Deep Goal SVG mark and separate Connect, Organize, and Achieve icons and labels. The centered layout groups the larger wordmark and three features beside a translucent sign-in card with background blur and an opaque surface under reduced transparency. The pool GIF plays by default and visitors who prefer reduced motion receive the still image.
 
 - **Sign-in artwork (2026-12-28, layout superseded December 31):** Deep Goal sign-in and sign-up use the client’s pool artwork in a responsive side-by-side or stacked layout. Vercel deployed commit `6399c7f`. Both image sizes were verified on the production domain.
 

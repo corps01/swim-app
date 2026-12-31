@@ -31,7 +31,7 @@ export function AppLayout({
     <div
       className={
         variant === 'auth'
-          ? 'mx-auto w-full max-w-md rounded-2xl border border-white/80 bg-white/95 p-5 shadow-xl shadow-primary/15 backdrop-blur-md sm:p-8'
+          ? 'mx-auto w-full max-w-md rounded-2xl border border-white/80 bg-white/80 p-5 shadow-xl shadow-primary/15 backdrop-blur-xl sm:p-8'
           : `mx-auto w-full py-6 ${wide ? 'max-w-4xl' : 'max-w-md'}`
       }
     >
@@ -43,7 +43,7 @@ export function AppLayout({
     return (
       <main className="relative isolate min-h-svh bg-surface pt-safe pb-safe text-on-surface">
         {authBackdrop}
-        <div className="mx-auto flex min-h-[calc(100svh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-[86rem] flex-col items-center gap-4 px-margin-screen pb-5 sm:gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(23rem,27rem)] lg:gap-12 lg:px-10 lg:py-12 xl:gap-16">
+        <div className="mx-auto flex min-h-[calc(100svh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-[64rem] flex-col items-center gap-4 px-margin-screen pb-5 sm:gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(22rem,25rem)] lg:gap-12 lg:px-8 lg:py-12 xl:gap-16">
           {authArtwork}
           {content}
         </div>

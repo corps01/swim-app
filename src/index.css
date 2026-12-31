@@ -395,6 +395,10 @@ dialog[open] {
 
 html:has(.popup[open]) { overflow: hidden; }
 
+.auth-pool-brand-shade {
+  background: radial-gradient(ellipse at 26% 45%, color-mix(in srgb, theme('colors.primary') 62%, transparent), transparent 70%);
+}
+
 @media (prefers-reduced-motion: no-preference) {
   /* Only transform, scale and opacity move, so the compositor can run every effect. */
   .page-fade { animation: page-in 180ms ease-out; }
