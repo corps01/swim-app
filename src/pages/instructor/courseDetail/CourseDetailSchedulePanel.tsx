@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../../contexts/useStudentWords'
 import { LoadingSkeleton } from '../../../components/ui/LoadingSkeleton'
 import { unassignedSwimmers } from '../../../lib/api/courseSlots'
 import {
@@ -24,6 +25,7 @@ export function CourseDetailSchedulePanel({
   selectedChildId,
   onNavigate,
 }: CourseDetailSchedulePanelProps) {
+  const words = useStudentWords()
   const { board, loading, error } = useCourseSlotData(courseId)
 
   const cellsBySlot = board ? board.slots.map((slot) => ({ slot, cells: slotDayCells(board, slot) })) : []
@@ -62,7 +64,7 @@ export function CourseDetailSchedulePanel({
         <EmptyState
           icon="groups"
           title="Everyone attends the whole Session"
-          description={`This Course meets ${formatDaySpanLabel(board.daysOfWeek)} and is not split into shorter times, so students do not need a weekly time.`}
+          description={`This Course meets ${formatDaySpanLabel(board.daysOfWeek)} and is not split into shorter times, so ${words.many} do not need a weekly time.`}
           action={editSchedule}
         />
       ) : !board.slotIntervalMinutes || board.daysOfWeek.length === 0 || board.slots.length === 0 ? (
@@ -78,7 +80,7 @@ export function CourseDetailSchedulePanel({
             title="Session times"
             icon="view_timeline"
             count={board.slots.length}
-            description={`${board.slotIntervalMinutes}-minute sessions on ${formatDaySpanLabel(board.daysOfWeek)}. Tap a time to assign students.`}
+            description={`${board.slotIntervalMinutes}-minute sessions on ${formatDaySpanLabel(board.daysOfWeek)}. Tap a time to assign ${words.many}.`}
           >
             <CourseWeeklySchedule
               rows={cellsBySlot}
@@ -93,7 +95,7 @@ export function CourseDetailSchedulePanel({
         </div>
       )}
       {!loading && !error && board && board.slotIntervalMinutes && board.daysOfWeek.length > 0 && board.slots.length > 0 && waiting.length > 0 ? (
-        <SectionCard title={`Unassigned students · ${waiting.length}`} icon="pending_actions">
+        <SectionCard title={`Unassigned ${words.many} · ${waiting.length}`} icon="pending_actions">
           <p className="mb-3 text-sm text-slate-600">Choose a name, then pick a time.</p>
           <ul className="flex flex-wrap gap-2">
             {waiting.map((swimmer) => (

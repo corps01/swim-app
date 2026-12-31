@@ -1,15 +1,19 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { SkeletonRows } from '../ui/LoadingSkeleton'
 import { FamilyPayments } from './FamilyPayments'
 import { InstructorRevenue } from './InstructorRevenue'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { bookingPaymentPath, PARENT_BOOKINGS_PATH, PARENT_WAITLIST_PATH, parentEnrollPath } from '../../lib/appNavigation'
-import { money } from '../../lib/billing'
+import { bookingPriceLabel, closedBooking, defaultDocumentSettings, money, type DocumentSettings } from '../../lib/billing'
+import { documentBusiness } from '../../lib/paymentDocument'
+import { fetchDocumentSettings, receiptAssetUrl } from '../../lib/api/billing'
+import { fetchInstructorBranding } from '../../lib/api/branding'
 import { formatDateOnlyForDisplay } from '../../lib/dateOnly'
 import { AlertMessage, Badge, EmptyState, MaterialIcon, type BadgeTone } from '../ui'
 import { ActionButton as Button } from '../ui/ActionButton'
 import { useAppPath } from '../../hooks/useAppPath'
-import { watchBookings } from '../../lib/api/bookingRequests'
+import { watchBookings, withdrawBookingRequest } from '../../lib/api/bookingRequests'
 import { BookingPolicy } from './BookingPolicy'
 import { acceptBookingPolicy, bookingLedger, type Booking, type Payment } from '../../lib/api/paypal'
 import { placeLabel } from '../../lib/directions'
@@ -27,11 +31,29 @@ const accepted=(b:Booking)=>['approved','enrolled'].includes(b.status)
 const settled=(b:Booking)=>accepted(b) && (b.details.price===0 || ['paid','refunded'].includes(b.payment_status))
 const due=(b:Booking)=>accepted(b) && !['paid','refunded'].includes(b.payment_status) && b.details.price>0
 
+type Letterhead={settings:DocumentSettings;logo:string|null}&ReturnType<typeof documentBusiness>
+
+/** The instructor's receipt design. A receipt still shows its payment when this cannot be read. */
+async function loadLetterhead(instructor:string,fallbackName:string):Promise<Letterhead>{
+  const [settings,branding]=await Promise.all([fetchDocumentSettings(instructor),fetchInstructorBranding(instructor,fallbackName)])
+  const own=settings.showLogo&&settings.logoPath?await receiptAssetUrl(settings.logoPath):null
+  return {...documentBusiness(settings,branding),settings,logo:settings.showLogo?own??branding.logoUrl:null}
+}
+
 function Receipt({payment:p}:{payment:Payment}){
+  const words = useStudentWords()
   const s=p.snapshot
+  const [head,setHead]=useState<Letterhead>()
+  const instructor=p.instructor_id, from=s.studio || s.instructor || ''
+  useEffect(()=>{
+    let current=true
+    if(instructor) loadLetterhead(instructor,from).then(value=>{if(current)setHead(value)}).catch(()=>undefined)
+    return ()=>{current=false}
+  },[instructor,from])
+  const {contact,footer,showFooter}=head?.settings ?? defaultDocumentSettings
   const rows:[string,ReactNode][]=[
     ['Paid',p.paid_at && new Date(p.paid_at).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})],
-    ['Student',s.swimmer],
+    [words.One,s.swimmer],
     ['Paid by',s.parent],
     ['Instructor',[s.instructor,s.studio].filter(Boolean).join(' · ')],
     ['Course',s.course],
@@ -45,6 +67,11 @@ function Receipt({payment:p}:{payment:Payment}){
   ]
   return <article id="paypal-receipt" className="grid gap-4 break-words">
     <style>{'@media print { body * {visibility:hidden} #paypal-receipt,#paypal-receipt * {visibility:visible} #paypal-receipt {position:absolute;inset:0;display:block} #paypal-receipt button {display:none} }'}</style>
+    {head?.businessName && <div className="flex flex-wrap items-start gap-4 text-sm">
+      {head.logo && <img src={head.logo} alt="Business logo" className="h-16 max-w-40 object-contain" onError={e=>{e.currentTarget.hidden=true}}/>}
+      <div className="min-w-0"><p className="text-base font-bold">{head.businessName}</p>
+        {[...head.address,...head.contacts,head.taxId].filter(Boolean).map((line,i)=><p key={i} className="text-on-surface-variant">{line}</p>)}</div>
+    </div>}
     <header className="flex flex-wrap items-baseline justify-between gap-2">
       <h2 className="text-lg font-bold">{PAYMENTS_DEMO ? 'Test receipt' : 'Receipt'} {p.receipt_number}</h2>
       <strong className="text-2xl tabular-nums">{usd(p.gross_amount)}</strong>
@@ -54,8 +81,32 @@ function Receipt({payment:p}:{payment:Payment}){
         <dt className="shrink-0 text-on-surface-variant">{label}</dt><dd className="min-w-0 break-words text-right font-semibold">{value}</dd>
       </div>)}
     </dl>
+    {contact && <p className="whitespace-pre-wrap text-sm">{contact}</p>}
+    {showFooter && footer && <p className="whitespace-pre-wrap text-xs text-on-surface-variant">{footer}</p>}
     <Button leadingIcon={<MaterialIcon name="print" size={18}/>} onClick={()=>window.print()}>Print or save as PDF</Button>
   </article>
+}
+
+function WithdrawRequest({booking,reload}:{booking:string;reload:()=>void}){
+  const [asking,ask]=useState(false)
+  const [busy,wait]=useState(false)
+  const [error,fail]=useState('')
+  return <div className="grid justify-items-start gap-2">
+    {error && <AlertMessage>{error}</AlertMessage>}
+    {asking ? <>
+      <p className="text-sm">Withdraw this request? You can send another one later.</p>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="ghost" disabled={busy} onClick={()=>ask(false)}>Keep request</Button>
+        <Button className="!bg-red-600 hover:!bg-red-700" disabled={busy} onClick={async()=>{
+          wait(true);fail('')
+          try {await withdrawBookingRequest(booking)}
+          catch(e){fail(parentErrorMessage(formatAppError(e)))}
+          // The instructor may have answered first, so show the latest either way.
+          finally{wait(false);reload()}
+        }}>{busy?'Withdrawing…':'Withdraw request'}</Button>
+      </div>
+    </> : <Button variant="secondary" onClick={()=>ask(true)}>Withdraw request</Button>}
+  </div>
 }
 
 function PolicyReview({booking,reload}:{booking:string;reload:()=>void}){
@@ -74,7 +125,7 @@ function PolicyReview({booking,reload}:{booking:string;reload:()=>void}){
   </>
 }
 
-export function BookingLedger({course,plans,openOnly=false,onRefresh}:{course?:string;plans?:ReactNode;/** Requests that still need an answer or a payment. */openOnly?:boolean;onRefresh?:()=>void}){
+export function BookingLedger({course,plans,openOnly=false,onRefresh,plansLoading,children}:{course?:string;plans?:ReactNode;/** Requests that still need an answer or a payment. */openOnly?:boolean;onRefresh?:()=>void;plansLoading?:boolean;children?:ReactNode}){
   const {user,isInstructor}=useAuth()
   const {navigate,pathname,search}=useAppPath()
   const params=new URLSearchParams(search)
@@ -108,8 +159,8 @@ export function BookingLedger({course,plans,openOnly=false,onRefresh}:{course?:s
     if(key && value)params.set(key,value)
     navigate(pathname+(params.size?'?'+params:''))
   }
-  if(error && !(receipt && instant?.id===receipt)) return <><div className="grid justify-items-start gap-2"><AlertMessage>{isInstructor ? error : parentErrorMessage(error)}</AlertMessage><Button variant="secondary" onClick={()=>refresh(v=>v+1)}>Try again</Button></div>{plans}</>
-  if(!result) return <SkeletonRows count={3} label="Loading bookings…" />
+  if(error && !(receipt && instant?.id===receipt)) return <><div className="grid justify-items-start gap-2"><AlertMessage>{isInstructor ? error : parentErrorMessage(error)}</AlertMessage><Button variant="secondary" onClick={()=>refresh(v=>v+1)}>Try again</Button></div>{plans}{children}</>
+  if(!result || plansLoading) return <SkeletonRows count={5} label="Loading payments…" />
   const {bookings,payments}=result
   const selected=payments.find(p=>p.receipt_number && (receipt ? p.id===receipt : p.booking_request_id===focus)) ?? (instant?.id===receipt?instant:undefined)
   if((receipt || selected) && !course) return <section className="mx-auto grid w-full min-w-0 max-w-xl gap-3 py-4">
@@ -126,10 +177,16 @@ export function BookingLedger({course,plans,openOnly=false,onRefresh}:{course?:s
       {rows.map(b=><p key={b.id}>{b.swimmer_name} · {b.payment_status==='paid'?'Paid':b.details.price===0?'Free':'Awaiting payment'}</p>)}
     </section>)}</>
   }
-  if(isInstructor) return <InstructorRevenue bookings={bookings} payments={payments} open={id=>show('receipt',id)}
-    plans={plans} updated={updated} refreshing={refreshing} refresh={()=>{refresh(v=>v+1);onRefresh?.()}}/>
-  if(plans && !focus) return <FamilyPayments bookings={bookings} payments={payments} open={show}
-    plans={plans} updated={updated} refreshing={refreshing} refresh={()=>{refresh(v=>v+1);onRefresh?.()}}/>
+  if(isInstructor) return <>
+    <InstructorRevenue bookings={bookings} payments={payments} open={id=>show('receipt',id)}
+      plans={plans} updated={updated} refreshing={refreshing} refresh={()=>{refresh(v=>v+1);onRefresh?.()}}/>
+    {children}
+  </>
+  if(plans && !focus) return <>
+    <FamilyPayments bookings={bookings} payments={payments} open={show}
+      plans={plans} updated={updated} refreshing={refreshing} refresh={()=>{refresh(v=>v+1);onRefresh?.()}}/>
+    {children}
+  </>
   const visible=focus ? bookings.filter(b=>b.id===focus) : openOnly ? bookings.filter(b=>!settled(b)&&b.status!=='declined') : bookings
   if(openOnly && !visible.length) return null
   return <section className={'grid w-full min-w-0 gap-3 '+(focus?'mx-auto max-w-xl py-4':'')} aria-label="Booking requests">
@@ -142,11 +199,12 @@ export function BookingLedger({course,plans,openOnly=false,onRefresh}:{course?:s
         const paid=payments.find(p=>p.booking_request_id===b.id && p.receipt_number)
         const processing=payments.some(p=>p.booking_request_id===b.id && p.status==='pending' && p.paypal_capture_id)
         const closed=b.status==='declined'
+        const ending=closedBooking(b.instructor_note)
         const [tone,label,help]:[BadgeTone,string,string]=
           b.status==='waitlisted'?['primary','On the waitlist','This time filled before your request was approved. If a place opens, we’ll ask if you still want it.']
           :b.status==='pending_review'?['warning','Waiting for approval','Your instructor has the request. We’ll let you know when they answer. Nothing has been charged.']
-          :closed&&paid?['neutral',b.payment_status==='refunded'?'Refunded':'Ended','This booking has ended. Your receipt is still here.']
-          :closed?['neutral','Not approved',b.instructor_note?.trim()?'Instructor’s note: '+b.instructor_note.trim():'Your instructor couldn’t offer this time. You can request another one.']
+          :closed&&paid?['neutral',b.payment_status==='refunded'?'Refunded':'Ended',(ending.label==='Ended'?ending.text:'This booking has ended.')+' Your receipt is still here.']
+          :closed?['neutral',ending.label,ending.text]
           :b.payment_status==='refunded'?['neutral','Refunded','This payment was refunded.']
           :b.payment_status==='paid'?['success','Confirmed','The place is booked and paid.']
           :b.details.price===0?['success','Confirmed','The place is booked. There is nothing to pay.']
@@ -163,10 +221,11 @@ export function BookingLedger({course,plans,openOnly=false,onRefresh}:{course?:s
             <div><dt className="text-on-surface-variant">Weekly time</dt><dd className="font-semibold">{time(b.day_of_week,b.slot_start_time,b.details.minutes)}</dd></div>
             {b.details.start && <div><dt className="text-on-surface-variant">Season</dt><dd className="font-semibold">{season(b.details.start,b.details.end)}</dd></div>}
             {(b.details.facility || b.details.address) && <div><dt className="text-on-surface-variant">Location</dt><dd className="font-semibold">{placeLabel(b.details.facility,b.details.address)}</dd></div>}
-            {b.details.price>0 && <div><dt className="text-on-surface-variant">Booking price</dt><dd className="font-semibold tabular-nums">{usd(b.details.price)}</dd></div>}
+            {b.details.price>0 && <div><dt className="text-on-surface-variant">Booking price</dt><dd className="font-semibold tabular-nums">{bookingPriceLabel(b.details.price,'USD')}</dd></div>}
           </dl>
           <p role="status" className="rounded-xl bg-aqua-mist p-3 text-sm">{help}</p>
           {b.status==='waitlisted' && <Button variant="secondary" onClick={()=>navigate(PARENT_WAITLIST_PATH)}>View my waitlists</Button>}
+          {b.status==='pending_review' && <WithdrawRequest booking={b.id} reload={()=>refresh(v=>v+1)}/>}
           {closed && <Button variant="secondary" onClick={()=>navigate(parentEnrollPath())}>Choose another time</Button>}
           {paid?<Button variant="secondary" onClick={()=>show('receipt',paid.id)}>View receipt</Button> :
             due(b) && !processing && (focus===b.id ? <>

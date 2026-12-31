@@ -4,11 +4,11 @@ import { calendarDateLabel } from './instructorCalendar'
 /** Shared wording for dated Sessions, so every screen names a time, a problem and a policy the same way. */
 const reasons: Record<ProblemReason, string> = {
   not_found: 'This Session is no longer on the schedule.', past: 'This Session already started.', cancelled: 'This Session is cancelled.',
-  closed: 'This course is not taking bookings.', age: 'This student is outside the course age range.', already_booked: 'This student already has a Session in this course that day.',
-  overlap: 'This student has another Session at that time.', full: 'No places left.', reserved: 'The last place is held for a waitlist offer.',
+  closed: 'This course is not taking bookings.', age: 'This course is for a different age range.', already_booked: 'There is already a Session in this course that day.',
+  overlap: 'That time overlaps another Session.', full: 'No places left.', reserved: 'The last place is held for a waitlist offer.',
   original_changed: 'The original Session changed.', unavailable: 'This time is not available.', deadline: 'The change deadline has passed. You can still cancel, or contact the instructor.',
   already_requested: 'You already asked for this. Open My bookings to see it.', not_listed: 'Ask the instructor for the course code to enroll.',
-  midnight: 'A Session has to end on the same day.', occupied: 'Another Session with students is at that time.',
+  midnight: 'A Session has to end on the same day.', occupied: 'Another booked Session is at that time.',
   session_changed: 'The time or place changed after the family asked. Decline it so they can choose again.',
 }
 export const problemText = (reason: ProblemReason) => reasons[reason] ?? reasons.unavailable

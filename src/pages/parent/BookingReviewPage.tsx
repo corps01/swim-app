@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { PlaceDetails } from '../../components/parent/schedule/PlaceDetails'
 import { PolicyList } from '../../components/parent/schedule/PolicyList'
 import { ActionButton } from '../../components/ui/ActionButton'
@@ -12,7 +13,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { BookingPolicy } from '../../components/payments/BookingPolicy'
 import { AlertMessage, Button, Input, ProfileAvatar } from '../../components/ui'
-import { money } from '../../lib/billing'
+import { bookingPriceLabel } from '../../lib/billing'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
@@ -25,6 +26,7 @@ import { EnrollmentSeasonPreview } from '../../components/enrollment/EnrollmentS
 import { formatAppError } from '../../lib/errors'
 
 export default function BookingReviewPage() {
+  const words = useStudentWords()
   const { user } = useAuth()
   const { navigate, replace, search, goBack } = useAppPath()
   const params = new URLSearchParams(search)
@@ -75,7 +77,7 @@ export default function BookingReviewPage() {
         setAdding(false)
         await refresh()
       }
-      if (!childId) throw new Error('Select a student to continue.')
+      if (!childId) throw new Error('Choose who is coming to continue.')
       const request = await createBookingRequest({
         courseId: course.id, slotId: slot.id, slotStart: slot.start,
         swimmerId: childId, price: course.price, accepted,
@@ -116,25 +118,25 @@ export default function BookingReviewPage() {
             {policy.data ? <PolicyList policy={policy.data} /> : policy.error ? <div className="grid justify-items-start gap-2"><AlertMessage>Couldn’t load the cancellation policy.</AlertMessage>
               <ActionButton variant="secondary" size="sm" disabled={policy.loading} onClick={policy.reload}>Try again</ActionButton></div> : <p role="status" className="text-sm">Loading policy…</p>}</div>
           <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-3 font-bold">
-            <span>Booking price</span><span>{course.price > 0 ? money(course.price, 'USD') : 'Free'}</span>
+            <span>Booking price</span><span>{bookingPriceLabel(course.price, 'USD')}</span>
           </div>
         </section>
         <form onSubmit={submit}>
           <fieldset disabled={busy} className="flat-section grid min-w-0 gap-4">
-            {!isNew ? <div className="grid gap-1"><Field id="booking-student" label="Student">
+            {!isNew ? <div className="grid gap-1"><Field id="booking-student" label={words.One}>
               <select id="booking-student" required className={controlClass} value={student?.id || ''}
                 onChange={e => { select(e.target.value); accept(false); setProblem('') }}>
-                <option value="" disabled>Select a student</option>
+                <option value="" disabled>Select {words.one}</option>
                 {swimmers.map(s => <option key={s.id} value={s.id}>{s.firstName} {s.lastName}</option>)}
               </select>
             </Field>
               <Button type="button" variant="ghost" size="sm" className="justify-self-start"
-                onClick={() => { created.current = null; setAdding(true); accept(false); setProblem('') }}>Add another student</Button>
+                onClick={() => { created.current = null; setAdding(true); accept(false); setProblem('') }}>Add another {words.one}</Button>
             </div> : <>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-bold">Add a student</h2>
+                <h2 className="font-bold">Add {words.one}</h2>
                 {swimmers.length > 0 && <Button type="button" variant="ghost" size="sm"
-                  onClick={() => { setAdding(false); accept(false); setProblem('') }}>Choose an existing student</Button>}
+                  onClick={() => { setAdding(false); accept(false); setProblem('') }}>Choose existing {words.one}</Button>}
               </div>
               <p className="text-sm text-on-surface-variant">This can be you or a family member.</p>
               <Input label="First name" required value={newStudent.firstName} onChange={e => setNewStudent({ ...newStudent, firstName: e.target.value })}/>
@@ -144,7 +146,7 @@ export default function BookingReviewPage() {
             <BookingPolicy accepted={accepted} onChange={accept}/>
             <p className="text-sm text-slate-600"> {waiting ? 'This time is full. Join the waitlist for this weekly Session. If a place opens, we’ll ask if you still want it.' :
               'Your instructor must accept this request to reserve the spot.'}
-              {!waiting && slot.waitlist && ' If another student gets the last spot first, we’ll add you to the waitlist.'}
+              {!waiting && slot.waitlist && ` If another ${words.one} gets the last spot first, we’ll add you to the waitlist.`}
               {course.price > 0 && ' Checkout opens after acceptance. Nothing is charged now.'}</p>
             {problem && <AlertMessage>{problem}</AlertMessage>}
             <Button type="submit" fullWidth disabled={busy || !preview.ready || !policy.data || !accepted || (!isNew && !student)}>

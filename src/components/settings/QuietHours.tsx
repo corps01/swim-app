@@ -24,8 +24,8 @@ export function QuietHours({ quiet, onSaved }: { quiet: MessagePreferences['quie
     working.current = true; setBusy(true); setError(''); setMessage('')
     try { onSaved(await saveQuietHours(on ? start : '00:00', on ? end : '00:00', zone)); setMessage('Quiet hours saved.') } catch (cause) { setError(formatAppError(cause)) } finally { working.current = false; setBusy(false) }
   }
-  return <SectionCard title="Quiet hours" icon="bedtime" description={on && end ? `Push, email and texts wait until ${clockLabel(end)}. If a Session that starts before then is cancelled or moved, push and email still arrive.` : 'Push, email and texts can arrive at any time.'}
-    action={<Switch label="Quiet hours" checked={on} disabled={busy} onChange={next => edit(() => setOn(next))} />}>
+  return <SectionCard title="Quiet hours" icon="bedtime" className="[&>div:first-child>div]:pt-2.5 [&>div:first-child]:flex-nowrap" description={on && end ? `Push, email and texts wait until ${clockLabel(end)}. If a Session that starts before then is cancelled or moved, push and email still arrive.` : 'Push, email and texts can arrive at any time.'}
+    action={<Switch label="Use quiet hours" checked={on} disabled={busy} onChange={next => edit(() => setOn(next))} />}>
     <form className="grid gap-4" onSubmit={event => { event.preventDefault(); void save() }}>
       {on && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Field id="quiet-start" label="From"><input id="quiet-start" type="time" required className={controlClass} value={start} onChange={event => edit(() => setStart(event.target.value))} /></Field>

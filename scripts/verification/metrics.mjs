@@ -100,6 +100,7 @@ if (process.argv[1]?.endsWith('metrics.mjs')) await suite('Owner figures', async
   await w.check('cancelled places and Sessions leave the workload; a recorded credit is its own line', async () => {
     await w.rpc(b.teacher, 'set_course_policy', { p_class_id: b.solo.id, p_cutoff_hours: 1, p_on_time: 'credit', p_on_time_amount: 20, p_late: 'none', p_late_amount: null, p_no_show: 'none', p_no_show_amount: null })
     await w.db.query('alter table child_instructor_relationships disable trigger pin_policy'); await w.db.query('update child_instructor_relationships set policy_id=private.current_policy(class_id) where class_id=$1', [b.solo.id]); await w.db.query('alter table child_instructor_relationships enable trigger pin_policy')
+    await w.db.query(`update billing_plans set stages='[{"name":"Session"}]' where enrollment_id in (select id from child_instructor_relationships where class_id=$1)`, [b.solo.id]) // A credit needs something billed.
     await w.rpc(b.teacher, 'cancel_session_booking', { p_class_id: b.solo.id, p_child_id: b.cal, p_date: b.first, p_start: '12:00' })
     const m = await b.get()
     eq([m.workload.booked, m.workload.sessions, m.workload.with_students], [2, 2, 1])

@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { useEffect, useState } from 'react'
 import { ActionButton } from '../ui/ActionButton'
 import type { ParentClearanceStatus } from '../../lib/budsFitness'
@@ -121,8 +122,9 @@ export function TodayChildCard({
   onEditChild,
   onOpenCourse,
 }: TodayChildCardProps) {
+  const words = useStudentWords()
   const [now, setNow] = useState(() => Date.now())
-  const name = child.firstName.trim() || 'Your student'
+  const name = child.firstName.trim() || `Your ${words.one}`
   const fullName = `${child.firstName} ${child.lastName}`.trim()
   const zone = budsSubmission && budsSubmission.status !== 'MISSING' ? zones[budsSubmission.status] : null
   const finished = Boolean(todaySession.endsAt && now >= new Date(todaySession.endsAt).getTime())
@@ -187,7 +189,7 @@ export function TodayChildCard({
     <article
       role={onOpenChild ? 'group' : undefined}
       tabIndex={onOpenChild ? 0 : undefined}
-      aria-label={onOpenChild ? `View ${fullName}’s student profile` : undefined}
+      aria-label={onOpenChild ? `View ${fullName}’s ${words.one} profile` : undefined}
       onClick={onOpenChild}
       onKeyDown={(event) => {
         if (!onOpenChild || event.target !== event.currentTarget) return

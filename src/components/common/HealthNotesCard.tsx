@@ -1,15 +1,17 @@
 import { MaterialIcon } from '../ui'
 import { cn } from '../../lib/cn'
+import { SkeletonLine } from '../ui/LoadingSkeleton'
 
 interface HealthNotesCardProps {
   notes: string
+  loading?: boolean
   /** Shown when there are no notes. */
   emptyText: string
   onEdit?: () => void
   className?: string
 }
 
-export function HealthNotesCard({ notes, emptyText, onEdit, className }: HealthNotesCardProps) {
+export function HealthNotesCard({ notes, loading = false, emptyText, onEdit, className }: HealthNotesCardProps) {
   const text = notes.trim()
 
   return (
@@ -40,7 +42,7 @@ export function HealthNotesCard({ notes, emptyText, onEdit, className }: HealthN
           </button>
         ) : null}
       </div>
-      {text ? (
+      {loading ? <div className="mt-1 text-sm"><SkeletonLine label="Loading health notes" /></div> : text ? (
         <p className="mt-3 whitespace-pre-wrap rounded-xl bg-slate-100 px-4 py-3 text-sm leading-relaxed text-slate-800">
           {text}
         </p>

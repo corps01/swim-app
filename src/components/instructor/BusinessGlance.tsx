@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { useCallback } from 'react'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useCalendarQuery } from '../../hooks/useCalendarQuery'
@@ -12,6 +13,7 @@ import { SkeletonRows } from '../ui/LoadingSkeleton'
 
 /** This month’s business figures in short, with a link to each one. */
 export function BusinessGlance({ className }: { className?: string }) {
+  const words = useStudentWords()
   const { navigate } = useAppPath()
   const [{ from, through }] = ownerPeriods(formatDeviceCalendarDateKey())
   const load = useCallback(() => fetchOwnerMetrics({ from, through }), [from, through])
@@ -19,9 +21,9 @@ export function BusinessGlance({ className }: { className?: string }) {
   const byLine = (rows: { line: MoneyLine; text: string }[]) => [...new Set(rows.map(row => row.line))]
     .map(line => `${moneyLineLabels[line]} ${rows.filter(row => row.line === line).map(row => row.text).join(', ')}`).join(' · ')
   const items = data && ([
-    ['enrollment', 'Active enrollment', `${data.enrollment.students} ${data.enrollment.students === 1 ? 'student' : 'students'}`],
+    ['enrollment', 'Active enrollment', words.count(data.enrollment.students)],
     ['workload', 'Upcoming Sessions', `${data.workload.sessions} · ${data.workload.booked} booked, ${data.workload.open} open`],
-    ['outstanding', 'Outstanding', byLine(data.outstanding.filter(row => row.line !== 'credit').map(row => ({ line: row.line, text: money(row.amount, row.currency) }))) || 'Nothing due'],
+    ['outstanding', 'Outstanding', byLine(data.outstanding.filter(row => row.line !== 'credit').map(row => ({ line: row.line, text: money(row.amount, row.currency) + (row.recorded ? ` (includes ${money(row.recorded, row.currency)} you recorded as paid)` : '') }))) || 'Nothing due'],
     ['revenue', 'Confirmed revenue', byLine(data.revenue.filter(row => row.line !== 'session_recorded').map(row => ({ line: row.line, text: money(row.net, row.currency) }))) || 'None yet'],
   ] as const)
   return <SectionCard title="Business this month" className={className}

@@ -162,7 +162,7 @@ The legacy `/instructor/courses/:id/slots` route redirects here.
 - [ ] Builder: title, description, active toggle.
 - [ ] Question bank with category chips and **Add all**; reorder up/down; required toggle per question.
 - [ ] Create a custom question (text, long text, yes/no, dropdown with options).
-- [ ] Link courses; mark **Required to enroll** per course.
+- [ ] Link courses; mark **Must be signed** per course (it does not block enrollment).
 - [ ] A form containing ISR Daily BUDS questions becomes the daily check-in for its courses.
 - [ ] ⚠ Custom questions are saved to the bank immediately, even if you leave without saving the template.
 - [ ] ⚠ A template can't be deleted once signed — only deactivated.

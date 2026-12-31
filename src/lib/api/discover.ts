@@ -15,6 +15,7 @@ export interface OpenSession extends Partial<Pick<LocationCard, 'address'|'lat'|
   facilityId:string|null
   venue:string
   remaining:number
+  capacity?:number
   waitlist?:boolean
 }
 
@@ -43,7 +44,7 @@ export interface DiscoverOffering {
   name: string
   minutes: number
   price: number
-  format: 'Private' | 'Group' | 'Semi-Private'
+  format: 'Private' | 'Group'
   ageGroup: string
   openTimes: string[]
   id:string
@@ -105,7 +106,7 @@ export async function fetchDiscoverCatalog(): Promise<DiscoverCatalog> {
         catalog.venues.push({locationId:id,instructorId:row.instructorId})
       return id
     })
-    teacher.offerings.push({...row,price:Number(row.price),ageGroup:row.level || '',locationIds,
+    teacher.offerings.push({...row,format:slots.some(slot=>Number(slot.capacity)>1) ? 'Group' : 'Private',price:Number(row.price),ageGroup:row.level || '',locationIds,
       openTimes:slots.filter(slot=>slot.remaining>0).map(slot=>weekdayShort(slot.day)+' · '+formatTimeRange12h(slot.start,slot.end))})
   }
   return catalog

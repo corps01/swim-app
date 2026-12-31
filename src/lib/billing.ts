@@ -1,3 +1,4 @@
+import { formatCalendarDateKey } from './timeZone/calendar'
 export type BillingCurrency = 'USD' | 'EUR' | 'GBP'
 export type PaymentStage = { name: string; kind: 'percent' | 'fixed'; value: number; dueRule: 'enrollment' | 'first_session' | 'selected_session'; daysBefore: number }
 export type StagePreview = { position: number; name: string; amount: number; currency: string; due_date: string }
@@ -23,6 +24,10 @@ export function money(amount: number | null, currency: string) {
  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount) }
  catch { return `${amount.toFixed(2)} ${currency}` }
 }
+/** An online booking is paid once, however many Sessions the weekly time has. */
+export function bookingPriceLabel(price: number | null | undefined, currency: string) {
+ return price == null ? 'Ask for the price' : Number(price) === 0 ? 'Free' : `${money(Number(price), currency)} once for the weekly time`
+}
 // Only matching, verified, full-stage events are eligible to describe confirmation.
 export function providerStatus(o: Obligation) {
  const event = [...o.events].reverse().find(e => e.verified_at && Number(e.amount) === Number(o.amount) && e.currency === o.currency)
@@ -36,6 +41,38 @@ export function recordedLabel(o: Obligation) {
  const r = o.records.at(-1)
  return r?.status === 'recorded' ? 'Recorded in Deep Goal' : r?.status === 'awaiting_provider' ? 'Awaiting provider confirmation' : 'Scheduled / expected'
 }
+/** Nothing on this plan is left for the family to pay. */
+export const allRecorded = (obligations: Obligation[]) => obligations.every(o => providerStatus(o) === 'confirmed' || o.records.at(-1)?.status === 'recorded')
+/** One plain status for families, with no split between instructor and provider records. */
+export function familyPaymentStatus(o: Obligation, timezone: string): { tone: 'positive' | 'attention' | 'neutral'; label: string } {
+ const provider = providerStatus(o), record = o.records.at(-1)?.status
+ if (provider === 'confirmed') return { tone: 'positive', label: 'Paid' }
+ if (provider === 'refunded') return { tone: 'neutral', label: 'Refunded' }
+ if (record === 'recorded') return { tone: 'positive', label: 'Recorded as paid' }
+ if (record === 'awaiting_provider') return { tone: 'neutral', label: 'Payment being confirmed' }
+ return o.due_date <= formatCalendarDateKey(new Date(), timezone) ? { tone: 'attention', label: 'Due' } : { tone: 'neutral', label: 'Not recorded as paid' }
+}
+/** Notes the app writes when a booking or request closes. Anything else came from the instructor. */
+const closedNotes: Record<string, 'Withdrawn' | 'Ended' | 'Not approved'> = {
+ 'Withdrawn by the family.': 'Withdrawn', 'You left this course.': 'Ended', 'This enrollment ended.': 'Ended', 'This course was cancelled.': 'Ended',
+ 'Another course in this request was cancelled.': 'Ended', 'The original Session was cancelled.': 'Ended', 'This place was filled.': 'Not approved',
+ 'Automatically closed because another time was accepted for this student and course.': 'Not approved',
+}
+export function closedBooking(note?: string | null): { label: 'Withdrawn' | 'Ended' | 'Not approved'; text: string } {
+ const text = note?.trim() ?? '', label = closedNotes[text]
+ if (label === 'Withdrawn') return { label, text: 'You withdrew this request.' }
+ if (label) return { label, text: text.startsWith('Automatically closed because') ? 'Another time in this course was accepted instead.' : text }
+ return { label: 'Not approved', text: text ? `Instructor’s note: ${text}` : 'Your instructor couldn’t offer this time. You can request another one.' }
+}
+/** The same notes for the instructor. Null means the note is their own reply. */
+export function closedForInstructor(note?: string | null): { label: string; text: string } | null {
+ const text = note?.trim() ?? '', label = closedNotes[text]
+ if (!label) return null
+ if (label === 'Withdrawn') return { label: 'Withdrawn by the family', text: '' }
+ return { label: label === 'Ended' ? label : 'Declined', text: text === 'You left this course.' ? 'The family left this course.' : closedBooking(text).text }
+}
+/** A label the app fills in. The database needs a word, so the default is stored as Student and shown as the instructor's own term. */
+export const defaultStudentLabel = 'Student'
 export type DocumentSettings = {
  displayName: string; invoiceTitle: string; receiptTitle: string; amountLabel: string; dueLabel: string; studentLabel: string; contact: string; footer: string;
  showLogo: boolean; showStudent: boolean; showCourse: boolean; showDue: boolean; showReference: boolean; showBasePrice: boolean;
@@ -45,7 +82,7 @@ export type DocumentSettings = {
  showSignature: boolean; showTaxId: boolean; showFooter: boolean; receiptPrefix: string; nextReceiptNumber: number;
 }
 export const defaultDocumentSettings: DocumentSettings = {
- displayName: '', invoiceTitle: 'Invoice', receiptTitle: 'Payment record', amountLabel: 'Amount', dueLabel: 'Due date', studentLabel: 'Student', contact: '', footer: '',
+ displayName: '', invoiceTitle: 'Invoice', receiptTitle: 'Payment record', amountLabel: 'Amount due', dueLabel: 'Due date', studentLabel: '', contact: '', footer: '',
  showLogo: true, showStudent: true, showCourse: true, showDue: true, showReference: true, showBasePrice: true,
  legalName: '', addressLine1: '', addressLine2: '', city: '', region: '', postalCode: '', country: '', phone: '', email: '', website: '', taxId: '', taxIdLabel: 'Tax ID', signerName: '', signerTitle: '', logoPath: '', signaturePath: '', accentColor: '#0284C7', currency: 'USD', locale: 'en-US', dateFormat: 'medium', pageSize: 'letter', showSignature: true, showTaxId: false, showFooter: true, receiptPrefix: 'R-', nextReceiptNumber: 1,
 }

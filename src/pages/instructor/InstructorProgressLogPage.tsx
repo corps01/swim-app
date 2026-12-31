@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAppPath } from '../../hooks/useAppPath'
@@ -42,6 +43,7 @@ function shortName(first: string, last: string) {
 const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms))
 
 export function InstructorProgressLogPage() {
+  const words = useStudentWords()
   const { search, replace, goBack, navigate } = useAppPath()
   const { user } = useAuth()
   const { childId, courseId, date, from } = parseInstructorProgressLogSearch(search)
@@ -76,7 +78,7 @@ export function InstructorProgressLogPage() {
   const deckSwimmers = courseId ? roster?.students ?? [] : []
   const activeSwimmer = roster?.students.find(row => row.childId === childId)
   const [draftName, setDraftName] = useState('')
-  const displayName = activeSwimmer ? `${activeSwimmer.firstName} ${activeSwimmer.lastName}`.trim() : draftName || 'Student'
+  const displayName = activeSwimmer ? `${activeSwimmer.firstName} ${activeSwimmer.lastName}`.trim() : draftName || words.One
 
   // Read by saves that finish after the screen has moved on.
   const form = useRef<OutboxNote | null>(null)
@@ -315,13 +317,13 @@ export function InstructorProgressLogPage() {
         activeTab={courseId ? 'courses' : 'swimmers'}
         onNavigate={navigate}
         instructorName={user?.fullName ?? 'Instructor'}
-        screenTitle="Log student progress"
+        screenTitle={`Log ${words.one} progress`}
         onBack={leaveLog}
       >
         <div className="flex min-h-64 flex-col items-center justify-center gap-3 px-margin-screen">
-          <p className="text-body-md text-on-surface-variant">Choose a student to log progress.</p>
+          <p className="text-body-md text-on-surface-variant">Choose from your {words.many} to log progress.</p>
           <Button type="button" variant="secondary" className="rounded-lg" onClick={leaveLog}>
-            Go to students
+            Go to {words.many}
           </Button>
         </div>
       </InstructorShell>
@@ -333,7 +335,7 @@ export function InstructorProgressLogPage() {
       activeTab={courseId ? 'courses' : 'swimmers'}
       onNavigate={navigate}
       instructorName={user?.fullName ?? 'Instructor'}
-      screenTitle="Log student progress"
+      screenTitle={`Log ${words.one} progress`}
       onBack={requestLeave}
       confirmNavigation={confirmNavigation}
     >
@@ -381,10 +383,10 @@ export function InstructorProgressLogPage() {
               <div className="flex items-center gap-1.5">
                 <MaterialIcon name="group" size={18} className="text-primary" />
                 <span className="text-label-lg font-bold text-on-surface">
-                  {date ? 'Students this day' : 'Course students'}
+                  {date ? `${words.Many} this day` : `Course ${words.many}`}
                 </span>
               </div>
-              <span className="text-label-sm text-on-surface-variant">{deckSwimmers.length} students</span>
+              <span className="text-label-sm text-on-surface-variant">{words.count(deckSwimmers.length)}</span>
             </div>
             <div className="flex gap-3 overflow-x-auto py-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {deckSwimmers.map((swimmer) => {
@@ -460,7 +462,7 @@ export function InstructorProgressLogPage() {
             ) : null}
             <p className="text-sm text-on-surface">Leave out sensitive details.</p>
             {photos.length > 0 && <CheckboxField checked={photoConsent} onChange={value => edit(() => setPhotoConsent(value))}>
-              I have the rights and permission from each person or their guardian to share these photos with this student’s family.
+              I have the rights and permission from each person or their guardian to share these photos with this {words.one}’s family.
             </CheckboxField>}
             {photos.length < MAX_PHOTOS ? <div className="flex flex-wrap gap-2">
               {([['Take photo', 'photo_camera', true], ['Choose photos', 'add_photo_alternate', false]] as const).map(([label, icon, camera]) => (
@@ -479,7 +481,7 @@ export function InstructorProgressLogPage() {
             <div className="flex items-center gap-1.5">
               <MaterialIcon name="lock" size={16} className="text-outline" />
               <p className="text-body-sm text-on-surface-variant">
-                Linked parents see your notes and photos. This student’s other instructors can read notes without photos.
+                Linked parents see your notes and photos. This {words.one}’s other instructors can read notes without photos.
               </p>
             </div>
           </div>
@@ -554,7 +556,7 @@ export function InstructorProgressLogPage() {
           {others} {mine.length ? 'other ' : ''}{others === 1 ? 'note' : 'notes'} not sent
         </ActionButton> : null}
         {loadingMeta ? (
-          <SkeletonCards layout="studentSummary" count={1} label="Loading student…" />
+          <SkeletonCards layout="studentSummary" count={1} label={`Loading ${words.one}…`} />
         ) : null}
       </div>
 

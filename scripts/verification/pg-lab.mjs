@@ -2,6 +2,8 @@
 // Never connects to Supabase. Needs `pg` on NODE_PATH and initdb/pg_ctl on PATH.
 //   node scripts/verification/pg-lab.mjs start   build the template database once
 //   node scripts/verification/pg-lab.mjs stop    remove the server
+// EXTRA_SQL is an optional comma-separated list of files that lab() also runs on each new database, for a migration
+// newer than the running server's template. Do not list a file the template already has, unless testing a replay.
 // Test files call lab() and get their own copy of the template, so they can run in parallel.
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
@@ -88,6 +90,7 @@ export async function lab() {
   }
   const open = [await client(name)]
   const db = open[0]
+  for (const file of process.env.EXTRA_SQL?.split(',').filter(Boolean) ?? []) await db.query(migrationSql(file))
   const connect = async () => { const c = await client(name); open.push(c); return c }
   const rows = async (sql, args) => (await db.query(sql, args)).rows
   const one = async (sql, args) => (await rows(sql, args))[0]

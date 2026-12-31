@@ -8,7 +8,8 @@ export function FamilyBalances({ plans, bookings, payments, family = false }: { 
   const totals = planTotals(plans), online = bookingTotals(bookings, payments)
   const groups: [string, [string, string][]][] = [...totals].map(([currency, total]) => [`Session plans · ${currency}`, [
     ['Plan total', money(total.expected / 100, currency)], [family ? 'Recorded by instructor' : 'Recorded in Deep Goal', money(total.recorded / 100, currency)],
-    ['Provider confirmed', money(total.confirmed / 100, currency)], [family ? 'Awaiting confirmation' : 'Balance not yet confirmed', money((total.expected - total.confirmed) / 100, currency)]]])
+    ['Provider confirmed', money(total.confirmed / 100, currency)], ['Not yet confirmed', money((total.expected - total.confirmed) / 100, currency)],
+    ['Not recorded as paid', money((total.expected - total.recorded) / 100, currency)]]])
   if (!family && (bookings.length || payments.length)) groups.push(['Online bookings · USD', [
     ['Ready to pay', money(online.due / 100, 'USD')], ['Total paid', money(online.paid / 100, 'USD')], ['Refunded', money(online.refunded / 100, 'USD')]]])
   if (!groups.length) return <p className="text-sm text-slate-600">No amounts billed yet.</p>

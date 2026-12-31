@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { useState, type FormEvent } from 'react'
 import { normalizeCourseCodeInput } from '../../lib/courseCode'
 import { CourseContextBanner } from './CourseContextBanner'
@@ -16,6 +17,7 @@ export function InstructorInviteCodeBanner({
   onJoin,
   className,
 }: InstructorInviteCodeBannerProps) {
+  const words = useStudentWords()
   const [feedback, setFeedback] = useState<string | null>(null)
 
   function handleSubmit(event: FormEvent) {
@@ -36,7 +38,7 @@ export function InstructorInviteCodeBanner({
         accent="primary"
         pill="Join a course"
         title="Have a course code?"
-        subtitle="Use the six-character code from your instructor to enroll your student."
+        subtitle={`Use the six-character code from your instructor to enroll your ${words.one}.`}
         driftWaves
       >
         <form className="flex flex-col gap-2 sm:flex-row" onSubmit={handleSubmit}>

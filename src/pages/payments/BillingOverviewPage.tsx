@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { planTotals } from '../../lib/billingTotals'
 import { BookingLedger } from '../../components/payments/BookingLedger'
 import { ParentPaymentCenter } from './ParentPaymentCenter'
@@ -8,14 +9,15 @@ import { AlertMessage, EmptyState, SectionCard } from '../../components/ui'
 import { useBillingWorkspace } from '../../hooks/useBillingWorkspace'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
-import { billingEnrollmentPath, INSTRUCTOR_PAYMENT_REPORTS_PATH } from '../../lib/appNavigation'
+import { billingEnrollmentPath, INSTRUCTOR_PAYMENT_REPORTS_PATH, INSTRUCTOR_PAYMENTS_PATH } from '../../lib/appNavigation'
 import { money, recordedLabel, providerLabel } from '../../lib/billing'
 import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { formatDateOnlyForDisplay, normalizeDateOnlyString } from '../../lib/dateOnly'
 import { PaymentReportFilters } from './PaymentReportFilters'
 
 export function BillingOverviewPage({ reports = false }: { reports?: boolean }) {
- const { rows, loading, error, reload } = useBillingWorkspace(), { isInstructor, user } = useAuth(), { navigate, replace, search } = useAppPath()
+ const words = useStudentWords()
+ const { rows, initialLoading, error, reload } = useBillingWorkspace(), { isInstructor, user } = useAuth(), { navigate, replace, search } = useAppPath()
  const filters = new URLSearchParams(reports ? search : '')
  const students = new Set(filters.getAll('student').filter(Boolean))
  const from = normalizeDateOnlyString(filters.get('from') ?? '')
@@ -57,23 +59,23 @@ export function BillingOverviewPage({ reports = false }: { reports?: boolean }) 
  }
  if (isInstructor && user && !reports) return <PaymentShell title="Payments">
    <InstructorPaymentCenter key={user.id} instructorId={user.id} rows={reportRows} totals={totals}
-     loading={loading} error={error} reload={reload}/>
+     loading={initialLoading} error={error} reload={reload}/>
  </PaymentShell>
  if (!reports) return <PaymentShell title="Payments" wideContent>
-   <ParentPaymentCenter key={user?.id} rows={rows} totals={totals} loading={loading} error={error} reload={reload}/>
+   <ParentPaymentCenter key={user?.id} rows={rows} totals={totals} loading={initialLoading} error={error} reload={reload}/>
  </PaymentShell>
  return <PaymentShell title="Payment reports">
- {loading ? <SkeletonRows label="Loading payment records" count={4} /> : error ? <div><AlertMessage>{error}</AlertMessage><Button variant="secondary" onClick={reload}>Retry</Button></div> : <>
+ {initialLoading ? <SkeletonRows label="Loading payment records" count={4} /> : error ? <div><AlertMessage>{error}</AlertMessage><Button variant="secondary" onClick={reload}>Retry</Button></div> : <>
  {reports && <PaymentReportFilters rows={reportRows} students={students} from={from} through={through} rangeError={rangeError} onStudentChange={changeStudent} onDateChange={changeDate} onClear={() => replace(INSTRUCTOR_PAYMENT_REPORTS_PATH)} />}
- {!rangeError && totals.size > 0 && <div className="grid gap-4 md:grid-cols-2">{[...totals].map(([currency, t]) => <SectionCard key={currency} title={`${currency} · issued Session plans`} icon="account_balance"><dl className="mt-3 space-y-2 text-sm"><div>Expected: <strong>{money(t.expected / 100, currency)}</strong></div><div>Recorded in Deep Goal: <strong>{money(t.recorded / 100, currency)}</strong></div><div>Confirmed by payment provider: <strong>{money(t.confirmed / 100, currency)}</strong></div><div>Balance not yet confirmed: <strong>{money((t.expected - t.confirmed) / 100, currency)}</strong></div></dl><p className="mt-3 text-xs text-slate-500">Recorded and confirmed totals can overlap. Refunds reopen the unconfirmed balance.</p></SectionCard>)}</div>}
+ {!rangeError && totals.size > 0 && <div className="grid gap-4 md:grid-cols-2">{[...totals].map(([currency, t]) => <SectionCard key={currency} title={`Session plans · ${currency}`} icon="account_balance"><dl className="mt-3 space-y-2 text-sm"><div>Expected: <strong>{money(t.expected / 100, currency)}</strong></div><div>Recorded in Deep Goal: <strong>{money(t.recorded / 100, currency)}</strong></div><div>Confirmed by payment provider: <strong>{money(t.confirmed / 100, currency)}</strong></div><div>Not yet confirmed: <strong>{money((t.expected - t.confirmed) / 100, currency)}</strong></div><div>Not recorded as paid: <strong>{money((t.expected - t.recorded) / 100, currency)}</strong></div></dl><p className="mt-3 text-xs text-slate-500">Recorded and confirmed totals can overlap. Refunds reopen the unconfirmed balance.</p></SectionCard>)}</div>}
  {!rangeError && (!visible.length ? <EmptyState
   title="No installments to report"
-  description={students.size || from || through ? 'Try a wider due-date range or choose different students.' : 'Issued Session payment plans will appear here.'}
+  description={students.size || from || through ? `Try a wider due-date range or choose different ${words.many}.` : 'Session plans will appear here.'}
  /> : visible.map(r => <SectionCard key={r.id} title={r.studentName} icon="person" description={r.courseName}>
- <div className="mt-3 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => navigate(billingEnrollmentPath(r.id, true))}>Student pricing &amp; payments</Button></div>
+ <div className="mt-3 flex flex-wrap gap-2"><Button variant="secondary" onClick={() => navigate(billingEnrollmentPath(r.id, true))}>{words.One} pricing &amp; payments</Button></div>
  {reports && r.plans.map(p => <div key={p.id} className="flat-row mt-3 text-sm"><h3 className="font-semibold">Session {formatDateOnlyForDisplay(p.session_date)}</h3>{p.obligations.map(o => <p key={o.id} className="mt-2">{o.name} · {money(o.amount, o.currency)} · due {formatDateOnlyForDisplay(o.due_date)}<br />{recordedLabel(o)} · {providerLabel(o)}</p>)}<Button variant="ghost" onClick={() => navigate(billingEnrollmentPath(r.id, isInstructor, 'documents', { plan: p.id }))}>View Session payment documents</Button></div>)}
  </SectionCard>))}
  </>}
- <section className="mt-6 border-t border-border pt-4" aria-label="Booking payments"><h2 className="text-lg font-bold text-text-primary">Booking payments</h2><p className="mb-3 text-sm text-text-secondary">Not affected by the filters above.</p><BookingLedger/></section>
+ {!initialLoading && <section className="loaded-content mt-6 border-t border-border pt-4" aria-label="Booking payments"><h2 className="text-lg font-bold text-text-primary">Booking payments</h2><p className="mb-3 text-sm text-text-secondary">This report covers Session plans only.</p><Button variant="secondary" onClick={() => navigate(INSTRUCTOR_PAYMENTS_PATH)}>See online booking payments</Button></section>}
  </PaymentShell>
 }

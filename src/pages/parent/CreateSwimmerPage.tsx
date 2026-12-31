@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { useRef, useState, type FormEvent } from 'react'
 import { AlertMessage, Button, Input, MaterialIcon } from '../../components/ui'
 import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
@@ -16,6 +17,7 @@ interface CreateSwimmerPageProps {
 }
 
 export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimmerPageProps) {
+  const words = useStudentWords()
   const { user } = useAuth()
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -31,7 +33,7 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
     event.preventDefault()
     setError(null)
     if (!user?.id) {
-      setError('Sign in again to add a student.')
+      setError(`Sign in again to add ${words.many}.`)
       return
     }
     setSaving(true)
@@ -72,7 +74,7 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
 
   return (
     <RoleFlowLayout
-      title="Add a student"
+      title={`Add ${words.one}`}
             onBack={onBack}
       onSignOut={onSignOut}
       wide
@@ -80,10 +82,10 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
       <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-6 pb-8">
         <section className="flat-section flex flex-col gap-4">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Student details</h2>
+            <h2 className="text-lg font-bold text-slate-900">{words.One} details</h2>
           </div>
-          <ProfilePhotoEditor name={displayName || 'Student'} size="lg" onChange={setPhotoFile} />
-          <div role="group" aria-label="Who is the student?" className="grid grid-cols-2 gap-1 rounded-xl bg-surface-container-low p-1">
+          <ProfilePhotoEditor name={displayName || words.One} size="lg" onChange={setPhotoFile} />
+          <div role="group" aria-label={`Who is the ${words.one}?`} className="grid grid-cols-2 gap-1 rounded-xl bg-surface-container-low p-1">
             {[false, true].map(self => (
               <button key={String(self)} type="button" aria-pressed={forSelf === self} onClick={() => chooseSelf(self)}
                 className={`min-h-11 rounded-lg px-2 text-sm font-semibold ${forSelf === self ? 'bg-white text-sky-800 shadow-sm' : 'text-on-surface-variant'}`}>
@@ -117,7 +119,7 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
         <section className="flat-section flex flex-col gap-3">
           <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
             <MaterialIcon name="health_and_safety" size={20} className="text-amber-600" />
-            Additional notes
+            Health notes
             <span className="text-sm font-normal text-slate-500">Optional</span>
           </h2>
           <label className="flex flex-col gap-1.5">
@@ -137,7 +139,7 @@ export function CreateSwimmerPage({ onBack, onCreated, onSignOut }: CreateSwimme
         {error ? <AlertMessage>{parentErrorMessage(error)}</AlertMessage> : null}
         <Button type="submit" className="h-12 rounded-lg" disabled={saving}>
           <MaterialIcon name="person_add" size={18} />
-          {saving ? 'Saving…' : 'Add student'}
+          {saving ? 'Saving…' : `Add ${words.one}`}
         </Button>
       </form>
     </RoleFlowLayout>

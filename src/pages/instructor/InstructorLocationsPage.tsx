@@ -9,6 +9,7 @@ import { useAppPath } from '../../hooks/useAppPath'
 import { INSTRUCTOR_LOCATIONS_PATH, TEACHING_SETTINGS_PATH } from '../../lib/appNavigation'
 import { deleteInstructorLocation, fetchInstructorLocations, removeInstructorLocationPhoto, type InstructorLocation } from '../../lib/api/instructorLocations'
 import { placeLabel } from '../../lib/directions'
+import { setCoursePick } from '../../lib/coursePick'
 import { formatAppError } from '../../lib/errors'
 import { scheduleRequest } from '../../lib/scheduleRequest'
 
@@ -39,9 +40,9 @@ export function InstructorLocationsPage() {
 
   function saved(location: InstructorLocation) {
     if (returnTo) {
-      const draft = window.history.state as { courseDraft?: Record<string, unknown> } | null
-      navigate(returnTo)
-      window.history.replaceState({ ...(window.history.state ?? {}), courseDraft: { ...draft?.courseDraft, selectedLocationId: location.id } }, '', window.location.href)
+      // Back to the same history entry, so the filled-in form is not left behind to submit twice.
+      setCoursePick({ selectedLocationId: location.id })
+      close()
       return
     }
     setNotice(`${location.name} saved.`)

@@ -11,7 +11,7 @@ export async function renderReceipt(workspace: BillingWorkspace, plan: BillingPl
   const pageWidth = doc.internal.pageSize.getWidth(), pageHeight = doc.internal.pageSize.getHeight(), margin = 38, width = pageWidth - margin * 2
   const model = buildPaymentDocumentModel(workspace, plan, settings, branding, record)
   const money = (amount: number, currency: string) => { try { return new Intl.NumberFormat(settings.locale || undefined, { style: 'currency', currency: currency || effectiveCurrency(workspace) }).format(amount) } catch { return `${amount.toFixed(2)} ${currency}` } }
-  ;(await pdfTextSetup([model, model.title.toUpperCase(), model.amountLabel.toUpperCase(), money(model.amount, model.currency)]))(doc)
+  ;(await pdfTextSetup([model, model.title.toUpperCase(), model.studentLabel.toUpperCase(), model.amountLabel.toUpperCase(), money(model.amount, model.currency)]))(doc)
   const accent = hexRgb(model.accentColor), accentText = hexRgb(model.accentTextColor), ink: [number, number, number] = [15,23,42], muted: [number, number, number] = [71,85,105]
   const date = (value: string) => value || '—'
   doc.setProperties({ title: model.title, creator: model.businessName, subject: `Session ${plan.session_date}` })
@@ -22,8 +22,7 @@ export async function renderReceipt(workspace: BillingWorkspace, plan: BillingPl
   const logoWidth = 138, logoHeight = 48, logoX = margin, logoY = 22
   let logo: string | null = null
   if (model.showLogo) {
-    const path = settings.logoPath || branding.logoPath || ''
-    if (path) { const blob = await receiptAssetBlob(path); if (blob) logo = await imageData(blob).catch(() => null) }
+    for (const path of [settings.logoPath, branding.logoPath]) if (path && !logo) { const blob = await receiptAssetBlob(path); if (blob) logo = await imageData(blob).catch(() => null) }
   }
   if (logo) {
     try { const dims = doc.getImageProperties(logo), scale = Math.min((logoWidth-12)/dims.width,(logoHeight-10)/dims.height); doc.addImage(logo,'PNG',logoX+6,logoY+5,dims.width*scale,dims.height*scale,undefined,'FAST') }
@@ -34,15 +33,16 @@ export async function renderReceipt(workspace: BillingWorkspace, plan: BillingPl
   doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...accentText)
   let contactY = 31
   const businessLines = [...model.address, ...model.contacts, model.showTaxId ? model.taxId : ''].filter(Boolean)
-  for (const line of businessLines.slice(0,6)) { doc.text(doc.splitTextToSize(line,150).slice(0,1),margin+160,contactY); contactY += 13 }
+  for (const line of businessLines.slice(0,9)) { doc.text(doc.splitTextToSize(line,150).slice(0,1),margin+160,contactY); contactY += 13 }
   doc.setFont('helvetica','bold'); doc.setTextColor(...accentText); fitPdfText(doc,model.title.toUpperCase(),width*.4,25,10); doc.text(model.title.toUpperCase(),pageWidth-margin,51,{align:'right'})
   doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.text(`${model.documentNumberLabel} ${model.documentNumber}`,pageWidth-margin,75,{align:'right'})
 
   const top = 163, leftWidth = width*.53, cardX = margin+width*.58, cardW = width*.42
-  doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(...accent); doc.text('STUDENT / ACCOUNT',margin,top)
+  doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(...accent); doc.text(model.studentLabel.toUpperCase(),margin,top)
   doc.setTextColor(...ink); fitPdfText(doc,model.studentName,leftWidth,12); doc.text(model.studentName || '—',margin,top+19)
   doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(...muted)
-  if (model.courseName) doc.text(doc.splitTextToSize(`${model.courseName} · Session ${model.sessionDate}`,leftWidth),margin,top+37)
+  const about = [...(model.courseName ? doc.splitTextToSize(`${model.courseName} · Session ${model.sessionDate}`,leftWidth).slice(0,3) : []), ...(model.basePrice ? [model.basePrice] : [])]
+  if (about.length) doc.text(about,margin,top+37)
   doc.setFillColor(243,245,253); doc.roundedRect(cardX,top-9,cardW,80,7,7,'F')
   doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(...accent); doc.text(model.amountLabel.toUpperCase(),cardX+cardW-14,top+9,{align:'right'})
   fitPdfText(doc,money(model.amount,model.currency),cardW-28,21); doc.setTextColor(...ink); doc.text(money(model.amount,model.currency),cardX+cardW-14,top+34,{align:'right'})
@@ -59,7 +59,7 @@ export async function renderReceipt(workspace: BillingWorkspace, plan: BillingPl
   autoTable(doc, {
     startY: 308, margin: { left: margin, right: margin, top: 30, bottom: 45 },
     head: [['DESCRIPTION','QTY','PRICE','AMOUNT']],
-    body: model.rows.map((row) => [row.description,row.quantity,row.price,row.amount]),
+    body: model.rows.map((row) => [row.detail ? `${row.description}\n${row.detail}` : row.description,row.quantity,row.price,row.amount]),
     columnStyles: { 0:{cellWidth:width*.55,halign:'left'},1:{cellWidth:width*.12,halign:'right'},2:{cellWidth:width*.16,halign:'right'},3:{cellWidth:width*.17,halign:'right'} },
     styles: { font:'helvetica',fontSize:9,cellPadding:{top:9,right:7,bottom:9,left:7},overflow:'linebreak',textColor:ink,lineColor:[226,232,240],lineWidth:.45 },
     headStyles: { fillColor:accent,textColor:accentText,fontStyle:'bold',fontSize:8 }, alternateRowStyles:{fillColor:[247,248,252]},
@@ -67,8 +67,8 @@ export async function renderReceipt(workspace: BillingWorkspace, plan: BillingPl
   let y = (doc as typeof doc & {lastAutoTable:{finalY:number}}).lastAutoTable.finalY + 22
   if (y > pageHeight-155) { doc.addPage(); y = 48 }
   const notesW = width*.55, totalX = margin+width*.60, totalW = width*.40
-  doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(...ink); doc.text('Plan ref',margin,y)
-  doc.setFont('helvetica','normal'); doc.text(model.invoiceNumber,margin+48,y)
+  doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(...ink)
+  if (model.invoiceNumber) { doc.text('Plan ref',margin,y); doc.setFont('helvetica','normal'); doc.text(model.invoiceNumber,margin+48,y) }
   if (model.note) {
     doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setTextColor(...muted); doc.text('NOTES',margin,y+18)
     doc.setFont('helvetica','normal'); doc.setTextColor(...ink); doc.setFontSize(8.5)

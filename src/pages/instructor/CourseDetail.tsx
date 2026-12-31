@@ -36,11 +36,12 @@ import { formatCalendarDateKey, isCalendarDateKey } from '../../lib/timeZone/cal
 import type { CourseBudsDay, FormTemplateSummary } from '../../types/questionnaire'
 import { fetchInstructorCourse, type CourseStatus } from '../../lib/api/courses'
 import { directionsUrl } from '../../lib/directions'
-import { CourseDetailFormsPanel } from './courseDetail/CourseDetailFormsPanel'
+import { CourseDetailFormsPanel, type CheckInStudent } from './courseDetail/CourseDetailFormsPanel'
 import { CourseDetailRosterPanel } from './courseDetail/CourseDetailRosterPanel'
 import { CourseDetailSchedulePanel } from './courseDetail/CourseDetailSchedulePanel'
 import { CourseDetailSharePanel } from './courseDetail/CourseDetailSharePanel'
 import { CourseDetailTabBar } from './courseDetail/CourseDetailTabBar'
+import { fetchInstructorSessions } from '../../lib/api/schedule'
 import type { CourseDetailTab } from './courseDetail/types'
 
 const EMPTY_ROSTER: SessionDeckSwimmer[] = []
@@ -62,6 +63,8 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [buds, setBuds] = useState<CourseBudsDay | null>(null)
+  /** Students booked on the chosen date, one-time guests included. Null when the course has no Session that day. */
+  const [booked, setBooked] = useState<CheckInStudent[] | null>(null)
   const [budsResultKey, setBudsResultKey] = useState<string | null>(null)
   const [budsError, setBudsError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
@@ -114,17 +117,25 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
     }
   }, [courseId])
 
-  const childIdsKey = swimmers.map((swimmer) => swimmer.childId).join(',')
-  const budsKey = roster.data && timeZone && dateKey ? JSON.stringify([rosterKey, dateKey, childIdsKey, timeZone, formsVersion]) : null
+  const budsKey = rosterKey && timeZone && dateKey ? JSON.stringify([rosterKey, dateKey, timeZone, formsVersion]) : null
 
   useEffect(() => {
     if (!budsKey || !timeZone || !dateKey || activeTab !== 'forms') return
-    const childIds = childIdsKey ? childIdsKey.split(',') : []
     let cancelled = false
-    void fetchCourseBudsDay({ courseId, childIds, dateKey, timeZone })
+    async function load(day: string, zone: string) {
+      const sessions = (await fetchInstructorSessions(day, day, courseId)).filter((session) => !session.cancelled)
+      const students = new Map(sessions.flatMap((session) => session.students.map((student) =>
+        [student.id, { childId: student.id, firstName: student.first_name, lastName: student.last_name }] as const)))
+      return {
+        students: sessions.length ? [...students.values()] : null,
+        day: await fetchCourseBudsDay({ courseId, childIds: [...students.keys()], dateKey: day, timeZone: zone }),
+      }
+    }
+    void load(dateKey, timeZone)
       .then((next) => {
         if (!cancelled) {
-          setBuds(next)
+          setBooked(next.students)
+          setBuds(next.day)
           setBudsError(null)
         }
       })
@@ -140,7 +151,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
     return () => {
       cancelled = true
     }
-  }, [courseId, childIdsKey, dateKey, timeZone, activeTab, budsKey])
+  }, [courseId, dateKey, timeZone, activeTab, budsKey])
 
   useEffect(() => {
     if (!toast) return
@@ -247,6 +258,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                 <CourseDetailRosterPanel
                   courseId={courseId}
                   courseCode={meta.courseCode}
+                  cancelled={status === 'cancelled'}
                   maxCapacity={meta.maxCapacity}
                   slotIntervalMinutes={meta.slotIntervalMinutes}
                   selfPath={selfPath}
@@ -268,7 +280,8 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
               {activeTab === 'forms' ? (
                 <CourseDetailFormsPanel
                   courseId={courseId}
-                  swimmers={swimmers}
+                  swimmers={booked}
+                  enrolled={roster.data ? swimmers.length : null}
                   timeZone={meta.timezone}
                   dateKey={dateKey}
                   templates={templates.data ?? EMPTY_TEMPLATES}
@@ -277,8 +290,8 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                   onRetryTemplates={templates.refresh}
                   onFormsChanged={() => { setFormsVersion((value) => value + 1); return templates.refresh() }}
                   buds={budsKey === budsResultKey ? buds : null}
-                  budsLoading={roster.loading || Boolean(budsKey && budsKey !== budsResultKey)}
-                  budsError={roster.error ?? (budsKey === budsResultKey ? budsError : null)}
+                  budsLoading={Boolean(budsKey && budsKey !== budsResultKey)}
+                  budsError={budsKey === budsResultKey ? budsError : null}
                   selfPath={selfPath}
                   onNavigate={onNavigate}
                   onDateChange={(nextDate) => {
@@ -294,7 +307,7 @@ export function CourseDetail({ courseId, onBack, onNavigate }: CourseDetailProps
                   }}
                 />
               ) : null}
-              {activeTab === 'share' ? <CourseDetailSharePanel courseCode={meta.courseCode} onToast={setToast} /> : null}
+              {activeTab === 'share' ? <CourseDetailSharePanel courseCode={meta.courseCode} cancelled={status === 'cancelled'} onOpenBooking={() => selectTab('roster')} onToast={setToast} /> : null}
             </div>
           </div>
         )}

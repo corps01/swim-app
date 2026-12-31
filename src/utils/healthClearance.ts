@@ -13,6 +13,8 @@ export interface DeckClearanceState {
 interface DeckClearanceChild {
   formPending?: boolean
   checksAvailable?: boolean
+  /** The Session is over, so nothing is due any more. */
+  past?: boolean
 }
 
 /**
@@ -30,8 +32,12 @@ export function getDeckClearanceState(
       status: 'BARRED',
       label: 'Stay home',
       icon: 'dangerous',
-        detail: fitness.detail?.trim() || 'Illness reported. This student should skip the session.',
+        detail: fitness.detail?.trim() || 'Illness reported. Skip this Session.',
     }
+  }
+
+  if (child.past && fitness?.status === 'MISSING') {
+    return { status: 'FORM_PENDING', label: 'No check-in', icon: 'warning', detail: 'No check-in was submitted for this Session.' }
   }
 
   if (formPending) {
@@ -40,7 +46,7 @@ export function getDeckClearanceState(
       label: 'Form pending',
       icon: 'warning',
       detail: fitness?.status === 'MISSING'
-        ? 'The daily check-in is due. A parent must sign it before this student can attend the Session.'
+        ? 'The daily check-in is due. A parent must sign it before the Session.'
         : 'A required form still needs a parent signature.',
     }
   }
@@ -68,6 +74,6 @@ export function getDeckClearanceState(
     status: 'CLEARED',
     label: 'Cleared',
     icon: 'verified',
-    detail: 'Checks passed for today.',
+    detail: child.past ? 'Checks passed for this Session.' : 'Checks passed for today.',
   }
 }

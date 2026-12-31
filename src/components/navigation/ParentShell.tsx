@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { usePageMotion } from '../../lib/motion'
 import { useEffect, useState, type ReactNode } from 'react'
 import {
@@ -51,6 +52,7 @@ export function ParentShell({
   onBack,
   confirmNavigation,
 }: ParentShellProps) {
+  const words = useStudentWords()
   const { user } = useAuth()
   const { pathname, search, goBack } = useAppPath()
   const { branding } = useBranding()
@@ -62,14 +64,14 @@ export function ParentShell({
       : pathname === PARENT_SWIMMERS_PATH ? `Your ${branding.studentTermPlural}`
           : pathname === PARENT_ACCOUNT_PATH ? 'Account'
             : pathname === '/settings' ? 'Settings'
-              : pathname === PARENT_CREATE_SWIMMER_PATH ? 'Add student'
+              : pathname === PARENT_CREATE_SWIMMER_PATH ? `Add ${words.one}`
                 : /\/buds\/?$/.test(pathname) ? 'Daily check-in'
               : /\/documents\/?$/.test(pathname) ? 'Document history'
                 : /\/courses\/[^/]+\/?$/.test(pathname) ? 'Course details'
-                  : /\/edit\/?$/.test(pathname) ? 'Edit student'
+                  : /\/edit\/?$/.test(pathname) ? `Edit ${words.one}`
                     : /\/questionnaire\/?$/.test(pathname) ? 'Questionnaire'
                       : /\/waiver\//.test(pathname) ? 'Sign form'
-                        : /^\/swimmers\/[^/]+\/?$/.test(pathname) ? 'Student details'
+                        : /^\/swimmers\/[^/]+\/?$/.test(pathname) ? `${words.One} details`
                           : pathname === '/enroll' ? 'Enroll in a course' : 'Sessions'
   )
   const pageMotion = usePageMotion()
@@ -93,7 +95,7 @@ export function ParentShell({
         profileMenuItems={[{ label: 'Account', href: PARENT_ACCOUNT_PATH, icon: 'account_circle' }, { label: 'Settings', href: SETTINGS_PATH, icon: 'settings' }]}
         screenTitle={resolvedTitle}
         breadcrumbParents={publicPreview ? undefined : appBreadcrumbParents({
-          pathname, search, instructor: false,
+          pathname, search, instructor: false, studentLabel: words.One,
           activeSection: navProps.items.find(item => item.href === activePath),
         })}
         onBack={PARENT_TABS.some(tab => tab.href === pathname) && !onBack ? undefined : onBack ?? (() => goBack(PARENT_HOME_PATH))}

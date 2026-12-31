@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { timeZoneLabel } from '../../lib/timeZone/calendar'
 import type { useEnrollmentSeason } from '../../hooks/useEnrollmentSeason'
 import type { EnrollmentSeason } from '../../lib/api/enrollmentSeason'
@@ -13,18 +14,19 @@ export function EnrollmentSeasonPreview({season, assigned, failed, retry}: Retur
       <Button type="button" variant="ghost" onClick={retry}>Retry schedule</Button>
     </div>
   )
-  if (season === undefined) return <p role="status" className="text-sm">Checking season dates…</p>
+  if (season === undefined) return <p role="status" className="min-h-28 text-sm">Checking season dates…</p>
   if (!season) return <p className="text-sm">Your instructor hasn’t set season dates yet.</p>
   return <SeasonSummary season={season} assigned={assigned} />
 }
 
 export function SeasonSummary({season, assigned}: {season: EnrollmentSeason; assigned: boolean}) {
+  const words = useStudentWords()
   const {from, until, sessions, cancelled, timezone} = season
   const remaining = sessions.filter(item => item.upcoming).length
   const unit = assigned ? 'session' : 'course day'
   const total = sessions.length
   return (
-    <section aria-label="Season schedule" className="flat-section grid min-w-0 gap-2 text-sm text-slate-700">
+    <section aria-label="Season schedule" className="loaded-content flat-section grid min-w-0 gap-2 text-sm text-slate-700">
       <div aria-live="polite" className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-semibold text-slate-900">
           {formatDateOnlyForDisplay(from)} – {until ? formatDateOnlyForDisplay(until) : 'ongoing'}
@@ -32,7 +34,7 @@ export function SeasonSummary({season, assigned}: {season: EnrollmentSeason; ass
         {until && <strong className="text-sky-900">{total} {unit}{total === 1 ? '' : 's'} this season</strong>}
       </div>
       {assigned ? <p className="text-xs">Local times in {timeZoneLabel(timezone)}</p>
-        : <p>These are course dates. Your student’s schedule depends on the time assigned.</p>}
+        : <p>These are course dates. Your {words.one}’s schedule depends on the time assigned.</p>}
       {!until ? <p>The total will be available once the instructor sets an end date.</p> : (
         <>
           {remaining < total && <p>{remaining} remaining this season.</p>}

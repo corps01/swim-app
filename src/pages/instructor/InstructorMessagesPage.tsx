@@ -29,7 +29,7 @@ export default function InstructorMessagesPage() {
   return <InstructorShell activeTab="account" instructorName={user?.fullName ?? 'Instructor'} onNavigate={navigate} confirmNavigation={guard}
     screenTitle={titles[tab]} onBack={() => guard(() => goBack(INSTRUCTOR_HOME_PATH))} wideContent>
     <div className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-5 px-margin-screen pb-10 pt-5">
-      <WorkspaceTabs id="messages-tab" label="Messages" items={tabs} active={tab} className="grid-cols-4" onSelect={next => { if (next !== tab) go(instructorMessagesPath(next)) }} />
+      <WorkspaceTabs id="messages-tab" label="Messages" items={tabs} active={tab} className="grid-cols-[repeat(4,auto)] sm:grid-cols-4" onSelect={next => { if (next !== tab) go(instructorMessagesPath(next)) }} />
       {leave && <DiscardChangesPrompt description="Your wording has not been saved." onKeep={() => setLeave(undefined)} onDiscard={() => { setLeave(undefined); setDirty(false); keepWording(); leave.proceed() }} />}
       <section id="messages-tab-panel" role="tabpanel" aria-labelledby={`messages-tab-${tab}`} className="min-w-0">
         {tab === 'history' && <MessageHistory onNavigate={go} />}

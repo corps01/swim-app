@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../../contexts/useStudentWords'
 import type { DeckFitness } from '../../../lib/api/budsClearance'
 import type { InstructorHealthDay } from '../../../lib/api/instructorStudent'
 import { MIN_SLEEP_HOURS } from '../../../lib/budsFitness'
@@ -49,6 +50,7 @@ function dayFlags(day: InstructorHealthDay): string[] {
 }
 
 export function BudsHealthTab({ childId, todayFitness, healthDays, onOpenSubmission }: BudsHealthTabProps) {
+  const words = useStudentWords()
   const clearance = todayFitness
     ? getDeckClearanceState({ formPending: todayFitness.status === 'MISSING' }, todayFitness)
     : null
@@ -67,7 +69,7 @@ export function BudsHealthTab({ childId, todayFitness, healthDays, onOpenSubmiss
             {clearance?.label ?? 'No check-in due'}
           </p>
           <p className="mt-1 text-sm opacity-90">
-            {clearance?.detail ?? 'This student has no session with a daily check-in today.'}
+            {clearance?.detail ?? `This ${words.one} has no session with a daily check-in today.`}
           </p>
         </div>
       </section>

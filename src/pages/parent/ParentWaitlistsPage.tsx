@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { timeZoneLabel } from '../../lib/timeZone/calendar'
 import { scheduleRequest } from '../../lib/scheduleRequest'
 import { useMinuteClock } from '../../hooks/useMinuteClock'
@@ -25,6 +26,7 @@ function OfferPolicy({ courseId }: { courseId: string }) {
 }
 
 export function ParentWaitlistsPage({onNavigate}:{onNavigate:(path:string)=>void}) {
+  const words = useStudentWords()
   const { goBack } = useAppPath()
   const [rows,setRows] = useState<ParentWaitlistEntry[]>([])
   const [loading,setLoading] = useState(true)
@@ -95,7 +97,7 @@ export function ParentWaitlistsPage({onNavigate}:{onNavigate:(path:string)=>void
             {!offered ? <p>Queue position {row.position ?? '—'}</p> : expired ? <p>This offer expired. Refresh to update the queue.</p> : <>
               <p className="font-bold text-sky-800">Reserved until {expires?.toLocaleString()}</p>
               <p className="text-sm">{row.requested ? 'Waiting for instructor approval before the hold expires.' :
-                row.booking_id ? 'Accept to send this time to your instructor for approval before the hold expires.' : 'Accept to enroll your student in this course.'}</p>
+                row.booking_id ? 'Accept to send this time to your instructor for approval before the hold expires.' : `Accept to enroll your ${words.one} in this course.`}</p>
               {!row.requested && <OfferPolicy courseId={row.class_id} />}
             </>}
             <div className="flex flex-wrap gap-2">

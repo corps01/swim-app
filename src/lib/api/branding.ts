@@ -109,9 +109,12 @@ export async function saveInstructorBranding(input: SaveInstructorBrandingInput)
     throw new Error('Keep the business name under 120 characters and each student term under 40 characters.')
   }
 
+  // A business named after the instructor is left blank, so a later name change reaches it.
+  const { data: profile, error: profileError } = await getSupabaseClient().from('profiles').select('full_name').eq('id', input.instructorId).maybeSingle()
+  throwIfSupabaseError(profileError)
   const { error } = await getSupabaseClient().from('instructor_branding').upsert({
     instructor_id: input.instructorId,
-    business_name: businessName,
+    business_name: businessName === profile?.full_name?.trim() ? '' : businessName,
     logo_path: input.logoPath,
     student_term_singular: singular,
     student_term_plural: plural,

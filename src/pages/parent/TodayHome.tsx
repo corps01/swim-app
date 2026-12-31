@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { useMinuteClock } from '../../hooks/useMinuteClock'
 import { TodayOpenings } from '../../components/parent/TodayOpenings'
 import { LoadingSkeleton, SkeletonCards } from '../../components/ui/LoadingSkeleton'
@@ -30,6 +31,7 @@ import { ageFromDateOfBirth, type SwimmerRosterEntry } from '../../lib/swimmers'
 import { AgendaBackdrop } from '../../components/home/AgendaBackdrop'
 import { Button, Card, MaterialIcon, Toast } from '../../components/ui'
 import { OpenBookingCards } from '../../components/parent/OpenBookingCards'
+import { useOpenRequests } from '../../components/parent/openRequests'
 
 interface TodayHomeProps {
   onNavigate: (path: string) => void
@@ -48,10 +50,12 @@ function needsCheckIn({ outlook }: TodaySession, now: Date): boolean {
 }
 
 export function TodayHome({ onNavigate }: TodayHomeProps) {
+  const words = useStudentWords()
   const { user } = useAuth()
   const { search, replace } = useAppPath()
   const parentId = user?.id
   const { swimmers, loading, error, refresh } = useParentSwimmers(parentId)
+  const requests = useOpenRequests(parentId, swimmers)
   const [outlook, setOutlook] = useState<ParentCourseOutlook[]>([])
   const [outlookError, setOutlookError] = useState<string | null>(null)
   const [outlookSwimmers, setOutlookSwimmers] = useState<SwimmerRosterEntry[] | null>(null)
@@ -178,7 +182,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
   }, [now])
   const focusedStudent = swimmers.find(swimmer => swimmer.id === focusedChildId) ?? (swimmers.length === 1 ? swimmers[0] : null)
   const unenrolledStudent = focusedStudent && !focusedStudent.enrollments.some(enrollment => enrollment.status !== 'inactive')
-    ? focusedStudent : null
+    && !requests?.some(row => row.children.includes(focusedStudent.id)) ? focusedStudent : null
   const visibleSessions = focusedChildId
     ? todaySessions.filter((session) => session.swimmer.id === focusedChildId)
     : todaySessions
@@ -187,7 +191,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
     : otherChildren
   const pendingForms = todaySessions.filter((session) => needsCheckIn(session, now)).length
 
-  const pageLoading = loading || (!error && outlookSwimmers === null)
+  const pageLoading = loading || (!error && (outlookSwimmers === null || !requests))
   const pageError = error ?? outlookError
 
   return (
@@ -207,17 +211,15 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
           </div>
         </section>
 
-        <ScheduleChangeNotices onNavigate={onNavigate} unreadOnly />
-
-        {parentId && !pageLoading ? <OpenBookingCards parentId={parentId} childId={focusedChildId} version={swimmers} onNavigate={onNavigate} /> : null}
+        {pageLoading ? null : <OpenBookingCards rows={requests} childId={focusedChildId} onNavigate={onNavigate} />}
 
         {(loading || swimmers.length > 0) ? (
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filter by student">
-            {loading && swimmers.length === 0 && <LoadingSkeleton label="Loading students">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label={`Filter by ${words.one}`}>
+            {loading && swimmers.length === 0 && <LoadingSkeleton label={`Loading ${words.many}`}>
               <div className="flex gap-2">
-                <div className="h-9 w-20 rounded-lg bg-aqua-mist" />
-                <div className="h-9 w-20 rounded-lg bg-aqua-mist" />
+                <div className="h-11 w-20 rounded-full bg-aqua-mist" />
+                <div className="h-11 w-20 rounded-full bg-aqua-mist" />
               </div>
             </LoadingSkeleton>}
             {swimmers.map((swimmer) => {
@@ -229,7 +231,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                   key={swimmer.id}
                   type="button"
                   aria-pressed={selected}
-                  aria-label={`${swimmer.firstName || "Student"}${needsForm ? ", check-in needed" : !pageLoading && !pageError && session ? ", session today" : ""}`}
+                  aria-label={`${swimmer.firstName || words.One}${needsForm ? ", check-in needed" : !pageLoading && !pageError && session ? ", session today" : ""}`}
                   className={`interactive-card flex min-h-11 shrink-0 border-0 items-center gap-2 rounded-full px-3.5 py-2 transition-colors focus-visible:ring-inset focus-visible:ring-offset-0 focus-visible:ring-pool-cerulean ${
                     selected
                       ? 'bg-primary text-on-primary'
@@ -238,7 +240,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                   onClick={() => setFocusedChildId(selected ? null : swimmer.id)}
                 >
                   <ProfileAvatar firstName={swimmer.firstName} lastName={swimmer.lastName} avatarUrl={swimmer.avatarUrl} size="xs" />
-                  <span className="text-label-md font-bold">{swimmer.firstName.trim() || 'Student'}</span>
+                  <span className="text-label-md font-bold">{swimmer.firstName.trim() || words.One}</span>
                   <span
                     aria-hidden="true"
                     className={`size-2 rounded-full ${
@@ -251,7 +253,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
             </div>
             <button
               type="button"
-              aria-label="Add a student"
+              aria-label={`Add ${words.one}`}
               className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-fixed text-primary hover:bg-secondary-fixed focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
               onClick={() => onNavigate(parentCreateSwimmerPath(PARENT_HOME_PATH))}
             >
@@ -275,7 +277,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
             </div>
             <Button type="button" className="rounded-lg" onClick={() => onNavigate(parentCreateSwimmerPath(PARENT_HOME_PATH))}>
               <MaterialIcon name="add_circle" size={18} />
-              Add a student
+              Add {words.one}
             </Button>
             <Button type="button" variant="secondary" className="rounded-lg" onClick={() => onNavigate(parentEnrollPath({ from: PARENT_HOME_PATH }))}>
               <MaterialIcon name="search" size={18} />
@@ -319,7 +321,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                     const editProfile = () => onNavigate(parentEditSwimmerPath(student.id))
                     return (
                       <RecordContextMenu key={student.id + session.outlook.courseId} label={fullName} actions={[
-                        { label: 'View student', icon: 'person', onSelect: openProfile },
+                        { label: `View ${words.one}`, icon: 'person', onSelect: openProfile },
                         { label: 'Edit profile', icon: 'edit', onSelect: editProfile },
                       ]}>{handlers => <li {...handlers} className="min-w-0">
                         {status && status.label !== 'Finished' && <p className="mb-1 flex flex-wrap items-center gap-2 text-sm text-on-surface-variant"><StatusBadge tone={status.tone}>{status.label}</StatusBadge>{session.outlook.today.note}</p>}
@@ -383,7 +385,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                     const editProfile = () => onNavigate(parentEditSwimmerPath(swimmer.id))
                     return (
                       <RecordContextMenu key={swimmer.id} label={fullName} actions={[
-                        { label: 'View student', icon: 'person', onSelect: openProfile },
+                        { label: `View ${words.one}`, icon: 'person', onSelect: openProfile },
                         { label: 'Edit profile', icon: 'edit', onSelect: editProfile },
                       ]}>{handlers => <li className="flex min-w-0 flex-wrap items-center gap-1">
                         <button
@@ -426,6 +428,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
           <TodayOpenings key={parentId} parentId={parentId} students={swimmers}
             focusedId={focusedChildId} navigate={onNavigate} />
         )}
+        {!pageLoading && <ScheduleChangeNotices onNavigate={onNavigate} unreadOnly />}
       </div>
 
       <Toast message={toast} />

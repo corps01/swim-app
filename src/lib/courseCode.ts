@@ -20,7 +20,7 @@ export function formatCourseCodeBlocks(code: string): string {
 export const COURSE_CODE_NOT_FOUND_MESSAGE =
   'Course code not found. Check with your instructor.'
 
-export const DUPLICATE_COURSE_ENROLLMENT_MESSAGE = 'Child is already enrolled in this course.'
+export const DUPLICATE_COURSE_ENROLLMENT_MESSAGE = 'Already enrolled in this course.'
 
 /** Read normalized course code from `?invite=` or session (saved before login). */
 export function readInviteCodeFromLocation(): string {

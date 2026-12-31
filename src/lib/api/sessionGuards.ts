@@ -13,7 +13,7 @@ export async function assertParentEnrollmentSession(expectedParentId: string): P
   if (authError) throw new Error(formatAppError(authError))
 
   if (!user) {
-    throw new Error('Sign in with your parent account to enroll a student.')
+    throw new Error('Sign in with your parent account to enroll in a course.')
   }
 
   if (user.id !== expectedParentId) {

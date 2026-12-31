@@ -1,5 +1,6 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { PAYMENTS_DEMO } from '../../lib/paymentMode'
-import { SkeletonCards, SkeletonRows } from '../../components/ui/LoadingSkeleton'
+import { SkeletonCards, SkeletonLine, SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { useEffect, useMemo, useState } from 'react'
 import { CourseSessions } from '../../components/parent/schedule/CourseSessions'
 import { SectionHeader } from '../../components/common/SectionHeader'
@@ -11,10 +12,13 @@ import { Badge, Button, MaterialIcon, ProfileAvatar } from '../../components/ui'
 import { useAuth } from '../../hooks/useAuth'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
 import { fetchParentCourseForms, fetchParentCourseInviteCode, formComplianceKey } from '../../lib/api/forms'
+import { fetchBillingWorkspace } from '../../lib/api/billing'
+import { fetchBookingPrice } from '../../lib/api/bookingRequests'
 import { getCoursePaymentMethods } from '../../lib/api/profile'
 import { PARENT_COURSES_PATH, parentBackTarget, parentSwimmerCoursePath, parentWaiverPath } from '../../lib/appNavigation'
-import { money } from '../../lib/billing'
+import { bookingPriceLabel, effectiveCurrency, effectivePrice, money } from '../../lib/billing'
 import { directionsUrl } from '../../lib/directions'
+import { useLoaded } from '../../hooks/useLoaded'
 import { useAppPath } from '../../hooks/useAppPath'
 import { clearSignedNotice, readSignedNotice } from '../../lib/questionnaireNotice'
 import { accentForCourse } from '../../lib/courseAccent'
@@ -44,6 +48,7 @@ function seasonProgress(start: string | null, end: string | null): { percent: nu
 }
 
 export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDetailProps) {
+  const words = useStudentWords()
   const { user } = useAuth()
   const { search, replace } = useAppPath()
   const { swimmers, loading, error, refresh } = useParentSwimmers(user?.id)
@@ -107,6 +112,16 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
     }
   }, [courseId])
 
+  // An online booking is paid once, and an instructor can set one student's own price.
+  const { data: price } = useLoaded(user && match.enrollment && match.student ? [match.student.id, courseId].join() : null, async () => {
+    const [booked, billing] = await Promise.all([
+      fetchBookingPrice(user!.id, match.student!.id, courseId).catch(() => null),
+      fetchBillingWorkspace().catch(() => []),
+    ])
+    const own = billing.find(row => row.childId === match.student!.id && row.courseId === courseId)
+    return { booked, own: own?.pricing?.amount != null ? money(effectivePrice(own), effectiveCurrency(own)) : null }
+  })
+
   async function copyPaymentInfo(method: PaymentMethod) {
     const details = [method.account_identifier, method.instructions].filter(Boolean).join('\n')
     try {
@@ -164,7 +179,7 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
         <div role="alert" className="grid justify-items-start gap-3 py-6"><p className="text-body-md text-error">{parentErrorMessage(error)}</p><Button type="button" variant="secondary" onClick={() => void refresh()}>Try again</Button></div>
       ) : !match.enrollment ? (
         <div className="flex flex-col items-start gap-3 pb-8">
-          <p className="text-body-md text-on-surface-variant">None of your students are in this course.</p>
+          <p className="text-body-md text-on-surface-variant">None of your {words.many} are in this course.</p>
           <Button type="button" variant="secondary" className="rounded-lg" onClick={() => onNavigate(PARENT_COURSES_PATH)}>
             Back to courses
           </Button>
@@ -172,7 +187,7 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
       ) : (
         <div className="flex flex-col gap-6 pb-10 pt-5">
           {match.kids.length > 1 ? (
-            <nav aria-label="Students in this course" className="flex flex-wrap gap-2">
+            <nav aria-label={`${words.Many} in this course`} className="flex flex-wrap gap-2">
               {match.kids.map(kid => (
                 <button key={kid.id} type="button" aria-current={kid.id === studentId ? 'page' : undefined}
                   onClick={() => replace(parentSwimmerCoursePath(kid.id, courseId, { from: parentBackTarget(search, PARENT_COURSES_PATH) }))}
@@ -187,7 +202,7 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
             accent={accentForCourse(courseId)}
             title={match.enrollment.courseName ?? 'Course'}
             pill={match.student ? `${match.student.firstName} ${match.student.lastName}`.trim() : 'Course'}
-            subtitle={match.enrollment.datedOnly ? 'Single Sessions' : parentEnrollmentTimeLabel(match.enrollment)}
+            subtitle={parentEnrollmentTimeLabel(match.enrollment)}
             wavePhase={wavePhaseFor(courseId)}
           />
 
@@ -205,10 +220,18 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
                     <MaterialIcon name="attach_money" size={22} />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-label-md text-on-surface">Price per Session</p>
-                    <p className="text-body-sm text-on-surface-variant">
-                      {match.enrollment.price != null ? money(match.enrollment.price, match.enrollment.currency) : 'Price not set'}
-                    </p>
+                    {!price ? <SkeletonLine label="Loading price…" /> : <>
+                      {price.booked != null && <>
+                        <p className="text-label-md text-on-surface">Booking price</p>
+                        <p className="text-body-sm text-on-surface-variant">{bookingPriceLabel(price.booked, 'USD')}</p>
+                      </>}
+                      {(price.booked == null || price.own) && <>
+                        <p className="text-label-md text-on-surface">Price per Session</p>
+                        <p className="text-body-sm text-on-surface-variant">
+                          {price.own ?? (match.enrollment.price != null ? money(match.enrollment.price, match.enrollment.currency) : 'Price not set')}
+                        </p>
+                      </>}
+                    </>}
                   </div>
                 </div>
                 {match.enrollment?.paymentTermsNotes ? (

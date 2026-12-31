@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { useMemo, useState } from 'react'
 import { Button, EmptyState, MaterialIcon } from '../ui'
 import { ProfileAvatar } from '../ui'
@@ -30,6 +31,7 @@ export function CourseWeeklySchedule({
   onSelectCell: (day: number, slotStart: string) => void
   className?: string
 }) {
+  const words = useStudentWords()
   const [view, setView] = useState<ScheduleView>('week')
   const [filter, setFilter] = useState<ScheduleFilter>('all')
   const days = useMemo(() => [...new Set(rows.flatMap(row => row.cells.map(cell => cell.day)))].sort((a, b) => a - b), [rows])
@@ -60,7 +62,7 @@ export function CourseWeeklySchedule({
             <button key={option} type="button" aria-pressed={filter === option} onClick={() => setFilter(option)}
               className={cn('min-h-11 rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-800',
                 filter === option ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900')}>
-              {option === 'all' ? 'All' : option === 'open' ? 'Has open places' : 'Has students'} <span className="font-normal text-slate-500">{counts[option]}</span>
+              {option === 'all' ? 'All' : option === 'open' ? 'Has open places' : `Has ${words.many}`} <span className="font-normal text-slate-500">{counts[option]}</span>
             </button>
           ))}
         </div>

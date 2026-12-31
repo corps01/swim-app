@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { scheduleInputFromFormValues } from './courseScheduleForm'
 import { SkeletonRows } from '../ui/LoadingSkeleton'
 import type { ReactNode } from 'react'
@@ -19,6 +20,7 @@ import { placeLabel } from '../../lib/directions'
 import type { InstructorLocation } from '../../lib/api/instructorLocations'
 import type { CourseType } from '../../types/course'
 import { Button } from '../ui'
+import { money } from '../../lib/billing'
 import { DecimalValueInput } from '../payments/DecimalValueInput'
 
 /** Every zone this browser knows, always including the saved one. */
@@ -101,6 +103,7 @@ export function CourseScheduleFormFields({
   compact = false,
   visibleSections,
 }: CourseScheduleFormFieldsProps) {
+  const words = useStudentWords()
   const showSection = (section: CourseScheduleFormSection) => !visibleSections || visibleSections.includes(section)
   function toggleDay(day: number) {
     const next = values.daysOfWeek.includes(day)
@@ -137,7 +140,7 @@ export function CourseScheduleFormFields({
       <p className="text-body-sm text-on-surface-variant">
         {generatedSlots.length > 0
           ? `${generatedSlots.length} full Session times of ${values.slotIntervalMinutes} minutes (${formatTimeRange12h(generatedSlots[0].start, generatedSlots[generatedSlots.length - 1].end)}).`
-          : 'Session length must fit inside the scheduled session.'}
+          : 'Choose a Session length that fits between these times.'}
         {leftover ? ` Unused remainder: ${formatTimeRange12h(generatedSlots[generatedSlots.length - 1].end, values.endTime)}. This stays as buffer time.` : ''}
       </p>
     ) : null
@@ -163,7 +166,8 @@ export function CourseScheduleFormFields({
                   const selected = courseTypes.find((type) => type.id === event.target.value)
                   onChange({
                     course_type_id: selected?.id ?? null,
-                    ...(selected?.duration_minutes ? { slotIntervalMinutes: selected.duration_minutes } : {}),
+                    // An existing course may have students at its current times, so its length only changes on purpose.
+                    ...(selected?.duration_minutes && !visibleSections ? { slotIntervalMinutes: selected.duration_minutes } : {}),
                   })
                 }}
                 disabled={courseTypesLoading || Boolean(courseTypesError)}
@@ -206,7 +210,7 @@ export function CourseScheduleFormFields({
         </Field>
 
         <div className="grid grid-cols-2 items-end gap-3">
-          <Field id="session-start" label="Session start" hint="Required">
+          <Field id="session-start" label={values.slotIntervalMinutes ? 'First Session starts' : 'Session start'} hint="Required">
             <input
               id="session-start"
               type="time"
@@ -216,7 +220,7 @@ export function CourseScheduleFormFields({
               className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-4 text-body-md text-on-surface"
             />
           </Field>
-          <Field id="session-end" label="Session end" hint="Required">
+          <Field id="session-end" label={values.slotIntervalMinutes ? 'Last Session ends by' : 'Session end'} hint="Required">
             <input
               id="session-end"
               type="time"
@@ -242,7 +246,7 @@ export function CourseScheduleFormFields({
             }
             className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-4 text-body-md text-on-surface"
           >
-            <option value="">Whole session (no per-child times)</option>
+            <option value="">Whole Session (no separate times)</option>
             {SLOT_INTERVAL_OPTIONS.map((minutes) => (
               <option key={minutes} value={minutes}>
                 {minutes} minutes
@@ -251,7 +255,7 @@ export function CourseScheduleFormFields({
           </select>
         </Field>
         {slotPreview}
-        {values.slotIntervalMinutes && values.daysOfWeek.length > 0 ? <div><h3 className="font-semibold text-slate-900">Students per Session</h3><p className="mt-1 text-sm text-slate-600">1 = one-on-one. Use more for groups.</p><div className="mt-3 grid gap-3 sm:grid-cols-2">{values.daysOfWeek.map(day => <Input key={day} label={ISO_WEEKDAYS.find(d => d.value === day)?.label ?? ''} aria-label={`${ISO_WEEKDAYS.find(d => d.value === day)?.label} maximum per Session`} type="number" min="1" max="100" step="1" required value={values.capacityByDay?.[day] ?? 1} onChange={e => onChange({ capacityByDay: { ...values.capacityByDay, [day]: Number(e.target.value) } })} />)}</div></div> : null}
+        {values.slotIntervalMinutes && values.daysOfWeek.length > 0 ? <div><h3 className="font-semibold text-slate-900">{words.Many} per Session</h3><p className="mt-1 text-sm text-slate-600">1 = one-on-one. Use more for groups.</p><div className="mt-3 grid gap-3 sm:grid-cols-2">{values.daysOfWeek.map(day => <Input key={day} label={ISO_WEEKDAYS.find(d => d.value === day)?.label ?? ''} aria-label={`${ISO_WEEKDAYS.find(d => d.value === day)?.label} maximum per Session`} type="number" min="1" max="100" step="1" required value={values.capacityByDay?.[day] ?? 1} onChange={e => onChange({ capacityByDay: { ...values.capacityByDay, [day]: Number(e.target.value) } })} />)}</div></div> : null}
 
         <div className="grid gap-3 min-[360px]:grid-cols-2">
           <Field id="season-start" label="Season start (optional)">
@@ -304,7 +308,7 @@ export function CourseScheduleFormFields({
 
       {showSection('enrollment') ? <FormSection id="course-enrollment-heading" title="Enrollment" compact={compact}>
         <Input
-          label="Maximum students (optional)"
+          label={`Maximum ${words.many} (optional)`}
           hint={availableSlotCount != null && availableSlotCount > 0 && values.daysOfWeek.length > 0 ? `${availableSlotCount * values.daysOfWeek.reduce((total, day) => total + (values.capacityByDay?.[day] ?? 1), 0)} places across your weekly times. The limit can’t be higher.` : undefined}
           error={capacityError ?? undefined}
           type="number"
@@ -336,9 +340,10 @@ export function CourseScheduleFormFields({
             <Field id="payment-count" label="Payments">
               <select id="payment-count" value={installmentCount} onChange={(event) => {
                 const count = Number(event.target.value)
-                const share = Math.floor(10000 / count) / 100
-                const stages = Array.from({ length: count }, (_, index) => ({ name: `Payment ${index + 1}`, value: index === count - 1 ? 100 - share * (count - 1) : share, dueRule: index === 0 ? 'enrollment' as const : 'course_start' as const, daysBefore: index === 0 ? 0 : 7 }))
-                onChange({ payment_schedule: { ...paymentSchedule, kind: 'percent', stages } })
+                const whole = paymentSchedule.kind === 'fixed' ? courseTotal : 100
+                const share = Math.floor(whole * 100 / count) / 100
+                const stages = Array.from({ length: count }, (_, index) => ({ name: `Payment ${index + 1}`, value: index === count - 1 ? Math.round((whole - share * (count - 1)) * 100) / 100 : share, dueRule: index === 0 ? 'enrollment' as const : 'course_start' as const, daysBefore: index === 0 ? 0 : 7 }))
+                onChange({ payment_schedule: { ...paymentSchedule, stages } })
               }} className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-3 text-body-md text-on-surface">{[1,2,3,4,5,6].map(count => <option key={count} value={count}>{count}</option>)}</select>
             </Field>
             <Field id="payment-split-type" label="Split by">
@@ -355,14 +360,14 @@ export function CourseScheduleFormFields({
           </div>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <span className="text-sm text-slate-600">Estimated Course total</span>
-            <strong className="text-lg font-bold text-slate-900">${courseTotal.toFixed(2)}</strong>
+            <strong className="text-lg font-bold text-slate-900">{money(courseTotal, 'USD')}</strong>
             <span className="w-full text-xs text-slate-500">{meetingDayCount == null ? 'For one Session. Add season dates for the full total.' : `${sessionCount} scheduled Session${sessionCount === 1 ? '' : 's'} × per-Session price`}</span>
           </div>
           <div className="flat-list mt-4">{paymentSchedule.stages.map((stage,index) => <div key={index}>
-            <div className="mb-3 flex items-baseline justify-between gap-3"><h4 className="font-semibold text-slate-900">Payment {index + 1}</h4><p className="text-base font-bold tabular-nums text-sky-800">${(stageAmounts[index] ?? 0).toFixed(2)}</p></div>
+            <div className="mb-3 flex items-baseline justify-between gap-3"><h4 className="font-semibold text-slate-900">Payment {index + 1}</h4><p className="text-base font-bold tabular-nums text-sky-800">{money(stageAmounts[index] ?? 0, 'USD')}</p></div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field id={`installment-value-${index}`} label={paymentSchedule.kind === 'percent' ? 'Share (%)' : 'Amount (USD)'}>
-                <DecimalValueInput id={`installment-value-${index}`} value={stage.value} onChange={value => { const stages = [...paymentSchedule.stages]; stages[index] = {...stage,value}; onChange({payment_schedule:{...paymentSchedule,stages}}) }} className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-3 text-body-md" />
+                <DecimalValueInput key={`${paymentSchedule.kind}-${installmentCount}`} id={`installment-value-${index}`} value={stage.value} onChange={value => { const stages = [...paymentSchedule.stages]; stages[index] = {...stage,value}; onChange({payment_schedule:{...paymentSchedule,stages}}) }} className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-3 text-body-md" />
               </Field>
               <Field id={`installment-due-${index}`} label="Due">
                 <select id={`installment-due-${index}`} value={stage.dueRule === 'enrollment' ? 'now' : String(stage.daysBefore)} onChange={event => { const value=event.target.value; const stages=[...paymentSchedule.stages]; stages[index]={...stage,dueRule:value==='now'?'enrollment':'course_start',daysBefore:value==='now'?0:Number(value)}; onChange({payment_schedule:{...paymentSchedule,stages}}) }} className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-3 text-body-md"><option value="now">Due now</option><option value="7">1 week before Course starts</option><option value="1">1 day before Course starts</option><option value="0">On first day</option></select>
@@ -370,7 +375,7 @@ export function CourseScheduleFormFields({
             </div>
           </div>)}</div>
           {paymentSchedule.kind === 'percent' && Math.abs(paymentSchedule.stages.reduce((sum, stage) => sum + stage.value, 0) - 100) > 0.001 ? <p role="alert" className="mt-3 text-sm text-error">Installment percentages must total 100%.</p> : null}
-          {paymentSchedule.kind === 'fixed' && Math.abs(paymentSchedule.stages.reduce((sum, stage) => sum + stage.value, 0) - courseTotal) > 0.009 ? <p role="alert" className="mt-3 text-sm text-error">Fixed installment amounts must total ${courseTotal.toFixed(2)}.</p> : null}
+          {paymentSchedule.kind === 'fixed' && Math.abs(paymentSchedule.stages.reduce((sum, stage) => sum + stage.value, 0) - courseTotal) > 0.009 ? <p role="alert" className="mt-3 text-sm text-error">Fixed installment amounts must total {money(courseTotal, 'USD')}.</p> : null}
         </div>
       </FormSection> : null}
     </>

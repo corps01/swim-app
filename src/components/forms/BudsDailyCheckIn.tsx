@@ -34,8 +34,8 @@ interface BudsDailyCheckInProps {
   onCloneYesterday?: () => void
 }
 
-function firstName(fullName: string): string {
-  return fullName.trim().split(/\s+/)[0] || 'your student'
+function firstName(fullName: string, fallback: string): string {
+  return fullName.trim().split(/\s+/)[0] || fallback
 }
 
 function questionIcon(questionText: string): string {
@@ -86,7 +86,7 @@ export function BudsDailyCheckIn({
     if (next === 'questions') replace(target)
     else navigate(target)
   }
-  const name = firstName(swimmerName)
+  const name = firstName(swimmerName, `your ${branding.studentTermSingular}`)
   const sessionBits = [
     form.sessionDate && form.timeZone ? `Today, ${calendarMonthDayLabel(form.sessionDate, form.timeZone)}` : 'Today',
     courseName,

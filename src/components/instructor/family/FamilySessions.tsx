@@ -59,7 +59,7 @@ export function FamilySessions({ parentId, onNavigate }: { parentId: string; onN
               </li>
             })}</ul>}
     </SectionCard>
-    <SectionCard title="Requests" icon="inbox">
+    {Boolean(sessions.data || sessions.error) && <SectionCard title="Requests" icon="inbox">
       {requests.error ? <div className="grid justify-items-start gap-2"><AlertMessage>{formatAppError(requests.error)}</AlertMessage><ActionButton variant="secondary" onClick={requests.reload}>Retry</ActionButton></div>
         : !requests.data ? <SkeletonRows label="Loading requests" count={2} />
           : !requests.data.changes.length && !requests.data.bookings.length ? <p className="text-sm text-slate-600">No requests from this family.</p>
@@ -77,6 +77,6 @@ export function FamilySessions({ parentId, onNavigate }: { parentId: string; onN
               </div>
               {row.pending && <ActionButton size="sm" aria-label={`Review request: ${row.lines[0]}`} onClick={() => onNavigate(instructorRequestsPath({ request: row.id }))}>Review</ActionButton>}
             </li>)}</ul>}
-    </SectionCard>
+    </SectionCard>}
   </div>
 }

@@ -61,7 +61,7 @@ await page.getByLabel('Invoice title',{exact:true}).fill('Session invoice');awai
 await load(base+`/documents?plan=${fixture.pid}`,'Invoice preview','mobile-invoice')
 const invoiceEvent=page.waitForEvent('download');await page.getByRole('button',{name:'Download invoice PDF',exact:true}).click();const invoice=await invoiceEvent;await invoice.saveAs(root+'/invoice.pdf')
 const receiptEvent=page.waitForEvent('download');await page.getByRole('button',{name:'Download payment record PDF · Beginning',exact:true}).click();await(await receiptEvent).saveAs(root+'/payment-record.pdf')
-await load('/instructor/payments/reports','issued Session plans','mobile-reports')
+await load('/instructor/payments/reports','Session plans ·','mobile-reports')
 await load('/instructor/payments/settings','Invoice & receipt settings','mobile-billing-settings')
 await load(`/instructor/courses/${fixture.course.id}/edit`,'Capacity per Session','mobile-edit')
 assert.equal(await page.getByLabel('Monday maximum per Session').inputValue(),'3');await page.getByLabel('Session length',{exact:true}).selectOption('45');await page.screenshot({path:root+'/mobile-edit-group.png',fullPage:true})
@@ -70,19 +70,19 @@ await load(`/instructor/courses/${fixture.course.id}/slots/0900`,'places remaini
 assert.match(await page.locator('body').innerText(),/0 of 3 places remaining/i)
 await load(`/instructor/courses/${fixture.course.id}?tab=schedule`,'Session times','mobile-schedule')
 await page.setViewportSize({width:1440,height:1000})
-for(const [path,text,name] of [[base+'/pricing','Student-specific price','desktop-pricing'],[base+'/plan?session=2027-01-04','Session being billed','desktop-plan'],[base+`/documents?plan=${fixture.pid}`,'Invoice preview','desktop-invoice'],['/instructor/payments/documents/settings','Document identity and labels','desktop-document-settings'],[`/instructor/courses/${fixture.course.id}/edit`,'Capacity per Session','desktop-edit'],[`/instructor/courses/${fixture.course.id}/slots/0900`,'places remaining','desktop-session'],['/instructor/payments/settings','Invoice & receipt settings','desktop-billing-settings'],['/instructor/payments/reports','issued Session plans','desktop-reports'],['/instructor/payments','Student and Course payments','desktop-center']])await load(path,text,name)
+for(const [path,text,name] of [[base+'/pricing','Student-specific price','desktop-pricing'],[base+'/plan?session=2027-01-04','Session being billed','desktop-plan'],[base+`/documents?plan=${fixture.pid}`,'Invoice preview','desktop-invoice'],['/instructor/payments/documents/settings','Document identity and labels','desktop-document-settings'],[`/instructor/courses/${fixture.course.id}/edit`,'Capacity per Session','desktop-edit'],[`/instructor/courses/${fixture.course.id}/slots/0900`,'places remaining','desktop-session'],['/instructor/payments/settings','Invoice & receipt settings','desktop-billing-settings'],['/instructor/payments/reports','Session plans ·','desktop-reports'],['/instructor/payments','Student and Course payments','desktop-center']])await load(path,text,name)
 setFailure(true);await load('/instructor/payments','Fixture connection unavailable','error');setFailure(false);await page.getByRole('button',{name:'Retry',exact:true}).click();await page.getByRole('heading',{name:'Student and Course payments'}).waitFor();await page.getByRole('button',{name:'Student pricing & payments'}).first().waitFor()
 setEmpty(true);await load('/instructor/payments','No payment relationships found','empty');setEmpty(false)
 await load('/instructor/payments/enrollments/00000000-0000-4000-8000-000000000000/pricing','Payment relationship unavailable','unauthorized')
 const parent=await context('parent');const pp=parent.page
 await pp.goto('http://127.0.0.1:4175/payments');await pp.getByRole('heading',{name:'Your family payments'}).waitFor();await pp.screenshot({path:root+'/mobile-parent-center.png',fullPage:true})
-await pp.getByRole('button',{name:'View payment plan & documents'}).first().click();await pp.getByRole('heading',{name:'Session payment plans'}).waitFor();assert.equal(await pp.getByRole('button',{name:'Save student price'}).count(),0);await pp.screenshot({path:root+'/mobile-parent-payment.png',fullPage:true})
+await pp.getByRole('button',{name:'View payment plan & documents'}).first().click();await pp.getByRole('heading',{name:'Session plans'}).waitFor();assert.equal(await pp.getByRole('button',{name:'Save student price'}).count(),0);await pp.screenshot({path:root+'/mobile-parent-payment.png',fullPage:true})
 await pp.goto(`http://127.0.0.1:4175/payments/enrollments/${fixture.eid}/documents?plan=${fixture.pid}`);await pp.getByText('Invoice preview',{exact:false}).waitFor();await pp.screenshot({path:root+'/mobile-parent-invoice.png',fullPage:true})
 await pp.goto('http://127.0.0.1:4175/enroll?invite='+fixture.course.class_code+'&slot=0900');await pp.getByRole('heading',{name:'Session times & remaining places'}).waitFor();await pp.screenshot({path:root+'/mobile-enrollment.png',fullPage:true})
 await pp.setViewportSize({width:1440,height:1000});await pp.screenshot({path:root+'/desktop-enrollment.png',fullPage:true})
 // Use a fresh context so enrollment's pending invite does not steer later routes.
 const desktopParent=await context('parent',1440)
-for(const [path,text,name] of [['/payments','Your family payments','desktop-parent-center'],[`/payments/enrollments/${fixture.eid}/pricing`,'Session payment plans','desktop-parent-pricing'],[`/payments/enrollments/${fixture.eid}/documents?plan=${fixture.pid}`,'Invoice preview','desktop-parent-invoice'],['/demo/payments/parent','Your payment center','desktop-parent-demo']]){
+for(const [path,text,name] of [['/payments','Your family payments','desktop-parent-center'],[`/payments/enrollments/${fixture.eid}/pricing`,'Session plans','desktop-parent-pricing'],[`/payments/enrollments/${fixture.eid}/documents?plan=${fixture.pid}`,'Invoice preview','desktop-parent-invoice'],['/demo/payments/parent','Your payment center','desktop-parent-demo']]){
  await desktopParent.page.goto('http://127.0.0.1:4175'+path);await desktopParent.page.getByText(text,{exact:false}).first().waitFor();await desktopParent.page.screenshot({path:root+'/'+name+'.png',fullPage:true})
 }
 await desktopParent.ctx.close()

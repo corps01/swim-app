@@ -1,3 +1,6 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
+import { DiscardChangesPrompt } from '../../components/instructor/DiscardChangesPrompt'
+import { useUnsavedWarning } from '../../components/instructor/useUnsavedWarning'
 import { FileInput } from '../../components/ui/FileInput'
 import { CheckboxField } from '../../components/ui/CheckboxField'
 import { Field } from '../../components/ui/Field'
@@ -31,8 +34,8 @@ const editorTabs: { id: EditorTab; label: string }[] = [
 ]
 
 const samplePayments: { plan: BillingPlan; obligation: Obligation }[] = [
- { plan: { id: 'sample-plan-01', revision: 1, session_date: '2026-12-03', base_price: 45, base_currency: 'USD', effective_amount: 45, currency: 'USD', stages: [], obligations: [] }, obligation: { id: 'sample-record-01', position: 1, name: 'Sample payment · recorded', amount: 45, currency: 'USD', due_date: '2026-12-03', revision: 1, records: [{ id: 'sample-entry-01', status: 'recorded', note: 'Synthetic example only', actor_id: 'sample-instructor', created_at: '2026-12-03T16:00:00Z' }], events: [], receipts: [] } },
- { plan: { id: 'sample-plan-02', revision: 1, session_date: '2026-12-10', base_price: 45, base_currency: 'USD', effective_amount: 45, currency: 'USD', stages: [], obligations: [] }, obligation: { id: 'sample-record-02', position: 1, name: 'Sample payment · awaiting provider', amount: 45, currency: 'USD', due_date: '2026-12-10', revision: 1, records: [{ id: 'sample-entry-02', status: 'awaiting_provider', note: 'Synthetic example only', actor_id: 'sample-instructor', created_at: '2026-12-10T16:00:00Z' }], events: [], receipts: [] } },
+ { plan: { id: 'sample-plan-01', revision: 1, session_date: '2026-12-03', base_price: 45, base_currency: 'USD', effective_amount: 45, currency: 'USD', stages: [], obligations: [] }, obligation: { id: '1a2b3c4d-sample', position: 1, name: 'Sample payment · recorded', amount: 45, currency: 'USD', due_date: '2026-12-03', revision: 1, records: [{ id: 'sample-entry-01', status: 'recorded', note: 'Synthetic example only', actor_id: 'sample-instructor', created_at: '2026-12-03T16:00:00Z' }], events: [], receipts: [] } },
+ { plan: { id: 'sample-plan-02', revision: 1, session_date: '2026-12-10', base_price: 45, base_currency: 'USD', effective_amount: 45, currency: 'USD', stages: [], obligations: [] }, obligation: { id: '5e6f7a8b-sample', position: 1, name: 'Sample payment · awaiting provider', amount: 45, currency: 'USD', due_date: '2026-12-10', revision: 1, records: [{ id: 'sample-entry-02', status: 'awaiting_provider', note: 'Synthetic example only', actor_id: 'sample-instructor', created_at: '2026-12-10T16:00:00Z' }], events: [], receipts: [] } },
 ]
 const sampleWorkspace: BillingWorkspace = { id: 'sample-enrollment', childId: 'sample-student', studentName: 'Alex Sample', courseId: 'sample-course', courseName: 'Sample Course', instructorId: 'sample-instructor', timezone: 'America/Mexico_City', enrolledAt: '2026-12-01T12:00:00Z', enrollmentStatus: 'active', basePrice: 45, baseCurrency: 'USD', pricing: null, plans: [], history: [] }
 export function PaymentDocumentSettingsPage() {
@@ -41,25 +44,37 @@ export function PaymentDocumentSettingsPage() {
  const instructorId = user?.id
  const requestedTab = new URLSearchParams(search).get('tab')
  const activeTab: EditorTab = editorTabs.some(tab => tab.id === requestedTab) ? requestedTab as EditorTab : 'identity'
+ const words = useStudentWords()
  const [settings, setSettings] = useState<DocumentSettings>(defaultDocumentSettings), [previewKind, setPreviewKind] = useState<'invoice' | 'receipt'>('receipt'), [branding, setBranding] = useState<InstructorBranding | null>(null), [logoPreview, setLogoPreview] = useState<string | null>(null), [signaturePreview, setSignaturePreview] = useState<string | null>(null), [loading, setLoading] = useState(true), [error, setError] = useState(''), [busy, setBusy] = useState(false), [notice, setNotice] = useState(''), [attempt, setAttempt] = useState(0)
- useEffect(() => { let active = true; if (instructorId) void Promise.all([fetchDocumentSettings(instructorId), fetchInstructorBranding(instructorId)]).then(([s,b]) => { if (active) { setSettings(s); setBranding(b) } }).catch(e => { if (active) setError(formatAppError(e)) }).finally(() => { if (active) setLoading(false) }); return () => { active = false } }, [instructorId,attempt])
- useEffect(() => { let active = true; void Promise.all([settings.logoPath ? receiptAssetUrl(settings.logoPath) : Promise.resolve(branding?.logoUrl ?? null), settings.signaturePath ? receiptAssetUrl(settings.signaturePath) : Promise.resolve(null)]).then(([logo,signature]) => { if(active) { setLogoPreview(logo); setSignaturePreview(signature) } }); return () => { active = false } }, [settings.logoPath,settings.signaturePath,branding?.logoUrl])
- async function save() { setBusy(true); setError(''); setNotice(''); try { await saveDocumentSettings({...settings,displayName:settings.displayName.trim()||branding?.businessName||''}); setNotice('Receipt settings saved.') } catch (e) { setError(formatAppError(e)) } finally { setBusy(false) } }
+ // The settings as last saved, as text. Uploaded files are only deleted once a save stops using them.
+ const [baseline, setBaseline] = useState(''), [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null)
+ const dirty = baseline !== '' && JSON.stringify(settings) !== baseline
+ useUnsavedWarning(dirty)
+ function confirmNavigation(proceed: () => void) { if (dirty) setPendingNavigation(() => proceed); else proceed() }
+ useEffect(() => { let active = true; if (instructorId) void Promise.all([fetchDocumentSettings(instructorId), fetchInstructorBranding(instructorId)]).then(([s,b]) => { if (active) { setSettings(s); setBaseline(JSON.stringify(s)); setBranding(b) } }).catch(e => { if (active) setError(formatAppError(e)) }).finally(() => { if (active) setLoading(false) }); return () => { active = false } }, [instructorId,attempt])
+ useEffect(() => { let active = true; void Promise.all([settings.logoPath ? receiptAssetUrl(settings.logoPath) : Promise.resolve(branding?.logoUrl ?? null), settings.signaturePath ? receiptAssetUrl(settings.signaturePath) : Promise.resolve(null)]).then(([logo,signature]) => { if(active) { setLogoPreview(logo ?? branding?.logoUrl ?? null); setSignaturePreview(signature) } }); return () => { active = false } }, [settings.logoPath,settings.signaturePath,branding?.logoUrl])
+ async function save() { setBusy(true); setError(''); setNotice(''); try {
+  const next = { ...settings, displayName: settings.displayName.trim() }, saved: DocumentSettings = JSON.parse(baseline)
+  await saveDocumentSettings(next); setSettings(next); setBaseline(JSON.stringify(next)); setPendingNavigation(null); setNotice('Receipt settings saved.')
+  // The save already worked, so a file that cannot be deleted is only left behind.
+  for (const key of ['logoPath', 'signaturePath'] as const) if (saved[key] && saved[key] !== next[key]) await removeReceiptAsset(saved[key]).catch(() => undefined)
+ } catch (e) { setError(formatAppError(e)) } finally { setBusy(false) } }
  async function asset(kind: 'logo'|'signature', file?: File) { if(!file||!user||busy)return; setBusy(true); setError(''); try { const path=await uploadReceiptAsset(user.id,kind,file); setSettings(s=>({...s,[kind==='logo'?'logoPath':'signaturePath']:path})); setNotice(`${kind==='logo'?'Logo':'Signature'} uploaded. Save settings to apply it.`) } catch(e){setError(formatAppError(e))} finally{setBusy(false)} }
- async function clearAsset(kind:'logo'|'signature') { const key=kind==='logo'?'logoPath':'signaturePath', path=settings[key]; setBusy(true); try {await removeReceiptAsset(path);setSettings(s=>({...s,[key]:''}));setNotice(`${kind==='logo'?'Logo':'Signature'} removed.`)}catch(e){setError(formatAppError(e))}finally{setBusy(false)} }
+ function clearAsset(kind:'logo'|'signature') { setSettings(s=>({...s,[kind==='logo'?'logoPath':'signaturePath']:''})); setNotice(`${kind==='logo'?'Logo':'Signature'} removed. Save settings to apply it.`) }
  async function logo(file?: File) { if (!file || !user || busy) return; setBusy(true); setError(''); try { setBranding(await uploadInstructorLogo(user.id,file)); await refreshBranding(); setNotice('Shared business logo updated.') } catch (e) { setError(formatAppError(e)) } finally { setBusy(false) } }
- const textFields: [keyof DocumentSettings,string,number][] = [['displayName','Business / display name (blank uses branding)',120],['invoiceTitle','Invoice title',100],['receiptTitle','Receipt / payment record title',100],['amountLabel','Amount label',60],['dueLabel','Due date label',60],['studentLabel','Student label',60]]
+ const textFields: [keyof DocumentSettings,string,number][] = [['displayName','Business / display name (blank uses branding)',120],['invoiceTitle','Invoice title',100],['receiptTitle','Receipt / payment record title',100],['amountLabel','Invoice amount label',60],['dueLabel','Due date label',60],['studentLabel',`${words.One} label (blank uses “${words.One}”)`,60]]
  async function sampleDocument(index: number, action: 'download' | 'print') { if (!branding || busy) return; setBusy(true); setError(''); try { const { plan, obligation } = samplePayments[index]; await (action === 'print' ? printPaymentPdf : downloadPaymentPdf)(sampleWorkspace, { ...plan, obligations: [obligation] }, settings, branding, obligation); setNotice('Sample payment document generated. No payment data was saved.') } catch (e) { setError(formatAppError(e)) } finally { setBusy(false) } }
- const previewPlan: BillingPlan = { ...samplePayments[0].plan, effective_amount: 60, obligations: [{ ...samplePayments[0].obligation, amount: 45 }, { ...samplePayments[1].obligation, id: 'sample-record-03', name: 'Second installment', amount: 15, due_date: '2026-12-10' }] }
+ const previewPlan: BillingPlan = { ...samplePayments[0].plan, effective_amount: 60, obligations: [{ ...samplePayments[0].obligation, amount: 45 }, { ...samplePayments[1].obligation, id: '9c0d1e2f-sample', name: 'Second installment', amount: 15, due_date: '2026-12-10' }] }
  const previewModel = branding ? buildPaymentDocumentModel(sampleWorkspace, previewPlan, settings, branding, previewKind === 'receipt' ? previewPlan.obligations[0] : undefined) : null
- const checks: [keyof DocumentSettings,string][] = [['showLogo','Business logo'],['showStudent','Student name'],['showCourse','Course and Session'],['showDue','Due dates'],['showReference','Deep Goal and provider references'],['showBasePrice','Course base price at issue'],['showSignature','Signature'],['showTaxId','Tax ID'],['showFooter','Footer note']]
+ const checks: [keyof DocumentSettings,string][] = [['showLogo','Business logo'],['showStudent',`${words.One} name`],['showCourse','Course and Session'],['showDue','Due dates'],['showReference','Deep Goal and provider references'],['showBasePrice','Course price when billed'],['showSignature','Signature'],['showTaxId','Tax ID'],['showFooter','Footer note']]
  function selectTab(tab: EditorTab) { const params = new URLSearchParams(search); if (tab === 'identity') params.delete('tab'); else params.set('tab', tab); navigate(`${pathname}${params.size ? `?${params}` : ''}`) }
- return <PaymentShell title="Invoice, receipt & PDF settings" backPath={INSTRUCTOR_PAYMENT_SETTINGS_PATH} wideContent>
+ return <PaymentShell title="Invoice, receipt & PDF settings" backPath={INSTRUCTOR_PAYMENT_SETTINGS_PATH} wideContent confirmNavigation={confirmNavigation}>
+ {pendingNavigation && <DiscardChangesPrompt description="Your receipt settings have not been saved." onKeep={() => setPendingNavigation(null)} onDiscard={pendingNavigation} />}
  {error && <AlertMessage>{error}</AlertMessage>}
  {loading ? <SkeletonRows count={3} label="Loading document settings…" /> : !branding ? <Button onClick={() => { setLoading(true); setError(''); setAttempt(n=>n+1) }}>Retry loading settings</Button> : <form onSubmit={e => { e.preventDefault(); void save() }}>
   <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
    <div className="min-w-0"><p className="text-sm text-slate-600">The preview updates before you save.</p></div>
-   <div className="grid w-full gap-2 sm:flex sm:w-auto"><Button type="button" variant="secondary" disabled={busy} onClick={()=>setSettings({...defaultDocumentSettings,displayName:branding.businessName})}>Reset to default</Button><Button disabled={busy} type="submit">{busy ? 'Saving…' : 'Save receipt settings'}</Button></div>
+   <div className="grid w-full gap-2 sm:flex sm:w-auto"><Button type="button" variant="secondary" disabled={busy} onClick={()=>setSettings(defaultDocumentSettings)}>Reset to default</Button><Button disabled={busy} type="submit">{busy ? 'Saving…' : 'Save receipt settings'}</Button></div>
   </div>
   <div className="grid items-start gap-5 lg:grid-cols-12">
    <div className="flex min-w-0 flex-col gap-4 lg:col-span-7">
@@ -69,11 +84,9 @@ export function PaymentDocumentSettingsPage() {
     <section role="tabpanel" id="receipt-tab-panel" aria-labelledby={`receipt-tab-${activeTab}`}>
      {activeTab==='identity' && <>
       <h2 className="font-bold text-slate-900">Document identity and labels</h2><p className="mt-1 text-sm text-slate-600">Leave the business name blank to use your branding.</p>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">{textFields.map(([key,label,max]) => <Input key={key} label={label} maxLength={max} value={String(settings[key])} required={key !== 'displayName'} onChange={e=>setSettings(s=>({...s,[key]:e.target.value}))} />)}</div>
-      <div className="mt-5 grid gap-4 border-t border-slate-200 pt-4 sm:grid-cols-3">
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">{textFields.map(([key,label,max]) => <Input key={key} label={label} maxLength={max} value={String(settings[key])} placeholder={key === 'displayName' ? branding.businessName : key === 'studentLabel' ? words.One : undefined} required={key !== 'displayName' && key !== 'studentLabel'} onChange={e=>setSettings(s=>({...s,[key]:e.target.value}))} />)}</div>
+      <div className="mt-5 grid gap-4 border-t border-slate-200 pt-4 sm:grid-cols-2">
        <Input label="Receipt prefix" value={settings.receiptPrefix} maxLength={20} onChange={e=>setSettings(s=>({...s,receiptPrefix:e.target.value}))} />
-       <Input label="Next receipt number" type="number" min={1} value={String(settings.nextReceiptNumber)} onChange={e=>setSettings(s=>({...s,nextReceiptNumber:Number(e.target.value)}))} />
-       <Input label="Default currency" value={settings.currency} maxLength={3} onChange={e=>setSettings(s=>({...s,currency:e.target.value.toUpperCase()}))} />
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
        <Field id="receipt-page-size" label="Page size"><select id="receipt-page-size" value={settings.pageSize} onChange={e=>setSettings(s=>({...s,pageSize:e.target.value as 'letter'|'a4'}))} className={controlClass}><option value="letter">Letter</option><option value="a4">A4</option></select></Field>
@@ -86,7 +99,7 @@ export function PaymentDocumentSettingsPage() {
 
      {activeTab==='business' && <>
       <h2 className="font-bold text-slate-900">Business profile and tax details</h2><p className="mt-1 text-sm text-slate-600">Printed on exported documents.</p>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">{([['legalName','Legal name'],['addressLine1','Address line 1'],['addressLine2','Address line 2'],['city','City'],['region','State / region'],['postalCode','Postal code'],['country','Country'],['phone','Phone'],['email','Email'],['website','Website'],['taxIdLabel','Tax ID label'],['taxId','Tax ID / RFC / VAT']] as const).map(([key,label])=><Input key={key} label={label} maxLength={160} value={String(settings[key])} onChange={e=>setSettings(s=>({...s,[key]:e.target.value}))} />)}</div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">{([['legalName','Legal name'],['addressLine1','Address line 1'],['addressLine2','Address line 2'],['city','City'],['region','State / region'],['postalCode','Postal code'],['country','Country'],['phone','Phone'],['email','Email'],['website','Website'],['taxIdLabel','Tax ID label'],['taxId','Tax ID / RFC / VAT']] as const).map(([key,label])=><Input key={key} label={label} maxLength={160} value={String(settings[key])} onChange={e=>setSettings(s=>({...s,[key]:e.target.value,...(key==='taxId'&&!s.taxId.trim()&&e.target.value.trim()?{showTaxId:true}:{})}))} />)}</div>
      </>}
 
      {activeTab==='branding' && <>
@@ -101,7 +114,7 @@ export function PaymentDocumentSettingsPage() {
         {logoPreview ? <img src={logoPreview} alt="Current receipt logo" className="h-20 w-40 rounded-lg bg-white p-2 object-contain" /> : <span className="flex h-20 w-40 items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white text-xs font-medium text-slate-500">Uses instructor logo</span>}
         <FileInput label="Receipt logo override" disabled={busy} accept="image/png,image/jpeg,image/svg+xml" onChange={file => void asset('logo', file)} />
         <span className="text-xs font-normal text-slate-600">PNG, JPG or SVG, up to 2 MB. Save settings to apply changes.</span>
-        <Button type="button" variant="secondary" disabled={busy||!settings.logoPath} onClick={()=>void clearAsset('logo')}>Remove receipt logo override</Button>
+        <Button type="button" variant="secondary" disabled={busy||!settings.logoPath} onClick={()=>clearAsset('logo')}>Remove receipt logo override</Button>
        </div>
        <div className="flex min-w-0 flex-col gap-4 rounded-xl bg-surface-container p-4">
         <Field id="receipt-accent" label="Accent color"><input id="receipt-accent" type="color" value={settings.accentColor} onChange={e=>setSettings(s=>({...s,accentColor:e.target.value}))} className={controlClass} /></Field>
@@ -110,7 +123,7 @@ export function PaymentDocumentSettingsPage() {
        </div>
       </div>
       <div className="mt-4 grid gap-3 rounded-xl bg-sky-50 p-4">
-       <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">Receipt signature</p><Button type="button" variant="ghost" disabled={busy||!settings.signaturePath} onClick={()=>void clearAsset('signature')}>Remove saved signature</Button></div>
+       <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">Receipt signature</p><Button type="button" variant="ghost" disabled={busy||!settings.signaturePath} onClick={()=>clearAsset('signature')}>Remove saved signature</Button></div>
        <div className="flex flex-wrap items-center gap-3 rounded-lg bg-white p-3">
         {signaturePreview ? <img src={signaturePreview} alt="Saved receipt signature" className="max-h-16 max-w-48 object-contain" /> : <p className="text-sm text-slate-600">No signature image saved.</p>}
         <FileInput label="Upload signature image" accept="image/png" disabled={busy} onChange={file => void asset('signature', file)} />

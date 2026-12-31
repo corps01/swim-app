@@ -54,7 +54,7 @@ export async function createChildForParent(input: UpdateChildInput): Promise<str
   })
   if (error) throw new Error(formatAppError(error))
   if (typeof data !== 'string' || !data) {
-    throw new Error('The child profile could not be created. Please try again.')
+    throw new Error('The profile could not be created. Please try again.')
   }
   return data
 }

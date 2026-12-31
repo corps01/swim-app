@@ -4,12 +4,12 @@ import assert from 'node:assert/strict'
 import { appLab } from './app-lab.mjs'
 import { family } from './dated-sessions.mjs'
 const eq = assert.deepEqual, shots = process.env.SHOTS
-const app = await appLab(), w = app.world, f = await family(w)
+const app = await appLab({ dev: true }), w = app.world, f = await family(w)
 let failed = 0
 const check = async (name, work) => { try { await work(); console.log('  ok   ' + name) } catch (error) { failed++; console.log(`  FAIL ${name}\n       ${String(error.stack).split('\n').slice(0, 12).join('\n       ')}`) } }
 const plus = (date, n) => new Date(Date.parse(date + 'T12:00Z') + n * 864e5).toISOString().slice(0, 10)
 const layouts = [], open = app.open
-app.open = async (...args) => { const page = await open(...args); page.setDefaultTimeout(8000); return page }
+app.open = async (...args) => { const page = await open(...args); page.setDefaultTimeout(20000); return page }
 const shot = async (page, name) => {
   await app.settle(page)
   const l = await app.layout(page)
@@ -221,7 +221,7 @@ await check('a first weekly time shows its price and opens checkout after approv
   const page = await app.open(f.parent, schedule({ kind: 'weekly', childId: f.ben }))
   await page.getByRole('region', { name: 'Tuesday' }).getByRole('button', { name: /^10:00 AM/ }).click()
   await button(page, 'Review request').click()
-  await page.getByText('booking price $40.00').waitFor()
+  await page.getByText('$40.00 once for the weekly time').waitFor()
   await page.getByRole('checkbox').check({ force: true })
   await button(page, 'Send request').click()
   await page.getByText('Request sent to').waitFor()

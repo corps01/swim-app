@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { WorkspaceTabs } from '../../components/ui/WorkspaceTabs'
 import { FamilyLink } from '../../components/instructor/FamilyLink'
 import { PrivateNoteCard } from '../../components/instructor/PrivateNoteCard'
@@ -7,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { fetchInstructorStudent, type InstructorStudentRecord } from '../../lib/api/instructorStudent'
 import { ageFromDateOfBirth, formatDateOfBirth } from '../../lib/swimmers'
 import { formatAppError } from '../../lib/errors'
+import { dialNumber } from '../../lib/phone'
 import {
   INSTRUCTOR_SWIMMERS_PATH,
   instructorBackTarget,
@@ -21,8 +23,9 @@ import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
 import { HealthNotesCard } from '../../components/common/HealthNotesCard'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
-import { AlertMessage, MaterialIcon, ProfileAvatar, SectionCard } from '../../components/ui'
+import { AlertMessage, MaterialIcon, Popup, ProfileAvatar, SectionCard } from '../../components/ui'
 import { ActionButton } from '../../components/ui/ActionButton'
+import { ActionLink } from '../../components/ui/ActionLink'
 import { RecordContextMenu } from '../../components/ui/RecordContextMenu'
 import { accentForCourse } from '../../lib/courseAccent'
 import { CompactCourseHeader } from '../../components/home/CompactCourseHeader'
@@ -43,6 +46,7 @@ const TABS: { id: InstructorStudentTab; label: string; icon: string }[] = [
 ]
 
 export function InstructorSwimmerDetail({ childId, tab, onNavigate }: InstructorSwimmerDetailProps) {
+  const words = useStudentWords()
   const { search, replace, goBack } = useAppPath()
   const { user } = useAuth()
   const backTarget = useMemo(() => instructorBackTarget(search, INSTRUCTOR_SWIMMERS_PATH), [search])
@@ -77,10 +81,9 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
   }
 
   const profile = record?.profile ?? null
-  const fullName = profile ? `${profile.firstName} ${profile.lastName}`.trim() : 'Student'
+  const fullName = profile ? `${profile.firstName} ${profile.lastName}`.trim() : words.One
   const age = profile?.dateOfBirth ? ageFromDateOfBirth(profile.dateOfBirth) : null
-  const [smsConsent, setSmsConsent] = useState<string | null>(null)
-  const phone = profile?.parentPhone?.replace(/\s/g, '') || null
+  const phone = dialNumber(profile?.parentPhone)
   const firstCourseId = profile?.courses[0]?.courseId ?? null
 
   return (
@@ -89,22 +92,22 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
       onNavigate={onNavigate}
       instructorName={user?.fullName ?? 'Instructor'}
       wideContent
-      screenTitle="Student details"
+      screenTitle={`${words.One} details`}
       onBack={() => goBack(backTarget)}
     >
       <div className="flex flex-col px-margin-screen pt-5">
         {error ? <AlertMessage className="mb-4">{error}</AlertMessage> : null}
-        {loading && !record ? <SkeletonCards layout="studentSummary" count={1} label="Loading student…" /> : null}
+        {loading && !record ? <SkeletonCards layout="studentSummary" count={1} label={`Loading ${words.one}…`} /> : null}
         {!loading && !profile && !error ? (
           <p className="text-sm text-slate-600">
-            This student is not on your roster.
+            This {words.one} is not on your roster.
           </p>
         ) : null}
 
         {profile ? (
           <div className="flex flex-col gap-4 pb-10">
             <section
-              aria-label="Student profile"
+              aria-label={`${words.One} profile`}
               className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between"
             >
               <div className="flex min-w-0 items-center gap-4">
@@ -133,15 +136,15 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
                       <MaterialIcon name="call" size={18} />
                       Call
                     </a>
-                    {smsConsent === phone ? (
-                      <a href={`sms:${phone}`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border font-semibold text-primary">
-                        <MaterialIcon name="chat" size={18} /> Text parent
-                      </a>
-                    ) : null}
-                    <label className="col-span-2 flex min-h-11 items-center gap-2 text-sm text-on-surface">
-                      <input type="checkbox" checked={smsConsent === phone} onChange={event => setSmsConsent(event.target.checked ? phone : null)} />
-                      I have this parent’s permission to text this number about Sessions.
-                    </label>
+                    <Popup title="Text parent" trigger={open => <ActionButton variant="secondary" onClick={open} leadingIcon={<MaterialIcon name="chat" size={18} />}>Text parent</ActionButton>}>
+                      {close => <div className="grid gap-4">
+                        <p className="text-sm text-on-surface">Do you have this parent’s permission to text <span className="whitespace-nowrap">{profile.parentPhone}</span>?</p>
+                        <div className="flex flex-wrap justify-end gap-2">
+                          <ActionButton variant="ghost" onClick={close}>Cancel</ActionButton>
+                          <ActionLink href={`sms:${phone}`} onClick={close}>Yes, open messages</ActionLink>
+                        </div>
+                      </div>}
+                    </Popup>
                   </div>
                 ) : null}
               </div>
@@ -177,7 +180,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
                                 <div className="-my-2 shrink-0">
                                   <ActionButton variant="ghost" size="sm" aria-label={`Edit course: ${swimCourse.name}`}
                                     onClick={editCourse} leadingIcon={<MaterialIcon name="edit" size={18} />}>
-                                    Edit
+                                    Edit course
                                   </ActionButton>
                                 </div>
                               </div>
@@ -195,7 +198,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
 
             {user?.id ? <PrivateNoteCard key={childId} instructorId={user.id} childId={childId} /> : null}
 
-            <WorkspaceTabs id="swimmer-tab" label="Student workspace" items={TABS} active={tab}
+            <WorkspaceTabs id="swimmer-tab" label={`${words.One} workspace`} items={TABS} active={tab}
               onSelect={selectTab} className="mt-2 grid-cols-3" />
 
             <section id="swimmer-tab-panel" role="tabpanel" aria-labelledby={`swimmer-tab-${tab}`}>

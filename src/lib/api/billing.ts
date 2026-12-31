@@ -1,7 +1,9 @@
 import { validatedUpload, rasterFile } from './validatedUpload'
 import { getSupabaseClient } from '../supabase'
 import { formatAppError } from '../errors'
-import { defaultDocumentSettings, type BillingWorkspace, type DocumentSettings, type PaymentStage, type Receipt, type StagePreview } from '../billing'
+import { fetchBillingReviews, fetchSessionOutcomes, type SessionOutcome } from './schedule'
+import { isUnusedCredit } from '../sessionBilling'
+import { defaultDocumentSettings, defaultStudentLabel, type BillingWorkspace, type DocumentSettings, type PaymentStage, type Receipt, type StagePreview } from '../billing'
 
 async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
  const { data, error } = await getSupabaseClient().rpc(name, args)
@@ -21,12 +23,19 @@ export async function savePaymentPlan(id: string, session: string, stages: Payme
 export async function recordPayment(id: string, requestId: string, status: 'recorded' | 'awaiting_provider', note: string) {
  return rpc<void>('record_payment', { oid: id, request_id: requestId, record_status: status, record_note: note })
 }
+/** Refunds and decisions still open, then credits nobody has used on a bill yet. */
+export async function fetchOpenBilling(): Promise<SessionOutcome[]> {
+ const [reviews, outcomes] = await Promise.all([fetchBillingReviews(), fetchSessionOutcomes()])
+ return [...reviews, ...outcomes.filter(isUnusedCredit)]
+}
 export async function fetchDocumentSettings(instructorId: string): Promise<DocumentSettings> {
  const { data, error } = await getSupabaseClient().from('payment_document_settings').select('settings').eq('instructor_id', instructorId).maybeSingle()
  if (error) throw new Error(formatAppError(error))
- return { ...defaultDocumentSettings, ...data?.settings }
+ const saved: DocumentSettings = { ...defaultDocumentSettings, ...data?.settings }
+ // Older saves stored the previous defaults, which nobody chose.
+ return { ...saved, amountLabel: saved.amountLabel === 'Amount' ? defaultDocumentSettings.amountLabel : saved.amountLabel, studentLabel: saved.studentLabel === defaultStudentLabel ? '' : saved.studentLabel }
 }
-export async function saveDocumentSettings(settings: DocumentSettings) { return rpc<void>('save_payment_document_settings', { config: settings }) }
+export async function saveDocumentSettings(settings: DocumentSettings) { return rpc<void>('save_payment_document_settings', { config: { ...settings, studentLabel: settings.studentLabel.trim() || defaultStudentLabel } }) }
 export async function receiptAssetUrl(path: string) {
  const { data, error } = await getSupabaseClient().storage.from('instructor-branding').createSignedUrl(path, 60)
  if (error) return null

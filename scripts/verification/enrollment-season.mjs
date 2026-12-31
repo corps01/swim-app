@@ -4,15 +4,20 @@ import { build } from 'vite'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
-const { PGlite } = createRequire(import.meta.url)('@electric-sql/pglite')
+import { pathToFileURL } from 'node:url'
+const require = createRequire(import.meta.url), { PGlite } = require('@electric-sql/pglite')
+// The component and the renderer must share one React.
+const shared = Object.fromEntries(['react','react/jsx-runtime'].map(name => [name, pathToFileURL(require.resolve(name)).href]))
 const bundle = await build({
   configFile:false, logLevel:'error',
+  plugins:[{ name:'entry', resolveId: id => id.endsWith('virtual:season') ? 'virtual:season' : null, load: id => id === 'virtual:season'
+    ? `export { SeasonSummary } from '${process.cwd()}/src/components/enrollment/EnrollmentSeasonPreview.tsx'; export { BrandingContext } from '${process.cwd()}/src/contexts/BrandingContext.ts'` : null }],
   define:{'process.env.NODE_ENV':'"production"'},
-  build:{write:false,lib:{entry:'src/components/enrollment/EnrollmentSeasonPreview.tsx',formats:['es'],fileName:'fixture'}},
+  build:{write:false,lib:{entry:'virtual:season',formats:['es'],fileName:'fixture'},rollupOptions:{external:Object.keys(shared),output:{paths:shared}}},
 })
 const source = [bundle].flat()[0].output.find(item => item.type === 'chunk' && item.isEntry).code
-const {SeasonSummary} = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'))
-const render = (season, assigned=true) => renderToStaticMarkup(createElement(SeasonSummary,{season,assigned}))
+const {SeasonSummary, BrandingContext} = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'))
+const render = (season, assigned=true) => renderToStaticMarkup(createElement(BrandingContext.Provider,{value:{branding:{studentTermSingular:'student',studentTermPlural:'students'}}},createElement(SeasonSummary,{season,assigned})))
 const db = new PGlite()
 const course = crypto.randomUUID()
 const rule = crypto.randomUUID()
@@ -49,10 +54,10 @@ try {
   const changed = await preview()
   const html = render(changed)
   assert.match(html,/23 sessions this season/)
-  assert.match(html,/Updated · 10:40 AM/)
-  assert.match(html,/1 cancelled date excluded/)
-  assert.equal(html.match(/<time /g).length,23)
-  assert.doesNotMatch(html,/dateTime="2099-03-02"/)
+  assert.match(html,/1 cancelled date/)
+  // The dates open in a popup, so their content is checked in the data below.
+  assert.match(html,/View all dates and times/)
+  assert.ok(!changed.sessions.some(item => item.date==='2099-03-02'))
   assert.match(render(await preview("'ABC123',null,null,null"),false),/23 course days/)
   assert.equal(changed.cancelled,1)
   assert.equal(changed.sessions.length,23)

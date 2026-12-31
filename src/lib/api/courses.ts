@@ -5,13 +5,13 @@ import { POOL_TIMEZONE_API_FALLBACK } from '../timeZone/pool'
 import { formatAppError } from '../errors'
 import { throwIfSupabaseError } from '../errors'
 import { getSupabaseClient } from '../supabase'
-import { normalizePaymentTermsNote } from '../coursePaymentSchedule'
+import { isDefaultPaymentSchedule, normalizePaymentTermsNote } from '../coursePaymentSchedule'
 
 export type CourseStatus = 'draft' | 'open' | 'cancelled' | 'completed'
-export type InstructorCourse = SwimCourse & { status: CourseStatus }
+export type InstructorCourse = SwimCourse & { status: CourseStatus; is_public: boolean }
 
 const CODE_LENGTH = 6
-const COURSE_FIELDS = 'id, instructor_id, name, location, schedule_details, timezone, class_code, max_capacity, slot_interval_minutes, price, currency, payment_terms_notes, payment_schedule, course_type_id, course_type_name, status, created_at'
+const COURSE_FIELDS = 'id, instructor_id, name, location, schedule_details, timezone, class_code, max_capacity, slot_interval_minutes, price, currency, payment_terms_notes, payment_schedule, course_type_id, course_type_name, status, is_public, created_at'
 
 function courseWritePayload(input: SwimCourseInsert) {
   return {
@@ -28,6 +28,7 @@ function courseWritePayload(input: SwimCourseInsert) {
   }
 }
 
+/** Null when there is nothing beyond the price to show, including the untouched single payment older courses were saved with. */
 export function parseCoursePaymentSchedule(value: unknown): CoursePaymentSchedule | null {
   if (!value || typeof value !== 'object') return null
   const row = value as Record<string, unknown>
@@ -40,7 +41,8 @@ export function parseCoursePaymentSchedule(value: unknown): CoursePaymentSchedul
     return [{ name: stage.name, value: stage.value, dueRule: stage.dueRule as 'enrollment' | 'course_start', daysBefore: stage.daysBefore }]
   })
   if (stages.length !== row.stages.length || !stages.length || typeof row.totalAmount !== 'number' || typeof row.estimatedSessionCount !== 'number') return null
-  return { kind: row.kind, totalAmount: row.totalAmount, estimatedSessionCount: row.estimatedSessionCount, stages }
+  const schedule: CoursePaymentSchedule = { kind: row.kind, totalAmount: row.totalAmount, estimatedSessionCount: row.estimatedSessionCount, stages }
+  return isDefaultPaymentSchedule(schedule) ? null : schedule
 }
 
 function nullableNumber(value: unknown): number | null {
@@ -94,6 +96,9 @@ function parseResolvedCourse(data: unknown): ResolvedCourseInvite | null {
     ageMin: nullableNumber(row.age_min),
     ageMax: nullableNumber(row.age_max),
     waitlistEnabled: row.waitlist_enabled === true,
+    bookingOpensAt: typeof row.booking_opens_at === 'string' ? row.booking_opens_at : null,
+    bookingClosesAt: typeof row.booking_closes_at === 'string' ? row.booking_closes_at : null,
+    timezone: typeof row.timezone === 'string' ? row.timezone : 'UTC',
   }
 }
 
@@ -134,6 +139,7 @@ function parseSwimCourseRow(data: unknown): InstructorCourse | null {
     payment_terms_notes: normalizePaymentTermsNote(typeof row.payment_terms_notes === 'string' ? row.payment_terms_notes : null),
     payment_schedule: parseCoursePaymentSchedule(row.payment_schedule),
     status: row.status === 'draft' || row.status === 'cancelled' || row.status === 'completed' ? row.status : 'open',
+    is_public: row.is_public === true,
     created_at,
   }
 }

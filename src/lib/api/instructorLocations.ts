@@ -103,6 +103,13 @@ export async function fetchCourseLocationId(courseId: string): Promise<string | 
   return data.facility_id
 }
 
+/** Courses open to public booking at one location. They disappear for families if the location is hidden. */
+export async function fetchPublicCourseNames(locationId: string): Promise<string[]> {
+  const { data, error } = await getSupabaseClient().from('classes').select('name').eq('facility_id', locationId).eq('is_public', true).eq('status', 'open').order('name')
+  if (error) throw new Error(formatAppError(error))
+  return (data ?? []).map(row => row.name as string)
+}
+
 export async function removeInstructorLocationPhoto(path: string): Promise<void> {
   const { error } = await getSupabaseClient().storage.from(LOCATION_PHOTO_BUCKET).remove([path])
   if (error) throw new Error(formatAppError(error))

@@ -4,12 +4,14 @@ import { useBranding } from '../../contexts/BrandingContext'
 
 interface InstructorSwimmersToolbarProps {
   familyView?: boolean
+  disabled?: boolean
   search: string
   onSearchChange: (value: string) => void
 }
 
 export function InstructorSwimmersToolbar({
   familyView = false,
+  disabled = false,
   search,
   onSearchChange,
 }: InstructorSwimmersToolbarProps) {
@@ -22,6 +24,7 @@ export function InstructorSwimmersToolbar({
       <Input id={id}
         type="search"
         inputMode="search"
+        disabled={disabled}
         className="[&_input::-webkit-search-cancel-button]:hidden"
         value={search}
         onChange={event => onSearchChange(event.target.value)}

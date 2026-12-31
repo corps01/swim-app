@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { useEffect, useMemo, useState } from 'react'
 import { DeckRoster, type DeckRosterFilter, type RosterStudent } from './DeckRoster'
@@ -52,6 +53,7 @@ interface Roster {
 }
 
 export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessionPageProps) {
+  const words = useStudentWords()
   const { search, goBack, replace } = useAppPath()
   const { user } = useAuth()
   const instructorId = user?.id
@@ -261,7 +263,7 @@ export function InstructorSessionPage({ courseId, onNavigate }: InstructorSessio
                   </p>
                   <p className="text-xs text-slate-500">{counts.unmarked} unmarked</p>
                 </div>
-                <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={presentPercent} aria-label="Students present" className="mt-2 h-2 overflow-hidden rounded bg-slate-100">
+                <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={presentPercent} aria-label={`${words.Many} present`} className="mt-2 h-2 overflow-hidden rounded bg-slate-100">
                   <div className="h-full bg-sky-700" style={{ width: `${presentPercent}%` }} />
                 </div>
                 <p role="status" className="mt-2 flex items-center gap-1.5 text-xs text-slate-600">

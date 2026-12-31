@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react'
+import { useStudentWords } from '../../contexts/useStudentWords'
+import { useCallback, useLayoutEffect, useState } from 'react'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useCalendarQuery } from '../../hooks/useCalendarQuery'
 import { fetchInstructorSessions, type InstructorSession } from '../../lib/api/schedule'
@@ -22,7 +23,8 @@ function nextAction(session: InstructorSession, completion: SessionCompletion | 
 }
 
 /** Booked Sessions for the week around `date`, by day. Every row opens that exact roster. */
-export function WeekAtAGlance({ date, courseId, locationId, returnTo }: { date: string; courseId?: string; locationId?: string; returnTo?: string }) {
+export function WeekAtAGlance({ date, courseId, locationId, returnTo, onSettled }: { date: string; courseId?: string; locationId?: string; returnTo?: string; onSettled?: (settled: boolean) => void }) {
+  const words = useStudentWords()
   const { navigate } = useAppPath()
   const from = calendarWeekStart(date), to = shiftCalendarDate(from, 6)
   const [saved, setSaved] = useState<Record<string, SessionCompletion>>({})
@@ -31,7 +33,12 @@ export function WeekAtAGlance({ date, courseId, locationId, returnTo }: { date: 
     return { sessions, completions: new Map(completions.map(row => [sessionId(row), row])), loadedAt: Date.now() }
   }, [from, to, courseId])
   const key = `${from}:${courseId ?? ''}`
-  const { data, error, invalidate } = useCalendarQuery(key, load)
+  const { data, error, loading, invalidate } = useCalendarQuery(key, load)
+  // The page holds anything below this list until its height is final.
+  useLayoutEffect(() => {
+    onSettled?.(!loading)
+    return () => onSettled?.(false)
+  }, [loading, onSettled])
 
   if (error) return <div className="flex flex-col items-start gap-2"><AlertMessage>{error}</AlertMessage>
     <ActionButton variant="secondary" onClick={() => invalidate(candidate => candidate === key)}>Try again</ActionButton></div>
@@ -58,7 +65,7 @@ export function WeekAtAGlance({ date, courseId, locationId, returnTo }: { date: 
               </span>
               <span className="break-words text-sm text-slate-700">{session.course}</span>
               <span className="break-words text-sm text-slate-600">
-                {session.place || 'Location not set'} · {count}{session.capacity ? ` of ${session.capacity}` : ''} {(session.capacity ?? count) === 1 ? 'student' : 'students'}
+                {session.place || 'Location not set'} · {count}{session.capacity ? ` of ${session.capacity}` : ''} {(session.capacity ?? count) === 1 ? words.one : words.many}
               </span>
               {action && <span className="text-sm font-semibold text-action">{action}</span>}
             </span>

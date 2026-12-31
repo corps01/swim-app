@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { BusinessGlance } from '../../components/instructor/BusinessGlance'
 import { ProgressQueueCount } from '../../components/instructor/ProgressQueueCount'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
@@ -28,6 +29,7 @@ import { useDeviceTimeZone } from '../../lib/timeZone/device'
 interface InstructorAgendaPageProps { onNavigate: (path: string) => void; onNewCourse: () => void }
 
 export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgendaPageProps) {
+  const words = useStudentWords()
   const { search, navigate, replace } = useAppPath(), { user } = useAuth()
   const deviceZone = useDeviceTimeZone(), today = formatDeviceCalendarDateKey()
   const params = new URLSearchParams(search), rawDate = params.get('date'), rawView = params.get('view')
@@ -53,6 +55,7 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
   const reminders = useCalendarQuery(user?.id ? date : '', loadReminders)
   const completions = useCalendarQuery(user?.id ? date : '', loadCompletions)
   const [saved, setSaved] = useState<Record<string, SessionCompletion>>({})
+  const [weekSettled, setWeekSettled] = useState(false)
   const completionById = useMemo(() => completions.data ? new Map([...completions.data, ...Object.entries(saved)]) : null, [completions.data, saved])
   const savedLocations = useCalendarQuery(instructorId, loadLocations)
   const requests = useInstructorRequests(instructorId)
@@ -151,13 +154,24 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
             </div>
           </div>
         </div>
-        {(unassigned.length > 0 || requests.error || requests.rows.length > 0) && (
-          <div className="grid gap-4 pt-4">
-            {unassigned.length > 0 && <section aria-label="Students without a weekly time" className="rounded-2xl bg-surface-container-low p-card-padding">
-              <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900"><MaterialIcon name="pending_actions" size={20} className="text-amber-700"/>Students without a weekly time</h2>
+        <div className={view === 'month' ? 'hidden' : view === 'week' ? 'md:hidden' : undefined}>
+          <CalendarDayStrip date={date} sessions={scoped} loading={loading || Boolean(calendarError)} onDate={next => change({ date: next, view: 'day' })}/>
+        </div>
+        {completions.error && assigned.some(s => Date.parse(s.source.ends_at) <= now) && <div className="flex flex-wrap items-center gap-2 py-2"><AlertMessage>Session completion could not load. {completions.error}</AlertMessage><Button variant="secondary" onClick={() => completions.invalidate(key => key === date)}>Retry completion</Button></div>}
+        {loading ? <PlannerSkeleton view={view} date={date} /> : calendarError ? <div className="space-y-2 py-5"><AlertMessage>{calendarError}</AlertMessage><Button variant="secondary" onClick={() => calendar.invalidate(key => key === rangeKey)}>Retry calendar</Button></div> : !courses.length ? <div className="py-5"><EmptyState title="Create your first Course" description="Add a schedule to see Sessions, daily check-ins and available places here." action={<Button onClick={onNewCourse}>Create Course</Button>}/></div> : view === 'day' ? <>
+          <DaySchedule stagger={date === firstDate} date={date} sessions={daily} status={status} showHeading={false} {...actions}/>
+        </> : view === 'week' ? <>
+          <div className="hidden md:block"><CalendarStatusBar sessions={daily} {...status}/></div>
+          <WeeklyCalendar sessions={planned} date={date} onDate={next => change({ date: next })} status={status} agendas={agendas} onOpen={onOpen} onAssign={onAssign} onMove={onMove} onChangeDay={actions.onChangeDay} availableOnly={availableOnly}/>
+          <div className="pt-2 md:hidden"><WeekAtAGlance date={date} courseId={courseId || undefined} locationId={location || undefined} returnTo={currentPath} onSettled={setWeekSettled}/></div>
+        </> : <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-0"><MonthlyCalendar date={date} sessions={planned} requests={requests.rows} onDate={next => change({ date: next })}/><DaySchedule stagger={date === firstDate} date={date} sessions={visibleDaily} status={status} {...actions}/></div>}
+        {!loading && (unassigned.length > 0 || requests.error || requests.rows.length > 0) && (
+          <div className={cn('loaded-content grid gap-4 pt-4', view === 'week' && courses.length > 0 && !calendarError && !weekSettled && 'max-md:hidden')}>
+            {unassigned.length > 0 && <section aria-label={`${words.Many} without a weekly time`} className="rounded-2xl bg-surface-container-low p-card-padding">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900"><MaterialIcon name="pending_actions" size={20} className="text-amber-700"/>{words.Many} without a weekly time</h2>
               <p className="mt-1 text-sm text-slate-600">They stay off your roster until you choose one.</p>
               <ul className="mt-3 grid gap-2">{unassigned.map(row => <li key={row.courseId} className="flex flex-wrap items-center justify-between gap-2">
-                <span className="min-w-0 text-sm text-slate-900"><strong>{courses.find(c => c.id === row.courseId)?.name}</strong> · {row.count} {row.count === 1 ? 'student' : 'students'}</span>
+                <span className="min-w-0 text-sm text-slate-900"><strong>{courses.find(c => c.id === row.courseId)?.name}</strong> · {words.count(row.count)}</span>
                 <Button size="sm" variant="secondary" onClick={() => onNavigate(instructorCourseDetailPath(row.courseId, { tab: 'schedule', from: 'deck', returnTo: currentPath }))}>Choose a time</Button>
               </li>)}</ul>
             </section>}
@@ -172,19 +186,8 @@ export function InstructorAgendaPage({ onNavigate, onNewCourse }: InstructorAgen
             </section>}
           </div>
         )}
-        <div className={view === 'month' ? 'hidden' : view === 'week' ? 'md:hidden' : undefined}>
-          <CalendarDayStrip date={date} sessions={scoped} loading={loading || Boolean(calendarError)} onDate={next => change({ date: next, view: 'day' })}/>
-        </div>
-        {completions.error && assigned.some(s => Date.parse(s.source.ends_at) <= now) && <div className="flex flex-wrap items-center gap-2 py-2"><AlertMessage>Session completion could not load. {completions.error}</AlertMessage><Button variant="secondary" onClick={() => completions.invalidate(key => key === date)}>Retry completion</Button></div>}
-        {loading ? <PlannerSkeleton view={view} date={date} /> : calendarError ? <div className="space-y-2 py-5"><AlertMessage>{calendarError}</AlertMessage><Button variant="secondary" onClick={() => calendar.invalidate(key => key === rangeKey)}>Retry calendar</Button></div> : !courses.length ? <div className="py-5"><EmptyState title="Create your first Course" description="Add a schedule to see Sessions, daily check-ins and available places here." action={<Button onClick={onNewCourse}>Create Course</Button>}/></div> : view === 'day' ? <>
-          <DaySchedule stagger={date === firstDate} date={date} sessions={daily} status={status} showHeading={false} {...actions}/>
-        </> : view === 'week' ? <>
-          <div className="hidden md:block"><CalendarStatusBar sessions={daily} {...status}/></div>
-          <WeeklyCalendar sessions={planned} date={date} onDate={next => change({ date: next })} status={status} agendas={agendas} onOpen={onOpen} onAssign={onAssign} onMove={onMove} onChangeDay={actions.onChangeDay} availableOnly={availableOnly}/>
-          <div className="pt-2 md:hidden"><WeekAtAGlance date={date} courseId={courseId || undefined} locationId={location || undefined} returnTo={currentPath}/></div>
-        </> : <div className="grid items-start gap-4 lg:grid-cols-2 lg:gap-0"><MonthlyCalendar date={date} sessions={planned} requests={requests.rows} onDate={next => change({ date: next })}/><DaySchedule stagger={date === firstDate} date={date} sessions={visibleDaily} status={status} {...actions}/></div>}
       </section>
-      {view === 'day' && <BusinessGlance />}
+      {view === 'day' && !loading && <BusinessGlance />}
     </div>
     {changingSession && <SessionDateChangeDialog session={changingSession} onClose={() => setChangingSession(null)} onSaved={refreshSchedule}/>}
   </InstructorShell>

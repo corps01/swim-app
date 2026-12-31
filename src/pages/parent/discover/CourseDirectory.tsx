@@ -11,6 +11,7 @@ import {
 } from '../../../lib/api/discover'
 import { parseCourseInviteInput } from '../../../lib/courseInviteInput'
 import { formatTime12h, weekdayShort } from '../../../lib/courseSchedule'
+import { bookingPriceLabel } from '../../../lib/billing'
 import { parentEnrollPath } from '../../../lib/appNavigation'
 
 const PAGE_SIZE = 6
@@ -18,11 +19,9 @@ const toolbarButton = 'h-11! min-h-11! shrink-0 px-3! py-0! text-sm! font-semibo
 const formats = [
   { value: '', label: 'All formats' },
   { value: 'Private', label: 'Private 1:1' },
-  { value: 'Semi-Private', label: 'Semi-Private' },
   { value: 'Group', label: 'Group' },
 ] as const
 const selectClass = 'min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-body-sm text-on-surface focus-visible:outline-2 focus-visible:outline-primary'
-const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 })
 
 function useDiscoverCatalog() {
   const [catalog, setCatalog] = useState<DiscoverCatalog | null>(null)
@@ -169,7 +168,7 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
 
   const filterCount = [format, specialty, facilityId, schedule].filter(Boolean).length
   const filterLabel = filterCount ? `Filters (${filterCount})` : 'Filters'
-  const filterFields = (place: string) => catalog && <>
+  const filterFields = (place: string) => <>
                   <fieldset className="grid gap-1 lg:gap-0.5">
                     <legend className="mb-1 text-label-md lg:mb-0.5">Course format</legend>
                     {formats.map(option => (
@@ -193,14 +192,14 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
                       const id = event.target.value
                       setFacilityId(id)
                       resetSelection()
-                      const location = catalog.locations.find(item => item.id === id)
+                      const location = catalog?.locations.find(item => item.id === id)
                       if (location) {
                         setCenter({ lat: location.lat, lng: location.lng })
                         setSearchedBounds(null)
                       }
                     }}>
                       <option value="">All locations</option>
-                      {catalog.locations.map(location => <option key={location.id} value={location.id}>{location.name}</option>)}
+                      {catalog?.locations.map(location => <option key={location.id} value={location.id}>{location.name}</option>)}
                     </select>
                   </label>
                   <label className="grid gap-1 text-label-md">
@@ -276,17 +275,16 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
           </div>
           </div>
         </div>
-        <div className="mt-4 grid min-w-0 items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
-          <aside className="grid min-w-0 gap-4" aria-label="Course filters and family courses">
-            {catalog && (
-              <div aria-label="Filters" role="group" className="flex items-center justify-between gap-2 lg:block ">
+        <div className="mt-4 grid min-w-0 items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
+          <aside className="min-w-0" aria-label="Course filters">
+              <div aria-label="Filters" role="group" className="flex items-center justify-between gap-2 lg:block">
                 <div className="hidden items-center justify-between gap-2 lg:flex">
                   <h2 className="text-title-lg font-semibold">{filterLabel}</h2>
                   <Button variant="ghost" size="sm" className="-mr-3" onClick={resetFilters}>Reset</Button>
                 </div>
-                <div className="hidden gap-2 lg:grid">{filterFields('page')}</div>
+                <fieldset disabled={!catalog} className="hidden min-w-0 gap-2 lg:grid">{filterFields('page')}</fieldset>
                 <div className="w-full lg:hidden">
-                  <Popup title="Filters" trigger={open => <Button variant="secondary" fullWidth onClick={open}>{filterLabel}</Button>}>
+                  <Popup title="Filters" trigger={open => <Button variant="secondary" fullWidth disabled={!catalog} onClick={open}>{filterLabel}</Button>}>
                     {close => <div className="grid gap-4">
                       {filterFields('popup')}
                       <div className="grid grid-cols-2 gap-2"><Button variant="secondary" onClick={resetFilters}>Reset</Button><Button onClick={close}>Show courses</Button></div>
@@ -294,10 +292,8 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
                   </Popup>
                 </div>
               </div>
-            )}
-            {familyPanel}
           </aside>
-          <section className="grid min-w-0 gap-4" aria-labelledby="course-directory-results">
+          <section className="grid min-w-0 gap-4 lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-labelledby="course-directory-results">
             <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <div>
               <h2 id="course-directory-results" className="text-headline-sm font-semibold">Courses</h2>
@@ -329,7 +325,7 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
                           <div className="flex flex-1 flex-col gap-2">
                           <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="min-w-0 break-words text-lg font-bold">{course.name}</h3>
                             <StatusBadge tone={course.openTimes.length ? 'positive' : 'neutral'}>{course.openTimes.length ? `${course.openTimes.length} ${course.openTimes.length === 1 ? 'time' : 'times'} open` : 'Full'}</StatusBadge></div>
-                          <p className="text-sm font-semibold text-slate-700">{course.price > 0 ? `${currency.format(course.price)} per booking` : 'Free'} · {course.format} · {course.minutes} min</p>
+                          <p className="text-sm font-semibold text-slate-700">{bookingPriceLabel(course.price, 'USD')} · {course.format} · {course.minutes} min</p>
                           <div className="flex min-w-0 items-center gap-2">
                             <ProfileAvatar name={instructor.name} avatarUrl={instructor.photoUrl} size="sm" />
                             <p className="min-w-0 break-words text-body-sm">{instructor.name}</p>
@@ -352,6 +348,8 @@ export function CourseDirectory({ onChooseCourse, familyPanel, selectedChildId }
                 </>
               )}
           </section>
+          {/* After the results on phones, below the filters on wide screens. Waits for both so it never moves. */}
+          {familyPanel && (catalog || error) && <div className="loaded-content min-w-0 lg:col-start-1 lg:row-start-2">{familyPanel}</div>}
         </div>
       </div>
       {instructorId && (

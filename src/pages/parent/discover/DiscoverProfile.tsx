@@ -4,6 +4,7 @@ import { Button, EmptyState, ProfileAvatar } from '../../../components/ui'
 import { SkeletonCards } from '../../../components/ui/LoadingSkeleton'
 import { fetchDiscoveryPhotos, type DiscoveryPhotos, type DiscoverCatalog, type DiscoverOffering, type OpenSession } from '../../../lib/api/discover'
 import { formatTime12h, formatTimeRange12h, weekdayLong } from '../../../lib/courseSchedule'
+import { bookingPriceLabel } from '../../../lib/billing'
 import { formatDateOnlyForDisplay } from '../../../lib/dateOnly'
 import { bookingReviewPath, familyWaitlistPath } from '../../../lib/appNavigation'
 import { PublicPlace } from '../../../components/locations/PublicPlace'
@@ -100,7 +101,7 @@ function CourseTimes({course,locationId}:{course:DiscoverOffering; locationId:st
     <header className="grid gap-1.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h4 className="min-w-0 break-words text-lg font-bold">{course.name}</h4>
-        <strong className="tabular-nums">${course.price.toFixed(2)} USD</strong>
+        <strong className="tabular-nums">{bookingPriceLabel(course.price, 'USD')}</strong>
       </div>
       <p className="text-sm text-slate-600">{course.format} · {course.minutes} min · Weekly · {timeZoneLabel(course.timezone)}</p>
       {course.description && <p className="break-words text-sm leading-relaxed">{course.description}</p>}

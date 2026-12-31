@@ -1,5 +1,33 @@
 # LOG — what happened
 
+## 2026-12-31 — Website icon
+
+- Replaced the starter-template icon with the Deep Goal logo on a white tile, so it reads on light and dark browser tabs. Added an iPhone home-screen icon. The `?v=2` in `index.html` makes browsers drop the old cached icon.
+
+## 2026-12-31 — Loading transitions
+
+- Audited 226 route and viewport combinations in synthetic Chrome sessions with staggered responses. Fixed disappearing placeholders and moved late optional content below stable controls on student, calendar and payment views. Coordinated dependent reads in enrollment and Payments.
+- Verified that switching from Activity & photos to Courses & schedule keeps the tabs, course card and Add another course button stationary when notices arrive empty, populated or in error at phone and desktop widths.
+- Follow-up: the phone week shows Requests once its Session list has loaded. Course discovery keeps its filter row from the start and shows Family courses after the results on phones, still in the sidebar on desktop. My bookings shows its filters and first results together.
+- Repeated 48 route and viewport combinations; none scored above 0.04. The three phone screens went from 0.166, 0.186 and 0.079 to 0.001 or less. Slow, failed and reordered responses, discovery filters and focus on return were checked at 390 and 1280. The family scheduling and instructor calendar browser suites passed. Local only.
+
+## 2026-12-31 — Deep Goal sign-in redesign
+
+- Centered the sign-in layout, grouped the branding and feature icons, and restored contrast with a subtle shade behind the larger white wordmark. The translucent card blurs the pool behind it and becomes opaque for visitors who prefer reduced transparency.
+- Kept the client’s full pool artwork sharp beside the desktop form and above the phone form. The same image also fills the viewport in soft focus behind a single sign-in surface. Decorative shapes move briefly when reduced motion is off.
+- The next revision used ImageGen to remove the baked-in branding. The pool scene now sits directly behind the form. Redrew the Deep Goal mark and the three feature illustrations as SVGs and restored their copy as live text.
+- Added the six-second pool GIF for visitors who allow motion and the still WebP for visitors who prefer reduced motion. Sign-in and sign-up now use the white SVG mark. The blue-and-orange mark remains available.
+- Removed the panel behind Connect, Organize, and Achieve so the icons and labels sit directly over the artwork.
+- Checked desktop and phone widths in Chrome, including sign-up, password recovery and reduced motion. The production build completed.
+
+## 2026-12-31 — Coherence audit of every screen and setting
+
+- Opened every screen for parents, instructors, new accounts and visitors at 390 and 1280, and checked what each setting changes. 86 problems were confirmed, 10 of them serious. Two reviews of the fixes found 16 more points. Local only, not committed.
+- Main fixes: closed bookings keep their reason, families can withdraw a weekly request, cancelling a course answers its requests, invoices add up fees, settings live in one place, and the business's word for students appears on screens and invoices.
+- Found while rechecking: open times for two months of a long-day course took over 20 seconds, and the instructor calendar 7. Migration 71 reads each schedule once. The new versions gave the same answers as the old ones in 96 and 24 comparisons and take under 0.2 seconds.
+- `enrollment-season.mjs` had been failing since before this work, because it loaded two copies of React. It runs again.
+- Ran the database and browser checks with made-up data, replayed 62 to 71, and completed lint, the build and Android sync. No hosted project, provider or phone was used.
+
 ## 2026-12-30 — Dated Sessions, cancellations, messages and offline notes
 
 - Built all nine parts of the Deep Goal implementation request on the `flat-layout` branch. Migrations 62 to 70 and the matching client and functions are local only.

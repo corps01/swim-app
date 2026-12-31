@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { usePageMotion } from '../../lib/motion'
 import { APP_NAME } from '../../lib/brand'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -27,7 +28,7 @@ import { getProfilePhotoUrl } from '../../lib/api/profile'
 import { OfflineNotice } from '../ui/OfflineNotice'
 
 const INSTRUCTOR_TABS: TabNavItem[] = [
-  { id: 'agenda', label: 'Today', icon: 'today', href: INSTRUCTOR_HOME_PATH },
+  { id: 'agenda', label: 'Calendar', icon: 'today', href: INSTRUCTOR_HOME_PATH },
   { id: 'courses', label: 'Courses', icon: 'menu_book', href: INSTRUCTOR_COURSES_PATH },
   { id: 'swimmers', label: 'Students', icon: 'groups', href: INSTRUCTOR_SWIMMERS_PATH },
   { id: 'payments', label: 'Payments', icon: 'payments', href: INSTRUCTOR_PAYMENTS_PATH },
@@ -60,6 +61,7 @@ export function InstructorShell({
   onBack,
   confirmNavigation,
 }: InstructorShellProps) {
+  const words = useStudentWords()
   const { pathname, search, goBack } = useAppPath({ includeCalendarSearch: false })
   const { branding } = useBranding()
   const { user } = useAuth()
@@ -78,7 +80,7 @@ export function InstructorShell({
   }
 
   const resolvedTitle = screenTitle ?? (
-    pathname === INSTRUCTOR_HOME_PATH ? 'Today'
+    pathname === INSTRUCTOR_HOME_PATH ? 'Calendar'
       : pathname === INSTRUCTOR_COURSES_PATH ? 'Courses'
         : pathname === INSTRUCTOR_SWIMMERS_PATH ? capitalizeLabel(branding.studentTermPlural)
           : pathname === INSTRUCTOR_ACCOUNT_PATH ? 'Account'
@@ -86,13 +88,13 @@ export function InstructorShell({
                 : pathname === INSTRUCTOR_CREATE_COURSE_PATH ? 'Create course'
                   : /^\/instructor\/courses\/[^/]+\/edit\/?$/.test(pathname) ? 'Edit course'
                     : pathname === '/instructor/account/public-page' ? 'Public instructor page'
-              : pathname === INSTRUCTOR_PROGRESS_LOG_PATH ? 'Log student progress'
+              : pathname === INSTRUCTOR_PROGRESS_LOG_PATH ? `Log ${words.one} progress`
                 : pathname === INSTRUCTOR_FORMS_PATH || pathname === `${INSTRUCTOR_FORMS_PATH}/new` ? 'Create form'
                   : /\/submissions\/[^/]+\/?$/.test(pathname) ? 'Form details'
                     : /\/edit\/?$/.test(pathname) ? 'Edit form'
                       : matchInstructorDeckPath(pathname) ? 'Session roster'
                         : /\/slots\/[^/]+\/?$/.test(pathname) ? 'Session time'
-                          : matchInstructorSwimmerPath(pathname) ? 'Student details'
+                          : matchInstructorSwimmerPath(pathname) ? `${words.One} details`
                             : /\/courses\/[^/]+\/?$/.test(pathname)
                               ? new URLSearchParams(search).get('tab') === 'forms' ? 'Course forms'
                                 : new URLSearchParams(search).get('tab') === 'schedule' ? 'Course schedule' : 'Course details'
@@ -110,7 +112,7 @@ export function InstructorShell({
         profileMenuItems={[{ label: 'Account', href: INSTRUCTOR_ACCOUNT_PATH, icon: 'account_circle' }, { label: 'Settings', href: SETTINGS_PATH, icon: 'settings' }]}
         screenTitle={resolvedTitle}
         breadcrumbParents={appBreadcrumbParents({
-          pathname, search, instructor: true,
+          pathname, search, instructor: true, studentLabel: words.One,
           activeSection: navProps.items.find(item => item.href === activePath),
         })}
         onBack={INSTRUCTOR_TABS.some(tab => tab.href === pathname) ? undefined : onBack ?? (() => goBack(INSTRUCTOR_HOME_PATH))}

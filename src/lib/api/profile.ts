@@ -2,6 +2,7 @@ import { PAYMENTS_DEMO } from '../paymentMode'
 import { validatedUpload, rasterFile } from './validatedUpload'
 import type { PaymentMethod, Profile, UserRole } from '../../types/database'
 import { formatAppError } from '../errors'
+import { isPhoneNumber } from '../phone'
 import { getSupabaseClient } from '../supabase'
 
 export async function fetchProfile(userId: string): Promise<Profile | null> {
@@ -51,11 +52,10 @@ export async function updateOwnProfilePhoto(userId: string, file: File | null): 
   return path
 }
 
-export async function updateOwnPhone(userId: string, phone: string): Promise<Profile> {
-  const supabase = getSupabaseClient()
-  const { data, error } = await supabase
+async function updateOwnProfile(userId: string, change: { phone: string | null } | { full_name: string }): Promise<Profile> {
+  const { data, error } = await getSupabaseClient()
     .from('profiles')
-    .update({ phone: phone.trim() || null })
+    .update(change)
     .eq('id', userId)
     .select('id, role, full_name, phone, created_at, avatar_path')
     .single()
@@ -69,6 +69,18 @@ export async function updateOwnPhone(userId: string, phone: string): Promise<Pro
     created_at: data.created_at,
     avatar_path: data.avatar_path,
   }
+}
+
+export async function updateOwnPhone(userId: string, phone: string): Promise<Profile> {
+  const value = phone.trim()
+  if (value && !isPhoneNumber(value)) throw new Error('Enter a phone number with 7 to 15 digits.')
+  return updateOwnProfile(userId, { phone: value || null })
+}
+
+export async function updateOwnName(userId: string, name: string): Promise<Profile> {
+  const value = name.trim().replace(/\s+/g, ' ')
+  if (!value) throw new Error('Enter your name.')
+  return updateOwnProfile(userId, { full_name: value })
 }
 
 export async function upsertProfile(userId: string, fullName: string, role: UserRole): Promise<Profile> {

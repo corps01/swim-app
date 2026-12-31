@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLoaded } from '../../../hooks/useLoaded'
 import { previewScheduleChange, submitScheduleChange, type DescribedItem, type ScheduleProblem, type SchedulePreview } from '../../../lib/api/schedule'
+import { bookingPriceLabel } from '../../../lib/billing'
 import { draftItems, scheduleError, skipKey, type Draft } from '../../../lib/familySchedule'
 import { amountLabel, clockLabel, problemText, sessionDateLabel, zoneLabel } from '../../../lib/scheduleText'
 import { AlertMessage, MaterialIcon, SectionCard } from '../../ui'
@@ -53,7 +54,9 @@ export function ScheduleReview({ draft, userId, enrolled, onChange, onEdit, onSe
   const problems = new Map<number, ScheduleProblem>(shown.problems.map(p => [p.item, p]))
   const policies = new Map(shown.items.map(item => [item.class, item]))
   const terms = [...policies.values()].map(item => item.policy.id).join()
-  const priced = shown.items.filter(item => item.day && !draft.original && !enrolled(item.child, item.class) && item.price != null)
+  // Single Sessions and blocks have no checkout, so the family pays the instructor.
+  const dated = draft.original ? [] : [...policies.values()].filter(item => item.date)
+  const priced = shown.items.filter(item => item.day && !item.date && !draft.original && !enrolled(item.child, item.class) && item.price != null)
   const groups = new Map<string, { item: DescribedItem; index: number }[]>()
   shown.items.forEach((item, index) => {
     const key = kind === 'block' ? [item.child, item.class, item.start, new Date(item.date + 'T12:00Z').getUTCDay()].join() : String(index)
@@ -117,7 +120,9 @@ export function ScheduleReview({ draft, userId, enrolled, onChange, onEdit, onSe
     {[...policies.values()].map(item => <SectionCard key={item.class} title="Cancellation policy" description={policies.size > 1 ? item.course : undefined}><PolicyList policy={item.policy} /></SectionCard>)}
     <SectionCard title="Send to the instructor">
       <div className="grid gap-4">
-        {priced.length > 0 && <p className="text-sm">{priced.map(item => `${item.student}: ${Number(item.price) > 0 ? `booking price ${amountLabel(item.price!, item.currency)}` : 'free'}`).join('. ')}. {priced.some(item => Number(item.price) > 0) ? 'Checkout opens after approval.' : ''}</p>}
+        {priced.length > 0 && <p className="text-sm">{priced.map(item => `${item.student}: ${bookingPriceLabel(item.price, item.currency)}`).join('. ')}. {priced.some(item => Number(item.price) > 0) ? 'Checkout opens after approval.' : ''}</p>}
+        {dated.map(item => <p key={item.class} className="text-sm">{item.course}: {item.price == null ? 'Ask your instructor for the price.'
+          : Number(item.price) > 0 ? `${amountLabel(item.price, item.currency)} per Session. Your instructor will tell you how to pay.` : 'Free.'}</p>)}
         <p className="text-sm">Nothing is charged now. {shown.items.length > 1 ? 'These times are approved together or not at all.' : 'The place is yours once the instructor approves it.'}</p>
         <TextArea label="Note to the instructor (optional)" rows={2} maxLength={500} value={note} disabled={busy} onChange={event => setNote(event.target.value)} />
         <CheckboxField checked={accepted === terms} onChange={yes => setAccepted(yes ? terms : '')}>I agree to these times and the cancellation policy.</CheckboxField>

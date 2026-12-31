@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../../contexts/useStudentWords'
 import { useState } from 'react'
 import { ActionButton } from '../../ui/ActionButton'
 import { timeZoneLabel } from '../../../lib/timeZone/calendar'
@@ -18,6 +19,7 @@ const cellBadge = 'mt-1 inline-flex max-w-full items-center rounded-full px-2 py
 function WeekOpenTimes({ sessions, requests, onAssign, onMove, showZone }: {
   sessions: CalendarSession[]; requests: PendingRequest[]; showZone: boolean
 } & Pick<CalendarActions, 'onAssign' | 'onMove'>) {
+  const words = useStudentWords()
   const first = sessions[0], last = sessions.at(-1)!
   const open = sessions.filter(s => isAssignableCalendarSession(s)).reduce((n, s) => n + (s.remaining ?? 0), 0)
   const asked = new Set(sessions.flatMap(s => requestsForSession(s, requests).map(r => r.id))).size
@@ -25,7 +27,7 @@ function WeekOpenTimes({ sessions, requests, onAssign, onMove, showZone }: {
     trigger={show => <button type="button" onClick={show} className="flex min-h-16 w-full flex-col justify-center rounded-lg bg-slate-50 px-2 py-1.5 text-left hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-800">
       <span className="text-[11px] leading-4 text-slate-600">{formatTimeRange12h(first.start, last.end)}{showZone && ` ${calendarSessionZoneLabel(first)}`}</span>
       <strong className="break-words text-xs leading-4 text-sky-800">{first.courseName}</strong>
-      <span className="mt-1 text-[11px] font-semibold leading-4 text-sky-800">{sessions.length} times · {open ? `${open} open` : 'No students'}</span>
+      <span className="mt-1 text-[11px] font-semibold leading-4 text-sky-800">{sessions.length} times · {open ? `${open} open` : `No ${words.many}`}</span>
       {asked > 0 && <span className={cn(cellBadge, 'bg-amber-50 text-amber-800')}>{asked} {asked === 1 ? 'request' : 'requests'}</span>}
     </button>}>
     {close => <OpenTimesList sessions={sessions} requests={requests} onAssign={s => { close(); onAssign(s) }} onMove={s => { close(); onMove(s) }}/>}
@@ -38,6 +40,7 @@ export function WeeklyCalendar({ sessions, date, onDate, onOpen, onAssign, onMov
   /** `to` is where the Session was dropped. Nothing is saved until the review is confirmed. */
   onMove: (session: CalendarSession, to?: { date: string; start: string }) => void
 } & Pick<CalendarActions, 'onOpen' | 'onAssign' | 'onChangeDay'>) {
+  const words = useStudentWords()
   const range = calendarRange('week', date), dates = calendarDates(range.start, range.end)
   const zones = [...new Set(sessions.map(s => s.timezone))], places = new Set(sessions.map(s => s.locationId ?? s.location))
   const rows = collapseCancelledCalendarSessions(sessions)
@@ -90,7 +93,7 @@ export function WeeklyCalendar({ sessions, date, onDate, onOpen, onAssign, onMov
                 }}
                 onDragEnd={() => { setDragged(null); setOver('') }}
                 className={cn('min-w-0 overflow-hidden rounded-lg bg-slate-50', movable && 'cursor-grab', s.cancelled && 'opacity-70', dragged?.id === s.id && 'opacity-50', slot && 'bg-sky-50', over === s.id && slot && 'bg-sky-200')}>
-                <button type="button" onClick={() => s.cancelled ? onChangeDay(s) : book ? onAssign(s) : onOpen(s)} aria-label={`${s.cancelled ? 'Edit or restore' : book ? 'Book a student' : 'Open roster'} · ${label}`}
+                <button type="button" onClick={() => s.cancelled ? onChangeDay(s) : book ? onAssign(s) : onOpen(s)} aria-label={`${s.cancelled ? 'Edit or restore' : book ? `Book ${words.one}` : 'Open roster'} · ${label}`}
                   className="min-h-16 w-full min-w-0 px-2 py-1.5 text-left hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-800">
                   <span className="block text-[11px] leading-4 text-slate-600">{formatTime12h(s.start)}{zones.length > 1 && ` ${calendarSessionZoneLabel(s)}`}{!s.cancelled && s.changed && (s.moved ? ' · Moved' : ' · Changed')}</span>
                   <strong className="line-clamp-2 block break-words text-xs leading-4 text-sky-800">{s.courseName}</strong>
@@ -102,7 +105,7 @@ export function WeeklyCalendar({ sessions, date, onDate, onOpen, onAssign, onMov
                 </button>
                 <RequestChip session={s} requests={status.requests} className="w-full px-2 text-[11px]"/>
                 {movable && <div className="flex flex-wrap">
-                  {vacant && !empty && <ActionButton variant="ghost" size="sm" onClick={() => onAssign(s)} aria-label={`Book a student · ${label}`} className="flex-1 whitespace-nowrap px-1 text-xs">Book{s.remaining ? ` · ${s.remaining}` : ''}</ActionButton>}
+                  {vacant && !empty && <ActionButton variant="ghost" size="sm" onClick={() => onAssign(s)} aria-label={`Book ${words.one} · ${label}`} className="flex-1 whitespace-nowrap px-1 text-xs">Book{s.remaining ? ` · ${s.remaining}` : ''}</ActionButton>}
                   <ActionButton variant="ghost" size="sm" className="flex-1 px-1 text-xs" aria-label={`Move Session · ${label}`} onClick={() => onMove(s)} leadingIcon={vacant && !empty ? undefined : <MaterialIcon name="drag_indicator" size={16}/>}>Move</ActionButton>
                 </div>}
               </article>

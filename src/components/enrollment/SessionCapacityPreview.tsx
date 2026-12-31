@@ -27,11 +27,11 @@ export function SessionCapacityPreview({ code, selected, onSelect, refreshKey = 
          <Button type="button" variant="secondary" onClick={() => setAttempt(n => n+1)}>Retry availability</Button>
        </>
      ) : !rows ? (
-       <p role="status" className="mt-2 text-sm text-slate-600">Checking availability…</p>
+       <p role="status" className="mt-3 min-h-56 text-sm text-slate-600">Checking availability…</p>
      ) : !starts.length ? (
        <p className="mt-2 text-sm text-slate-600">Your instructor will confirm the schedule.</p>
      ) : (
-       <div className="mt-3 flex flex-col gap-2">
+       <div className="loaded-content mt-3 flex max-h-56 flex-col gap-2 overflow-y-auto pr-1" tabIndex={0} role="group" aria-label="Available weekly times">
          <p className="text-sm text-slate-600">Choose one time for all its open weekdays. Full days are excluded. We’ll check availability again when you enroll.</p>
          {starts.map(start => {
            const cells = rows.filter(row => row.start === start)
@@ -43,7 +43,7 @@ export function SessionCapacityPreview({ code, selected, onSelect, refreshKey = 
            return (
              <button type="button" key={start} disabled={!open.length} onClick={() => onSelect(start)}
                aria-pressed={selected === start}
-               className={`min-h-11 rounded-lg border p-3 text-left text-sm disabled:opacity-60 ${selected === start ? 'border-sky-800 bg-sky-50' : 'border-slate-200 bg-white'}`}>
+               className={`min-h-11 shrink-0 rounded-lg border p-3 text-left text-sm disabled:opacity-60 ${selected === start ? 'border-sky-800 bg-sky-50' : 'border-slate-200 bg-white'}`}>
                <strong>{pattern ?? `${formatTime12h(start)} · Full`}</strong>
                <span className="mt-1 block text-slate-600">
                  {cells.map(c => `${weekdayShort(c.day)}: ${c.remaining > 0 ? c.remaining + '/' + c.capacity + ' open' : 'Full'}`).join(' · ')}

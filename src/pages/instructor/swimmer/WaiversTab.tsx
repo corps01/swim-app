@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../../contexts/useStudentWords'
 import type { InstructorWaiverItem } from '../../../lib/api/instructorStudent'
 import { EmptyState, MaterialIcon, StatusBadge } from '../../../components/ui'
 import { cn } from '../../../lib/cn'
@@ -15,6 +16,7 @@ function signedDate(iso: string | null): string | null {
 }
 
 export function WaiversTab({ waivers, onOpenSubmission }: WaiversTabProps) {
+  const words = useStudentWords()
   const signedCount = waivers.filter((waiver) => waiver.signed).length
   const percent = waivers.length === 0 ? 0 : Math.round((signedCount / waivers.length) * 100)
   const sorted = [...waivers].sort((a, b) => Number(a.signed) - Number(b.signed) || a.title.localeCompare(b.title))
@@ -48,7 +50,7 @@ export function WaiversTab({ waivers, onOpenSubmission }: WaiversTabProps) {
       {waivers.length === 0 ? (
         <EmptyState
           title="No seasonal forms assigned"
-          description="Forms linked to this student's courses will appear here."
+          description={`Forms linked to this ${words.one}'s courses will appear here.`}
         />
       ) : (
         <ul className="divide-y divide-slate-100">

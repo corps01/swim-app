@@ -132,7 +132,7 @@ export function validateCourseCapacity(
 ): string | null {
   if (maxCapacity == null) return null
   if (!Number.isInteger(maxCapacity) || maxCapacity < 1) {
-    return 'Maximum students must be a whole number of at least 1.'
+    return 'The course maximum must be a whole number of at least 1.'
   }
 
   const slotCount = courseSlotCount(schedule)
@@ -140,7 +140,7 @@ export function validateCourseCapacity(
     ? slotCount * schedule.daysOfWeek.reduce((total, day) => total + (schedule.capacityByDay?.[day] ?? 1), 0)
     : null
   if (weeklyPlaces != null && maxCapacity > weeklyPlaces) {
-    return `Maximum students cannot exceed the ${weeklyPlaces} available student time slots across the selected days.`
+    return `The course maximum cannot exceed the ${weeklyPlaces} weekly places across the selected days.`
   }
   return null
 }
@@ -267,12 +267,14 @@ export function formatSlotAssignmentsCondensed(
   return parts.length === 1 ? parts[0] : parts.join('; ')
 }
 
-/** Parent-facing session time: assigned slots (condensed), legacy single slot, never the full course block. */
+/** Parent-facing session time: assigned slots (condensed), legacy single slot, or the course time when everyone shares it. */
 export function parentEnrollmentTimeLabel(enrollment: {
   scheduleDetails?: string | null
   slotStartTime?: string | null
   slotIntervalMinutes?: number | null
   slotAssignments?: SessionSlotAssignment[] | null
+  /** The student only holds single Sessions, so no weekly time will follow. */
+  datedOnly?: boolean
 }): string {
   const fromAssignments = formatSlotAssignmentsCondensed(
     enrollment.slotAssignments,
@@ -281,6 +283,9 @@ export function parentEnrollmentTimeLabel(enrollment: {
   if (fromAssignments) return fromAssignments
   const slot = assignedSlotLabel(enrollment.slotStartTime, enrollment.slotIntervalMinutes)
   if (slot) return slot
+  if (enrollment.datedOnly) return 'Single Sessions'
+  // Without a Session length everyone attends the whole course time.
+  if (enrollment.slotIntervalMinutes == null && enrollment.scheduleDetails) return tidyScheduleDays(enrollment.scheduleDetails)
   return 'Time not assigned yet'
 }
 

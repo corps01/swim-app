@@ -7,6 +7,7 @@ import { getDeckClearanceState, type DeckClearanceStatus } from '../../utils/hea
 import { assignedSlotLabel, formatSlotAssignmentsCondensed } from '../../lib/courseSchedule'
 import { MaterialIcon, ProfileAvatar, StatusBadge, type StatusTone } from '../ui'
 import { cn } from '../../lib/cn'
+import { dialNumber } from '../../lib/phone'
 
 interface DeckSwimmerCardProps {
   swimmer: SessionDeckSwimmer
@@ -15,6 +16,10 @@ interface DeckSwimmerCardProps {
   formPending: boolean
   checksAvailable: boolean
   fitness?: DeckFitness | null
+  /** The Session is over. */
+  past?: boolean
+  /** Day of a later Session. Attendance cannot be marked before it. */
+  opensOn?: string
   onOpenSwimmer?: () => void
   onOpenSignedForm?: () => void
   onMarkAttendance: (mark: AttendanceMark) => void
@@ -35,16 +40,18 @@ export function DeckSwimmerCard({
   formPending,
   checksAvailable,
   fitness,
+  past,
+  opensOn,
   onOpenSwimmer,
   onOpenSignedForm,
   savingAttendance,
   onMarkAttendance,
   onLogProgress,
 }: DeckSwimmerCardProps) {
-  const clearance = getDeckClearanceState({ formPending, checksAvailable }, fitness)
+  const clearance = getDeckClearanceState({ formPending, checksAvailable, past }, fitness)
   const status = STATUS_STYLES[clearance.status]
   const fullName = `${swimmer.firstName} ${swimmer.lastName}`.trim()
-  const phone = swimmer.parentPhone?.replace(/\s/g, '') || null
+  const phone = dialNumber(swimmer.parentPhone)
   const hasNotes = swimmer.notes.trim().length > 0
   const slotLabel =
     assignedSlotLabel(swimmer.slotStartTime, swimmer.slotIntervalMinutes) ??
@@ -103,6 +110,7 @@ export function DeckSwimmerCard({
       {mark !== 'unmarked' && <ActionButton variant="ghost" size="sm" disabled={savingAttendance}
         className="self-start" aria-label={`Clear attendance for ${fullName}`}
         onClick={() => onMarkAttendance('unmarked')}>Clear attendance</ActionButton>}
+      {opensOn && <p className="text-sm text-slate-600">Attendance opens on {opensOn}.</p>}
       <div role="group" aria-label={`Attendance for ${fullName}`} className="grid grid-cols-2 gap-2">
         {(
           [
@@ -115,12 +123,13 @@ export function DeckSwimmerCard({
             <button
               key={option.value}
               type="button"
-              disabled={savingAttendance}
+              disabled={savingAttendance || Boolean(opensOn)}
               aria-pressed={selected}
               onClick={() => onMarkAttendance(option.value)}
               className={cn(
                 'flex h-14 items-center justify-center gap-1.5 rounded-lg border text-base font-semibold transition-colors',
-                selected ? option.selectedClass : 'border-slate-300 bg-white text-slate-900 hover:bg-slate-50',
+                selected ? option.selectedClass : 'border-slate-300 bg-white text-slate-900 enabled:hover:bg-slate-50',
+                opensOn && 'cursor-not-allowed opacity-50',
               )}
             >
               <MaterialIcon name={selected ? 'check_circle' : option.icon} size={22} filled={selected} className={selected ? undefined : option.iconClass} />

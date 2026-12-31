@@ -2,8 +2,7 @@ import { SkeletonRows } from '../ui/LoadingSkeleton'
 import { useEffect, useState } from 'react'
 import { Surface } from '@cladd-ui/react'
 import { resolveEvent, type Role } from '../../../supabase/functions/_shared/notificationEvents'
-import { fetchPendingBookingCount } from '../../lib/api/bookingRequests'
-import { destination, filters, type Filter, type Notice } from '../../lib/api/inbox'
+import { destination, fetchRequestCount, filters, type Filter, type Notice } from '../../lib/api/inbox'
 import { Button, EmptyState, MaterialIcon } from '../ui'
 
 const previewFilters: Filter[] = ['all', 'unread', 'action']
@@ -26,19 +25,19 @@ function age(timestamp: string) {
   return shortDate.format(new Date(timestamp))
 }
 
-function PendingBookings({ userId, review }: { userId: string; review: () => void }) {
+function PendingRequests({ review }: { review: () => void }) {
   const [count, setCount] = useState<number | null>()
   const [version, setVersion] = useState(0)
   useEffect(() => {
     let current = true
     async function load() {
-      const next = await fetchPendingBookingCount(userId).catch(() => null)
+      const next = await fetchRequestCount().catch(() => null)
       if (current) setCount(next)
     }
     void load()
     const timer = window.setInterval(() => { if (!document.hidden) void load() }, 30000)
     return () => { current = false; window.clearInterval(timer) }
-  }, [userId, version])
+  }, [version])
 
   function refresh() {
     setCount(undefined)
@@ -50,12 +49,12 @@ function PendingBookings({ userId, review }: { userId: string; review: () => voi
   return <div className={`mx-2 flex shrink-0 items-center rounded-xl pl-3 text-xs font-semibold ${count ? 'bg-amber-100 text-amber-900' : 'bg-slate-50 text-on-surface-variant'}`}>
     {count ? <button type="button" onClick={review} className="flex min-h-11 flex-1 items-center gap-2 text-left">
       <MaterialIcon name="event_available" size={17} />
-      {count} pending {count === 1 ? 'booking' : 'bookings'}
+      {count} {count === 1 ? 'request' : 'requests'} to review
       <MaterialIcon name="chevron_right" size={16} />
     </button> : <span role="status" className="flex-1">
-      {count === undefined ? 'Checking bookings…' : count === null ? 'Booking count unavailable' : 'No pending bookings'}
+      {count === undefined ? 'Checking requests…' : count === null ? 'Request count unavailable' : 'No requests to review'}
     </span>}
-    <Button variant="icon" size="sm" aria-label="Refresh incoming bookings" disabled={count === undefined} onClick={refresh}>
+    <Button variant="icon" size="sm" aria-label="Refresh requests" disabled={count === undefined} onClick={refresh}>
       <MaterialIcon name="refresh" size={18} />
     </Button>
   </div>
@@ -63,10 +62,9 @@ function PendingBookings({ userId, review }: { userId: string; review: () => voi
 
 interface PanelProps {
   role: Role
-  userId: string
   filter: Filter
   select: (next: Filter) => void
-  reviewBookings: () => void
+  reviewRequests: () => void
   data?: { rows: Notice[]; unread: number; more: boolean }
   busy: boolean
   error: boolean
@@ -81,7 +79,7 @@ interface PanelProps {
 }
 
 export function NotificationPanel({
-  compact, page, changePage, settings, role, userId, filter, select, reviewBookings, data, busy, error, writeError, retry, read, viewAll,
+  compact, page, changePage, settings, role, filter, select, reviewRequests, data, busy, error, writeError, retry, read, viewAll,
 }: PanelProps) {
   return (
     <Surface as="section" variant="transparent" outline={false} aria-label={compact ? 'Recent notifications' : 'Notification history'}
@@ -109,7 +107,7 @@ export function NotificationPanel({
           </button>)}
         </div>
       </div>
-      {role === 'instructor' && <PendingBookings userId={userId} review={reviewBookings} />}
+      {role === 'instructor' && <PendingRequests review={reviewRequests} />}
       <div key={filter} className={compact ? 'min-h-0 overflow-y-auto overscroll-contain p-2' : 'p-2'}>
         {error && <div role="alert" className="flex items-center justify-between pl-2 text-sm">
           Couldn’t refresh notifications. <Button variant="ghost" size="sm" onClick={retry}>Retry</Button>

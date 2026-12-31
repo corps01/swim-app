@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { withdrawScheduleRequest, type ScheduleRequest } from '../../../lib/api/schedule'
+import { closedBooking } from '../../../lib/billing'
 import { kindLabel, requestStatus, scheduleError } from '../../../lib/familySchedule'
 import { problemText, sessionDateLabel } from '../../../lib/scheduleText'
 import { AlertMessage, StatusBadge } from '../../ui'
@@ -12,7 +13,8 @@ export function RequestCard({ request, onChanged }: { request: ScheduleRequest; 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const lock = useRef(false)
-  const status = requestStatus[request.status]
+  const answer = request.status === 'declined' || request.status === 'withdrawn' ? closedBooking(request.instructor_note) : null
+  const status = { ...requestStatus[request.status], ...(request.status === 'declined' ? { label: answer!.label } : {}) }
   const groups = new Map<string, ScheduleRequest['items']>()
   for (const item of request.items) {
     const key = item.child + item.class + (request.kind === 'block' ? item.start : item.id)
@@ -45,7 +47,7 @@ export function RequestCard({ request, onChanged }: { request: ScheduleRequest; 
       <ul>{request.conflict.map(problem => <li key={problem.item + problem.reason}>{request.items[problem.item] && `${request.items[problem.item].student}: `}{problem.message ?? problemText(problem.reason)}</li>)}</ul>
     </div> : null}
     {request.note && <p className="text-sm text-on-surface-variant">Your note: {request.note}</p>}
-    {request.instructor_note && <p className="text-sm text-on-surface">Instructor’s note: {request.instructor_note}</p>}
+    {request.instructor_note && <p className="text-sm text-on-surface">{answer?.text ?? `Instructor’s note: ${request.instructor_note}`}</p>}
     {error && <AlertMessage>{error}</AlertMessage>}
     {request.status === 'pending' && (confirming ? <div className="flex flex-wrap gap-2">
       <ActionButton variant="ghost" size="sm" disabled={busy} onClick={() => setConfirming(false)}>Keep request</ActionButton>

@@ -64,8 +64,9 @@ await suite('Session completion', async w => {
     await assert.rejects(w.as(f.teacher, q => q('select * from session_completions')), /permission denied/)
   })
   await w.check('a moved Session is found by its identity, with one-time guests and without the student who moved out', async () => {
-    const from = await w.nextDate(3, 3), to = plus(from, 1)
-    await w.enroll(c.id, f.ben, { 3: '10:00' })
+    // Any weekday but yesterday's, when Ana already has a weekly time.
+    const other = (dow + 1) % 7 + 1, from = await w.nextDate(other, 3), to = plus(from, 1)
+    await w.enroll(c.id, f.ben, { [other]: '10:00' })
     const guest = await f.submit(f.parent, 'one_time', [{ child: f.ana, class: c.id, date: from, start: '10:00' }]); await f.review(guest.id)
     await w.rpc(f.teacher, 'move_session', { p_class_id: c.id, p_date: from, p_start: '10:00', p_new_date: to, p_new_start: '15:00', p_preview: false })
     const find = (user = f.teacher) => w.rpc(user, 'get_instructor_session', { p_class_id: c.id, p_date: from, p_start: '10:00' })

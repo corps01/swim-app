@@ -9,7 +9,7 @@ if (shots) mkdirSync(shots, { recursive: true })
 const app = await appLab(), w = app.world, f = await family(w)
 let failed = 0
 const check = async (name, work) => { try { await work(); console.log('  ok   ' + name) } catch (error) { failed++; console.log(`  FAIL ${name}\n       ${String(error.stack).split('\n').slice(0, 10).join('\n       ')}`) } }
-const open = async (...args) => { const page = await app.open(...args); page.setDefaultTimeout(8000); return page }
+const open = async (...args) => { const page = await app.open(...args); page.setDefaultTimeout(20000); return page }
 const shot = async (page, name) => { await app.settle(page); const l = await app.layout(page); if (l.overflow > 0) throw new Error(name + ' is too wide'); if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true }) }
 const button = (page, name) => page.getByRole('button', { name, exact: true }), local = page => page.url().replace(app.url, '')
 

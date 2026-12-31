@@ -114,7 +114,9 @@ try {
     const other = await app.open(await w.person('instructor', 'Other'), `/instructor/courses/${cash.id}/policy`)
     await other.getByText('Course unavailable').waitFor(); await other.context().close()
   })
-  await w.enroll(cash.id, x.ana, { 4: '09:00' }); await w.enroll(cash.id, x.cal, { 5: '10:00' })
+  const billed = await w.enroll(cash.id, x.ana, { 4: '09:00' }) // A credit is recorded only against something billed or paid.
+  await w.db.query(`insert into billing_plans(enrollment_id,session_date,stages) values($1,$2,'[{"name":"Session","kind":"percent","value":100,"dueRule":"selected_session","daysBefore":0}]')`, [billed, await w.nextDate(4, 7)])
+  await w.enroll(cash.id, x.cal, { 5: '10:00' })
   await w.rpc(x.parent, 'cancel_session_booking', { p_class_id: cash.id, p_child_id: x.ana, p_date: await w.nextDate(4, 7), p_start: '09:00' })
   for (const width of [390, 1280]) {
     await check(`the family sees credits and refunds at ${width}px`, async () => {

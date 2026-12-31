@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import {
   ageFromDateOfBirth,
   formatDateOfBirth,
@@ -9,11 +10,14 @@ import { RecordContextMenu } from '../ui/RecordContextMenu'
 
 interface ParentHomeSwimmerCardProps {
   swimmer: SwimmerRosterEntry
+  /** A request for this student has no answer yet. */
+  waiting?: boolean
   onOpenSwimmer: () => void
   onEditSwimmer: () => void
 }
 
-export function ParentHomeSwimmerCard({ swimmer, onOpenSwimmer, onEditSwimmer }: ParentHomeSwimmerCardProps) {
+export function ParentHomeSwimmerCard({ swimmer, waiting, onOpenSwimmer, onEditSwimmer }: ParentHomeSwimmerCardProps) {
+  const words = useStudentWords()
   const age = ageFromDateOfBirth(swimmer.dateOfBirth)
   const born = formatDateOfBirth(swimmer.dateOfBirth)
   const fullName = `${swimmer.firstName} ${swimmer.lastName}`.trim()
@@ -23,11 +27,11 @@ export function ParentHomeSwimmerCard({ swimmer, onOpenSwimmer, onEditSwimmer }:
     ? { tone: 'positive', label: 'Enrolled' }
     : linked.length > 0
       ? { tone: 'attention', label: 'Pending' }
-      : { tone: 'neutral', label: 'Not enrolled' }
+      : waiting ? { tone: 'attention', label: 'Request waiting' } : { tone: 'neutral', label: 'Not enrolled' }
 
   return (
     <RecordContextMenu label={fullName} actions={[
-      { label: 'View student', icon: 'person', onSelect: onOpenSwimmer },
+      { label: `View ${words.one}`, icon: 'person', onSelect: onOpenSwimmer },
       { label: 'Edit profile', icon: 'edit', onSelect: onEditSwimmer },
     ]}>
       {handlers => (

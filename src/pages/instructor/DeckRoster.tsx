@@ -1,10 +1,13 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { useState } from 'react'
 import type { SessionDeckSwimmer } from '../../lib/api/sessionDeck'
 import type { DeckFitness } from '../../lib/api/budsClearance'
 import type { InstructorSession, SessionOutcome } from '../../lib/api/schedule'
 import { sessionId, type SessionCompletion } from '../../lib/api/sessionCompletion'
 import type { AttendanceMark } from '../../lib/sessionAttendance'
-import { clockLabel } from '../../lib/scheduleText'
+import { useMinuteClock } from '../../hooks/useMinuteClock'
+import { clockLabel, sessionDateLabel } from '../../lib/scheduleText'
+import { formatCalendarDateKey } from '../../lib/timeZone/calendar'
 import { getDeckClearanceState, type DeckClearanceStatus } from '../../utils/healthClearance'
 import { DeckSwimmerCard } from '../../components/instructor/DeckSwimmerCard'
 import { FamilyLink } from '../../components/instructor/FamilyLink'
@@ -53,9 +56,12 @@ export function DeckRoster({
   sessions, swimmers, marks, pendingMarks, failedMarks, outcomes, completions, fitnessByChild, formPendingByChild, checksAvailable, filter,
   onFilter, onOpenSwimmer, onOpenSignedForm, onMarkAttendance, onOutcome, onCompletion, onOpenSession, onLogProgress, onShare,
 }: DeckRosterProps) {
+  const words = useStudentWords()
   const [correcting, setCorrecting] = useState<{ childId: string; mark: AttendanceMark } | null>(null)
+  const now = useMinuteClock()
+  const past = ({ session }: RosterStudent) => Date.parse(session.ends_at) <= now.getTime()
   const status = (swimmer: RosterStudent) => getDeckClearanceState(
-    { formPending: formPendingByChild.get(swimmer.childId) ?? false, checksAvailable }, fitnessByChild.get(swimmer.childId) ?? null).status
+    { formPending: formPendingByChild.get(swimmer.childId) ?? false, checksAvailable, past: past(swimmer) }, fitnessByChild.get(swimmer.childId) ?? null).status
   const filters: { id: DeckRosterFilter; label: string; dot?: string }[] = [
     { id: 'all', label: 'All' },
     { id: 'cleared', label: 'Cleared', dot: 'bg-emerald-600' },
@@ -66,7 +72,7 @@ export function DeckRoster({
     && row.base_date === swimmer.session.base_date && row.base_start === swimmer.session.base_start)
 
   if (swimmers.length === 0) return <EmptyState
-    title="No students in this Session"
+    title={`No ${words.many} in this Session`}
     description="Check the Course schedule or invite a family to enroll."
     action={<ActionButton onClick={onShare} leadingIcon={<MaterialIcon name="ios_share" size={18} />}>Share invite</ActionButton>}
   />
@@ -74,7 +80,7 @@ export function DeckRoster({
   const visible = swimmers.filter(swimmer => matches(filter, status(swimmer)))
   return (
     <div className="flex flex-col gap-4">
-      <div role="group" aria-label="Filter students" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 md:grid-cols-4">
+      <div role="group" aria-label={`Filter ${words.many}`} className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 md:grid-cols-4">
         {filters.map((item) => {
           const active = filter === item.id
           return (
@@ -91,12 +97,13 @@ export function DeckRoster({
         })}
       </div>
 
-      {visible.length === 0 ? <EmptyState title="No students match this filter"
+      {visible.length === 0 ? <EmptyState title={`No ${words.many} match this filter`}
         action={<ActionButton variant="secondary" onClick={() => onFilter('all')}>Show everyone</ActionButton>} /> : sessions.map(session => {
         const group = visible.filter(swimmer => swimmer.session === session), id = sessionId(session)
         if (!group.length) return null
+        const opensOn = session.date > formatCalendarDateKey(now, session.timezone) ? sessionDateLabel(session.date) : undefined
         const heading = `${clockLabel(session.start)} – ${clockLabel(session.end)}`
-        return <section key={id} aria-label={sessions.length > 1 ? heading : 'Students'} className={sessions.length > 1 ? 'flat-section flex flex-col gap-4' : undefined}>
+        return <section key={id} aria-label={sessions.length > 1 ? heading : words.Many} className={sessions.length > 1 ? 'flat-section flex flex-col gap-4' : undefined}>
           {sessions.length > 1 && <>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-bold text-slate-900">{heading}</h2>
@@ -116,6 +123,8 @@ export function DeckRoster({
                   mark={marks[childId] ?? 'unmarked'}
                   formPending={formPendingByChild.get(childId) ?? false}
                   checksAvailable={checksAvailable}
+                  past={past(swimmer)}
+                  opensOn={opensOn}
                   fitness={fitnessByChild.get(childId) ?? null}
                   onOpenSwimmer={() => onOpenSwimmer(childId)}
                   onOpenSignedForm={fitnessByChild.get(childId)?.submissionId ? () => onOpenSignedForm(childId) : undefined}

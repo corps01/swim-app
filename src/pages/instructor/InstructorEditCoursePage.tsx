@@ -1,5 +1,6 @@
+import { useStudentWords, type StudentWords } from '../../contexts/useStudentWords'
 import { scrollBehavior } from '../../lib/motion'
-import { timeZoneLabel } from '../../lib/timeZone/calendar'
+import { formatCalendarDateKey, timeZoneLabel } from '../../lib/timeZone/calendar'
 import { scheduleFormValuesFromInput, scheduleInputFromFormValues } from '../../components/instructor/courseScheduleForm'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -21,9 +22,12 @@ import {
 import { fetchInstructorCourse, updateInstructorCourseWithSchedule } from '../../lib/api/courses'
 import { courseSlotCount, formatTimeRange12h, ISO_WEEKDAYS, parseSlotInterval, validateCourseSchedule } from '../../lib/courseSchedule'
 import { courseMeetingDayCount } from '../../lib/courseSchedule'
-import { estimateCourseTotal, validateCoursePaymentSchedule } from '../../lib/coursePaymentSchedule'
+import { estimateCourseTotal, isDefaultPaymentSchedule, validateCoursePaymentSchedule } from '../../lib/coursePaymentSchedule'
 import { formatAppError } from '../../lib/errors'
-import { AlertMessage, Button, MaterialIcon } from '../../components/ui'
+import { money } from '../../lib/billing'
+import { coursePick, setCoursePick } from '../../lib/coursePick'
+import { fetchInstructorSwimmers } from '../../lib/api/instructorSwimmers'
+import { AlertMessage, Button, MaterialIcon, Popup } from '../../components/ui'
 import { placeLabel } from '../../lib/directions'
 import { fetchCourseLocationId, fetchInstructorLocations, setCourseLocation, type InstructorLocation } from '../../lib/api/instructorLocations'
 import { fetchCourseTypes } from '../../lib/api/courseTypes'
@@ -35,8 +39,10 @@ const courseEditTabs: { id: CourseEditTab; label: string; sections: CourseSchedu
   { id: 'details', label: 'Details & Location', sections: ['details', 'location'] },
   { id: 'schedule', label: 'Schedule & Capacity', sections: ['schedule'] },
   { id: 'enrollment', label: 'Enrollment', sections: ['enrollment'] },
-  { id: 'payment', label: 'Payment & Schedule', sections: ['payment'] },
+  { id: 'payment', label: 'Payment', sections: ['payment'] },
 ]
+
+type SavedSeason = { start: string; end: string }
 
 interface InstructorEditCoursePageProps {
   courseId: string
@@ -44,12 +50,13 @@ interface InstructorEditCoursePageProps {
 }
 
 export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCoursePageProps) {
+  const words = useStudentWords()
   const { user } = useAuth()
   const instructorId = user?.id
 
   const [draft] = useState(() => {
-    const state = window.history.state as { splashpass?: boolean; depth?: number; courseDraft?: { kind?: string; courseId?: string; name?: string; scheduleValues?: CourseScheduleFormValues; price?: string; paymentTermsNotes?: string | null; selectedLocationId?: string; selectedCourseTypeId?: string; focusLocation?: boolean } } | null
-    return state?.splashpass && state.courseDraft?.kind === 'edit' && state.courseDraft.courseId === courseId ? state.courseDraft : undefined
+    const state = window.history.state as { splashpass?: boolean; depth?: number; courseDraft?: { kind?: string; courseId?: string; name?: string; scheduleValues?: CourseScheduleFormValues; price?: string; paymentTermsNotes?: string | null; selectedLocationId?: string; selectedCourseTypeId?: string; focusLocation?: boolean; season?: SavedSeason } } | null
+    return state?.splashpass && state.courseDraft?.kind === 'edit' && state.courseDraft.courseId === courseId ? { ...state.courseDraft, ...coursePick() } : undefined
   })
   const [name, setName] = useState(draft?.name ?? '')
   const [scheduleValues, setScheduleValues] = useState<CourseScheduleFormValues | null>(draft?.scheduleValues ?? null)
@@ -68,6 +75,9 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
   const [courseTypesError, setCourseTypesError] = useState<string | null>(null)
   const { pathname, search, navigate, replace } = useAppPath()
   const [baseline, setBaseline] = useState<string | null>(null)
+  const [savedSeason, setSavedSeason] = useState<SavedSeason | null>(draft?.season ?? null)
+  /** Null until it is known. */
+  const [studentCount, setStudentCount] = useState<number | null>(null)
   const [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null)
   const snapshot = JSON.stringify([name, scheduleValues, price, paymentTermsNotes])
   const dirty = !loading && scheduleValues !== null && snapshot !== baseline
@@ -80,7 +90,7 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
 
   /** Keep the draft on this history entry too, so browser Back from a setup page restores it. */
   function leaveForSetup(path: string, focusLocation: boolean) {
-    const courseDraft = { kind: 'edit', courseId, name, scheduleValues, price, paymentTermsNotes, focusLocation }
+    const courseDraft = { kind: 'edit', courseId, name, scheduleValues, price, paymentTermsNotes, focusLocation, season: savedSeason }
     window.history.replaceState({ ...(window.history.state ?? {}), splashpass: true, courseDraft }, '', window.location.href)
     navigate(path)
     window.history.replaceState({ ...(window.history.state ?? {}), courseDraft }, '', window.location.href)
@@ -116,12 +126,19 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
         setCourseTypes(rows)
         setCourseTypesError(null)
         const selected = rows.find(type => type.id === draft?.selectedCourseTypeId)
-        if (selected) setScheduleValues(current => current ? { ...current, course_type_id: selected.id, ...(selected.duration_minutes ? { slotIntervalMinutes: selected.duration_minutes } : {}) } : current)
+        if (selected) setScheduleValues(current => current ? { ...current, course_type_id: selected.id } : current)
       }).catch(err => { if (!cancelled) setCourseTypesError(formatAppError(err)) }).finally(() => { if (!cancelled) setCourseTypesLoading(false) })
     return () => { cancelled = true }
   }, [instructorId, draft])
 
   useEffect(() => {
+    let cancelled = false
+    void fetchInstructorSwimmers(courseId).then(rows => { if (!cancelled) setStudentCount(new Set(rows.map(row => row.childId)).size) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [courseId])
+
+  useEffect(() => {
+    setCoursePick({})
     if (!draft) return
     const state = window.history.state
     if (state?.courseDraft) window.history.replaceState({ splashpass: true, depth: state.depth }, '', window.location.href)
@@ -157,9 +174,7 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
         setName(courseRow.name)
         setPrice(courseRow.price == null ? '' : String(courseRow.price))
         setPaymentTermsNotes(courseRow.payment_terms_notes || null)
-        const paymentEstimate = courseMeetingDayCount(schedule?.daysOfWeek ?? [], schedule?.seasonStart ?? null, schedule?.seasonEnd ?? null) ?? 1
-        const defaultPaymentSchedule = { kind: 'percent' as const, totalAmount: (courseRow.price ?? 0) * paymentEstimate, estimatedSessionCount: paymentEstimate, stages: [{ name: 'Payment 1', value: 100, dueRule: 'enrollment' as const, daysBefore: 0 }] }
-        const paymentSchedule = courseRow.payment_schedule ?? defaultPaymentSchedule
+        const paymentSchedule = courseRow.payment_schedule
         const interval = parseSlotInterval(courseRow.slot_interval_minutes)
         const loadedValues: CourseScheduleFormValues = schedule
           ? { ...scheduleFormValuesFromInput({ ...schedule, slotIntervalMinutes: interval }, courseRow.location ?? '', courseRow.timezone), locationId, maxCapacity: courseRow.max_capacity, price: courseRow.price == null ? '' : String(courseRow.price), payment_schedule: paymentSchedule, course_type_id: courseRow.course_type_id }
@@ -180,6 +195,7 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
             course_type_id: courseRow.course_type_id,
           }
         setScheduleValues(loadedValues)
+        setSavedSeason({ start: loadedValues.seasonStart, end: loadedValues.seasonEnd })
         setBaseline(JSON.stringify([courseRow.name, loadedValues, courseRow.price == null ? '' : String(courseRow.price), courseRow.payment_terms_notes || null]))
       } catch (err) {
         if (!cancelled) setError(formatAppError(err))
@@ -233,6 +249,7 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
         schedule,
       })
       setBaseline(snapshot)
+      setSavedSeason({ start: scheduleValues.seasonStart, end: scheduleValues.seasonEnd })
       setPendingNavigation(null)
       setSavedMessage('Course saved.')
     } catch (err) {
@@ -241,6 +258,8 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
       setSubmitting(false)
     }
   }
+
+  const seasonWarning = scheduleValues && savedSeason && studentCount !== 0 ? seasonCut(savedSeason, scheduleValues, studentCount, words) : null
 
   return (
     <RoleFlowLayout
@@ -271,6 +290,7 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
           courseTypes={courseTypes}
           paymentTermsNotes={paymentTermsNotes ?? ''}
           submitting={submitting}
+          seasonWarning={seasonWarning}
           error={error}
           savedMessage={savedMessage}
           onBack={requestBack}
@@ -294,6 +314,20 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
   )
 }
 
+/** What booked students lose when the season gets shorter. Past Sessions are not affected. */
+function seasonCut(saved: SavedSeason, values: CourseScheduleFormValues, students: number | null, words: StudentWords): string | null {
+  const { seasonStart: start, seasonEnd: end } = values
+  let today = ''
+  try { today = formatCalendarDateKey(new Date(), values.timezone) } catch { /* Saving reports an unknown time zone. */ }
+  const cuts = [
+    start > today && start > saved.start ? `before ${formatDateOnlyForDisplay(start)}` : '',
+    end && (!saved.end || end < saved.end) && (!saved.end || saved.end >= today) ? `after ${formatDateOnlyForDisplay(end)}` : '',
+  ].filter(Boolean)
+  if (!cuts.length) return null
+  const who = students === null ? `booked ${words.many}` : words.count(students)
+  return `Sessions ${cuts.join(' and ')} will be removed for ${who}. Families will be told.`
+}
+
 function CourseEditWorkspace({
   activeTab,
   name,
@@ -303,6 +337,7 @@ function CourseEditWorkspace({
   courseTypes,
   paymentTermsNotes,
   submitting,
+  seasonWarning,
   error,
   savedMessage,
   onBack,
@@ -328,6 +363,8 @@ function CourseEditWorkspace({
   courseTypes: CourseType[]
   paymentTermsNotes: string
   submitting: boolean
+  /** Set when saving would take Sessions away from booked students. */
+  seasonWarning: string | null
   error: string | null
   savedMessage: string | null
   onBack: () => void
@@ -345,6 +382,7 @@ function CourseEditWorkspace({
   courseTypesError: string | null
   onOpenSessions: () => void
 }) {
+  const words = useStudentWords()
   const selectedTab = courseEditTabs.find(tab => tab.id === activeTab) ?? courseEditTabs[0]
   const meetingDays = courseMeetingDayCount(scheduleValues.daysOfWeek, scheduleValues.seasonStart, scheduleValues.seasonEnd)
   const schedule = scheduleInputFromFormValues(scheduleValues)
@@ -370,7 +408,11 @@ function CourseEditWorkspace({
     <form id="course-edit-form" className="flex flex-col gap-4" onSubmit={onSubmit}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0"><p className="truncate font-semibold text-slate-900">{name.trim() || 'Untitled course'}</p></div>
-        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0"><Button type="button" variant="secondary" onClick={onBack}>Back</Button><Button type="submit" disabled={submitting}>{submitting ? 'Saving…' : 'Save'}<MaterialIcon name="check" size={18}/></Button></div>
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0"><Button type="button" variant="secondary" onClick={onBack}>Back</Button>
+          <Popup title="Shorten the season?" trigger={open => <Button type="submit" disabled={submitting} onClick={event => { if (seasonWarning) { event.preventDefault(); open() } }}>{submitting ? 'Saving…' : 'Save'}<MaterialIcon name="check" size={18}/></Button>}>
+            {close => <div className="grid gap-4"><p className="text-sm text-slate-700">{seasonWarning}</p>
+              <div className="flex flex-wrap gap-2"><Button type="button" onClick={close}>Keep editing</Button><Button type="button" variant="secondary" onClick={() => { close(); (document.getElementById('course-edit-form') as HTMLFormElement).requestSubmit() }}>Save shorter season</Button></div></div>}
+          </Popup></div>
       </div>
 
       <div className="grid items-start gap-5 lg:grid-cols-12">
@@ -395,7 +437,7 @@ function CourseEditWorkspace({
 
           <button type="button" onClick={onOpenSessions} className="interactive-card flex min-h-14 w-full items-center gap-3 border-t border-border py-3 text-left transition-colors hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><MaterialIcon name="view_timeline" size={22}/></span>
-            <span className="min-w-0 flex-1"><span className="block font-semibold text-slate-900">Sessions</span><span className="block text-sm text-slate-600">Assign students and share QR codes</span></span>
+            <span className="min-w-0 flex-1"><span className="block font-semibold text-slate-900">Sessions</span><span className="block text-sm text-slate-600">Assign {words.many} and share QR codes</span></span>
             <MaterialIcon name="chevron_right" size={22} className="shrink-0 text-slate-500"/>
           </button>
         </div>
@@ -405,7 +447,7 @@ function CourseEditWorkspace({
           <div className="rounded-2xl bg-surface-container-low p-card-padding">
             <div className="flex flex-wrap items-start justify-between gap-3 text-slate-900">
               <div className="min-w-0"><span className="inline-flex text-xs font-semibold text-slate-600">{courseType?.name ?? 'No Course type'}</span><p className="mt-1 break-words text-lg font-bold">{name.trim() || 'Untitled course'}</p></div>
-              <div className="text-right"><p className="text-xl font-bold tabular-nums">{price.trim() ? `$${Number(price).toFixed(2)}` : 'Not set'}</p><p className="text-xs text-slate-600">per Session</p></div>
+              <div className="text-right"><p className="text-xl font-bold tabular-nums">{price.trim() && Number.isFinite(Number(price)) ? money(Number(price), 'USD') : 'Not set'}</p><p className="text-xs text-slate-600">per Session</p></div>
             </div>
             <div className="mt-4 flex flex-col gap-4">
               <div className="grid grid-cols-2 gap-4">
@@ -415,10 +457,12 @@ function CourseEditWorkspace({
               <div><SummaryFact label="Location & time zone" value={scheduleValues.location || 'Location not selected'} detail={[location && placeLabel(location.address, location.city), scheduleValues.timezone && timeZoneLabel(scheduleValues.timezone)].filter(Boolean).join(' · ') || 'Timezone not set'}/></div>
               <div className="grid grid-cols-2 gap-4">
                 <SummaryFact label="Session capacity" value={capacitySummary} detail={timeSlotsPerDay == null ? 'No individual time slots' : `${timeSlotsPerDay} time${timeSlotsPerDay===1?'':'s'} per selected day`}/>
-                <SummaryFact label="Enrollment cap" value={scheduleValues.maxCapacity ? `Max ${scheduleValues.maxCapacity} students` : 'No limit set'} detail="Across selected weekly days"/>
+                <SummaryFact label="Enrollment cap" value={scheduleValues.maxCapacity ? `Max ${scheduleValues.maxCapacity} ${words.many}` : 'No limit set'} detail="Across selected weekly days"/>
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4"><div><p className="text-sm font-semibold text-slate-900">Estimated Course total</p><p className="mt-1 text-xs text-slate-600">{meetingDays == null ? 'Based on one Session until season dates are set' : `${courseTotal.sessionCount} teaching days × per-Session price`}</p></div><p className="text-lg font-bold tabular-nums text-slate-900">${courseTotal.amount.toFixed(2)}</p></div>
-              <div><SummaryFact label="Payment schedule" value={`${paymentCount} payment${paymentCount===1?'':'s'} · ${paymentMethod}`} detail={scheduleValues.payment_schedule?.stages[0]?.dueRule === 'enrollment' ? 'First payment due at enrollment' : 'Payment timing set in the Payment tab'}/></div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4"><div><p className="text-sm font-semibold text-slate-900">Estimated Course total</p><p className="mt-1 text-xs text-slate-600">{meetingDays == null ? 'Based on one Session until season dates are set' : `${courseTotal.sessionCount} teaching days × per-Session price`}</p></div><p className="text-lg font-bold tabular-nums text-slate-900">{money(courseTotal.amount, 'USD')}</p></div>
+              <div>{isDefaultPaymentSchedule(scheduleValues.payment_schedule)
+                ? <SummaryFact label="Payment schedule" value="Not set" detail="Families see the price only"/>
+                : <SummaryFact label="Payment schedule" value={`${paymentCount} payment${paymentCount===1?'':'s'} · ${paymentMethod}`} detail={scheduleValues.payment_schedule?.stages[0]?.dueRule === 'enrollment' ? 'First payment due at enrollment' : 'Payment timing set in the Payment tab'}/>}</div>
               {paymentTermsNotes.trim() && <div><p className="text-xs font-semibold text-slate-600">Payment terms</p><p className="mt-1 break-words text-sm text-slate-700">{paymentTermsNotes}</p></div>}
             </div>
           </div>

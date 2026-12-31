@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from 'react'
 import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
 import { AlertMessage, Badge, Button, Field, MaterialIcon, Popup } from '../../components/ui'
@@ -50,6 +51,7 @@ const PALETTE_TYPES: Array<{ type: FormInputType; label: string; icon: string }>
 ]
 
 export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: InstructorFormBuilderPageProps) {
+  const words = useStudentWords()
   const { user } = useAuth()
   const { search } = useAppPath()
   const initialCourseId = new URLSearchParams(search).get('courseId')?.trim() ?? ''
@@ -400,7 +402,8 @@ export function InstructorFormBuilderPage({ templateId, onBack, onSaved }: Instr
                   </div>
                   <div className="border-t border-slate-100 pt-3">
                     <h3 className="text-sm font-semibold text-slate-800">Assign to courses</h3>
-                    {courses.length ? <ul className="mt-2 flex max-h-60 flex-col gap-1 overflow-y-auto">{courses.map((course) => { const link = courseLinks.find((row) => row.courseId === course.id); return <li key={course.id} className="rounded-lg px-2 py-1"><label className="flex min-h-11 items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={Boolean(link)} onChange={() => toggleCourse(course.id)} className="size-4 accent-sky-700" />{course.name}</label>{link ? <label className="ml-6 flex min-h-11 items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={link.isMandatoryForEnrollment} onChange={(event) => setCourseLinks((current) => current.map((item) => item.courseId === course.id ? { ...item, isMandatoryForEnrollment: event.target.checked } : item))} className="size-4 accent-sky-700" />Required to enroll</label> : null}</li> })}</ul> : <p className="mt-2 text-sm text-slate-500">Create a course to assign this form.</p>}
+                    <p className="mt-1 text-xs text-slate-500">For forms that must be signed, families are reminded and unsigned {words.many} are flagged on your roster.</p>
+                    {courses.length ? <ul className="mt-2 flex max-h-60 flex-col gap-1 overflow-y-auto">{courses.map((course) => { const link = courseLinks.find((row) => row.courseId === course.id); return <li key={course.id} className="rounded-lg px-2 py-1"><label className="flex min-h-11 items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={Boolean(link)} onChange={() => toggleCourse(course.id)} className="size-4 accent-sky-700" />{course.name}</label>{link ? <label className="ml-6 flex min-h-11 items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={link.isMandatoryForEnrollment} onChange={(event) => setCourseLinks((current) => current.map((item) => item.courseId === course.id ? { ...item, isMandatoryForEnrollment: event.target.checked } : item))} className="size-4 accent-sky-700" />Must be signed</label> : null}</li> })}</ul> : <p className="mt-2 text-sm text-slate-500">Create a course to assign this form.</p>}
                   </div>
                 </div>
               </>}

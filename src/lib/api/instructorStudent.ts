@@ -106,7 +106,7 @@ export async function fetchInstructorStudent(childId: string): Promise<Instructo
   if (!user) throw new Error('You must be signed in.')
 
   const [{ data: links, error: linksError }, { data: child, error: childError }] = await Promise.all([
-    supabase.from('child_instructor_relationships').select('class_id, slot_start_time')
+    supabase.from('child_instructor_relationships').select('class_id, slot_start_time, dated_only')
       .eq('instructor_id', user.id).eq('child_id', childId).eq('status', 'active'),
     supabase.from('children').select('id, first_name, last_name, date_of_birth, notes, avatar_path')
       .eq('id', childId).maybeSingle(),
@@ -150,6 +150,7 @@ export async function fetchInstructorStudent(childId: string): Promise<Instructo
           scheduleDetails: row.schedule_details,
           slotAssignments: assignmentsByCourse.get(`${childId}:${row.id}`) ?? [],
           slotIntervalMinutes: typeof row.slot_interval_minutes === 'number' ? row.slot_interval_minutes : null,
+          datedOnly: links?.some(link => link.class_id === row.id && link.dated_only),
         }),
         location: row.location,
         timeZone: row.timezone || 'UTC',

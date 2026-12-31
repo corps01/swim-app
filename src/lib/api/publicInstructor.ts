@@ -12,6 +12,7 @@ export interface PublicCourse {
   currency: string
   payment_terms: string | null
   slot_minutes: number | null
+  waitlist_enabled?: boolean
   full: boolean
   schedule: Array<{ day: number; start: string; end: string; from: string; until: string | null }>
   slots: Array<{ start: string; days: number[] }>
@@ -22,11 +23,14 @@ export interface PublicCourse {
   rate?: number | null
   facilityId?: string | null
   openSlots?: PublicOfferingSlot[]
+  opensAt?: string | null
+  closesAt?: string | null
 }
 
 export interface PublicInstructor {
   instructor_id: string
   name: string
+  business_name?: string | null
   headline: string
   bio: string
   courses: PublicCourse[]
@@ -62,6 +66,8 @@ export async function fetchPublicInstructor(instructorId: string): Promise<Publi
           rate: offering?.rate ?? course.price,
           facilityId: offering?.facility_id ?? null,
           openSlots: offering?.slots ?? [],
+          opensAt: offering?.booking_opens_at ?? null,
+          closesAt: offering?.booking_closes_at ?? null,
         }
       },
     ),

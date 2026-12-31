@@ -29,6 +29,8 @@ export interface PublicOffering {
   facility_id: string | null
   location: string | null
   slots: PublicOfferingSlot[]
+  booking_opens_at?: string | null
+  booking_closes_at?: string | null
 }
 
 export interface PublicInstructorOfferings {
@@ -79,6 +81,12 @@ export async function createBookingRequest(input: {
   return data
 }
 
+/** Closes a family's own request while it is still waiting for an answer. */
+export async function withdrawBookingRequest(id: string): Promise<void> {
+  const { error } = await getSupabaseClient().rpc('withdraw_booking_request', { p_id: id })
+  if (error) throw new Error(formatAppError(error))
+}
+
 export interface OpenBooking {
   id: string
   status: 'pending_review' | 'approved' | 'enrolled'
@@ -99,6 +107,28 @@ export async function fetchOpenBookings(userId: string): Promise<OpenBooking[]> 
   if (error) throw new Error(formatAppError(error))
   return (data as unknown as OpenBooking[]).filter(row => row.status === 'pending_review'
     || (row.details.price > 0 && !['paid', 'refunded'].includes(row.payment_status)))
+}
+
+export interface ClosedBooking extends Omit<OpenBooking, 'status'> { status: 'declined'; instructor_note: string | null }
+
+/** Bookings closed in the last 60 days, with the reason. */
+export async function fetchClosedBookings(userId: string): Promise<ClosedBooking[]> {
+  const { data, error } = await getSupabaseClient().from('booking_requests')
+    .select('id,status,payment_status,swimmer_id,swimmer_name,day_of_week,slot_start_time,details,instructor_note')
+    .eq('parent_user_id', userId).eq('status', 'declined').gte('updated_at', new Date(Date.now() - 60 * 864e5).toISOString())
+    .order('updated_at', { ascending: false }).order('id').limit(20)
+  if (error) throw new Error(formatAppError(error))
+  return data as unknown as ClosedBooking[]
+}
+
+/** The price a family agreed to online for one student's weekly time, or null when there is no approved booking. */
+export async function fetchBookingPrice(userId: string, childId: string, courseId: string): Promise<number | null> {
+  const { data, error } = await getSupabaseClient().from('booking_requests').select('details')
+    .eq('parent_user_id', userId).eq('swimmer_id', childId).eq('course_id', courseId).in('status', ['approved', 'enrolled'])
+    .order('created_at', { ascending: false }).limit(1)
+  if (error) throw new Error(formatAppError(error))
+  const details = (data as unknown as Pick<OpenBooking, 'details'>[])[0]?.details
+  return details?.price == null ? null : Number(details.price)
 }
 
 let subscriptionId = 0
@@ -152,12 +182,4 @@ export async function setCourseDiscoveryVisibility(input: {
     p_facility_id: input.facilityId ?? null,
   })
   if (error) throw new Error(formatAppError(error))
-}
-
-export async function fetchPendingBookingCount(instructorId: string): Promise<number> {
-  const { count, error } = await getSupabaseClient().from('booking_requests')
-    .select('id', { count: 'exact', head: true })
-    .eq('instructor_id', instructorId).eq('status', 'pending_review')
-  if (error || count === null) throw new Error(error ? formatAppError(error) : 'Booking count unavailable')
-  return count
 }

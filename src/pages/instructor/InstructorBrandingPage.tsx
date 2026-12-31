@@ -6,9 +6,13 @@ import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
 import { fetchInstructorBranding, saveInstructorBranding, uploadInstructorLogo } from '../../lib/api/branding'
 import { BUSINESS_SETTINGS_PATH } from '../../lib/appNavigation'
+import { DiscardChangesPrompt } from '../../components/instructor/DiscardChangesPrompt'
+import { useUnsavedWarning } from '../../components/instructor/useUnsavedWarning'
 import { formatAppError } from '../../lib/errors'
 import { useBranding } from '../../contexts/BrandingContext'
 import type { InstructorBranding } from '../../types/branding'
+
+const typed = (value: InstructorBranding) => JSON.stringify([value.businessName, value.studentTermSingular, value.studentTermPlural])
 
 export function InstructorBrandingPage() {
   const { user } = useAuth()
@@ -19,11 +23,18 @@ export function InstructorBrandingPage() {
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState(false)
 
+  const [baseline, setBaseline] = useState('')
+  const [leave, setLeave] = useState<{ proceed: () => void }>()
+  const dirty = branding !== null && typed(branding) !== baseline
+  useUnsavedWarning(dirty)
+  const guard = (proceed: () => void) => { if (dirty) setLeave({ proceed }); else proceed() }
+  function loaded(value: InstructorBranding) { setBranding(value); setBaseline(typed(value)) }
+
   const [loadAttempt, setLoadAttempt] = useState(0)
 
   useEffect(() => {
     if (!user?.id) return
-    void fetchInstructorBranding(user.id, user.fullName).then(setBranding).catch((err) => setError(formatAppError(err)))
+    void fetchInstructorBranding(user.id, user.fullName).then(loaded).catch((err) => setError(formatAppError(err)))
   }, [user?.fullName, user?.id, loadAttempt])
 
   async function save(event: FormEvent) {
@@ -40,7 +51,8 @@ export function InstructorBrandingPage() {
         studentTermPlural: branding.studentTermPlural,
         logoPath: branding.logoPath,
       })
-      setBranding(saved)
+      loaded(saved)
+      setLeave(undefined)
       await refreshBranding()
       setNotice('Branding saved.')
     } catch (err) {
@@ -57,7 +69,8 @@ export function InstructorBrandingPage() {
     setNotice('')
     try {
       const saved = await uploadInstructorLogo(user.id, file)
-      setBranding((current) => current ? { ...current, ...saved } : saved)
+      // Only the logo was saved. Anything typed stays.
+      setBranding((current) => current ? { ...current, logoPath: saved.logoPath, logoUrl: saved.logoUrl } : saved)
       await refreshBranding()
       setNotice('Logo uploaded.')
     } catch (err) {
@@ -73,9 +86,11 @@ export function InstructorBrandingPage() {
       onNavigate={navigate}
       instructorName={user?.fullName ?? 'Instructor'}
       screenTitle="Branding"
-      onBack={() => goBack(BUSINESS_SETTINGS_PATH)}
+      onBack={() => guard(() => goBack(BUSINESS_SETTINGS_PATH))}
+      confirmNavigation={guard}
     >
       <div className="flex flex-col gap-4 px-margin-screen pb-10 pt-5">
+        {leave ? <DiscardChangesPrompt description="Your branding changes have not been saved." onKeep={() => setLeave(undefined)} onDiscard={leave.proceed} /> : null}
         {error ? <AlertMessage>{error}</AlertMessage> : null}
         {!branding && error ? <Button type="button" variant="secondary" className="self-start" onClick={() => { setError(null); setLoadAttempt(value => value + 1) }}>Retry</Button> : !branding ? <SkeletonRows count={3} label="Loading branding…" /> : (
           <form onSubmit={(event) => void save(event)} className="flex flex-col gap-4">

@@ -12,6 +12,7 @@ export interface AppLayoutProps {
   onSignOut?: () => void
   variant?: 'auth' | 'flow'
   authArtwork?: ReactNode
+  authBackdrop?: ReactNode
 }
 
 export function AppLayout({
@@ -24,12 +25,13 @@ export function AppLayout({
   onSignOut,
   variant = 'flow',
   authArtwork,
+  authBackdrop,
 }: AppLayoutProps) {
   const content = (
     <div
       className={
         variant === 'auth'
-          ? 'relative mx-auto my-auto w-full max-w-md py-5 lg:py-8'
+          ? 'mx-auto w-full max-w-md rounded-2xl border border-white/80 bg-white/80 p-5 shadow-xl shadow-primary/15 backdrop-blur-xl sm:p-8'
           : `mx-auto w-full py-6 ${wide ? 'max-w-4xl' : 'max-w-md'}`
       }
     >
@@ -39,8 +41,9 @@ export function AppLayout({
 
   if (variant === 'auth') {
     return (
-      <main className="min-h-svh bg-surface px-margin-screen pt-safe pb-safe text-on-surface">
-        <div className="mx-auto flex min-h-[calc(100svh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-[100rem] flex-col gap-2 py-4 lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(23rem,1fr)] lg:gap-10 lg:py-5">
+      <main className="relative isolate min-h-svh bg-surface pt-safe pb-safe text-on-surface">
+        {authBackdrop}
+        <div className="mx-auto flex min-h-[calc(100svh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] max-w-[64rem] flex-col items-center gap-4 px-margin-screen pb-5 sm:gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(22rem,25rem)] lg:gap-12 lg:px-8 lg:py-12 xl:gap-16">
           {authArtwork}
           {content}
         </div>

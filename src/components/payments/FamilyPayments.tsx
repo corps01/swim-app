@@ -1,9 +1,10 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { timeZoneLabel } from '../../lib/timeZone/calendar'
 import { useState, type ReactNode } from 'react'
 import type { Booking, Payment } from '../../lib/api/paypal'
 import { parentEnrollPath, PARENT_WAITLIST_PATH } from '../../lib/appNavigation'
 import { useAppPath } from '../../hooks/useAppPath'
-import { money } from '../../lib/billing'
+import { closedBooking, money } from '../../lib/billing'
 import { placeLabel } from '../../lib/directions'
 import { addMinutesToClock, formatTimeRange12h, weekdayLong } from '../../lib/courseSchedule'
 import { formatDateOnlyForDisplay } from '../../lib/dateOnly'
@@ -22,7 +23,9 @@ const badges = {
   Paid: 'bg-emerald-50 text-emerald-800',
   Refunded: 'bg-surface-dim text-slate-700',
   'Partially refunded': 'bg-surface-dim text-slate-700',
-  Closed: 'bg-surface-dim text-slate-600',
+  'Not approved': 'bg-surface-dim text-slate-600',
+  Withdrawn: 'bg-surface-dim text-slate-600',
+  Ended: 'bg-surface-dim text-slate-600',
   Free: 'bg-emerald-50 text-emerald-800',
   'Price unavailable': 'bg-surface-dim text-slate-600',
 }
@@ -35,7 +38,7 @@ function statusOf(b: Booking, receipt: Payment | undefined, processing: boolean)
   if (processing) return 'Processing'
   if (b.status === 'waitlisted') return 'Waitlisted'
   if (b.status === 'pending_review') return 'In review'
-  if (!['approved', 'enrolled'].includes(b.status)) return 'Closed'
+  if (!['approved', 'enrolled'].includes(b.status)) return closedBooking(b.instructor_note).label
   if (b.details.price === 0) return 'Free'
   if (!(b.details.price > 0)) return 'Price unavailable'
   return b.payment_status === 'failed' ? 'Retry payment' : 'Ready to pay'
@@ -52,6 +55,7 @@ interface Props {
 }
 
 export function FamilyPayments({ bookings, payments, plans, refresh, refreshing, updated, open }: Props) {
+  const words = useStudentWords()
   const { navigate } = useAppPath()
   const [query, search] = useState('')
   const [filter, setFilter] = useState('')
@@ -87,7 +91,7 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
         </div>
         <div className="grid grid-cols-2 gap-3 tabular-nums">
           <div className="col-span-2 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary p-4 text-white">
-            <div className="min-w-0"><h3 className="text-sm font-semibold">Ready to pay</h3>
+            <div className="min-w-0"><h3 className="text-sm font-semibold">Bookings to pay online</h3>
               <p className="my-1 [overflow-wrap:anywhere] text-3xl font-bold tracking-tight sm:text-4xl">{usd(outstanding / 100)}</p>
               <p className="text-xs opacity-80">{due.length ? due.length + (due.length === 1 ? ' approved booking' : ' approved bookings') : 'No booking payments due'}</p>
             </div>
@@ -117,7 +121,7 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
         <div className="flex w-full min-w-0 flex-wrap gap-2 lg:w-auto">
           <label className="relative min-w-0 flex-auto">
             <MaterialIcon name="search" size={18} className="absolute left-3 top-3 text-slate-500"/>
-            <input type="search" className="min-h-11 w-full min-w-0 pl-10 pr-2 text-sm" aria-label="Search bookings and receipts" placeholder="Student, course or receipt" value={query} onChange={e=>search(e.target.value)}/>
+            <input type="search" className="min-h-11 w-full min-w-0 pl-10 pr-2 text-sm" aria-label="Search bookings and receipts" placeholder={`${words.One}, course or receipt`} value={query} onChange={e=>search(e.target.value)}/>
           </label>
           <select className="min-h-11 max-w-full rounded-lg border border-slate-300 bg-white px-3 text-sm" aria-label="Booking status" value={filter} onChange={e=>setFilter(e.target.value)}>
             <option value="">All statuses</option>
@@ -151,9 +155,10 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
                 <span className={'rounded-full px-2.5 py-1 text-xs font-bold '+badges[status]}>{status}</span>
                 {d.price!=null && <strong className="tabular-nums">{usd(receipt?.gross_amount ?? d.price)}</strong>}
               </div>
-              {status==='Waitlisted' && <Button variant="secondary" onClick={()=>navigate(PARENT_WAITLIST_PATH)}>View waitlist</Button>}
+              {status==='Waitlisted' && <Button variant="secondary" onClick={()=>navigate(PARENT_WAITLIST_PATH)}>Check for an offer</Button>}
               {receipt ? <Button variant="secondary" onClick={()=>open('receipt',receipt.id)}>View receipt</Button> :
-                payable && <Button onClick={()=>open('booking',b.id)}>{status==='Retry payment' ? status : payLabel}</Button>}
+                payable ? <Button onClick={()=>open('booking',b.id)}>{status==='Retry payment' ? status : payLabel}</Button> :
+                ['In review','Not approved','Withdrawn','Ended'].includes(status) && <Button variant="secondary" onClick={()=>open('booking',b.id)}>View details</Button>}
             </div>
           </article>
         })}

@@ -73,7 +73,6 @@ function Wording({ template, channel, placeholders, onSaved, onDirty }: {
     </div>
     <div className="grid min-w-0 content-start gap-4">
       {problem ? <AlertMessage>{problem}</AlertMessage> : preview ? <MessagePreview channel={channel.channel} {...preview} /> : <SkeletonRows label="Loading preview" count={1} />}
-      {(custom || dirty) && <p className="text-sm text-slate-600">Families who use Spanish get your own wording as you write it. The default wording is translated.</p>}
       <CheckboxField checked={everywhere} onChange={setEverywhere}>Use this wording for every channel</CheckboxField>
       {error && <AlertMessage>{error}</AlertMessage>}
       <div className="flex flex-wrap items-center gap-2">

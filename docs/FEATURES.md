@@ -31,7 +31,7 @@ Checked on a disposable database and in Chrome at phone and desktop width with m
 | Find a course by search, list or map | Checked | Map uses saved coordinates only. |
 | Join by course code or invite link | Checked | Joins immediately, without instructor approval. |
 | Request a weekly time | Checked | Add a student, family member or yourself on the same screen. |
-| See request status | Checked | On Today, Students, Courses and My bookings. |
+| See request status | Checked | On Today, Students, Courses and My bookings. Families can withdraw a waiting request. |
 | Course waitlist | Checked | New students can join directly from a full course. |
 | Instructor waitlist and opening alerts | Built | Places and time windows. Live alert not tested. |
 | Today | Checked | Enrolled Sessions first, then openings. |

@@ -5,7 +5,7 @@ import { SkeletonRows } from '../ui/LoadingSkeleton'
 import { TextArea } from '../ui/TextArea'
 import { ReferenceMap, type MapCoordinates } from '../maps/ReferenceMap'
 import { useUnsavedWarning } from './useUnsavedWarning'
-import { fetchLocationAccess, removeInstructorLocationPhoto, saveInstructorLocation, saveLocationAccess, uploadInstructorLocationPhoto, type BookedOnlyField, type InstructorLocation, type LocationAccess } from '../../lib/api/instructorLocations'
+import { fetchLocationAccess, fetchPublicCourseNames, removeInstructorLocationPhoto, saveInstructorLocation, saveLocationAccess, uploadInstructorLocationPhoto, type BookedOnlyField, type InstructorLocation, type LocationAccess } from '../../lib/api/instructorLocations'
 import { formatAppError } from '../../lib/errors'
 import { geocodeAddress } from '../../lib/geocode'
 import { hoursLabel } from '../../lib/scheduleText'
@@ -43,6 +43,9 @@ export function LocationForm({ instructorId, location, onSaved, onCancel, onDirt
   /** The address the pin was chosen for. */
   const [pinQuery, setPinQuery] = useState<string | null>(located)
   const heading = useRef<HTMLHeadingElement>(null)
+  const [publicCourses, setPublicCourses] = useState<string[]>([])
+  const wasPublic = location?.is_public ?? false
+  useEffect(() => { if (wasPublic) void fetchPublicCourseNames(id).then(setPublicCourses).catch(() => {}) }, [id, wasPublic])
   useUnsavedWarning(dirty)
   useEffect(() => { onDirty(dirty); return () => onDirty(false) }, [dirty, onDirty])
   useEffect(() => { heading.current?.focus({ preventScroll: true }); window.scrollTo(0, 0) }, [])
@@ -141,6 +144,7 @@ export function LocationForm({ instructorId, location, onSaved, onCancel, onDirt
       </SectionCard>
       <SectionCard title="Who can see it">
         <CheckboxField checked={values.is_public} onChange={is_public => change({ is_public })}>Show this location on my public pages</CheckboxField>
+        {!values.is_public && publicCourses.length > 0 && <p role="status" className="rounded-xl bg-slate-100 p-3 text-sm text-slate-900">Families will not be able to find or book {publicCourses.length > 3 ? `${publicCourses.length} courses` : new Intl.ListFormat('en').format(publicCourses)} while this is off.</p>}
         <fieldset className="mt-3 min-w-0"><legend className="text-sm font-semibold text-slate-900">Show only after booking</legend>
           <div className="mt-1 grid sm:grid-cols-2">{bookedOnlyFields.map(([field, label]) => <CheckboxField key={field} checked={values.booked_only.includes(field)}
             onChange={on => change({ booked_only: on ? [...values.booked_only, field] : values.booked_only.filter(item => item !== field) })}>{label}</CheckboxField>)}</div>

@@ -180,11 +180,11 @@ export function AuthForm() {
   const showRole = signingUp || SOCIAL_SIGN_IN_READY
 
   return (
-    <div className="auth-enter flex min-w-0 flex-col gap-6 pb-6">
-      <header className="flex flex-col items-center gap-4 text-center">
+    <div className="auth-enter flex min-w-0 flex-col gap-5 sm:gap-6">
+      <header>
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">{signingUp ? 'Create your account' : 'Sign in to Deep Goal'}</h1>
-          <p className="mx-auto mt-2 max-w-sm text-sm text-slate-600">
+          <h1 className="text-2xl font-bold tracking-tight text-text-primary sm:text-[1.875rem] sm:leading-9">{signingUp ? 'Create your account' : 'Sign in to Deep Goal'}</h1>
+          <p className="mt-2 max-w-sm text-sm text-text-secondary">
             {!signingUp ? (
               waitlist ? 'Sign in to join the instructor’s waitlist and choose opening alerts.'
                 : booking ? 'Sign in to request this time. We’ll bring you straight back to it.'
@@ -204,7 +204,7 @@ export function AuthForm() {
         </div>
       </header>
 
-        <form className="flex min-w-0 flex-col gap-4 sm:rounded-2xl sm:border sm:border-border sm:bg-white sm:p-6" onSubmit={handleSubmit} noValidate>
+        <form className="flex min-w-0 flex-col gap-4" onSubmit={handleSubmit} noValidate>
           {showRole ? (
             <div className="flex items-center rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Account type">
               <button type="button" role="tab" aria-selected={isParent} className={roleTabClass(isParent)} onClick={() => setRole('parent')}>
@@ -341,7 +341,7 @@ export function AuthForm() {
         </div>
       ) : null}
 
-      <footer className="flex flex-col items-center text-center text-sm text-slate-600">
+      <footer className="flex flex-col items-center border-t border-border pt-2 text-center text-sm text-text-secondary">
         <p className="flex flex-wrap items-center justify-center gap-x-1.5">
           {signingUp ? 'Already have an account?' : 'New to Deep Goal?'}
           <button

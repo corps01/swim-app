@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import type { HTMLAttributes } from 'react'
 import { LoadingSkeleton } from '../ui/LoadingSkeleton'
 import type { CourseAccentKey } from '../../lib/courseAccent'
@@ -57,6 +58,7 @@ export function CourseOverviewCard({
   onOpen,
   onEdit,
 }: CourseOverviewCardProps) {
+  const words = useStudentWords()
   const seasonText = season?.replace(/^Season:\s*/, '') || 'Season dates not set'
   const previewNames = rosterPreview.slice(0, 2).map((swimmer) => swimmer.shortName || swimmer.name).join(', ')
   const remainingPreviewCount = rosterPreview.length - 2
@@ -97,13 +99,13 @@ export function CourseOverviewCard({
             <span className="min-w-0"><span className="sr-only">Season: </span>{seasonText}</span>
           </p>
           {rosterStatus === 'loading' ? (
-            <LoadingSkeleton label="Loading course student count" className="mt-1 block" inline>
+            <LoadingSkeleton label={`Loading course ${words.one} count`} className="mt-1 block" inline>
               <span className="flex items-center gap-2">
                 <span className="size-8 rounded-lg bg-aqua-mist" />
                 <span className="h-4 w-24 rounded-lg bg-aqua-mist-strong" />
               </span>
             </LoadingSkeleton>
-          ) : rosterStatus === 'unavailable' ? <p className="mt-1 text-xs text-on-surface-variant">Student count unavailable</p>
+          ) : rosterStatus === 'unavailable' ? <p className="mt-1 text-xs text-on-surface-variant">{words.One} count unavailable</p>
             : swimmerCount != null ? (
             rosterPreview.length > 0 ? (
               <div className="mt-1 flex min-w-0 items-center gap-3">
@@ -119,13 +121,13 @@ export function CourseOverviewCard({
                 </span>
               </div>
             ) : <p className="mt-1 text-xs font-semibold text-slate-600">
-              {swimmerCount === 0 ? 'No students yet' : `${swimmerCount} students`}
+              {swimmerCount === 0 ? `No ${words.many} yet` : words.count(swimmerCount)}
             </p>
           ) : null}
         </div>
       </Overview>
       {swimmers.length > 0 && (
-        <ul aria-label="Students in this course" className="mt-1">
+        <ul aria-label={`${words.Many} in this course`} className="mt-1">
           {swimmers.map(student => (
             <li key={student.id} className="flex min-w-0 items-center gap-2">
               <ActionButton variant="ghost" size="sm" onClick={student.onOpen}

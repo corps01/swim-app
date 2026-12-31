@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../../contexts/useStudentWords'
 import { useMemo, useState } from 'react'
 import type { SessionDeckSwimmer } from '../../../lib/api/sessionDeck'
 import {
@@ -19,6 +20,8 @@ import { SkeletonRows } from '../../../components/ui/LoadingSkeleton'
 import type { FormTemplateSummary } from '../../../types/questionnaire'
 import type { ChildBudsEntry, CourseBudsDay } from '../../../types/questionnaire'
 
+export type CheckInStudent = Pick<SessionDeckSwimmer, 'childId' | 'firstName' | 'lastName'>
+
 function formatSignedTime(iso: string, timeZone: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
@@ -34,7 +37,7 @@ function BudsRow({
   selfPath,
   onNavigate,
 }: {
-  swimmer: SessionDeckSwimmer
+  swimmer: CheckInStudent
   entry: ChildBudsEntry | null
   timeZone: string
   courseId: string
@@ -73,7 +76,10 @@ function BudsRow({
 
 interface CourseDetailFormsPanelProps {
   courseId: string
-  swimmers: SessionDeckSwimmer[]
+  /** Students booked on the chosen date. Null when the course has no Session that day. */
+  swimmers: CheckInStudent[] | null
+  /** Students in the course on any day. Null while that is unknown. */
+  enrolled: number | null
   timeZone: string
   dateKey: string | null
   templates: FormTemplateSummary[]
@@ -91,7 +97,8 @@ interface CourseDetailFormsPanelProps {
 
 export function CourseDetailFormsPanel({
   courseId,
-  swimmers,
+  swimmers: booked,
+  enrolled,
   timeZone,
   dateKey,
   templates,
@@ -106,6 +113,8 @@ export function CourseDetailFormsPanel({
   onNavigate,
   onDateChange,
 }: CourseDetailFormsPanelProps) {
+  const words = useStudentWords()
+  const swimmers = booked ?? []
   const [addingDaily, setAddingDaily] = useState(false)
   const [dailyError, setDailyError] = useState<string | null>(null)
 
@@ -247,7 +256,9 @@ export function CourseDetailFormsPanel({
             />
           </div>
         ) : swimmers.length === 0 ? (
-          <EmptyState title="No check-ins yet" description="Check-ins appear here once students enroll." />
+          enrolled === 0 ? <EmptyState title="No check-ins yet" description={`Check-ins appear here once ${words.many} enroll.`} />
+            : booked ? <EmptyState title={`No ${words.many} booked on this date`} description="Choose another date to see its check-ins." />
+              : <EmptyState title="No Sessions on this date" description="Choose another date to see its check-ins." />
         ) : (
           <>
             <div

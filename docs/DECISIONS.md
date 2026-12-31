@@ -9,6 +9,19 @@ One entry per decision that someone will later ask "why on earth…" about. Not 
 - Status and open tasks do **not** live here; those are rewritten in place in `AGENTS.md`.
 - Only `user decided` lines are binding. Anything marked `[inferred]` was reconstructed by an agent from code/docs and has not been confirmed — correct or delete it.
 
+## 2026-12-31 — One place for each setting, one meaning for each answer
+
+`[inferred]` Chosen while making screens agree. Except for the pricing decision at the end, none of these were put to the user one by one.
+
+- The instructor's first tab is Calendar. Parents keep Today. *Why: it opens a day, week or month, not only today.*
+- The cancellation deadline is set only in Cancellation policy, and a course's location only in Edit course. *Why: two screens could save different answers.*
+- Booking opening and closing dates limit families, not the instructor. *Why: instructors add late students themselves.*
+- A credit is recorded only when the course has a payment or billing plan. *Why: cash is not visible to the app, so it must not promise money.*
+- Cancelling a course removes its weekly times and declines its waiting requests. Past Sessions stay, and reopening starts with no students.
+- Notes the app writes when a booking closes are listed in `closedNotes` in `src/lib/billing.ts`. *Why: a new one left out of that list reads as the instructor's own words.*
+
+**User decided:** an online booking charges its price once for the weekly time. Code enrollment, billing plans and single Sessions stay priced per Session, and the labels state the difference. *Why: this is how booking already works, and the user chose to keep it.* This rules out multiplying the online price by the Sessions left in the season.
+
 ## 2026-12-30 — Dated Sessions, family rescheduling and automated messages
 
 **User decided:** families can book one date, a block or a weekly time, ask to reschedule, and cancel under a course policy. Instructors can move Sessions on the calendar, including by dragging, and send messages. This supersedes the 2026-12-09 rules against drag rescheduling, one-off bookings and parent make-ups, and the 2026-11-20 removal of parents leaving a course. External sending uses provider test accounts until approved.

@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { useEffect, useState } from 'react'
 import type { TodayClearance } from '../../lib/api/budsClearance'
 import type { ParentClearanceStatus } from '../../lib/budsFitness'
@@ -68,8 +69,8 @@ const heroes: Record<ParentClearanceStatus, { icon: string; iconClass: string; w
   },
 }
 
-function firstName(fullName: string): string {
-  return fullName.trim().split(/\s+/)[0] || 'Your student'
+function firstName(fullName: string, fallback: string): string {
+  return fullName.trim().split(/\s+/)[0] || fallback
 }
 
 function headline(clearance: TodayClearance, name: string): string {
@@ -107,7 +108,8 @@ export function ParentClearanceCard({
   onCompleteForm,
   onContactSchool,
 }: ParentClearanceCardProps) {
-  const name = firstName(clearance.swimmerName)
+  const words = useStudentWords()
+  const name = firstName(clearance.swimmerName, `Your ${words.one}`)
   const pill = pills[clearance.status]
   const hero = heroes[clearance.status]
   const place = location?.trim()
@@ -248,6 +250,7 @@ function NotFitFollowUp({
   coach?: string
   onContactSchool: () => void
 }) {
+  const words = useStudentWords()
   return (
     <>
       <div className="flat-section flex flex-col gap-stack-tight">
@@ -298,7 +301,7 @@ function NotFitFollowUp({
           <ReturnStep
             step="3"
             title="Energy back"
-            body={`Ready to participate safely with the instructor and other students.`}
+            body={`Ready to participate safely with the instructor and other ${words.many}.`}
           />
         </ol>
       </div>

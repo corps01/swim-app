@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ParentShell } from '../components/navigation/ParentShell'
 import { InstructorShell } from '../components/navigation/InstructorShell'
-import { INSTRUCTOR_PAYMENT_PROVIDERS_PATH, INSTRUCTOR_ACCOUNT_PATH, INSTRUCTOR_BRANDING_PATH, INSTRUCTOR_COURSE_TYPES_PATH, INSTRUCTOR_LOCATIONS_PATH, INSTRUCTOR_MESSAGES_PATH, INSTRUCTOR_PAYMENT_SETTINGS_PATH, INSTRUCTOR_PUBLIC_PAGE_PATH, NOTIFICATION_SETTINGS_PATH, PARENT_ACCOUNT_PATH, PARENT_PAYMENTS_PATH, SETTINGS_PATH } from '../lib/appNavigation'
+import { INSTRUCTOR_COURSES_PATH, INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH, INSTRUCTOR_PAYMENT_PROVIDERS_PATH, INSTRUCTOR_ACCOUNT_PATH, INSTRUCTOR_BRANDING_PATH, INSTRUCTOR_COURSE_TYPES_PATH, INSTRUCTOR_LOCATIONS_PATH, INSTRUCTOR_MESSAGES_PATH, INSTRUCTOR_PAYMENT_SETTINGS_PATH, INSTRUCTOR_PUBLIC_PAGE_PATH, NOTIFICATION_SETTINGS_PATH, PARENT_ACCOUNT_PATH, PARENT_PAYMENTS_PATH, SETTINGS_PATH } from '../lib/appNavigation'
 import { NotificationSettings } from '../components/settings/NotificationSettings'
 import { EmptyState, Input, MaterialIcon } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
@@ -41,18 +41,27 @@ const providers: SettingItem = {
   path: INSTRUCTOR_PAYMENT_PROVIDERS_PATH,
 }
 
+const documents: SettingItem = {
+  title: 'Invoices & receipts',
+  description: 'Design, business details, tax and signature',
+  icon: 'receipt_long',
+  keywords: 'invoice receipt document pdf logo billing',
+  path: INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH,
+}
+
 const SETUP_GROUPS: Record<'teaching' | 'business', { title: string; items: SettingItem[] }> = {
   teaching: {
     title: 'Teaching setup',
     items: [
-      { title: 'Locations', description: 'Addresses, maps, and photos', icon: 'location_on', keywords: 'pool venue address', path: INSTRUCTOR_LOCATIONS_PATH },
+      { title: 'Locations', description: 'Addresses, entry details and gate codes', icon: 'location_on', keywords: 'pool venue map photo parking entry access gate code', path: INSTRUCTOR_LOCATIONS_PATH },
       { title: 'Course types', description: 'Course labels and default durations', icon: 'category', keywords: 'ISR refresher lesson', path: INSTRUCTOR_COURSE_TYPES_PATH },
+      { title: 'Course rules and prices', description: 'Open a course to change its price, waitlist or cancellation policy', icon: 'menu_book', keywords: 'booking rules refund fee no-show capacity', path: INSTRUCTOR_COURSES_PATH },
     ],
   },
   business: {
     title: 'Business presence',
     items: [
-      { title: 'Branding & terminology', description: 'Business name, logo, and student terms', icon: 'branding_watermark', keywords: 'brand white label', path: INSTRUCTOR_BRANDING_PATH },
+      { title: 'Branding & terminology', description: 'Business name, logo and your word for students', icon: 'branding_watermark', keywords: 'brand white label', path: INSTRUCTOR_BRANDING_PATH },
       { title: 'Public instructor page', description: 'Profile, visible Courses, and share link', icon: 'public', keywords: 'profile website', path: INSTRUCTOR_PUBLIC_PAGE_PATH },
     ],
   },
@@ -105,7 +114,7 @@ export function Settings({ onBack }: SettingsProps) {
   const roleCanViewTab = instructor || requestedTab === 'notifications'
   const tab = roleCanViewTab && validTabs.includes(requestedTab as SettingsTab) ? requestedTab as SettingsTab : null
   const groups = [
-    { title: '', items: instructor ? [notifications, messages, providers] : [notifications] },
+    { title: '', items: instructor ? [notifications, messages, providers, documents] : [notifications] },
     ...(instructor ? Object.values(SETUP_GROUPS) : []),
   ]
   const matchingGroups = groups

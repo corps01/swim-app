@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { scrollBehavior } from '../../lib/motion'
 import { formatCalendarDateKey } from '../../lib/timeZone/calendar'
 import { fetchParentCourseOutlook } from '../../lib/api/budsClearance'
@@ -32,6 +33,7 @@ interface ParentQuestionnairePageProps {
 }
 
 export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQuestionnairePageProps) {
+  const words = useStudentWords()
   const { pathname, search } = useAppPath()
   const fromSearch = parseParentQuestionnaireSearch(search)
   const pathTemplateId = pathname.match(/^\/swimmers\/[^/]+\/waiver\/([^/]+)\/?$/)?.[1] ?? null
@@ -81,12 +83,12 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
         const swimmers = user?.id ? await fetchParentSwimmers(user.id) : []
         const swimmer = swimmers.find((row) => row.id === childId)
         if (!swimmer) {
-          if (!cancelled) setError('This student is not on your account.')
+          if (!cancelled) setError('This profile is not on your account.')
           return
         }
         const enrollment = swimmer.enrollments.find((row) => row.courseId === courseId && row.status !== 'inactive')
         if (!enrollment) {
-          if (!cancelled) setError('This student is not enrolled in this course.')
+          if (!cancelled) setError('This profile is not enrolled in this course.')
           return
         }
         const questionnaire = await fetchParentQuestionnaire({ childId, courseId, templateId })
@@ -103,7 +105,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
           if (cancelled) return
           const session = outlook.find(row => row.childId === childId && row.courseId === courseId)
           if (!session?.meetsToday || !session.sessionStartsAt) {
-            setError('There is no session scheduled for this student today. Return to Today to see the next session.')
+            setError('There is no Session today. Return to Today to see the next one.')
             return
           }
           questionnaire.sessionStartsAt = session.sessionStartsAt
@@ -276,7 +278,7 @@ export function ParentQuestionnairePage({ childId, onBack, onFinished }: ParentQ
       {loading ? (
         <SkeletonRows label="Loading questionnaire" count={5} />
       ) : missingLink ? (
-        <div className="grid justify-items-start gap-3 pb-8"><p className="text-body-md text-on-surface">This link doesn’t open a form. Open the form from Today or the student’s page.</p><Button type="button" onClick={onBack}>Go back</Button></div>
+        <div className="grid justify-items-start gap-3 pb-8"><p className="text-body-md text-on-surface">This link doesn’t open a form. Open the form from Today or the {words.one}’s page.</p><Button type="button" onClick={onBack}>Go back</Button></div>
       ) : error && !form ? (
         <div className="flex flex-col items-start gap-3">
           <AlertMessage>{parentErrorMessage(error)}</AlertMessage>

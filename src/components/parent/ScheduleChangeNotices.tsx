@@ -1,5 +1,4 @@
 import { scheduleRequest } from '../../lib/scheduleRequest'
-import { SkeletonRows } from '../ui/LoadingSkeleton'
 import { useCallback, useEffect, useState } from 'react'
 import { MaterialIcon } from '../ui'
 import { fetchParentScheduleChangeNotifications, markScheduleChangeNotificationRead, type ParentScheduleChangeNotification } from '../../lib/api/scheduleChangeNotifications'
@@ -32,18 +31,14 @@ export function ScheduleChangeNotices({ onNavigate, childId, unreadOnly = false 
   unreadOnly?: boolean
 }) {
   const [items, setItems] = useState<ParentScheduleChangeNotification[]>([])
-  const [loading, setLoading] = useState(true)
   const [busyId, setBusyId] = useState('')
   const [error, setError] = useState('')
   const load = useCallback(async () => {
-    setLoading(true)
     try {
       setItems(await fetchParentScheduleChangeNotifications(childId))
       setError('')
     } catch (err) {
       setError(formatAppError(err))
-    } finally {
-      setLoading(false)
     }
   }, [childId])
   useEffect(() => scheduleRequest(load), [load])
@@ -72,13 +67,12 @@ export function ScheduleChangeNotices({ onNavigate, childId, unreadOnly = false 
     }
   }
 
-  if (loading && items.length === 0) return <SkeletonRows count={1} label="Loading schedule updates" />
   const today = formatDeviceCalendarDateKey()
   // A change to a day that has passed is no longer news.
   const visibleItems = groupNotices(items.filter(item => (!item.sessionDate || item.sessionDate >= today) && !(unreadOnly && item.readAt))).slice(0, 6)
   if (!error && visibleItems.length === 0) return null
 
-  return <section aria-label="Schedule updates" className="mb-4">
+  return <section aria-label="Schedule updates" className="loaded-content mb-4">
     <div className="mb-2 flex items-center justify-between gap-2"><h2 className="text-headline-sm text-on-surface">Schedule updates</h2>{error && <button type="button" onClick={() => void load()} className="min-h-11 rounded-lg px-3 text-sm font-semibold text-primary underline">Retry</button>}</div>
     {error ? <p role="alert" className="mb-2 rounded-xl bg-error-container px-3 py-2 text-sm text-on-error-container">Couldn’t load schedule updates. {error}</p> : null}
     <ul className="flat-list" aria-live="polite">{visibleItems.map(item => {

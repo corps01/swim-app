@@ -19,7 +19,7 @@ export function FamilyPreview({ parentId }: { parentId: string }) {
   if (!data) return <SkeletonRows label="Loading what the family sees" count={4} />
   return <div className="grid min-w-0 gap-5">
     <p className="rounded-xl bg-slate-100 px-4 py-3 text-sm"><strong>Read only.</strong> Bookings and payments with you. Entry codes are left out.</p>
-    <fieldset disabled aria-label="What the family sees" className="grid min-w-0 gap-6">
+    <fieldset disabled aria-label="What the family sees" className="grid min-w-0 gap-6 [&_button:disabled:not(.interactive-card)]:opacity-50 [&_button:disabled]:cursor-default">
       <SectionCard title="Sessions in the next 4 weeks" count={data.sessions.length}>{data.sessions.length ? <SessionList sessions={data.sessions} onNavigate={nothing} /> : <p className="text-sm text-slate-600">No Sessions in the next 4 weeks.</p>}</SectionCard>
       {data.requests.length > 0 && <SectionCard title="Requests"><div className="flat-list">{data.requests.map(request => <RequestCard key={request.id} request={request} onChanged={nothing} />)}</div></SectionCard>}
       {data.outcomes.length > 0 && <SectionCard title="Cancelled and missed"><div className="flat-list">{data.outcomes.map(outcome => <OutcomeRow key={outcome.id} outcome={outcome} />)}</div></SectionCard>}

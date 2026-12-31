@@ -30,8 +30,8 @@ interface BudsCheckInResultProps {
   onBackToQuestions: () => void
 }
 
-function firstName(fullName: string): string {
-  return fullName.trim().split(/\s+/)[0] || 'your student'
+function firstName(fullName: string, fallback: string): string {
+  return fullName.trim().split(/\s+/)[0] || fallback
 }
 
 function symptomLine(form: ParentQuestionnaire, answers: Record<string, string>): string | null {
@@ -49,10 +49,10 @@ function symptomLine(form: ParentQuestionnaire, answers: Record<string, string>)
   return parts.length > 0 ? parts.join(' · ') : null
 }
 
-const returnSteps = [
+const returnSteps = (students: string) => [
   { title: '24 hours fever-free', detail: 'Temperature under 100°F without fever-reducing medicine.' },
   { title: '48 hours gastro-clear', detail: 'No vomiting or diarrhea for 48 hours before the next session.' },
-  { title: 'Full energy restored', detail: 'Ready to participate with the instructor and other students.' },
+  { title: 'Full energy restored', detail: `Ready to participate with the instructor and other ${students}.` },
 ]
 
 export function BudsCheckInResult({
@@ -72,7 +72,7 @@ export function BudsCheckInResult({
   onBackToQuestions,
 }: BudsCheckInResultProps) {
   const { branding } = useBranding()
-  const name = firstName(swimmerName)
+  const name = firstName(swimmerName, `your ${branding.studentTermSingular}`)
   const coach = instructorName?.trim() || 'Your instructor'
   const timeZone = form.timeZone?.trim() || POOL_TIMEZONE_API_FALLBACK
   const snapshots = form.questions.map((question) => ({
@@ -176,7 +176,7 @@ export function BudsCheckInResult({
             <MaterialIcon name="event_available" size={20} className="text-primary" />
             <h3 className="text-headline-sm text-on-surface">When can {name} return?</h3>
           </div>
-          {returnSteps.map((step, index) => (
+          {returnSteps(branding.studentTermPlural).map((step, index) => (
             <div key={step.title} className="flex items-start gap-3">
               <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-fixed text-label-sm text-primary">
                 {index + 1}

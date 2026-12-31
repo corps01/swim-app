@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { useRef, useState } from 'react'
 import { OpeningPicker } from '../../components/parent/schedule/OpeningPicker'
 import { ScheduleReview } from '../../components/parent/schedule/ScheduleReview'
@@ -5,7 +6,7 @@ import { WeeklyPicker } from '../../components/parent/schedule/WeeklyPicker'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { AlertMessage, EmptyState, Field, MaterialIcon } from '../../components/ui'
 import { ActionButton } from '../../components/ui/ActionButton'
-import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
+import { SkeletonCards, SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { WorkspaceTabs } from '../../components/ui/WorkspaceTabs'
 import { controlClass } from '../../components/ui/styles'
 import { useAppPath } from '../../hooks/useAppPath'
@@ -23,6 +24,7 @@ import { formatDeviceCalendarDateKey, isoWeekdayFromDateKey } from '../../lib/ti
 const tabs: { id: ScheduleKind; label: string }[] = [{ id: 'one_time', label: 'One time' }, { id: 'weekly', label: 'Every week' }, { id: 'block', label: 'Between dates' }]
 
 export default function ParentSchedulePage() {
+  const words = useStudentWords()
   const { user } = useAuth()
   const { search, navigate, replace, goBack } = useAppPath()
   // The server refuses anything already over in the course's own time zone.
@@ -45,6 +47,9 @@ export default function ParentSchedulePage() {
   const courseId = known(draft.courseId) ?? (!draft.courseId && own.size === 1 ? [...own.keys()][0] : undefined)
   const courseName = (id: string) => own.get(id) ?? listed.get(id) ?? 'Course'
   const session = current.data?.session
+  // A weekly place needs room in the whole course, unless this student already has one. Single Sessions do not.
+  const teacher = catalog.data?.instructors.find(t => t.offerings.some(o => o.id === courseId)), offering = teacher?.offerings.find(o => o.id === courseId)
+  const fullWeekly = draft.kind === 'weekly' && offering && !offering.slots.some(s => s.remaining > 0) && !child?.enrollments.some(e => e.courseId === courseId && e.status !== 'inactive' && !e.datedOnly)
 
   const update = (next: Partial<Draft>) => replace(draftPath({ ...draft, childId: child?.id, courseId, ...next }))
   const choose = (pick: Pick, opening: SessionOpening) => {
@@ -61,8 +66,8 @@ export default function ParentSchedulePage() {
 
   const body = () => {
     if (family.error && !family.data) return <div className="grid justify-items-start gap-3"><AlertMessage>{scheduleError(family.error)}</AlertMessage><ActionButton variant="secondary" onClick={family.reload}>Try again</ActionButton></div>
-    if (!family.data || (draft.courseId && !courseId && !catalog.data && !catalog.error && draft.kind !== 'reschedule')) return <SkeletonCards layout="session" count={2} label="Loading your students" />
-    if (!students.length) return <EmptyState icon="person_add" title="Add a student first" action={<ActionButton onClick={() => navigate(parentCreateSwimmerPath(PARENT_COURSES_PATH))}>Add a student</ActionButton>} />
+    if (!family.data || (draft.courseId && !courseId && !catalog.data && !catalog.error && draft.kind !== 'reschedule')) return <SkeletonCards layout="session" count={2} label={`Loading your ${words.many}`} />
+    if (!students.length) return <EmptyState icon="person_add" title={`Add ${words.one} first`} action={<ActionButton onClick={() => navigate(parentCreateSwimmerPath(PARENT_COURSES_PATH))}>Add {words.one}</ActionButton>} />
     if (draft.review && draft.picks.length && user) return <ScheduleReview draft={draft} userId={user.id}
       enrolled={(id, course) => Boolean(students.find(s => s.id === id)?.enrollments.some(e => e.courseId === course && e.status !== 'inactive' && !e.datedOnly))}
       onChange={next => replace(draftPath(next))} onEdit={(childId, course) => replace(draftPath({ ...draft, childId, courseId: course, review: false }))}
@@ -86,8 +91,8 @@ export default function ParentSchedulePage() {
         <WorkspaceTabs id="schedule" label="How often" items={tabs} active={draft.kind} className="grid-cols-3"
           onSelect={kind => update({ kind, picks: [], skip: [] })} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="schedule-student" label="Student"><select id="schedule-student" className={controlClass} value={child?.id ?? ''} onChange={event => update({ childId: event.target.value })}>
-            <option value="" disabled>Choose a student</option>{students.map(s => <option key={s.id} value={s.id}>{s.firstName} {s.lastName}</option>)}</select></Field>
+          <Field id="schedule-student" label={words.One}><select id="schedule-student" className={controlClass} value={child?.id ?? ''} onChange={event => update({ childId: event.target.value })}>
+            <option value="" disabled>Choose {words.one}</option>{students.map(s => <option key={s.id} value={s.id}>{s.firstName} {s.lastName}</option>)}</select></Field>
           <Field id="schedule-course" label="Course"><select id="schedule-course" className={controlClass} value={courseId ?? ''} onChange={event => update({ courseId: event.target.value })}>
             <option value="" disabled>Choose a course</option>
             {own.size > 0 && <optgroup label="Your courses">{[...own].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</optgroup>}
@@ -98,7 +103,10 @@ export default function ParentSchedulePage() {
       </>}
       <div id="schedule-panel" ref={heading} role={original ? undefined : 'tabpanel'} aria-labelledby={original ? undefined : `schedule-${draft.kind}`} className="grid gap-4">
         {!own.size && !listed.size && !catalog.loading ? <EmptyState icon="search" title="No courses to book yet" action={<ActionButton onClick={() => navigate(parentEnrollPath({ from: PARENT_BOOKINGS_PATH }))}>Find a course</ActionButton>} />
-          : !child || !courseId ? <p className="text-sm text-on-surface-variant">Choose a student and course to see open times.</p>
+          : !child || !courseId ? <p className="text-sm text-on-surface-variant">Choose who is coming and a course to see open times.</p>
+            : draft.kind === 'weekly' && !catalog.data && !catalog.error ? <SkeletonRows label="Finding open times" />
+            : fullWeekly ? <EmptyState icon="event_busy" title="This course is full for weekly times" description={offering.slots.some(s => s.waitlist) ? 'Join the waitlist, or use One time to book a single Session.' : 'Use One time to book a single Session.'}
+              action={offering.slots.some(s => s.waitlist) ? <ActionButton onClick={() => navigate(parentEnrollPath({ instructorId: teacher!.id, offering: courseId, childId: child.id, from: PARENT_BOOKINGS_PATH }))}>Join waitlist</ActionButton> : undefined} />
             : weekly ? <WeeklyPicker draft={draft} childId={child.id} courseId={courseId} today={today} names={names}
               onPick={(pick, closed) => {
                 const picks = togglePick(draft.picks, pick, Boolean(original)), kept = picks.some(p => pickKey(p) === pickKey(pick))

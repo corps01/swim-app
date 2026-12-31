@@ -1,11 +1,14 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { useCallback, useMemo, useState, type FormEvent } from 'react'
 import { RoleFlowLayout } from '../../components/layout/RoleFlowLayout'
 import { useAuth } from '../../hooks/useAuth'
+import { useAppPath } from '../../hooks/useAppPath'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
 import { getChildPhotoUrl, updateChildForParent, updateChildPhoto } from '../../lib/api/children'
 import { ProfilePhotoEditor } from '../../components/account/ProfilePhotoEditor'
 import { formatSeasonRangeLabel, parentEnrollmentTimeLabel } from '../../lib/courseSchedule'
+import { parentBookingsPath } from '../../lib/familySchedule'
 import { normalizeDateOnlyString } from '../../lib/dateOnly'
 import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import {
@@ -76,7 +79,9 @@ function EnrollmentSummary({ enrollments }: { enrollments: SwimmerCourseEnrollme
 }
 
 export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwimmerPageProps) {
+  const words = useStudentWords()
   const { user } = useAuth()
+  const { navigate } = useAppPath()
   const { swimmers, loading, error: loadError, refresh } = useParentSwimmers(user?.id)
 
   const swimmer = useMemo(() => swimmers.find((row) => row.id === childId), [swimmers, childId])
@@ -173,7 +178,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
 
   if (loading && !swimmer) {
     return (
-      <RoleFlowLayout title="Edit student" onBack={onBack} onSignOut={onSignOut} variant="flow">
+      <RoleFlowLayout title={`Edit ${words.one}`} onBack={onBack} onSignOut={onSignOut} variant="flow">
         <SkeletonRows count={3} label="Loading profile…" />
       </RoleFlowLayout>
     )
@@ -181,9 +186,9 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
 
   if (!swimmer) {
     return (
-      <RoleFlowLayout title="Edit student" onBack={onBack} onSignOut={onSignOut} variant="flow">
+      <RoleFlowLayout title={`Edit ${words.one}`} onBack={onBack} onSignOut={onSignOut} variant="flow">
         {loadError ? <AlertMessage>{parentErrorMessage(loadError)}</AlertMessage>
-          : <p className="text-body-md text-on-surface-variant">Student not found on your account.</p>}
+          : <p className="text-body-md text-on-surface-variant">{words.One} not found on your account.</p>}
         {loadError ? <Button type="button" className="mt-4" onClick={() => void refresh()}>Try again</Button>
           : <Button type="button" className="mt-4" onClick={onBack}>Go back</Button>}
       </RoleFlowLayout>
@@ -193,7 +198,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
   const displayName = `${swimmer.firstName} ${swimmer.lastName}`
 
   return (
-    <RoleFlowLayout title="Edit student profile" onBack={requestBack} confirmNavigation={confirmNavigation} onSignOut={onSignOut} variant="flow">
+    <RoleFlowLayout title={`Edit ${words.one} profile`} onBack={requestBack} confirmNavigation={confirmNavigation} onSignOut={onSignOut} variant="flow">
       <div className="flex flex-col gap-4 pb-8">
         {dirty ? (
           <div className="flex items-center justify-between rounded-2xl bg-slate-100 px-3.5 py-3">
@@ -263,16 +268,19 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
               <div className="mt-2">
                 <EnrollmentSummary enrollments={swimmer.enrollments} />
               </div>
-              <p className="mt-1 text-body-sm text-on-surface-variant">
-                To change a course, contact your instructor.
-              </p>
+              {swimmer.enrollments.some((row) => row.status !== 'inactive' && row.courseId) ? (
+                <button type="button" className="min-h-11 text-left text-body-sm font-semibold text-action underline"
+                  onClick={() => confirmNavigation(() => navigate(parentBookingsPath({ view: 'courses', childId })))}>
+                  Change times or leave a course in My bookings
+                </button>
+              ) : null}
             </div>
           </section>
 
           <section className="flat-section flex flex-col gap-3">
             <h3 className="flex items-center gap-2 text-headline-sm text-on-surface">
               <MaterialIcon name="health_and_safety" size={22} className="text-tertiary" />
-            Additional notes
+              Health notes
             </h3>
             <label className="flex flex-col gap-1.5">
               <span className="text-label-md text-on-surface">Medical &amp; equipment notes</span>
@@ -302,7 +310,7 @@ export function EditSwimmerPage({ childId, onBack, onSaved, onSignOut }: EditSwi
                 Discard unsaved changes?
               </h4>
               <p className="mt-1 text-body-md text-slate-600">
-                Your edits to this student profile will be lost.
+                Your edits to this {words.one} profile will be lost.
               </p>
               <div className="mt-4 flex flex-col gap-2">
                 <Button

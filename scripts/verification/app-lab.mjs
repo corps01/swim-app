@@ -7,10 +7,14 @@
 //   app.functions['payment-refund'] = async ({ body, userId }) => ({ status: 200, body: {} })
 //   app.fail = ({ path, method }) => path.includes('/storage/') ? 503 : null    // injected failures
 //   app.errors, app.requests, await app.close()
+//   app.slow                                         // database functions that took over 1.5 seconds
+// Several browser suites at once: build once with `node scripts/verification/app-lab.mjs <folder>`, then set APP_DIST to
+// that folder. Each suite serves it with its own address, instead of running a dev server. Rebuild after changing src/.
 import http from 'node:http'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { lab } from './pg-lab.mjs'
 const { chromium } = createRequire(import.meta.url)('playwright-core')
 
@@ -30,13 +34,28 @@ function split(text) {
   }
   return part ? [...parts, part.trim()] : parts
 }
+const standIn = 'http://deepgoal-fixture.invalid'
+const settings = url => ({ SUPABASE_URL: url, SUPABASE_ANON_KEY: 'sb_publishable_fixture', ONESIGNAL_APP_ID: '', PUBLIC_APP_URL: '', PUBLIC_ANDROID_APP_URL: '', PUBLIC_IOS_APP_URL: '' })
+const mime = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2', json: 'application/json' }
+/** Serves a shared build, with this fixture's address in place of the stand-in. */
+function serveBuild(folder, api) {
+  const cache = new Map()
+  const server = http.createServer((req, res) => {
+    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname), file = join(folder, /\.\w+$/.test(path) && !path.includes('..') ? path : 'index.html')
+    if (!existsSync(file)) return res.writeHead(404).end()
+    if (!cache.has(file)) cache.set(file, /\.(js|html)$/.test(file) ? readFileSync(file, 'utf8').replaceAll(standIn, api) : readFileSync(file))
+    res.writeHead(200, { 'Content-Type': mime[file.split('.').pop()] ?? 'application/octet-stream' }).end(cache.get(file))
+  })
+  return new Promise(done => server.listen(0, '127.0.0.1', () => done({ httpServer: server, close: () => new Promise(end => { server.closeAllConnections(); server.close(end) }) })))
+}
 const problem = (code, message) => Object.assign(new Error(message), { code })
 
-export async function appLab({ build = false } = {}) {
+/** `dev` is for suites that import or replace source files. */
+export async function appLab({ build = false, dev = false } = {}) {
   const world = await lab(), { rows } = world
   const connection = await world.connect()
   const errors = [], requests = [], files = new Map()
-  const app = { world, errors, requests, files, functions: {}, fail: null, offline: false }
+  const app = { world, errors, requests, files, functions: {}, fail: null, offline: false, slow: [] }
 
   const columns = {}, procedures = {}
   for (const c of await rows(`select c.relname t,a.attname c,format_type(a.atttypid,a.atttypmod) type from pg_attribute a join pg_class c on c.oid=a.attrelid
@@ -229,31 +248,35 @@ export async function appLab({ build = false } = {}) {
   const api = http.createServer(async (req, res) => {
     const chunks = []
     for await (const chunk of req) chunks.push(chunk)
+    const began = performance.now()
+    res.once('finish', () => { const took = Math.round(performance.now() - began); if (took > 1500 && req.url.includes('/rpc/')) app.slow.push(`${req.url.split('/rpc/')[1].split('?')[0]} ${took}ms`) })
     await handle(req, res, new URL(req.url, 'http://fixture'), Buffer.concat(chunks)).catch(error => { errors.push(`fixture ${error.stack}`); res.destroy() })
   })
   await new Promise(done => api.listen(0, '127.0.0.1', done))
   app.api = `http://127.0.0.1:${api.address().port}`
 
   // The working copy of the client, pointed at this fixture. Nothing here reads the real project settings.
-  Object.assign(process.env, { SUPABASE_URL: app.api, SUPABASE_ANON_KEY: 'sb_publishable_fixture', ONESIGNAL_APP_ID: '', PUBLIC_APP_URL: '', PUBLIC_ANDROID_APP_URL: '', PUBLIC_IOS_APP_URL: '' })
+  Object.assign(process.env, settings(app.api))
   const vite = await import('vite'), cacheDir = mkdtempSync(join(process.env.DEEPGOAL_LAB, 'vite-'))
   let site
-  if (build) {
+  if (process.env.APP_DIST && !dev) site = await serveBuild(process.env.APP_DIST, app.api)
+  else if (build) {
     await vite.build({ logLevel: 'error', cacheDir, build: { outDir: join(cacheDir, 'dist'), emptyOutDir: true } })
     site = await vite.preview({ logLevel: 'error', build: { outDir: join(cacheDir, 'dist') }, preview: { host: '127.0.0.1', port: 0, strictPort: false } })
   } else site = await (await vite.createServer({ logLevel: 'error', cacheDir, server: { host: '127.0.0.1', port: 0, hmr: false, ws: false, watch: null } })).listen()
   app.url = `http://127.0.0.1:${site.httpServer.address().port}`
 
   const browser = await chromium.launch({ executablePath: process.env.SPLASHPASS_BROWSER_EXECUTABLE ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true })
+  app.context = ({ width = 390, height = 844, touch = width < 768 } = {}) => browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' })
   /** Open a signed-in page (null for a visitor). Page errors are added to app.errors. */
   app.open = async (userId, path, { width = 390, height = 844, touch = width < 768, context } = {}) => {
-    const ctx = context ?? await browser.newContext({ viewport: { width, height }, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' })
+    const ctx = context ?? await app.context({ width, height, touch })
     if (!context) {
       await ctx.route(url => !['127.0.0.1', 'localhost'].includes(url.hostname) && !/^(data|blob):/.test(url.protocol), route => route.abort())
       if (userId) await app.signIn(ctx, userId)
     }
     const page = await ctx.newPage()
-    page.on('pageerror', error => errors.push(`page ${error.message.slice(0, 300)}`))
+    page.on('pageerror', error => errors.push(`page ${page.url().replace(app.url, '')} ${error.message.slice(0, 300)} ${(error.stack ?? '').split('\n').slice(1, 3).join(' ').slice(0, 300)}`))
     page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|ERR_|WebSocket|websocket|Vite server/.test(m.text())) errors.push(`console ${m.text().slice(0, 300)}`) })
     await page.goto(app.url + path)
     await app.settle(page)
@@ -264,7 +287,12 @@ export async function appLab({ build = false } = {}) {
     const value = JSON.stringify(session(await account(userId), seconds))
     await ctx.addInitScript(({ value }) => { if (!sessionStorage.getItem('fixture-signed-in')) { localStorage.setItem('sb-127-auth-token', value); sessionStorage.setItem('fixture-signed-in', '1') } }, { value })
   }
-  app.settle = async page => { await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(250) }
+  // A busy computer can still show the loading screen when the network is quiet, so wait for that to go too.
+  app.settle = async page => {
+    await page.waitForLoadState('networkidle').catch(() => {})
+    await page.waitForFunction(() => !document.querySelector('.loading-brand, main [aria-busy="true"]'), null, { timeout: 12000 }).catch(() => {})
+    await page.waitForLoadState('networkidle').catch(() => {}); await page.waitForTimeout(250)
+  }
   /** Layout problems worth failing on: sideways scrolling and small touch targets. */
   app.layout = page => page.evaluate(() => ({
     overflow: document.documentElement.scrollWidth - innerWidth,
@@ -280,4 +308,10 @@ export async function appLab({ build = false } = {}) {
     rmSync(cacheDir, { recursive: true, force: true })
   }
   return app
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  Object.assign(process.env, settings(standIn))
+  await (await import('vite')).build({ logLevel: 'error', build: { outDir: process.argv[2], emptyOutDir: true } })
+  console.log(`Built into ${process.argv[2]}`)
 }

@@ -34,8 +34,8 @@ export function CoursePaymentWorkspace({ instructorId, rows, navigate }: { instr
             {c.payment_terms_notes && <p className="mt-1 whitespace-pre-line text-sm text-slate-600">{c.payment_terms_notes}</p>}
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 md:flex-col md:items-end">
-            <p><strong className="text-lg font-bold tabular-nums">{money(c.price,c.currency)}</strong> <span className="text-sm text-slate-600">/ Session</span></p>
-            <Button className="whitespace-normal" variant="secondary" onClick={()=>navigate(instructorEditCoursePath(c.id,{from:'payments'}))}>Edit pricing &amp; schedule</Button>
+            <p><strong className="text-lg font-bold tabular-nums">{money(c.price,c.currency)}</strong> <span className="text-sm text-slate-600">per Session</span></p>
+            <Button className="whitespace-normal" variant="secondary" onClick={()=>navigate(instructorEditCoursePath(c.id,{from:'payments',tab:'payment'}))}>Edit course price</Button>
           </div>
         </article>
       })}

@@ -9,11 +9,13 @@ interface BreadcrumbContext {
   pathname: string
   search: string
   instructor: boolean
+  /** The business's word for one student, capitalized. */
+  studentLabel: string
   activeSection?: BreadcrumbLink
 }
 
 /** Build the path from the workspace hierarchy so shared links have the same trail. */
-export function appBreadcrumbParents({ pathname, search, instructor, activeSection }: BreadcrumbContext): BreadcrumbLink[] {
+export function appBreadcrumbParents({ pathname, search, instructor, studentLabel, activeSection }: BreadcrumbContext): BreadcrumbLink[] {
   const path = pathname.replace(/\/$/, '') || '/'
   const query = new URLSearchParams(search)
   const account = { label: 'Account', href: instructor ? paths.INSTRUCTOR_ACCOUNT_PATH : paths.PARENT_ACCOUNT_PATH }
@@ -30,7 +32,7 @@ export function appBreadcrumbParents({ pathname, search, instructor, activeSecti
 
   const billing = paths.matchBillingEnrollmentPath(path, instructor)
   if (billing && billing.view !== 'pricing') {
-    return [...root, { label: 'Student pricing & payments', href: paths.billingEnrollmentPath(billing.id, instructor) }]
+    return [...root, { label: `${studentLabel} pricing & payments`, href: paths.billingEnrollmentPath(billing.id, instructor) }]
   }
 
   if (!instructor) {
@@ -42,7 +44,7 @@ export function appBreadcrumbParents({ pathname, search, instructor, activeSecti
     }
     if (route.kind === 'swimmerCourse' || route.kind === 'enroll') return [courseSection]
     if (route.kind === 'edit' || route.kind === 'documents' || route.kind === 'activity' || route.kind === 'waiver' || route.kind === 'questionnaire' || route.kind === 'buds') {
-      return [...root, { label: 'Student details', href: paths.parentSwimmerPath(route.childId) }]
+      return [...root, { label: `${studentLabel} details`, href: paths.parentSwimmerPath(route.childId) }]
     }
     return root
   }
@@ -58,7 +60,6 @@ export function appBreadcrumbParents({ pathname, search, instructor, activeSecti
   if (messages && messages !== 'history') return [...root, { label: 'Messages', href: paths.INSTRUCTOR_MESSAGES_PATH }]
   const policyCourse = paths.matchInstructorCoursePolicyPath(path)
   if (policyCourse) return [courseSection, { label: 'Course details', href: paths.instructorCourseDetailPath(policyCourse, { from: 'courses' }) }]
-  if (path === paths.INSTRUCTOR_PROGRESS_QUEUE_PATH) return [...root, { label: 'Log progress', href: paths.INSTRUCTOR_PROGRESS_LOG_PATH }]
 
   const courseDetail = paths.matchInstructorCourseDetailPath(path)
   if (courseDetail) return [courseSection]
@@ -81,7 +82,7 @@ export function appBreadcrumbParents({ pathname, search, instructor, activeSecti
     const target = path === paths.INSTRUCTOR_PROGRESS_LOG_PATH ? paths.instructorProgressLogReturnPath(search) : paths.submissionBackPath(search)
     const parentPath = target.split('?')[0]
     if (paths.matchInstructorDeckPath(parentPath)) return [...root, { label: 'Session roster', href: target }]
-    if (paths.matchInstructorSwimmerPath(parentPath)) return [...root, { label: 'Student details', href: target }]
+    if (paths.matchInstructorSwimmerPath(parentPath)) return [...root, { label: `${studentLabel} details`, href: target }]
     if (paths.matchInstructorCourseDetailPath(parentPath)) return [courseSection, { label: 'Course forms', href: target }]
   }
 

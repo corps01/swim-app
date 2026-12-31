@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { useSessionEnded } from '../../hooks/useSessionEnded'
 import type { InstructorSession } from '../../lib/api/schedule'
 import { setSessionComplete, type SessionCompletion } from '../../lib/api/sessionCompletion'
@@ -7,9 +8,9 @@ import { formatAppError } from '../../lib/errors'
 import { AlertMessage, Field, Input, MaterialIcon, StatusBadge } from '../ui'
 import { ActionButton } from '../ui/ActionButton'
 
-const names = (list: string[]) => list.length > 3 ? `${list.length} students` : list.join(', ')
-
 function MissingRecords({ missing }: { missing: SessionCompletion['missing'] }) {
+  const words = useStudentWords()
+  const names = (list: string[]) => list.length > 3 ? words.count(list.length) : list.join(', ')
   const lines = [['Attendance not marked', missing.attendance], ['Daily check-in missing', missing.buds], ['No progress note', missing.progress]] as const
   const shown = lines.filter(([, list]) => list.length)
   return shown.length ? <ul aria-label="Missing records" className="space-y-1 text-sm text-slate-700">

@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { CheckboxField } from '../../components/ui/CheckboxField'
 import { TextArea } from '../../components/ui/TextArea'
 import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
@@ -6,23 +7,31 @@ import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { AlertMessage, Button, Input, StatusBadge } from '../../components/ui'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
-import { fetchInstructorCourses } from '../../lib/api/courses'
+import { fetchInstructorCourses, type InstructorCourse } from '../../lib/api/courses'
 import { fetchPublicPageSettings, savePublicPageSettings, type PublicPageSettings } from '../../lib/api/publicInstructor'
-import { INSTRUCTOR_OPENINGS_PATH, BUSINESS_SETTINGS_PATH, publicInstructorPath } from '../../lib/appNavigation'
+import { INSTRUCTOR_OPENINGS_PATH, BUSINESS_SETTINGS_PATH, instructorCourseDetailPath, publicInstructorPath } from '../../lib/appNavigation'
 import { publicAppOrigin } from '../../lib/env'
+import { DiscardChangesPrompt } from '../../components/instructor/DiscardChangesPrompt'
+import { useUnsavedWarning } from '../../components/instructor/useUnsavedWarning'
 import { formatAppError } from '../../lib/errors'
-import type { SwimCourse } from '../../types/course'
 
 export function InstructorPublicPageSettings() {
+  const words = useStudentWords()
   const { user } = useAuth()
   const { navigate, goBack } = useAppPath()
   const [settings, setSettings] = useState<PublicPageSettings | null>(null)
-  const [courses, setCourses] = useState<SwimCourse[]>([])
+  const [courses, setCourses] = useState<InstructorCourse[]>([])
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState(false)
   const [published, setPublished] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const [baseline, setBaseline] = useState('')
+  const [leave, setLeave] = useState<{ proceed: () => void }>()
+  const dirty = settings !== null && JSON.stringify(settings) !== baseline
+  useUnsavedWarning(dirty)
+  const guard = (proceed: () => void) => { if (dirty) setLeave({ proceed }); else proceed() }
+  const hidden = courses.filter(course => !course.is_public && settings?.courses.some(row => row.courseId === course.id))
   useEffect(() => {
     if (!user?.id) return
     let cancelled = false
@@ -30,6 +39,7 @@ export function InstructorPublicPageSettings() {
       .then(([page, rows]) => {
         if (cancelled) return
         setSettings(page)
+        setBaseline(JSON.stringify(page))
         setPublished(page.published)
         setCourses(rows)
       }).catch(err => { if (!cancelled) setError(formatAppError(err)) })
@@ -45,7 +55,11 @@ export function InstructorPublicPageSettings() {
     try {
       await savePublicPageSettings(settings)
       setPublished(settings.published)
-      setNotice(settings.published ? 'Your public page is live. Share the link below.' : 'Saved. Your page is private.')
+      setBaseline(JSON.stringify(settings))
+      setLeave(undefined)
+      setNotice(!settings.published ? 'Saved. Your page is private.'
+        : hidden.length ? `Your page is live, but families can’t see ${hidden.length === 1 ? hidden[0].name : `${hidden.length} of its courses`} yet. Open the course below and turn on Public booking.`
+          : 'Your public page is live. Share the link below.')
     } catch (err) { setError(formatAppError(err)) }
     finally { setSaving(false) }
   }
@@ -64,14 +78,16 @@ export function InstructorPublicPageSettings() {
       onNavigate={navigate}
       instructorName={user?.fullName ?? 'Instructor'}
       screenTitle="Public instructor page"
-      onBack={() => goBack(BUSINESS_SETTINGS_PATH)}
+      onBack={() => guard(() => goBack(BUSINESS_SETTINGS_PATH))}
+      confirmNavigation={guard}
     >
       <div className="flex flex-col gap-4 px-margin-screen pb-10 pt-5">
+        {leave && <DiscardChangesPrompt description="Your public page changes have not been saved." onKeep={() => setLeave(undefined)} onDiscard={leave.proceed} />}
         <div className="flat-section">
           <StatusBadge tone={published ? 'positive' : 'neutral'}>{published ? 'Published' : 'Private'}</StatusBadge>
           <p className="mt-2 text-sm text-slate-600">Let families explore your sessions before creating an account. Choose the courses and details you want to share.</p>
         </div>
-        <Button variant="secondary" onClick={() => navigate(INSTRUCTOR_OPENINGS_PATH)}>Share waitlist and review openings</Button>
+        <Button variant="secondary" onClick={() => guard(() => navigate(INSTRUCTOR_OPENINGS_PATH))}>Share waitlist and review openings</Button>
         {error && <AlertMessage>{error}</AlertMessage>}
         {!settings && !error && <SkeletonRows count={3} label="Loading your page settings…" />}
         {!settings && error && <Button onClick={() => { setError(null); setAttempt(attempt + 1) }}>Try again</Button>}
@@ -81,7 +97,7 @@ export function InstructorPublicPageSettings() {
             <section className="flat-section flex flex-col gap-4">
               <h2 className="text-lg font-bold">Instructor profile</h2>
               <p className="text-sm text-slate-600">Your name appears as {user?.fullName}.</p>
-              <Input label="Headline" value={settings.headline} maxLength={120} placeholder="Courses for confident, happy students"
+              <Input label="Headline" value={settings.headline} maxLength={120} placeholder={`Courses for confident, happy ${words.many}`}
                 onChange={event => setSettings({ ...settings, headline: event.target.value })} />
               <TextArea label="About you" rows={5} maxLength={3000} value={settings.bio}
                   placeholder="Tell families about your experience, teaching approach and the ages you teach."
@@ -98,6 +114,10 @@ export function InstructorPublicPageSettings() {
                       courses: checked ? [...settings.courses, { courseId: course.id, description: '' }]
                         : settings.courses.filter(row => row.courseId !== course.id),
                     })}>{course.name}</CheckboxField>
+                  {hidden.includes(course) && <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600">
+                    <span>Hidden until you turn on Public booking.</span>
+                    <Button size="sm" variant="secondary" aria-label={`Open ${course.name}`} onClick={() => guard(() => navigate(instructorCourseDetailPath(course.id, { from: 'courses' })))}>Open course</Button>
+                  </div>}
                   {selected && <TextArea label="Course details" className="mt-2" rows={3} maxLength={3000} value={selected.description}
                       placeholder="Ages, skill level, session goals and what to bring."
                       onChange={event => setSettings({ ...settings, courses: settings.courses.map(row => row.courseId === course.id

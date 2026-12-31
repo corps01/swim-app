@@ -20,12 +20,12 @@ export interface Notice {
   ids?: string[]
   metadata: {
     rule_id?: string; start?: string; opening?: string; child_id?: string; class_id?: string; submission_id?: string; enrollment_id?: string
-    template_id?: string; delivery?: string; date?: string; mark?: string; request?: string; session?: { date: string; start: string }
+    template_id?: string; delivery?: string; date?: string; mark?: string; request?: string; booking?: string; session?: { date: string; start: string }
   }
 }
 
 /** These open the exact Session, request or billing item. */
-const linkedNotices = new Set(['schedule_requested', 'schedule_declined', 'session_reminder', 'entry_ready', 'weekly_time_changed', 'instructor_opening', 'session_booked', 'session_moved', 'session_changed', 'session_restored',
+const linkedNotices = new Set(['request', 'accepted', 'closed', 'schedule_requested', 'schedule_declined', 'session_reminder', 'entry_ready', 'weekly_time_changed', 'instructor_opening', 'session_booked', 'session_moved', 'session_changed', 'session_restored',
   'booking_session_cancelled', 'no_show', 'no_show_corrected', 'billing_review', 'announcement'])
 
 export function destination(item: Notice, role: Role) {
@@ -93,12 +93,17 @@ export async function fetchInbox(userId: string, pageRole: Role, filter: Filter,
     unread,
   ])
   if (page.error || count.error) throw new Error(formatAppError(page.error || count.error))
-  const rows = ((page.data ?? []) as Notice[]).map(item => {
+  const found = (page.data ?? []) as Notice[]
+  // Families with several students need to know which one a notice is about. Without names the notices still show.
+  const students = pageRole === 'parent' ? [...new Set(found.flatMap(item => item.metadata?.delivery === 'in_app' ? item.metadata.child_id ?? [] : []))] : []
+  const { data: children } = students.length ? await db.from('children').select('id,first_name').in('id', students) : { data: null }
+  const names = new Map((children ?? []).map(child => [child.id, child.first_name]))
+  const rows = found.map(item => {
     if (item.metadata?.delivery !== 'in_app') return item
     const spec = resolveEvent(item.type, pageRole)
     if (!spec) return item
-    const context = [item.body, item.metadata.date && formatDateOnlyForDisplay(item.metadata.date), item.metadata.mark?.replaceAll('_', ' '), item.metadata.opening].filter(Boolean).join(' · ')
-    return { ...item, title: spec.title, body: [context, spec.body].filter(Boolean).join(' — ') }
+    const context = [names.get(item.metadata.child_id), item.body, item.metadata.date && formatDateOnlyForDisplay(item.metadata.date), item.metadata.mark?.replaceAll('_', ' '), item.metadata.opening].filter(Boolean).join(' · ')
+    return { ...item, title: spec.title, body: [context, spec.body].filter(Boolean).join('. ') }
   })
   return { rows: foldRepeats(rows.slice(0, limit)), more: rows.length > limit, unread: count.count ?? 0 }
 }
@@ -110,4 +115,11 @@ export async function markRead(userId: string, id?: string | string[]) {
   const { error } = await query
   if (error) throw new Error(formatAppError(error))
   window.dispatchEvent(new Event('inbox-updated'))
+}
+
+/** How many requests the Requests screen lists under To review. */
+export async function fetchRequestCount(): Promise<number> {
+  const { data, error } = await getSupabaseClient().rpc('count_instructor_requests')
+  if (error || typeof data !== 'number') throw new Error(error ? formatAppError(error) : 'Request count unavailable')
+  return data
 }

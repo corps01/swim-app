@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ChangeSummary } from '../../components/instructor/calendar/ChangeSummary'
 import { SessionDateChangeDialog } from '../../components/instructor/calendar/SessionDateChangeDialog'
@@ -33,7 +34,6 @@ interface Done { title: string; detail: string; date?: string; roster?: string }
 interface ScreenProps { params: URLSearchParams; courses: InstructorCourse[]; set: (patch: Patch) => void; acted: boolean; onDone: (done: Done) => void; onCancel: () => void }
 
 const listNames = (names: string[]) => names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
-const students = (n: number) => `${n} ${n === 1 ? 'student' : 'students'}`
 const lineClass = 'flex items-start gap-2 text-sm text-slate-700'
 
 function Retry({ error, onRetry }: { error: string; onRetry: () => void }) {
@@ -65,6 +65,7 @@ function Review({ focus, summary, facts, problems, warning, note, confirm, keep 
 
 // ---------------------------------------------------------------- the whole Session
 function MoveSession({ params, set, acted, onDone, onCancel, session }: ScreenProps & { session: InstructorSession }) {
+  const words = useStudentWords()
   const { user } = useAuth(), { navigate } = useAppPath(), id = useId()
   const key: SessionKey = { classId: session.class_id, baseDate: session.base_date, baseStart: session.base_start }
   const to = { date: params.get('toDate') ?? '', start: params.get('toStart') ?? '', place: params.get('toLocationId') ?? '' }
@@ -104,7 +105,7 @@ function MoveSession({ params, set, acted, onDone, onCancel, session }: ScreenPr
 
   return <>
     {movable ? <form className="grid gap-4" onSubmit={event => { event.preventDefault(); if (same) return; setRefused(null); setError(''); set({ toDate: date, toStart: start, toLocationId: place || undefined }) }}>
-      <p className="text-sm text-slate-700">{names.length ? `Moves this one Session for everyone in it: ${listNames(names)}.` : 'Moves this one Session. No students are booked.'} Other weeks stay the same.</p>
+      <p className="text-sm text-slate-700">{names.length ? `Moves this one Session for everyone in it: ${listNames(names)}.` : `Moves this one Session. No ${words.many} are booked.`} Other weeks stay the same.</p>
       <div className="grid gap-4 sm:grid-cols-3">
         <Input id={`${id}-date`} type="date" label="New date" min={today} required value={date} onChange={event => setDate(event.target.value)}/>
         <Input id={`${id}-time`} type="time" label={`New start time (${zoneLabel(session.timezone, session.starts_at)})`} step={60} required value={start} onChange={event => setStart(event.target.value.slice(0, 5))}/>
@@ -118,14 +119,14 @@ function MoveSession({ params, set, acted, onDone, onCancel, session }: ScreenPr
     {movable && ready && !edited && (preview.error ? <Retry error={preview.error} onRetry={() => preview.invalidate(k => k === previewKey)}/> : !result ? <SkeletonRows label="Checking the move" count={2}/> : <Review key={previewKey} focus={acted}
       summary={<ChangeSummary before={result.before} after={result.after}/>}
       facts={[
-        { icon: 'groups', text: result.students.length ? `${students(result.students.length)} affected: ${listNames(result.students.map(s => s.name))}` : 'No students are affected.' },
+        { icon: 'groups', text: result.students.length ? `${words.count(result.students.length)} affected: ${listNames(result.students.map(s => s.name))}` : `No ${words.many} are affected.` },
         ...(result.capacity == null ? [] : [{ icon: 'event_seat', text: `${result.students.length} of ${result.capacity} places used` }]),
         ...(result.students.length ? [{ icon: 'notifications', text: 'Their families get a notice with the new time and location.' }] : []),
       ]}
       warning={result.warnings.length ? `You already teach ${listNames(result.warnings.map(w => w.course))} at that time.` : undefined}
       problems={result.problems.map(p => p.student ? p.reason === 'overlap' ? `${p.student} has ${p.course ?? 'another Session'} at that time.` : `${p.student} already has a ${session.course} Session that day.` : problemText(p.reason))}
       note={<Input id={`${id}-note`} label="Note for families (optional)" maxLength={500} value={note} disabled={busy} onChange={event => setNote(event.target.value)}/>}
-      confirm={result.students.length ? `Move Session for ${students(result.students.length)}` : 'Move this Session'} busy={busy} error={error} onConfirm={() => void confirm()} onCancel={onCancel}/>)}
+      confirm={result.students.length ? `Move Session for ${words.count(result.students.length)}` : 'Move this Session'} busy={busy} error={error} onConfirm={() => void confirm()} onCancel={onCancel}/>)}
     <SectionCard title={`Every ${session.course} Session on ${sessionDateLabel(session.date)}`} icon="event_busy">
       <ActionButton variant="secondary" disabled={dayBusy} onClick={() => void openDay()}>{dayBusy ? 'Opening…' : session.cancelled ? 'Edit or restore the day' : 'Cancel the day or change its hours'}</ActionButton>
       {dayError && <AlertMessage className="mt-2">{dayError}</AlertMessage>}
@@ -138,6 +139,7 @@ function MoveSession({ params, set, acted, onDone, onCancel, session }: ScreenPr
 interface StudentPreview extends SchedulePreview { room?: { capacity: number | null; booked: number; open: number | null } }
 
 function StudentChange({ params, courses, set, acted, onDone, onCancel, session }: ScreenProps & { session: InstructorSession | null }) {
+  const words = useStudentWords()
   const { navigate } = useAppPath(), id = useId(), moving = Boolean(session)
   const roster = useInstructorSwimmers(undefined, !moving)
   const people = session ? session.students.map(s => ({ id: s.id, name: `${s.first_name} ${s.last_name}`.trim() }))
@@ -203,18 +205,18 @@ function StudentChange({ params, courses, set, acted, onDone, onCancel, session 
     } catch (err) { setError(formatAppError(err)) } finally { setBusy(false) }
   }
 
-  if (!moving && roster.loading) return <SkeletonCards label="Loading students" count={1}/>
+  if (!moving && roster.loading) return <SkeletonCards label={`Loading ${words.many}`} count={1}/>
   if (!moving && roster.error) return <Retry error={roster.error} onRetry={() => void roster.refresh()}/>
-  if (!people.length) return <EmptyState icon="groups" title={moving ? 'No students in this Session' : 'No linked students'} description={moving ? undefined : 'Families join with a Course code. Then you can book for their students here.'}/>
-  if (!course) return <EmptyState icon="menu_book" title="No open Courses" description="Open a Course for enrollment to book a student."/>
+  if (!people.length) return <EmptyState icon="groups" title={moving ? `No ${words.many} in this Session` : `No linked ${words.many}`} description={moving ? undefined : `Families join with a Course code. Then you can book for their ${words.many} here.`}/>
+  if (!course) return <EmptyState icon="menu_book" title="No open Courses" description={`Open a Course for enrollment to book ${words.many}.`}/>
 
   const block = scope === 'block' && result, bad = result ? result.problems.map(p => ({ ...p, when: result.items[p.item]?.after })) : []
   const badDates = bad.flatMap(p => p.when && 'base_date' in p.when ? [p.when.base_date] : [])
   const others = session ? session.students.filter(s => s.id !== childId).map(s => s.first_name) : []
   return <>
     <div className="grid gap-4 sm:grid-cols-2">
-      <Field id={`${id}-student`} label="Student"><select id={`${id}-student`} value={childId} onChange={event => choose({ childId: event.target.value || undefined })} className={controlClass}>
-        {!childId && <option value="">Choose a student</option>}{people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+      <Field id={`${id}-student`} label={words.One}><select id={`${id}-student`} value={childId} onChange={event => choose({ childId: event.target.value || undefined })} className={controlClass}>
+        {!childId && <option value="">Choose {words.one}</option>}{people.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
       </select></Field>
       <Field id={`${id}-course`} label={moving ? 'Move to' : 'Course'}><select id={`${id}-course`} value={course.id} onChange={event => choose({ ...cleared, toCourseId: event.target.value })} className={controlClass}>
         {open.map(c => <option key={c.id} value={c.id}>{c.name}{c.location ? ` · ${c.location}` : ''}</option>)}
@@ -228,7 +230,7 @@ function StudentChange({ params, courses, set, acted, onDone, onCancel, session 
       {weekly.error && moving && <p className="mt-2 text-sm text-slate-600">The weekly time could not load, so only this Session can move. <button type="button" className="min-h-11 font-semibold text-action underline" onClick={() => weekly.invalidate(() => true)}>Try again</button></p>}
     </fieldset>}
     {!childId ? null : whole ? <EmptyState icon="groups" title="Everyone attends the whole Session" description={`Enroll ${first} in ${course.name} to attend every week.`}
-      action={<ActionButton onClick={() => navigate(instructorCourseDetailPath(course.id, { tab: 'roster', from: 'courses' }))}>Open Course students</ActionButton>}/> : <>
+      action={<ActionButton onClick={() => navigate(instructorCourseDetailPath(course.id, { tab: 'roster', from: 'courses' }))}>Open Course {words.many}</ActionButton>}/> : <>
       {scope === 'block' && <div className="grid gap-4 sm:grid-cols-2">
         <Input id={`${id}-from`} type="date" label="From" min={today} value={from} onChange={event => { if (event.target.value >= today) choose({ from: event.target.value, skip: undefined }) }}/>
         <Input id={`${id}-until`} type="date" label="Until" min={from} value={until} onChange={event => { if (event.target.value >= from) choose({ until: event.target.value, skip: undefined }) }}/>
@@ -261,6 +263,7 @@ function StudentChange({ params, courses, set, acted, onDone, onCancel, session 
 }
 
 export default function InstructorScheduleChangePage() {
+  const words = useStudentWords()
   const { user } = useAuth(), { search, navigate, replace, goBack } = useAppPath()
   const params = new URLSearchParams(search), modeParam = params.get('mode'), mode = modeParam === 'book' || modeParam === 'student' ? modeParam : 'session'
   const courseId = `${params.get('courseId') ?? ''}`, baseDate = `${params.get('session') ?? ''}`, baseStart = `${params.get('start') ?? ''}`
@@ -289,7 +292,7 @@ export default function InstructorScheduleChangePage() {
   const screen: ScreenProps = { params, courses: courses.data ?? [], set, acted, onDone: setDone, onCancel: cancel }
   const missing = mode !== 'book' && !sessionKey, loading = courses.loading || (!missing && mode !== 'book' && current.loading), error = courses.error ?? current.error
 
-  return <InstructorShell activeTab="agenda" onNavigate={navigate} instructorName={user?.fullName ?? 'Instructor'} screenTitle={mode === 'book' ? 'Book a student' : 'Move a Session'} onBack={cancel}>
+  return <InstructorShell activeTab="agenda" onNavigate={navigate} instructorName={user?.fullName ?? 'Instructor'} screenTitle={mode === 'book' ? `Book ${words.one}` : 'Move a Session'} onBack={cancel}>
     <div className="flex flex-col gap-5 px-margin-screen pb-10 pt-5">
       {done ? <section role="status" className="grid justify-items-start gap-3 rounded-2xl bg-surface-container-low p-card-padding">
         <h2 ref={doneHeading} tabIndex={-1} className="flex items-center gap-2 text-lg font-bold text-slate-900 outline-none"><MaterialIcon name="check_circle" size={24} className="text-emerald-700"/>{done.title}</h2>
@@ -304,7 +307,7 @@ export default function InstructorScheduleChangePage() {
                 <p className="text-sm text-slate-700">{sessionDateLabel(session.date)} · {clockLabel(session.start)} to {clockLabel(session.end)} {zoneLabel(session.timezone, session.starts_at)} · {session.place || 'Location not set'}</p>
               </div>
               {session.students.length > 0 && !session.cancelled && Date.parse(session.starts_at) > now && <WorkspaceTabs id="change-scope" label="Who moves" active={mode} className="grid-cols-2 sm:max-w-md"
-                items={[{ id: 'session', label: 'Whole Session', icon: 'groups' }, { id: 'student', label: 'One student', icon: 'person' }]}
+                items={[{ id: 'session', label: 'Whole Session', icon: 'groups' }, { id: 'student', label: `One ${words.one}`, icon: 'person' }]}
                 onSelect={next => set({ mode: next, toDate: undefined, toStart: undefined, toCourseId: undefined, toLocationId: undefined, scope: undefined, day: undefined, from: undefined })}/>}
               <div id="change-scope-panel" className="grid gap-5">
                 {mode === 'student' && !session.cancelled && Date.parse(session.starts_at) > now ? <StudentChange {...screen} session={session}/> : <MoveSession key={sessionKey} {...screen} session={session}/>}

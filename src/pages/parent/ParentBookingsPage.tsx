@@ -1,9 +1,13 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { useEffect, useRef, useState } from 'react'
 import { ParentShell } from '../../components/navigation/ParentShell'
+import { OpenBookingCards } from '../../components/parent/OpenBookingCards'
+import { useOpenRequests } from '../../components/parent/openRequests'
+import { BookingRow } from '../../components/parent/schedule/BookingRow'
 import { OutcomeRow } from '../../components/parent/schedule/OutcomeRow'
 import { RequestCard } from '../../components/parent/schedule/RequestCard'
 import { SessionList } from '../../components/parent/schedule/SessionList'
-import { AlertMessage, EmptyState, Field, MaterialIcon, SectionCard, StatusBadge } from '../../components/ui'
+import { AlertMessage, EmptyState, Field, MaterialIcon, SectionCard } from '../../components/ui'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
 import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { WorkspaceTabs } from '../../components/ui/WorkspaceTabs'
@@ -11,15 +15,15 @@ import { controlClass } from '../../components/ui/styles'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
 import { useLoaded } from '../../hooks/useLoaded'
-import { fetchOpenBookings, watchBookings } from '../../lib/api/bookingRequests'
+import { fetchClosedBookings, fetchOpenBookings, watchBookings } from '../../lib/api/bookingRequests'
 import { cancelCourseBooking, fetchMyCourseBookings, type ParentCourseBooking } from '../../lib/api/courseWaitlist'
 import { fetchFamilySessions, fetchMyScheduleRequests, fetchSessionOutcomes } from '../../lib/api/schedule'
 import { fetchParentSwimmers } from '../../lib/api/swimmers'
-import { bookingPaymentPath, PARENT_BOOKINGS_PATH, PARENT_COURSES_PATH, PARENT_PAYMENTS_PATH, PARENT_WAITLIST_PATH, parentEnrollPath, parentSchedulePath, parentSwimmerCoursePath } from '../../lib/appNavigation'
+import { PARENT_BOOKINGS_PATH, PARENT_COURSES_PATH, PARENT_PAYMENTS_PATH, PARENT_WAITLIST_PATH, parentEnrollPath, parentSchedulePath, parentSwimmerCoursePath } from '../../lib/appNavigation'
 import { parentEnrollmentTimeLabel, tidyScheduleDays } from '../../lib/courseSchedule'
 import { parentBookingsPath, parseBookings, scheduleError, type BookingsView } from '../../lib/familySchedule'
 import { shiftCalendarDate } from '../../lib/instructorCalendar'
-import { clockLabel, instantLabel, weekdayLabel } from '../../lib/scheduleText'
+import { instantLabel } from '../../lib/scheduleText'
 import { formatDeviceCalendarDateKey } from '../../lib/timeZone/calendar'
 import { refreshSessionAlarms } from '../../services/sessionAlarmSchedule'
 
@@ -31,6 +35,7 @@ function LoadError({ error, retry }: { error: unknown; retry: () => void }) {
 }
 
 export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) => void }) {
+  const words = useStudentWords()
   const { user } = useAuth()
   const { goBack, search, replace } = useAppPath()
   const query = parseBookings(search), { view, childId, courseId, weeks } = query
@@ -39,13 +44,19 @@ export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) 
   const students = useLoaded(id, () => fetchParentSwimmers(id!))
   const sessions = useLoaded(on('upcoming') && [id, today, weeks].join(), () => fetchFamilySessions(shiftCalendarDate(today, -1), until), true)
   const requests = useLoaded(on('requests'), async () => {
-    const [changes, bookings] = await Promise.all([fetchMyScheduleRequests(), fetchOpenBookings(id!)])
-    return { changes, bookings }
+    const [changes, bookings, closed] = await Promise.all([fetchMyScheduleRequests(), fetchOpenBookings(id!), fetchClosedBookings(id!)])
+    return { changes, bookings, closed }
   }, true)
   const bookings = useLoaded(on('courses'), fetchMyCourseBookings)
   const outcomes = useLoaded(on('history'), () => fetchSessionOutcomes(), true)
+  const offers = useOpenRequests(on('requests') ?? undefined, requests.data)?.filter(row => row.kind === 'offer' && (!childId || row.children.includes(childId))) ?? []
   const reloadRequests = requests.reload
   useEffect(() => { if (id && view === 'requests') return watchBookings(id, false, reloadRequests) }, [id, view, reloadRequests])
+
+  // The filters and the first results appear together, so the filters never push the results down.
+  const current = { upcoming: sessions, requests, courses: bookings, history: outcomes }[view]
+  const [opened, setOpened] = useState(false)
+  if (!opened && (students.data || students.error) && (current.data || current.error)) setOpened(true)
 
   const kids = students.data ?? []
   const courses = new Map(kids.flatMap(kid => kid.enrollments).flatMap(row => row.courseId ? [[row.courseId, row.courseName ?? 'Course'] as const] : []))
@@ -70,6 +81,9 @@ export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) 
     const grouped = new Set(requests.data.changes.filter(row => row.status === 'pending').flatMap(row => row.items.map(item => item.booking_id)))
     // A weekly request also has a booking for checkout. Show it once until there is something to pay.
     const open = requests.data.bookings.filter(row => !grouped.has(row.id) && shows(row.swimmer_id))
+    // A request that was declined or withdrawn already says so below. One that was approved does not say when its booking ended.
+    const answeredIds = new Set(requests.data.changes.filter(row => row.status !== 'approved').flatMap(row => row.items.map(item => item.booking_id)))
+    const closed = requests.data.closed.filter(row => !answeredIds.has(row.id) && shows(row.swimmer_id))
     const sent = changes.find(row => row.id === query.request)
     const waiting = changes.filter(row => row.status === 'pending' && row !== sent), answered = changes.filter(row => row.status !== 'pending' && row !== sent)
     const changed = () => { requests.reload(); if (id) void refreshSessionAlarms(id).catch(() => undefined) }
@@ -78,17 +92,12 @@ export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) 
       {sent && <section className="grid gap-4 rounded-2xl bg-surface-container-low p-card-padding" aria-label="Latest request">
         {sent.status === 'pending' && <p role="status" className="flex items-center gap-2 font-semibold"><MaterialIcon name="check_circle" size={20} className="text-emerald-700" />Request sent to {sent.instructor}</p>}
         <RequestCard request={sent} onChanged={changed} /></section>}
-      {open.length > 0 && <SectionCard title="Weekly bookings"><ul className="flat-list">{open.map(row => {
-        const pending = row.status === 'pending_review'
-        return <li key={row.id} className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0 text-sm"><p className="flex flex-wrap items-center gap-2 font-semibold">{row.details.course}<StatusBadge tone="attention">{pending ? 'Waiting for approval' : 'Payment due'}</StatusBadge></p>
-            <p className="text-on-surface-variant">{row.swimmer_name} · {weekdayLabel(row.day_of_week)}s · {clockLabel(row.slot_start_time)}</p></div>
-          <Button variant={pending ? 'secondary' : 'primary'} size="sm" onClick={() => onNavigate(bookingPaymentPath(row.id))}>{pending ? 'View request' : 'Pay now'}</Button>
-        </li>
-      })}</ul></SectionCard>}
+      {open.length > 0 && <SectionCard title="Weekly bookings"><ul className="flat-list">{open.map(row => <li key={row.id}><BookingRow row={row} onNavigate={onNavigate} onChanged={changed} /></li>)}</ul></SectionCard>}
+      <OpenBookingCards rows={offers} onNavigate={onNavigate} />
       {waiting.length > 0 && <SectionCard title="Waiting for approval">{list(waiting)}</SectionCard>}
       {answered.length > 0 && <SectionCard title="Answered">{list(answered)}</SectionCard>}
-      {!sent && !open.length && !changes.length && <EmptyState icon="inbox" title="No requests" description="Requests for new times and changes appear here." />}
+      {closed.length > 0 && <SectionCard title="Closed bookings"><ul className="flat-list">{closed.map(row => <li key={row.id}><BookingRow row={row} onNavigate={onNavigate} onChanged={changed} /></li>)}</ul></SectionCard>}
+      {!sent && !open.length && !changes.length && !closed.length && !offers.length && <EmptyState icon="inbox" title="No requests" description="Requests for new times and changes appear here." />}
       <Button variant="ghost" className="-ml-3 self-start" onClick={() => onNavigate(PARENT_WAITLIST_PATH)}>My waitlists</Button>
     </>
   }
@@ -106,9 +115,10 @@ export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) 
       <div className="flex flex-col gap-5 pb-10 pt-5">
         <Button className="w-full sm:w-auto sm:self-start" leadingIcon={<MaterialIcon name="add" size={18} />} onClick={() => onNavigate(parentSchedulePath({ childId, courseId, kind: 'one_time' }))}>Book Sessions</Button>
         <WorkspaceTabs id="bookings" label="My bookings" items={views} active={view} className="grid-cols-4" onSelect={next => go({ view: next })} />
+        {!opened ? <div id="bookings-panel" role="tabpanel" aria-labelledby={`bookings-${view}`}><SkeletonRows label="Loading bookings" /></div> : <>
         {(kids.length > 1 || courses.size > 1) && <div className="grid grid-cols-2 gap-3 sm:max-w-lg">
-          {kids.length > 1 && <Field id="bookings-student" label="Student"><select id="bookings-student" className={controlClass} value={childId ?? ''} onChange={event => go({ weeks, childId: event.target.value || undefined })}>
-            <option value="">All students</option>{kids.map(kid => <option key={kid.id} value={kid.id}>{kid.firstName}</option>)}</select></Field>}
+          {kids.length > 1 && <Field id="bookings-student" label={words.One}><select id="bookings-student" className={controlClass} value={childId ?? ''} onChange={event => go({ weeks, childId: event.target.value || undefined })}>
+            <option value="">All {words.many}</option>{kids.map(kid => <option key={kid.id} value={kid.id}>{kid.firstName}</option>)}</select></Field>}
           {courses.size > 1 && <Field id="bookings-course" label="Course"><select id="bookings-course" className={controlClass} value={courseId ?? ''} onChange={event => go({ weeks, courseId: event.target.value || undefined })}>
             <option value="">All courses</option>{[...courses].map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></Field>}
         </div>}
@@ -118,6 +128,7 @@ export function ParentBookingsPage({ onNavigate }: { onNavigate: (path: string) 
               : <CourseBookings rows={bookings.data.filter(row => shows(row.child_id, row.class_id))} onNavigate={onNavigate} onChanged={bookings.reload}
                 enrollment={row => kids.find(kid => kid.id === row.child_id)?.enrollments.find(item => item.courseId === row.class_id && item.status !== 'inactive')} />}
         </div>
+        </>}
       </div>
     </ParentShell>
   )
@@ -160,7 +171,7 @@ function CourseBookings({ rows, enrollment, onNavigate, onChanged }: {
           <div className="grid gap-1 text-sm">
             <h2 className="text-base font-bold">{row.course_name}</h2>
             <p className="text-on-surface-variant">{row.child_name} with {row.instructor_name}</p>
-            <p>{single ? 'Single Sessions' : (place?.slotAssignments.length || place?.slotStartTime ? parentEnrollmentTimeLabel(place) : tidyScheduleDays(row.schedule_details)) || 'Schedule to be confirmed'} · {row.location || 'Location to be confirmed'}</p>
+            <p>{place ? parentEnrollmentTimeLabel(place) : tidyScheduleDays(row.schedule_details) || 'Schedule to be confirmed'} · {row.location || 'Location to be confirmed'}</p>
             <p className="font-semibold">{row.next_session ? `Next Session ${instantLabel(row.next_session, row.timezone ?? 'UTC')}` : 'No upcoming Session'}</p>
           </div>
           {open ? <div className="grid gap-3 rounded-xl bg-slate-100 p-3 text-sm">

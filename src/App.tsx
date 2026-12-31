@@ -129,13 +129,15 @@ function RouteLoadingShell({ pathname, onNavigate }: {
   const { user, isInstructor } = useAuth()
   const content = <LoadingBrand inline />
   if (isInstructor) {
-    const activeTab = pathname.startsWith(INSTRUCTOR_COURSES_PATH) ? 'courses'
-      : pathname.startsWith(INSTRUCTOR_SWIMMERS_PATH) || pathname === LEGACY_INSTRUCTOR_ROSTER_PATH ? 'swimmers'
+    const activeTab = [INSTRUCTOR_COURSES_PATH, INSTRUCTOR_FORMS_PATH, INSTRUCTOR_OPENINGS_PATH].some(path => pathname.startsWith(path)) || (pathname === INSTRUCTOR_PROGRESS_LOG_PATH && new URLSearchParams(window.location.search).has('courseId')) ? 'courses'
+      : pathname.startsWith(INSTRUCTOR_SWIMMERS_PATH) || pathname === LEGACY_INSTRUCTOR_ROSTER_PATH || matchInstructorFamilyPath(pathname) || pathname.startsWith('/instructor/progress/') ? 'swimmers'
       : pathname.startsWith(INSTRUCTOR_PAYMENTS_PATH) ? 'payments'
-      : pathname.startsWith(INSTRUCTOR_ACCOUNT_PATH) || pathname === SETTINGS_PATH ? 'account' : 'agenda'
+      : pathname.startsWith(INSTRUCTOR_ACCOUNT_PATH) || matchInstructorMessagesPath(pathname) || pathname === SETTINGS_PATH || pathname === NOTIFICATIONS_PATH ? 'account' : 'agenda'
     return <InstructorShell activeTab={activeTab} onNavigate={onNavigate} instructorName={user?.fullName ?? ''}>{content}</InstructorShell>
   }
-  const activePath = [PARENT_COURSES_PATH, PARENT_SWIMMERS_PATH, PARENT_PAYMENTS_PATH, PARENT_ACCOUNT_PATH]
+  const activePath = pathname === SETTINGS_PATH || pathname === NOTIFICATIONS_PATH ? PARENT_ACCOUNT_PATH
+    : [PARENT_BOOKINGS_PATH, PARENT_WAITLIST_PATH, PARENT_ENROLL_PATH].some(path => pathname === path || pathname.startsWith(`${path}/`)) ? PARENT_COURSES_PATH
+    : [PARENT_COURSES_PATH, PARENT_SWIMMERS_PATH, PARENT_PAYMENTS_PATH, PARENT_ACCOUNT_PATH]
     .find(path => pathname === path || pathname.startsWith(`${path}/`)) ?? PARENT_HOME_PATH
   return <ParentShell activePath={activePath} onNavigate={onNavigate}>{content}</ParentShell>
 }

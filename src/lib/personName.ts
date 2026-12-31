@@ -2,6 +2,6 @@
 export function formatFirstNameLastInitial(firstName?: string | null, lastName?: string | null): string {
   const first = firstName?.trim() ?? ''
   const lastInitial = lastName?.trim().charAt(0).toLocaleUpperCase() ?? ''
-  if (!first) return lastInitial ? `${lastInitial}.` : 'Unknown student'
+  if (!first) return lastInitial ? `${lastInitial}.` : 'Unknown name'
   return lastInitial ? `${first} ${lastInitial}.` : first
 }

@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
 import { useAppPath } from '../../hooks/useAppPath'
-import { fetchBillingReviews } from '../../lib/api/schedule'
+import { fetchOpenBilling } from '../../lib/api/billing'
 import { INSTRUCTOR_BILLING_REVIEWS_PATH } from '../../lib/appNavigation'
 import { MaterialIcon, StatusBadge } from '../ui'
 
-/** Row on instructor Payments with the number of refunds and decisions still open. */
+/** Row on instructor Payments with the number of refunds, decisions and unused credits still open. */
 export function BillingReviewLink() {
   const { navigate } = useAppPath()
   const [open, setOpen] = useState<number | null>()
   useEffect(() => {
     let current = true
-    fetchBillingReviews().then(rows => { if (current) setOpen(rows.length) }).catch(() => { if (current) setOpen(null) })
+    fetchOpenBilling().then(rows => { if (current) setOpen(rows.length) }).catch(() => { if (current) setOpen(null) })
     return () => { current = false }
   }, [])
   return <div className="border-t border-border pt-3"><button type="button" onClick={() => navigate(INSTRUCTOR_BILLING_REVIEWS_PATH)}

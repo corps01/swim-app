@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { useAuth } from '../../hooks/useAuth'
@@ -16,8 +17,8 @@ type Case = 'on_time' | 'late' | 'no_show'
 type Draft = { hours: string } & Record<Case, { kind: OutcomeKind; amount: string }>
 const labels: Record<OutcomeKind, string> = { none: 'No charge or credit', credit: 'Credit', fee: 'Fee', refund: 'Refund', review: 'I’ll decide each time' }
 const effects: Partial<Record<OutcomeKind, string>> = {
-  credit: 'Recorded in the student’s billing. You take it off a later amount yourself.',
-  fee: 'Added to the student’s balance. Nobody is charged automatically.',
+  credit: 'Recorded in the family’s billing. You take it off a later amount yourself.',
+  fee: 'Added to the family’s balance. Nobody is charged automatically.',
   refund: 'Waits for you to send it. Payments made outside Deep Goal need your review.',
   review: 'You get a review item. Nothing changes until you act.',
 }
@@ -30,6 +31,7 @@ const validHours = (text: string) => /^\d+$/.test(text.trim()) && Number(text) <
 const validAmount = (text: string) => /^\d+(\.\d{1,2})?$/.test(text.trim()) && Number(text) > 0 && Number(text) < 1e8
 
 export default function InstructorCoursePolicyPage() {
+  const words = useStudentWords()
   const { user } = useAuth(), { pathname, navigate, goBack } = useAppPath(), courseId = matchInstructorCoursePolicyPath(pathname) ?? ''
   const [course, setCourse] = useState<{ name: string } | null>(), [policy, setPolicy] = useState<CoursePolicy>(), [draft, setDraft] = useState<Draft>()
   const [error, setError] = useState(''), [attempt, setAttempt] = useState(0), [problem, setProblem] = useState(''), [saved, setSaved] = useState(''), [busy, setBusy] = useState(false), [checked, setChecked] = useState(false)
@@ -106,7 +108,7 @@ export default function InstructorCoursePolicyPage() {
               <aside className="grid min-w-0 gap-4 rounded-2xl bg-surface-container-low p-card-padding lg:sticky lg:top-24">
                 <h2 className="font-bold">What families see</h2>
                 <dl className="grid gap-3 text-sm" aria-live="polite">{policyLines(next).map(line => <div key={line.label}><dt className="text-slate-600">{line.label}</dt><dd className="font-semibold">{line.value}</dd></div>)}</dl>
-                <p className="text-sm text-slate-600">Current bookings keep the policy they were made with. If you cancel for a student, they get the on-time credit or refund and never a fee.</p>
+                <p className="text-sm text-slate-600">Current bookings keep the policy they were made with. When you cancel, {words.many} get the on-time credit or refund and never a fee.</p>
                 {problem && <AlertMessage>{problem}</AlertMessage>}
                 {saved && <p role="status" className="text-sm font-semibold text-emerald-800">{saved}</p>}
                 <Button type="submit" disabled={busy || !changed}>{busy ? 'Saving…' : 'Save for new bookings'}</Button>

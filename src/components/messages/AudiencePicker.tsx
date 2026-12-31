@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { useState } from 'react'
 import { useLoaded } from '../../hooks/useLoaded'
 import type { AudienceOptions } from '../../lib/api/messageAudiences'
@@ -26,13 +27,14 @@ function Checklist({ label, items, chosen, onChange }: { label: string; items: {
 }
 
 function SessionSelect({ courseId, value, onChange }: { courseId: string; value: string; onChange: (value: string) => void }) {
+  const words = useStudentWords()
   const [today] = useState(() => new Date().toLocaleDateString('en-CA'))
   const { data, error, reload } = useLoaded(`${courseId}|${today}`, () => fetchInstructorSessions(shiftCalendarDate(today, -1), shiftCalendarDate(today, 30), courseId))
   if (error) return <LoadError error={error} retry={reload} />
   if (!data) return <p className="self-end pb-4"><SkeletonLine label="Loading Sessions" /></p>
   const rows = data.filter(row => row.students.length > 0).map(row => ({ id: `${row.base_date} ${row.base_start.slice(0, 5)}`,
-    label: `${sessionDateLabel(row.date)} · ${clockLabel(row.start)} · ${row.students.length} ${row.students.length === 1 ? 'student' : 'students'}${row.cancelled ? ' · Cancelled' : ''}` }))
-  if (!rows.length && !value) return <p className="self-end pb-3 text-sm text-slate-600">No Sessions with students in the next 30 days.</p>
+    label: `${sessionDateLabel(row.date)} · ${clockLabel(row.start)} · ${words.count(row.students.length)}${row.cancelled ? ' · Cancelled' : ''}` }))
+  if (!rows.length && !value) return <p className="self-end pb-3 text-sm text-slate-600">No Sessions with {words.many} in the next 30 days.</p>
   const [date, start] = value.split(' ')
   return <Field id="audience-session" label="Session"><select id="audience-session" className={controlClass} value={value} onChange={event => onChange(event.target.value)}>
     <option value="">Choose a Session</option>

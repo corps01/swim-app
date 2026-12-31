@@ -12,7 +12,7 @@ const INVALID_INVITE_MESSAGE = COURSE_CODE_NOT_FOUND_MESSAGE
 
 function validateNewChild(child: ChildEnrollmentDraft) {
   if (!child.firstName.trim() || !child.lastName.trim() || !child.dateOfBirth) {
-    throw new Error('Child name and date of birth are required.')
+    throw new Error('Name and date of birth are required.')
   }
   if (!normalizeDateOnlyString(child.dateOfBirth)) {
     throw new Error('Date of birth must be a valid YYYY-MM-DD value.')
@@ -24,10 +24,10 @@ function resolveChildTarget(input: EnrollChildInput): 'existing' | 'new' {
   const hasNewChild = Boolean(input.child)
 
   if (hasChildId && hasNewChild) {
-    throw new Error('Choose either an existing student or enter details for a new one.')
+    throw new Error('Choose someone on your account or enter new details, not both.')
   }
   if (!hasChildId && !hasNewChild) {
-    throw new Error('Select an existing student or add a new one.')
+    throw new Error('Choose who to enroll or enter new details.')
   }
   return hasChildId ? 'existing' : 'new'
 }

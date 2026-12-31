@@ -77,4 +77,7 @@ export interface ResolvedCourseInvite {
   ageMin: number | null
   ageMax: number | null
   waitlistEnabled: boolean
+  bookingOpensAt: string | null
+  bookingClosesAt: string | null
+  timezone: string
 }

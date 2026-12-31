@@ -1,5 +1,5 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { PAYMENTS_DEMO } from '../../lib/paymentMode'
-import { SkeletonRows } from '../ui/LoadingSkeleton'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Button, Input } from '../../components/ui'
 import { useAuth } from '../../hooks/useAuth'
@@ -10,6 +10,7 @@ import type { PaymentMethod } from '../../types/database'
 import { checkoutLink, paymentProviders } from '../../lib/paymentLinks'
 
 export function InstructorPaymentSettings() {
+  const words = useStudentWords()
   const { user } = useAuth()
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([])
   const [loading, setLoading] = useState(true)
@@ -98,9 +99,9 @@ export function InstructorPaymentSettings() {
       </div>
 
       {error && <p role="alert" className="text-body-sm text-error mb-4">{error}</p>}
-      {saved && <p role="status" className="text-body-sm text-secondary mb-4">Payment methods saved.</p>}
+      {saved && <p role="status" className="text-body-sm text-secondary mb-4">Payment links saved.</p>}
 
-      {!ready && loading && <SkeletonRows count={3} label="Loading your payment methods…" />}
+      <p role="status" className="min-h-5 text-body-sm text-on-surface-variant">{!ready && loading ? 'Loading your payment methods…' : ''}</p>
       {!ready && !loading && <Button type="button" onClick={() => { setLoading(true); setError(null); setRetry(n => n + 1) }}>Retry payment methods</Button>}
       {ready && dirty && <p role="status" className="mb-4 text-sm text-amber-800">{PAYMENTS_DEMO ? 'Unsaved changes.' : 'Unsaved changes — save to update what parents see.'}</p>}
       <form onSubmit={handleSubmit} onChange={() => setSaved(false)}>
@@ -160,7 +161,7 @@ export function InstructorPaymentSettings() {
                     updatedMethods[index].instructions = e.target.value
                     setPaymentMethods(updatedMethods)
                   }}
-                  placeholder="e.g., Include student name in memo"
+                  placeholder={`e.g., Include ${words.one} name in memo`}
                 />
 
                 <div className="flex items-center gap-3">
@@ -191,7 +192,7 @@ export function InstructorPaymentSettings() {
           className="w-full"
           variant="secondary"
         >
-          Add payment method
+          Add payment link
         </Button>
 
         <Button
@@ -199,7 +200,7 @@ export function InstructorPaymentSettings() {
           disabled={loading}
           className="w-full"
         >
-          {ready && loading ? 'Saving…' : 'Save payment methods'}
+          {ready && loading ? 'Saving…' : 'Save payment links'}
         </Button>
         </fieldset>
       </form>

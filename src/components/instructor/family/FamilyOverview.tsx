@@ -1,9 +1,11 @@
+import { useStudentWords } from '../../../contexts/useStudentWords'
 import { useLoaded } from '../../../hooks/useLoaded'
 import type { FamilyRecord } from '../../../lib/api/families'
 import { fetchParentCourseForms, formComplianceKey } from '../../../lib/api/forms'
 import { instructorCourseDetailPath, instructorRequestsPath, instructorSwimmerPath } from '../../../lib/appNavigation'
 import { formatDateOnlyForDisplay } from '../../../lib/dateOnly'
 import { formatAppError } from '../../../lib/errors'
+import { dialNumber } from '../../../lib/phone'
 import { clockLabel, weekdayLabel, zoneLabel } from '../../../lib/scheduleText'
 import { ageFromDateOfBirth } from '../../../lib/swimmers'
 import { AlertMessage, MaterialIcon, SectionCard, StatusBadge } from '../../ui'
@@ -13,6 +15,7 @@ import { ActionLink } from '../../ui/ActionLink'
 const courseStatus = { active: ['positive', 'Enrolled'], pending: ['attention', 'Pending'], inactive: ['neutral', 'Ended'] } as const
 
 export function FamilyOverview({ family, onNavigate }: { family: FamilyRecord; onNavigate: (path: string) => void }) {
+  const words = useStudentWords()
   const pairs = family.students.flatMap(student => student.courses.filter(course => course.status !== 'inactive').map(course => ({ childId: student.id, courseId: course.class_id })))
   const forms = useLoaded(family.id, () => fetchParentCourseForms(pairs))
   return <div className="grid min-w-0 gap-6">
@@ -21,25 +24,25 @@ export function FamilyOverview({ family, onNavigate }: { family: FamilyRecord; o
       <ActionButton onClick={() => onNavigate(instructorRequestsPath())}>Review requests</ActionButton>
     </div>}
     <SectionCard title="Contacts" icon="contact_phone">
-      {!family.contacts.length ? <p className="text-sm text-slate-600">Contact details are shared while a student is enrolled.</p>
+      {!family.contacts.length ? <p className="text-sm text-slate-600">Contact details are shared while one of their {words.many} is enrolled.</p>
         : <ul className="flat-list">{family.contacts.map(contact => <li key={contact.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 break-words text-sm"><p className="text-base font-semibold text-slate-900">{contact.name ?? 'Parent'}</p>
             <p>{contact.phone ?? 'No phone'}</p>{contact.email && <p>{contact.email}</p>}
             {contact.given_on && <p className="text-slate-600">From a booking request on {formatDateOnlyForDisplay(contact.given_on.slice(0, 10))}</p>}</div>
           <div className="flex flex-wrap gap-2">
-            {contact.phone && <ActionLink href={`tel:${contact.phone.replace(/\s/g, '')}`} aria-label={`Call ${contact.name}`}><MaterialIcon name="call" size={18} />Call</ActionLink>}
+            {contact.phone && <ActionLink href={`tel:${dialNumber(contact.phone)}`} aria-label={`Call ${contact.name}`}><MaterialIcon name="call" size={18} />Call</ActionLink>}
             {contact.email && <ActionLink href={`mailto:${contact.email}`} aria-label={`Email ${contact.name}`}><MaterialIcon name="mail" size={18} />Email</ActionLink>}
           </div>
         </li>)}</ul>}
     </SectionCard>
-    <SectionCard title="Students" icon="groups" count={family.students.length}>
+    <SectionCard title={words.Many} icon="groups" count={family.students.length}>
       {forms.error ? <div className="mb-4 grid justify-items-start gap-2"><AlertMessage>{formatAppError(forms.error)}</AlertMessage><ActionButton variant="secondary" onClick={forms.reload}>Retry forms</ActionButton></div> : null}
       <ul className="flat-list">{family.students.map(student => {
         const name = `${student.first_name} ${student.last_name}`, age = student.date_of_birth ? ageFromDateOfBirth(student.date_of_birth) : null
         return <li key={student.id} className="grid min-w-0 gap-3">
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
             <div className="min-w-0 break-words"><h3 className="font-semibold text-slate-900">{name}</h3>{age != null && <p className="text-sm text-slate-600">{age} years old</p>}</div>
-            {student.linked && <ActionButton variant="secondary" size="sm" aria-label={`Student details: ${name}`} onClick={() => onNavigate(instructorSwimmerPath(student.id))}>Student details</ActionButton>}
+            {student.linked && <ActionButton variant="secondary" size="sm" aria-label={`${words.One} details: ${name}`} onClick={() => onNavigate(instructorSwimmerPath(student.id))}>{words.One} details</ActionButton>}
           </div>
           {!student.courses.length && <p className="text-sm text-slate-600">Not enrolled in your courses.</p>}
           {student.courses.length > 0 && <ul className="grid gap-3">{student.courses.map(course => {

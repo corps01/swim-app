@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { Badge, Button, Card, MaterialIcon, StatusBadge } from '../../components/ui'
 import { useAppPath } from '../../hooks/useAppPath'
@@ -14,6 +15,7 @@ const receipts = [
 ]
 
 export function ParentPaymentDemoPage() {
+  const words = useStudentWords()
   const { navigate } = useAppPath()
 
   return (
@@ -48,7 +50,7 @@ export function ParentPaymentDemoPage() {
         </Card>
 
         <Card variant="plain">
-          <div className="flex items-start justify-between gap-3"><div><h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><MaterialIcon name="school" size={20} className="text-sky-800" />Course balances</h2><p className="mt-1 text-sm text-slate-600">Each student’s balance and provider handoff stays separate and easy to follow.</p></div><StatusBadge tone="neutral">Preview data</StatusBadge></div>
+          <div className="flex items-start justify-between gap-3"><div><h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><MaterialIcon name="school" size={20} className="text-sky-800" />Course balances</h2><p className="mt-1 text-sm text-slate-600">Each {words.one}’s balance and provider handoff stays separate and easy to follow.</p></div><StatusBadge tone="neutral">Preview data</StatusBadge></div>
           <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
             {courses.map((course) => (
               <div key={course.swimmer} className="flat-row">

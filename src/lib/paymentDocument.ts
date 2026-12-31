@@ -1,16 +1,17 @@
-import { effectiveCurrency, effectivePrice, type BillingPlan, type BillingWorkspace, type DocumentSettings, type Obligation } from './billing'
-import type { InstructorBranding } from '../types/branding'
+import { effectiveCurrency, effectivePrice, providerStatus, type BillingPlan, type BillingWorkspace, type DocumentSettings, type Obligation } from './billing'
+import { capitalizeLabel, type InstructorBranding } from '../types/branding'
 
 export type PaymentDocumentModel = {
   title: string
   businessName: string
-  receiptNumber: string
   documentNumberLabel: string
   documentNumber: string
   invoiceNumber: string
+  studentLabel: string
   studentName: string
   courseName: string
   sessionDate: string
+  basePrice: string
   address: string[]
   contacts: string[]
   taxId: string
@@ -22,7 +23,7 @@ export type PaymentDocumentModel = {
   note: string
   status: string
   reference: string
-  rows: { description: string; quantity: string; price: string; amount: string }[]
+  rows: { description: string; detail: string; quantity: string; price: string; amount: string }[]
   subtotal: number
   signer: string
   signaturePath: string
@@ -36,56 +37,84 @@ export type PaymentDocumentModel = {
   locale: string
 }
 
+/** Who a document is from. Blank receipt settings fall back to the business branding. */
+export function documentBusiness(settings: DocumentSettings, branding: InstructorBranding) {
+  return {
+    businessName: settings.displayName.trim() || branding.businessName,
+    address: [settings.legalName, settings.addressLine1, settings.addressLine2, [settings.city, settings.region, settings.postalCode].filter(Boolean).join(' '), settings.country].filter(Boolean),
+    contacts: [settings.phone, settings.email, settings.website].filter(Boolean),
+    taxId: settings.showTaxId && settings.taxId ? `${settings.taxIdLabel || 'Tax ID'}: ${settings.taxId}` : '',
+  }
+}
+
+/** An invoice has no record of its own, so its status comes from every line on it. */
+/** Started means some of it is already paid, so the total is no longer the amount due. */
+function invoiceStatus(obligations: Obligation[]): { status: string; started: boolean } {
+  const lines = obligations.map(item => {
+    const provider = providerStatus(item)
+    return provider === 'unconfirmed' ? item.records.at(-1)?.status ?? 'unconfirmed' : provider
+  })
+  const all = (...states: string[]) => lines.length > 0 && lines.every(line => states.includes(line))
+  if (all('confirmed')) return { status: 'Provider-confirmed', started: true }
+  if (all('confirmed', 'recorded')) return { status: 'Recorded in Deep Goal', started: true }
+  if (all('refunded')) return { status: 'Provider-refunded', started: false }
+  if (lines.some(line => line === 'confirmed' || line === 'recorded')) return { status: 'Partly recorded', started: true }
+  return { status: all('awaiting_provider') ? 'Awaiting provider confirmation' : 'Scheduled / expected', started: false }
+}
+
 export function buildPaymentDocumentModel(workspace: BillingWorkspace, plan: BillingPlan, settings: DocumentSettings, branding: InstructorBranding, record?: Obligation): PaymentDocumentModel {
   const title = record ? settings.receiptTitle : settings.invoiceTitle
-  const amount = record ? Number(record.amount) : Number(plan.effective_amount ?? effectivePrice(workspace) ?? 0)
-  const currency = record?.currency ?? plan.currency ?? effectiveCurrency(workspace)
+  const obligations = record ? [record] : plan.obligations
+  // What was billed, including fees added after the plan was saved.
+  const amount = obligations.length ? obligations.reduce((sum, item) => sum + Math.round(Number(item.amount) * 100), 0) / 100
+    // A plan that only held a fee has no stages. Once the fee is corrected, nothing is owed.
+    : plan.stages.length ? Number(plan.effective_amount ?? effectivePrice(workspace) ?? 0) : 0
+  const currency = obligations[0]?.currency ?? plan.currency ?? effectiveCurrency(workspace)
   const payment = record?.records.at(-1)
   const event = record?.events.find((item) => item.verified_at && item.status === 'confirmed')
   const date = payment?.created_at || event?.verified_at || (record ? '' : plan.session_date)
   const isInvoice = !record
-  const amountLabel = isInvoice ? 'Amount due' : event ? 'Amount confirmed' : payment?.status === 'recorded' ? 'Amount recorded' : 'Amount awaiting provider'
-  const number = `${settings.receiptPrefix}${String(settings.nextReceiptNumber).padStart(6, '0')}`
+  const invoice = invoiceStatus(plan.obligations)
+  const amountLabel = isInvoice ? invoice.started ? 'Invoice total' : settings.amountLabel : event ? 'Amount confirmed' : payment?.status === 'recorded' ? 'Amount recorded' : 'Amount awaiting provider'
   const formatDate = (value: string) => {
     if (!value) return ''
     const d = new Date(value.includes('T') ? value : `${value}T12:00:00`)
     if (Number.isNaN(d.valueOf())) return value
-    return new Intl.DateTimeFormat(settings.locale || undefined, { dateStyle: settings.dateFormat === 'short' ? 'short' : 'medium' }).format(d)
+    return new Intl.DateTimeFormat(settings.locale || undefined, { dateStyle: settings.dateFormat === 'short' || settings.dateFormat === 'long' ? settings.dateFormat : 'medium' }).format(d)
   }
-  const money = (value: number) => {
-    try { return new Intl.NumberFormat(settings.locale || undefined, { style: 'currency', currency: currency || settings.currency }).format(value) }
-    catch { return `${value.toFixed(2)} ${currency}` }
+  const money = (value: number, code = currency || settings.currency) => {
+    try { return new Intl.NumberFormat(settings.locale || undefined, { style: 'currency', currency: code }).format(value) }
+    catch { return `${value.toFixed(2)} ${code}` }
   }
-  const obligations = record ? [record] : plan.obligations
   const rows = obligations.length ? obligations.map((item) => ({
     description: item.name,
+    detail: settings.showDue && item.due_date ? `${settings.dueLabel}: ${formatDate(item.due_date)}` : '',
     quantity: '1',
     price: money(Number(item.amount)),
     amount: money(Number(item.amount)),
-  })) : [{ description: settings.showCourse ? `${workspace.courseName} · Session ${formatDate(plan.session_date)}` : settings.invoiceTitle, quantity: '1', price: money(amount), amount: money(amount) }]
+  })) : !plan.stages.length ? [] : [{ description: settings.showCourse ? `${workspace.courseName} · Session ${formatDate(plan.session_date)}` : settings.invoiceTitle, detail: '', quantity: '1', price: money(amount), amount: money(amount) }]
   return {
     title,
-    businessName: settings.displayName.trim() || branding.businessName,
-    receiptNumber: number,
+    ...documentBusiness(settings, branding),
     documentNumberLabel: record ? 'Receipt #' : 'Plan #',
-    documentNumber: record ? number : plan.id.slice(0, 8).toUpperCase(),
-    invoiceNumber: `Plan ${plan.id.slice(0, 8).toUpperCase()}`,
+    // Each record keeps its own number, even when it is recorded again.
+    documentNumber: record ? `${settings.receiptPrefix}${record.id.slice(0, 8).toUpperCase()}` : plan.id.slice(0, 8).toUpperCase(),
+    invoiceNumber: settings.showReference ? `Plan ${plan.id.slice(0, 8).toUpperCase()}` : '',
+    studentLabel: settings.studentLabel.trim() || capitalizeLabel(branding.studentTermSingular),
     studentName: settings.showStudent ? workspace.studentName : '',
     courseName: settings.showCourse ? workspace.courseName : '',
     sessionDate: formatDate(plan.session_date),
-    address: [settings.legalName, settings.addressLine1, settings.addressLine2, [settings.city, settings.region, settings.postalCode].filter(Boolean).join(' '), settings.country].filter(Boolean),
-    contacts: [settings.phone, settings.email, settings.website].filter(Boolean),
-    taxId: settings.showTaxId && settings.taxId ? `${settings.taxIdLabel || 'Tax ID'}: ${settings.taxId}` : '',
+    basePrice: settings.showBasePrice && plan.base_price != null ? `Course price when billed: ${money(Number(plan.base_price), plan.base_currency || currency)}` : '',
     amountLabel,
     amount,
     currency,
     dateLabel: event ? 'Provider confirmed' : payment?.status === 'recorded' ? 'Date recorded' : isInvoice ? 'Session date' : 'Record date',
     date: formatDate(date || (record?.due_date ?? '')),
     note: payment?.note || settings.contact,
-    status: event ? 'Provider-confirmed' : payment?.status === 'recorded' ? 'Recorded in Deep Goal' : payment?.status === 'awaiting_provider' ? 'Awaiting provider confirmation' : 'Scheduled / expected',
-    reference: event?.reference ? `${event.provider} reference · ${event.reference}` : settings.showReference ? '' : '',
+    status: isInvoice ? invoice.status : event ? 'Provider-confirmed' : payment?.status === 'recorded' ? 'Recorded in Deep Goal' : payment?.status === 'awaiting_provider' ? 'Awaiting provider confirmation' : 'Scheduled / expected',
+    reference: settings.showReference && event?.reference ? `${event.provider} reference · ${event.reference}` : '',
     rows,
-    subtotal: obligations.reduce((sum, item) => sum + Number(item.amount), 0) || amount,
+    subtotal: amount,
     signer: [settings.signerName, settings.signerTitle].filter(Boolean).join(' · '),
     signaturePath: settings.signaturePath,
     footer: settings.footer,

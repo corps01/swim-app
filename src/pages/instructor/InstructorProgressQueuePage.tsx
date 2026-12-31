@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { ProgressQueueList } from '../../components/instructor/ProgressQueueList'
 import { AlertMessage, EmptyState, SectionCard } from '../../components/ui'
@@ -10,6 +11,7 @@ import { INSTRUCTOR_SWIMMERS_PATH } from '../../lib/appNavigation'
 import { MAX_UNSENT } from '../../lib/progressOutbox'
 
 export default function InstructorProgressQueuePage() {
+  const words = useStudentWords()
   const { navigate, goBack } = useAppPath()
   const { user } = useAuth()
   const { notes, unsent, loading, failed, reload } = useProgressQueue()
@@ -21,7 +23,7 @@ export default function InstructorProgressQueuePage() {
       {loading ? <SkeletonCards count={2} label="Loading saved notes…" />
         : failed ? <AlertMessage>Notes saved on this device couldn’t be read. <ActionButton size="sm" variant="secondary" className="mt-2" onClick={reload}>Try again</ActionButton></AlertMessage>
           : !notes.length ? <EmptyState icon="cloud_done" title="No saved notes" description="Drafts and notes waiting to send appear here."
-            action={<ActionButton onClick={() => navigate(INSTRUCTOR_SWIMMERS_PATH)}>Go to students</ActionButton>} />
+            action={<ActionButton onClick={() => navigate(INSTRUCTOR_SWIMMERS_PATH)}>Go to {words.many}</ActionButton>} />
             : <>
               {unsent.length ? <SectionCard title="Not sent" count={unsent.length} description="Kept on this device, also if you sign out."><ProgressQueueList notes={unsent} label="Notes not sent" /></SectionCard> : null}
               {drafts.length ? <SectionCard title="Drafts" count={drafts.length}><ProgressQueueList notes={drafts} label="Drafts" /></SectionCard> : null}

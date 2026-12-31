@@ -1,13 +1,19 @@
 import { QRCodeSVG } from 'qrcode.react'
+import { useStudentWords } from '../../../contexts/useStudentWords'
 import { MaterialIcon, SectionCard } from '../../../components/ui'
+import { ActionButton } from '../../../components/ui/ActionButton'
 import { formatCourseCodeDisplay, inviteLinkForCourse } from '../../../lib/instructorInvite'
 
 interface CourseDetailSharePanelProps {
   courseCode: string
+  cancelled: boolean
+  /** Public booking sits with the students and their requests. */
+  onOpenBooking: () => void
   onToast: (message: string) => void
 }
 
-export function CourseDetailSharePanel({ courseCode, onToast }: CourseDetailSharePanelProps) {
+export function CourseDetailSharePanel({ courseCode, cancelled, onOpenBooking, onToast }: CourseDetailSharePanelProps) {
+  const words = useStudentWords()
   const inviteLink = inviteLinkForCourse(courseCode)
 
   async function copy(text: string, message: string) {
@@ -18,6 +24,8 @@ export function CourseDetailSharePanel({ courseCode, onToast }: CourseDetailShar
       onToast('Could not copy. Select the text and copy it manually.')
     }
   }
+
+  if (cancelled) return <p className="text-sm text-slate-700">Reopen this course to invite families.</p>
 
   return (
     <SectionCard title="Invite parents" icon="qr_code_2" description="Parents scan, open the link, or enter the code." className="w-full max-w-3xl">
@@ -61,6 +69,10 @@ export function CourseDetailSharePanel({ courseCode, onToast }: CourseDetailShar
           </div>
         </div>
         </div>
+      </div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 text-sm text-slate-700">
+        <p>To let families find this course without a code, turn on Public booking under {words.Many}.</p>
+        <ActionButton variant="secondary" onClick={onOpenBooking}>Open {words.many}</ActionButton>
       </div>
     </SectionCard>
   )

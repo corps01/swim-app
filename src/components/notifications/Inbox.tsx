@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../hooks/useAuth'
 import { destination, fetchInbox, markRead, type Filter, type Notice } from '../../lib/api/inbox'
-import { INSTRUCTOR_HOME_PATH, notificationsPath, NOTIFICATION_SETTINGS_PATH } from '../../lib/appNavigation'
+import { instructorRequestsPath, notificationsPath, NOTIFICATION_SETTINGS_PATH } from '../../lib/appNavigation'
 import { NotificationPanel } from './NotificationPanel'
 import { MaterialIcon } from '../ui'
 
@@ -85,17 +85,6 @@ export function Inbox({ userId, navigate, closeProfile, filter = 'all', page = 1
     finally { setBusy(false) }
   }
 
-  function reviewBookings() {
-    setOpen(false)
-    const section = document.getElementById('incoming-bookings')
-    window.dispatchEvent(new Event('refresh-bookings'))
-    if (section) section.scrollIntoView({ block: 'start' })
-    else {
-      navigate(INSTRUCTOR_HOME_PATH)
-      window.scrollTo(0, 0)
-    }
-  }
-
   function select(next: Filter) {
     if (!compact) return go(notificationsPath(next))
     if (next === preview) return
@@ -103,8 +92,8 @@ export function Inbox({ userId, navigate, closeProfile, filter = 'all', page = 1
     setPreview(next)
   }
 
-  const panel = <NotificationPanel compact={compact} role={role} userId={userId}
-    filter={activeFilter} select={select} reviewBookings={reviewBookings}
+  const panel = <NotificationPanel compact={compact} role={role}
+    filter={activeFilter} select={select} reviewRequests={() => go(instructorRequestsPath())}
     page={page} changePage={next => { go(notificationsPath(filter, next)); window.scrollTo(0, 0) }}
     settings={() => go(NOTIFICATION_SETTINGS_PATH)} viewAll={() => go(notificationsPath())}
     data={data} busy={busy} error={error} writeError={writeError}

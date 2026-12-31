@@ -130,7 +130,7 @@ export async function syncSessionReminders(
       minute: '2-digit',
       timeZoneName: 'short',
     }).format(startsAt)
-    const childName = session.childName.trim() || 'your student'
+    const childName = session.childName.trim() || 'your family'
     const id = alarmId(session)
     const existing = byId.get(id)
     if (existing && existing.at.getTime() <= triggerAt.getTime()) continue

@@ -28,9 +28,9 @@ const instructor = (routes: Record<Role,string>) => ({instructor:routes.instruct
 // scripts/verification/messages.mjs compares the two, so add a kind to both.
 // First seven names match the transactional writers in migrations 41–46.
 export const events = {
-  request: event('bookings',instructor(booking),'Booking request','Review the request in Calendar.',transactional,'action'),
+  request: event('bookings',instructor({...booking,instructor:r.SCHEDULE_REQUESTS_ROUTE}),'Booking request','Review the request.',transactional,'action'),
   accepted: event('bookings',{...booking,parent:r.PARENT_PAYMENTS_PATH},'Booking approved','Review the approved enrollment.',transactional),
-  closed: event('bookings',parent(booking),'Booking closed','Check your remaining booking options.',transactional),
+  closed: event('bookings',parent(booking),'Booking closed','Open the booking to see why.',transactional),
   receipt: event('payments',parent(payments),'Payment received','Your receipt is available in Payments.',transactional),
   paid: event('payments',instructor(payments),'Payment captured','Open Payments for transaction details.',transactional),
   failed: event('payments',parent(payments),'Payment failed','Review the payment before retrying.',transactional,'warning'),
@@ -74,12 +74,12 @@ export const events = {
   session_restored: event('schedule',parent(course),'Session restored','Review the updated schedule.',transactional),
   student_time_changed: event('schedule',course,'Time assigned','Check the weekly Session time.'),
   student_time_unassigned: event('schedule',course,'Time removed','Review the weekly schedule.',transactional,'action'),
-  waiver_required: event('schedule',parent(students),'Signature required','Open student forms to review and sign.',transactional,'action'),
+  waiver_required: event('schedule',parent(students),'Signature required','Open forms to review and sign.',transactional,'action'),
   waiver_completed: optional(event('schedule',students,'Form signed','The signed document is available.',inboxOnly)),
   buds_due: event('schedule',parent(agenda),'Check-in due','Complete today’s check-in.',urgent,'action'),
   buds_completed: optional(event('schedule',instructor(agenda),'Check-in updated','Review today’s roster.',inboxOnly)),
-  attendance: optional(event('schedule',parent(course),'Attendance updated','Review the Session record.',inboxOnly)),
-  progress: optional(event('schedule',parent(students),'Progress update','Open student activity to view the update.')),
+  attendance: optional(event('schedule',parent(course),'Attendance updated','Contact your instructor if this looks wrong.',inboxOnly)),
+  progress: optional(event('schedule',parent(students),'Progress update','Open activity to view the update.')),
   cheer: optional(event('schedule',instructor(students),'New cheer','Check student activity.',inboxOnly)),
   account_changed: event('account',account,'Account updated','Review your account details.',transactional),
   security_changed: event('account',account,'Security settings updated','Review your account activity.',transactional,'warning'),
@@ -109,7 +109,7 @@ export const spanish: Partial<Record<EventName,{title:string; body:string}>> = {
 
 /** What a notice stores about its Session. `session` is where the weekly schedule first put it, so the link survives a move. */
 export interface NoticeFacts {
-  class_id?: string; child_id?: string; request?: string; date?: string
+  class_id?: string; child_id?: string; request?: string; booking?: string; date?: string
   session?: {date:string; start:string}
   rule_id?: string; start?: string
 }
@@ -120,10 +120,15 @@ const aboutSession = ['session_reminder','entry_ready','session_booked','session
 export function noticeRoute(type:string, role:Role, facts:NoticeFacts = {}): string|undefined {
   const spec = resolveEvent(type,role)
   if (!spec) return
-  const {class_id:course,child_id:child,request,session,date} = facts
+  const {class_id:course,child_id:child,request,booking,session,date} = facts
   if (role==='instructor') {
     if (type==='schedule_requested' && request && id.test(request)) return `${spec.route}?${new URLSearchParams({request})}`
+    if (type==='request' && booking && id.test(booking)) return `${spec.route}?${new URLSearchParams({request:booking})}`
     if (type==='booking_session_cancelled' && course && id.test(course) && date && day.test(date)) return `${r.ROSTER_ROUTE}/${course}?${new URLSearchParams({date})}`
+  } else if ((type==='accepted' || type==='closed') && booking && id.test(booking)) {
+    return `${r.PARENT_PAYMENTS_PATH}?${new URLSearchParams({booking})}`
+  } else if (type==='schedule_declined' && request && id.test(request)) {
+    return `${spec.route}?${new URLSearchParams({view:'requests',request})}`
   } else if (type==='instructor_opening' && course && id.test(course) && facts.rule_id && id.test(facts.rule_id) && facts.start && /^\d{2}:\d{2}:\d{2}$/.test(facts.start)) {
     return `${r.BOOKING_REVIEW_ROUTE}?${new URLSearchParams({course,rule:facts.rule_id,start:facts.start})}`
   } else if (aboutSession.includes(type) && course && id.test(course) && child && id.test(child)

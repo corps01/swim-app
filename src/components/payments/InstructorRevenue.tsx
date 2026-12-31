@@ -1,16 +1,20 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { useState, type ReactNode } from 'react'
 import type { Booking, Payment } from '../../lib/api/paypal'
 import { providerName } from '../../lib/api/checkout'
+import { money } from '../../lib/billing'
 import { formatTime12h, weekdayShort } from '../../lib/courseSchedule'
 import { ActionButton as Button } from '../ui/ActionButton'
 import { EmptyState, MaterialIcon } from '../ui'
 
-const amount = (value: number | null) => value == null ? '—' : '$' + Number(value).toFixed(2)
+const amount = (value: number | null) => value == null ? '—' : money(Number(value), 'USD')
 const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' })
 const tones: Record<string, string> = {
   completed: 'bg-emerald-50 text-emerald-800', failed: 'bg-rose-50 text-rose-800',
   pending: 'bg-amber-50 text-amber-900', refunded: 'bg-sky-50 text-sky-800',
 }
+
+const partly = (p: Payment) => p.status === 'completed' && p.refunded_amount > 0 && p.refunded_amount < p.gross_amount
 
 interface Props {
   payments: Payment[]
@@ -23,6 +27,7 @@ interface Props {
 }
 
 export function InstructorRevenue({ payments, bookings, open, plans, refresh, updated, refreshing }: Props) {
+  const words = useStudentWords()
   const [query, search] = useState('')
   const [status, filter] = useState('')
   const captured = payments.filter(p => p.receipt_number)
@@ -37,7 +42,7 @@ export function InstructorRevenue({ payments, bookings, open, plans, refresh, up
     // The provider already has this money and is still confirming it.
     !payments.some(p => p.booking_request_id === b.id && p.status === 'pending' && p.paypal_capture_id)).length
   const term = query.trim().toLowerCase()
-  const rows = payments.filter(p => (!status || p.status === status) &&
+  const rows = payments.filter(p => (!status || p.status === status || (status === 'refunded' && p.refunded_amount > 0)) &&
     [p.receipt_number,providerName(p.provider),p.snapshot.parent,p.snapshot.swimmer,p.snapshot.course,p.paypal_capture_id,p.paypal_order_id]
       .join(' ').toLowerCase().includes(term))
 
@@ -85,7 +90,7 @@ export function InstructorRevenue({ payments, bookings, open, plans, refresh, up
       <div className="min-w-0 max-w-full overflow-x-auto rounded-xl">
         <table className="block w-full text-left text-sm md:table md:min-w-[48rem] md:text-xs xl:text-sm">
           <thead className="hidden bg-aqua-mist text-xs text-slate-600 md:table-header-group">
-            <tr>{['Receipt #','Date & time','Parent / student','Course & time','Gross','Fee','Net','Refunded','Paid with','Status'].map(h=><th className="whitespace-nowrap px-2 py-3" scope="col" key={h}>{h}</th>)}</tr>
+            <tr>{['Receipt #','Date & time',`Parent / ${words.one}`,'Course & time','Gross','Fee','Net','Refunded','Paid with','Status'].map(h=><th className="whitespace-nowrap px-2 py-3" scope="col" key={h}>{h}</th>)}</tr>
           </thead>
           <tbody className="block divide-y divide-slate-200 md:table-row-group">
             {rows.map(p => <tr key={p.id} className="grid grid-cols-2 items-start gap-3 border-slate-200 py-4 [overflow-wrap:anywhere] md:table-row md:[overflow-wrap:normal] md:[&>td]:px-2 md:[&>td]:py-4">
@@ -99,7 +104,7 @@ export function InstructorRevenue({ payments, bookings, open, plans, refresh, up
                 </td>)}
               <td className="text-xs"><p className="text-sm font-semibold">{providerName(p.provider)}</p><p className="break-all font-mono md:min-w-24">{p.paypal_capture_id || '—'}</p>
                 <span className={'mt-1 inline-block rounded-full px-2 py-1 font-medium '+(p.webhook_verified?'bg-emerald-50 text-emerald-800':'bg-surface-container text-slate-600')}>{p.webhook_verified?'Confirmed by '+providerName(p.provider):'Not confirmed'}</span></td>
-              <td><span className={'inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold capitalize '+(tones[p.status] || 'bg-slate-100')}>{p.status}</span></td>
+              <td><span className={'inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold first-letter:uppercase '+(tones[partly(p) ? 'refunded' : p.status] || 'bg-slate-100')}>{partly(p) ? 'Partially refunded' : p.status}</span></td>
             </tr>)}
           </tbody>
         </table>

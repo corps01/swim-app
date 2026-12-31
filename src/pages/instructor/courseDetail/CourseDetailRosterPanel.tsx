@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../../contexts/useStudentWords'
 import { BookingControls } from '../../../components/payments/BookingControls'
 import { BookingLedger } from '../../../components/payments/BookingLedger'
 import { useEffect, useMemo, useState } from 'react'
@@ -25,6 +26,7 @@ import { ActionButton } from '../../../components/ui/ActionButton'
 interface CourseDetailRosterPanelProps {
   courseId: string
   courseCode: string
+  cancelled: boolean
   maxCapacity: number | null
   slotIntervalMinutes: number | null
   selfPath: string
@@ -39,6 +41,7 @@ interface CourseDetailRosterPanelProps {
 export function CourseDetailRosterPanel({
   courseId,
   courseCode,
+  cancelled,
   maxCapacity,
   slotIntervalMinutes,
   selfPath,
@@ -49,6 +52,7 @@ export function CourseDetailRosterPanel({
   rosterError,
   onRosterChanged,
 }: CourseDetailRosterPanelProps) {
+  const words = useStudentWords()
   const [error, setError] = useState<string | null>(null)
   const [rosterQuery, setRosterQuery] = useState('')
   const [candidateQuery, setCandidateQuery] = useState('')
@@ -144,23 +148,23 @@ export function CourseDetailRosterPanel({
           {capacity != null ? `${enrolledCount} / ${capacity} enrolled` : `${enrolledCount} enrolled`}
         </span>}
         <label className="relative min-w-0 flex-1 sm:ml-2">
-          <span className="sr-only">Search enrolled students and parents</span>
+          <span className="sr-only">Search enrolled {words.many} and parents</span>
           <MaterialIcon name="search" size={19} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-          <input type="search" value={rosterQuery} onChange={event => setRosterQuery(event.target.value)} placeholder="Search by student or parent name…" className="h-11 w-full rounded-lg border border-outline-variant/50 bg-surface-container-lowest pl-10 pr-3 text-body-md text-on-surface outline-none placeholder:text-on-surface-variant focus:border-primary" />
+          <input type="search" value={rosterQuery} onChange={event => setRosterQuery(event.target.value)} placeholder={`Search by ${words.one} or parent name…`} className="h-11 w-full rounded-lg border border-outline-variant/50 bg-surface-container-lowest pl-10 pr-3 text-body-md text-on-surface outline-none placeholder:text-on-surface-variant focus:border-primary" />
         </label>
         <ActionButton className="w-full shrink-0 sm:w-auto" aria-expanded={addOpen} aria-controls="add-student-panel" disabled={rosterLoading || Boolean(rosterError)} onClick={() => setAddOpen(open => !open)}>
           <MaterialIcon name={addOpen ? 'close' : 'add'} size={18} />
-          {addOpen ? 'Done' : 'Add student'}
+          {addOpen ? 'Done' : `Add ${words.one}`}
         </ActionButton>
       </div>
 
       {rosterLoading ? <SkeletonRows label="Loading course roster" />
         : roster.length === 0 ? (
-        rosterError ? null : <EmptyState title="No students yet" description={`Use Add student or share code ${formatCourseCodeDisplay(courseCode)} so parents can join.`} />
+        rosterError ? null : <EmptyState title={`No ${words.many} yet`} description={cancelled ? 'This course is cancelled.' : `Use Add ${words.one} or share code ${formatCourseCodeDisplay(courseCode)} so parents can join.`} />
       ) : filteredRoster.length === 0 ? (
-        <EmptyState title="No students found" icon="search_off" description="Try another student or parent name." action={<ActionButton onClick={() => setRosterQuery('')}>Clear search</ActionButton>} />
+        <EmptyState title={`No ${words.many} found`} icon="search_off" description={`Try another ${words.one} or parent name.`} action={<ActionButton onClick={() => setRosterQuery('')}>Clear search</ActionButton>} />
       ) : (
-        <ul className="divide-y divide-outline-variant/40" aria-label="Enrolled students">
+        <ul className="divide-y divide-outline-variant/40" aria-label={`Enrolled ${words.many}`}>
           {filteredRoster.map(swimmer => {
             const fullName = `${swimmer.firstName} ${swimmer.lastName}`.trim()
             const age = swimmer.dateOfBirth ? ageFromDateOfBirth(swimmer.dateOfBirth) : null
@@ -187,18 +191,18 @@ export function CourseDetailRosterPanel({
         </ul>
       )}
 
-      {addOpen ? <section id="add-student-panel" aria-label="Add a student" className="rounded-2xl bg-surface-container-low p-card-padding">
-        <div className="mb-3"><h3 className="font-semibold text-on-surface">Add a student</h3><p className="mt-1 text-sm text-on-surface-variant">Choose a student already in another course. New families can join from Share.</p></div>
-        <label className="relative block"><span className="sr-only">Search students to add</span><MaterialIcon name="search" size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" /><input type="search" value={candidateQuery} onChange={event => setCandidateQuery(event.target.value)} placeholder="Search students to add" className="h-11 w-full rounded-lg border border-outline-variant/50 bg-surface-container-lowest pl-9 pr-3 text-body-md text-on-surface outline-none focus:border-primary" /></label>
-        {candidatesLoading ? <SkeletonRows label="Loading students to add" count={2} className="mt-2" />
-          : candidatesError ? <div className="mt-2 space-y-2"><AlertMessage>{candidatesError}</AlertMessage><ActionButton variant="secondary" onClick={() => void refreshCandidates()}>Retry students</ActionButton></div>
-          : available.length === 0 ? <p className="mt-2 text-sm text-on-surface-variant">{candidateQuery.trim() ? 'No students match that search.' : 'Every student on your roster is already in this course.'}</p> : <ul role="listbox" aria-label="Students to add" className="mt-2 max-h-64 overflow-y-auto divide-y divide-outline-variant/40">
+      {addOpen ? <section id="add-student-panel" aria-label={`Add ${words.one}`} className="rounded-2xl bg-surface-container-low p-card-padding">
+        <div className="mb-3"><h3 className="font-semibold text-on-surface">Add {words.one}</h3><p className="mt-1 text-sm text-on-surface-variant">Choose from {words.many} already in another course. New families can join from Share.</p></div>
+        <label className="relative block"><span className="sr-only">Search {words.many} to add</span><MaterialIcon name="search" size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" /><input type="search" value={candidateQuery} onChange={event => setCandidateQuery(event.target.value)} placeholder={`Search ${words.many} to add`} className="h-11 w-full rounded-lg border border-outline-variant/50 bg-surface-container-lowest pl-9 pr-3 text-body-md text-on-surface outline-none focus:border-primary" /></label>
+        {candidatesLoading ? <SkeletonRows label={`Loading ${words.many} to add`} count={2} className="mt-2" />
+          : candidatesError ? <div className="mt-2 space-y-2"><AlertMessage>{candidatesError}</AlertMessage><ActionButton variant="secondary" onClick={() => void refreshCandidates()}>Retry {words.many}</ActionButton></div>
+          : available.length === 0 ? <p className="mt-2 text-sm text-on-surface-variant">{candidateQuery.trim() ? `No ${words.many} match that search.` : !roster.length && !candidates.length ? `You have no ${words.many} yet. Share the course code so families can join.` : `Every ${words.one} on your roster is already in this course.`}</p> : <ul role="listbox" aria-label={`${words.Many} to add`} className="mt-2 max-h-64 overflow-y-auto divide-y divide-outline-variant/40">
           {available.map(entry => {
             const selected = selectedChildId === entry.childId
             return <li key={entry.childId} role="option" aria-selected={selected}><button type="button" onClick={() => setSelectedChildId(selected ? null : entry.childId)} className={cn('flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left', selected ? 'bg-primary-fixed/40' : 'hover:bg-surface-container-low')}><ProfileAvatar firstName={entry.firstName} lastName={entry.lastName} size="sm" /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-on-surface">{entry.firstName} {entry.lastName}</span><span className="block truncate text-xs text-on-surface-variant">{entry.courseLabel} · Parent: {entry.parentName}</span></span>{selected ? <MaterialIcon name="check_circle" size={20} className="text-primary" filled /> : null}</button></li>
           })}
         </ul>}
-        <ActionButton className="mt-2 w-full sm:w-auto" disabled={!selectedChildId || assigning || candidatesLoading || Boolean(candidatesError) || Boolean(rosterError)} onClick={() => { const student = available.find(entry => entry.childId === selectedChildId); if (student) void enroll(student.childId, student.firstName) }}><MaterialIcon name="person_add" size={18} />{assigning ? 'Enrolling…' : 'Enroll student'}</ActionButton>
+        <ActionButton className="mt-2 w-full sm:w-auto" disabled={!selectedChildId || assigning || candidatesLoading || Boolean(candidatesError) || Boolean(rosterError)} onClick={() => { const student = available.find(entry => entry.childId === selectedChildId); if (student) void enroll(student.childId, student.firstName) }}><MaterialIcon name="person_add" size={18} />{assigning ? 'Enrolling…' : `Enroll ${words.one}`}</ActionButton>
       </section> : null}
 
       <section aria-label="Course bookings" className="mt-3 grid gap-3 border-t border-border pt-4">

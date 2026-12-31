@@ -36,7 +36,7 @@ export function InstructorCourseCard({
       courseType={courseRow.course_type_name}
       scheduleLabel="Schedule"
       schedule={tidyScheduleDays(courseRow.schedule_details) || 'Schedule not set'}
-      scheduleNote={hasScheduleRules ? undefined : 'Not on Today until weekly times are added.'}
+      scheduleNote={hasScheduleRules ? undefined : 'Not on Calendar until weekly times are added.'}
       location={courseRow.location?.trim() || 'Location not set'}
       season={formatSeasonRangeLabel(seasonStart, seasonEnd)}
       swimmerCount={swimmerCount}

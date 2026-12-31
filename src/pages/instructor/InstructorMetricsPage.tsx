@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { useCallback, type ReactNode } from 'react'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { AlertMessage, EmptyState, Field, MaterialIcon, Popup, SectionCard, StatusBadge } from '../../components/ui'
@@ -62,15 +63,16 @@ function MoneyList({ lines }: { lines: { key: string; label: string; value: stri
 }
 
 function Overview({ metrics, filters, open }: { metrics: OwnerMetrics; filters: OwnerFilters; open: (figure: OwnerFigure) => void }) {
+  const words = useStudentWords()
   const { enrollment, workload } = metrics
   const view = (figure: OwnerFigure, label: string) => <ActionButton variant="ghost" aria-label={`${titles[figure]}: ${label}`} onClick={() => open(figure)}>{label}</ActionButton>
   return <div className="flex flex-col gap-6">
-    <SectionCard title="Active enrollment" action={view('enrollment', 'View students')} description="As of today">
-      <p className="text-lg font-bold tabular-nums text-slate-900">{plural(enrollment.students, 'student')}</p>
+    <SectionCard title="Active enrollment" action={view('enrollment', `View ${words.many}`)} description="As of today">
+      <p className="text-lg font-bold tabular-nums text-slate-900">{words.count(enrollment.students)}</p>
       <p className="text-sm text-slate-600">{plural(enrollment.places, 'course place')}{enrollment.one_time ? ` · ${enrollment.one_time} more with one-time Sessions only` : ''}</p>
     </SectionCard>
     <SectionCard title="Upcoming Sessions" action={view('workload', 'View Sessions')} description={workload.through ? `Counted through ${sessionDateLabel(workload.through)}` : undefined}>
-      <dl className="grid grid-cols-3 gap-3">{([['Sessions', workload.sessions, `${workload.with_students} with students`], ['Booked places', workload.booked, null],
+      <dl className="grid grid-cols-3 gap-3">{([['Sessions', workload.sessions, `${workload.with_students} with ${words.many}`], ['Booked places', workload.booked, null],
         ['Open places', workload.open, [workload.held ? `${workload.held} held for waitlist` : '', workload.unlimited ? `${plural(workload.unlimited, 'Session')} without a limit` : ''].filter(Boolean).join(' · ') || null]] as const).map(([label, value, hint]) =>
         <div key={label} className="min-w-0"><dt className="text-sm text-slate-600">{label}</dt><dd className="text-lg font-bold tabular-nums text-slate-900">{value}</dd>{hint && <dd className="text-xs text-slate-600">{hint}</dd>}</div>)}</dl>
     </SectionCard>
@@ -110,6 +112,7 @@ function moneyRow(row: MoneyRow, figure: OwnerFigure, navigate: (path: string) =
 }
 
 function Records({ figure, filters }: { figure: OwnerFigure; filters: OwnerFilters }) {
+  const words = useStudentWords()
   const { navigate, search } = useAppPath()
   const { from, through, location, courseId } = filters
   const load = useCallback(() => fetchOwnerRows(figure, { from, through, location, courseId }), [figure, from, through, location, courseId])
@@ -117,7 +120,7 @@ function Records({ figure, filters }: { figure: OwnerFigure; filters: OwnerFilte
   if (error) return <Failed message={error} retry={() => invalidate(() => true)} />
   if (!data) return <SkeletonRows label={`Loading ${titles[figure].toLowerCase()}`} count={5} />
   const here = `${window.location.pathname}${search}`
-  const broader = { enrollment: ['All students', INSTRUCTOR_SWIMMERS_PATH], workload: ['Calendar', instructorCalendarPath({ date: data.rows.length ? (data.rows[0] as InstructorSession).date : from, view: 'month', courseId })],
+  const broader = { enrollment: [`All ${words.many}`, INSTRUCTOR_SWIMMERS_PATH], workload: ['Calendar', instructorCalendarPath({ date: data.rows.length ? (data.rows[0] as InstructorSession).date : from, view: 'month', courseId })],
     outstanding: ['Payment reports', `${INSTRUCTOR_PAYMENT_REPORTS_PATH}?through=${through}`], revenue: ['Payments', INSTRUCTOR_PAYMENTS_PATH] }[figure]
   const lines = figure === 'outstanding' || figure === 'revenue' ? (Object.keys(moneyLineLabels) as MoneyLine[]).filter(line => (data.rows as MoneyRow[]).some(row => row.line === line)) : []
   return <div className="flex flex-col gap-5">

@@ -115,14 +115,16 @@ await Promise.all([
   }),
   suite('Billing after changes', async w => {
     const f = await setup(w), d = await w.nextDate(1, 5)
+    // A credit is recorded only against something billed or paid.
+    const billed = async course => w.db.query(`insert into billing_plans(enrollment_id,session_date,stages) select id,$2,'[{"name":"Session"}]' from child_instructor_relationships where class_id=$1`, [course, d])
     const sendable = async a => (await w.service(async () => (await w.one('select claim_session_refund($1,$2) v', [f.teacher, a])).v))
     await w.check('taking a Session back removes its credit, and cancelling again records one', async () => {
-      const c = await w.course(f.teacher, { places: 2 }); await f.policy(c.id, { p_on_time: 'credit', p_on_time_amount: 20 }); await w.enroll(c.id, f.ana, { 1: '09:00' })
+      const c = await w.course(f.teacher, { places: 2 }); await f.policy(c.id, { p_on_time: 'credit', p_on_time_amount: 20 }); await w.enroll(c.id, f.ana, { 1: '09:00' }); await billed(c.id)
       await f.cancel(f.parent, c.id, f.ana, d); await f.book(f.parent, f.ana, c.id, d); eq((await f.adjustments(c.id)).map(a => a.state), ['voided'])
       await f.cancel(f.parent, c.id, f.ana, d); eq((await f.adjustments(c.id)).map(a => a.state), ['voided', 'recorded'])
     })
     await w.check('a used credit stands when the Session is cancelled again', async () => {
-      const c = await w.course(f.teacher, { places: 2, start: '12:00', end: '13:00' }); await f.policy(c.id, { p_on_time: 'credit', p_on_time_amount: 20 }); await w.enroll(c.id, f.ana, { 1: '12:00' })
+      const c = await w.course(f.teacher, { places: 2, start: '12:00', end: '13:00' }); await f.policy(c.id, { p_on_time: 'credit', p_on_time_amount: 20 }); await w.enroll(c.id, f.ana, { 1: '12:00' }); await billed(c.id)
       const one = await f.cancel(f.parent, c.id, f.ana, d, '12:00'); await w.rpc(f.teacher, 'settle_billing_review', { p_id: one.billing.id, p_note: 'January bill' })
       await f.book(f.parent, f.ana, c.id, d, '12:00'); eq((await f.adjustments(c.id)).map(a => a.state), ['needs_review'])
       await f.cancel(f.parent, c.id, f.ana, d, '12:00'); eq((await f.adjustments(c.id)).map(a => a.state), ['settled'])

@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { createChildForParent } from '../../lib/api/children'
 import { formatDateOnlyForDisplay } from '../../lib/dateOnly'
 import { useEnrollmentSeason } from '../../hooks/useEnrollmentSeason'
@@ -33,6 +34,7 @@ import {
 import { fetchSlotOpenDays } from '../../lib/api/courseSlots'
 import { formatTime12h, parentEnrollmentTimeLabel, tidyScheduleDays, weekdayListLabel } from '../../lib/courseSchedule'
 import type { ChildEnrollmentDraft, EnrollChildResult } from '../../types/enrollment'
+import { instantLabel } from '../../lib/scheduleText'
 import type { ResolvedCourseInvite } from '../../types/course'
 import { PolicyList } from '../../components/parent/schedule/PolicyList'
 import { Button, Card, MaterialIcon, ProfileAvatar, StatusBadge } from '../../components/ui'
@@ -54,12 +56,26 @@ function enrollmentRequestKey(parentId: string, courseCode: string): string {
   return `splashpass:enrollment-request:${parentId}:${courseCode}`
 }
 
+/** Families outside the booking dates are refused, so say so before they fill anything in. */
+function bookingWindowLabel({ bookingOpensAt, bookingClosesAt, timezone }: ResolvedCourseInvite): string {
+  const now = Date.now(), at = (iso: string) => instantLabel(iso, timezone)
+  if (bookingOpensAt && Date.parse(bookingOpensAt) > now) return `Booking opens ${at(bookingOpensAt)}.`
+  if (bookingClosesAt && Date.parse(bookingClosesAt) <= now) return `Booking closed ${at(bookingClosesAt)}.`
+  return ''
+}
+
+function agesLabel(min: number | null | undefined, max: number | null | undefined): string {
+  if (min != null && max != null) return min === max ? `For age ${min}` : `For ages ${min} to ${max}`
+  return min != null ? `For ages ${min} and up` : max != null ? `For ages up to ${max}` : ''
+}
+
 interface EnrollChildProps {
   onBack: () => void
   onFinished: () => void
 }
 
 export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
+  const words = useStudentWords()
   const { user } = useAuth()
   const { navigate, search } = useAppPath()
   const { swimmers, loading: swimmersLoading, error: swimmersError, refresh: refreshSwimmers } = useParentSwimmers(user?.id)
@@ -302,7 +318,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
       lookUpCourse(codeDraft)
       return
     }
-    if (submitLockRef.current || swimmersLoading || swimmersError || resolvingCourse || !courseReady || slotBlocked || !preview.ready) return
+    if (alreadyIn || submitLockRef.current || swimmersLoading || swimmersError || resolvingCourse || !courseReady || slotBlocked || !preview.ready) return
     submitLockRef.current = true
     setCodeError(null)
     setFormError(null)
@@ -455,7 +471,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
       return isFirstChildFlow ? 'Adding & joining…' : 'Enrolling…'
     }
     if (isFirstChildFlow && courseReady) {
-    return 'Add student and join course'
+      return `Add ${words.one} and join course`
     }
     const courseName = resolvedCourse?.courseName
     if (childDisplayName && courseName) {
@@ -463,7 +479,13 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
     }
     if (courseName) return `Enroll in ${courseName}`
     return 'Confirm enrollment'
-  }, [submitting, isFirstChildFlow, courseReady, childDisplayName, resolvedCourse?.courseName])
+  }, [submitting, isFirstChildFlow, courseReady, childDisplayName, resolvedCourse?.courseName, words.one])
+
+  // A student with single Sessions can still join, and one without a weekly time can still pick one.
+  const enrolled = mode === 'existing' && resolvedCourse
+    ? selectedSwimmer?.enrollments.find(row => row.courseId === resolvedCourse.courseId && row.status !== 'inactive' && !row.datedOnly) : undefined
+  const hasTime = Boolean(enrolled && (enrolled.slotAssignments.length > 0 || enrolled.slotStartTime || enrolled.slotIntervalMinutes == null))
+  const alreadyIn = hasTime || !slotStart ? enrolled : undefined
 
   async function joinFullCourse(courseId: string) {
     setWaitlistBusy(true)
@@ -473,7 +495,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
       const childId = mode === 'existing' ? selectedChildId : waitlistChildRef.current ?? await createChildForParent({
         firstName: newChild.firstName, lastName: newChild.lastName, dateOfBirth: newChild.dateOfBirth, notes: newChild.notes ?? '',
       })
-      if (!childId) throw new Error('Choose a student first.')
+      if (!childId) throw new Error('Choose who to enroll first.')
       if (mode !== 'existing') waitlistChildRef.current = childId
       const result = await joinCourseWaitlist(courseId, childId, waitlistRequestRef.current ??= crypto.randomUUID())
       setWaitlistMessage(`You’re number ${result.position} on the waitlist.`)
@@ -485,13 +507,14 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
   }
 
   const findingCourse = step === 'form' && showCodeEntry
+  const loadingReview = step === 'form' && !showCodeEntry && (resolvingCourse || swimmersLoading)
   const formTitle = step === 'success' ? 'Joined course'
     : findingCourse ? selectedSwimmer && mode === 'existing' ? `Find a course for ${selectedSwimmer.firstName}` : 'Find a course'
-    : isFirstChildFlow && courseReady ? 'Add your student'
+    : isFirstChildFlow && courseReady ? `Add your ${words.one}`
     : courseReady ? 'Review enrollment' : 'Find a course'
 
-  const formSubtitle = step === 'form' && courseReady
-    ? isFirstChildFlow ? 'Add the student’s details to finish enrolling. This can be you or a family member.' : 'Review the course details, then confirm enrollment.'
+  const formSubtitle = step === 'form' && courseReady && !alreadyIn
+    ? isFirstChildFlow ? `Add the ${words.one}’s details to finish enrolling. This can be you or a family member.` : 'Review the course details, then confirm enrollment.'
     : undefined
 
   const showStudentPicker = showStudentSection && hasSwimmers && (choosingSwimmer || mode === 'new' || !selectedSwimmer)
@@ -543,19 +566,19 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
 
   const content = (
     <div className={cn('mx-auto py-5', findingCourse ? 'max-w-6xl' : 'max-w-xl')}>
-      {formSubtitle && <p className="mb-4 text-body-sm text-on-surface-variant">{formSubtitle}</p>}
-      {step === 'form' ? (
-        <form onSubmit={(event) => void handleSubmit(event)} className="flex w-full flex-col gap-4">
+      {!loadingReview && formSubtitle && <p className="mb-4 text-body-sm text-on-surface-variant">{formSubtitle}</p>}
+      {loadingReview ? <SkeletonCards count={2} layout="course" label="Loading enrollment review" /> : step === 'form' ? (
+        <form onSubmit={(event) => void handleSubmit(event)} className="loaded-content flex w-full flex-col gap-4">
           {inviteLinkHint && <p role="status">{inviteLinkHint}</p>}
           {codeError && <p role="alert" className="text-error">{parentErrorMessage(codeError)}</p>}
           {courseReady && showStudentSection && (
-            <section id="student-picker" aria-label={findingCourse ? 'Enrollment options' : 'Student'} className={cn('bg-surface-container', findingCourse && !new URLSearchParams(search).has('instructor') ? 'rounded-t-2xl' : 'rounded-2xl')}>
+            <section id="student-picker" aria-label={findingCourse ? 'Enrollment options' : words.One} className={cn('bg-surface-container', findingCourse && !new URLSearchParams(search).has('instructor') ? 'rounded-t-2xl' : 'rounded-2xl')}>
               <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 p-4">
                 {showStudentSection && mode === 'existing' && selectedSwimmer ? (
                   <div className="flex min-w-0 flex-1 items-center gap-2 sm:flex-initial sm:gap-3">
                     <ProfileAvatar firstName={selectedSwimmer.firstName} lastName={selectedSwimmer.lastName} size="sm" />
                     <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 sm:flex-initial">
-                      <span className="text-body-sm text-on-surface-variant">Enrolling student</span>
+                      <span className="text-body-sm text-on-surface-variant">Enrolling {words.one}</span>
                       <strong className="min-w-0 break-words text-body-md font-semibold text-on-surface">{childDisplayName}</strong>
                     </div>
                     <button ref={changeStudentRef} type="button" aria-expanded={showStudentPicker} aria-controls={studentPickerId}
@@ -564,17 +587,17 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
                   </div>
                 ) : (
                   <span className="text-body-sm text-on-surface-variant">
-                    {swimmersLoading ? <SkeletonLine label="Loading students…" />
-                      : swimmersError ? 'Student details unavailable'
-                      : findingCourse && !hasSwimmers ? 'Choose a course, then add your student.'
-                      : mode === 'new' ? 'Add a student' : 'Choose a student'}
+                    {swimmersLoading ? <SkeletonLine label={`Loading ${words.many}…`} />
+                      : swimmersError ? `${words.One} details unavailable`
+                      : findingCourse && !hasSwimmers ? `Choose a course, then add your ${words.one}.`
+                      : mode === 'new' ? `Add ${words.one}` : `Choose ${words.one}`}
                   </span>
                 )}
               </div>
               <div id={studentPickerId} hidden={!showStudentPicker && !showNewStudentFields}>
                 <div className="grid gap-3 p-4 pt-0">
                   {showStudentPicker && (
-                    <div role="group" aria-label="Student type" className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+                    <div role="group" aria-label={`${words.One} type`} className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
                       <Button
                         type="button"
                         variant="secondary"
@@ -582,7 +605,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
                         className={cn('h-10 rounded-lg text-sm shadow-none', mode === 'existing' ? 'bg-white text-sky-800 shadow-sm' : 'bg-transparent text-slate-600')}
                         onClick={() => setModeOverride('existing')}
                       >
-                        Existing student
+                        Existing {words.one}
                       </Button>
                       <Button
                         type="button"
@@ -591,7 +614,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
                         className={cn('h-10 rounded-lg text-sm shadow-none', mode === 'new' ? 'bg-white text-sky-800 shadow-sm' : 'bg-transparent text-slate-600')}
                         onClick={() => setModeOverride('new')}
                       >
-                        New student
+                        New {words.one}
                       </Button>
                     </div>
                   )}
@@ -680,11 +703,13 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
                 paymentTermsNotes={resolvedCourse.paymentTermsNotes}
                 paymentSchedule={resolvedCourse.paymentSchedule}
               />
+              {agesLabel(resolvedCourse.ageMin, resolvedCourse.ageMax) && <p className="mt-3 text-sm font-semibold text-slate-700">{agesLabel(resolvedCourse.ageMin, resolvedCourse.ageMax)}</p>}
+              {bookingWindowLabel(resolvedCourse) && <p role="status" className="mt-3 text-sm font-semibold text-slate-700">{bookingWindowLabel(resolvedCourse)}</p>}
               {resolvedCourse.spotsLeft !== null && <p role="status" className="mt-3 text-sm font-semibold text-slate-700">{resolvedCourse.spotsLeft===0?'Course is full':`${resolvedCourse.spotsLeft} ${resolvedCourse.spotsLeft === 1 ? 'place' : 'places'} left in this course`}</p>}
             </CourseContextBanner>
           ) : null}
 
-          {resolvedCourse && !courseFull && !showCodeEntry && !resolvingCourse ? <SessionCapacityPreview code={resolvedCourse.courseCode} refreshKey={slotRetry} onRefresh={() => setSlotRetry(n => n + 1)} selected={slotStart} onSelect={time => {
+          {resolvedCourse && !courseFull && !hasTime && !showCodeEntry && !resolvingCourse ? <SessionCapacityPreview code={resolvedCourse.courseCode} refreshKey={slotRetry} onRefresh={() => setSlotRetry(n => n + 1)} selected={slotStart} onSelect={time => {
             if (!time) return joinWithoutSlot()
             if (time !== slotStart) {
               setSlotOpenDays(null)
@@ -692,7 +717,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
               setSlotStart(time)
             }
           }} /> : null}
-          {resolvedCourse && !showCodeEntry && !resolvingCourse && slotStart ? (
+          {resolvedCourse && !hasTime && !showCodeEntry && !resolvingCourse && slotStart ? (
             slotError ? (
               <div role="alert"><p>{parentErrorMessage(slotError)}</p><Button type="button" onClick={() => setSlotRetry(n => n + 1)}>Retry session time</Button></div>
             ) : slotChecking ? (
@@ -733,11 +758,8 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
           {swimmersError ? (
             <div role="alert" className="flex flex-col gap-2 text-red-800">
               <p>{parentErrorMessage(swimmersError)}</p>
-              <Button type="button" variant="secondary" onClick={() => void refreshSwimmers()}>Retry students</Button>
+              <Button type="button" variant="secondary" onClick={() => void refreshSwimmers()}>Retry {words.many}</Button>
             </div>
-          ) : null}
-          {swimmersLoading && !findingCourse ? (
-              <SkeletonCards layout="studentSummary" count={2} label="Loading students…" />
           ) : null}
 
           {formError ? (
@@ -747,7 +769,13 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
             <p className="text-body-sm text-error" role="alert">{parentErrorMessage(error)}</p>
           ) : null}
 
-          {showStudentSection && courseReady && !courseFull ? (
+          {showStudentSection && courseReady && alreadyIn && selectedSwimmer ? (
+            <div className="flat-section grid justify-items-start gap-3">
+              <p role="status" className="text-sm font-semibold text-on-surface">{alreadyIn.status === 'pending' ? `${childDisplayName}’s request is pending.` : `${childDisplayName} is already enrolled.`} {parentEnrollmentTimeLabel(alreadyIn)}</p>
+              <Button type="button" fullWidth onClick={() => navigate(parentSwimmerCoursePath(selectedSwimmer.id, resolvedCourse!.courseId))}>Open course</Button>
+            </div>
+          ) : null}
+          {showStudentSection && courseReady && !alreadyIn && !courseFull ? (
             <Button
               type="submit"
               fullWidth
@@ -757,7 +785,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
               {submitButtonLabel}
             </Button>
           ) : null}
-          {showStudentSection && courseFull && resolvedCourse && resolvedCourse.status !== 'cancelled' && resolvedCourse.status !== 'completed' ? (
+          {showStudentSection && !alreadyIn && courseFull && resolvedCourse && resolvedCourse.status !== 'cancelled' && resolvedCourse.status !== 'completed' ? (
             <div className="flat-section grid gap-3">
               <p className="text-sm text-on-surface">{resolvedCourse.waitlistEnabled
                 ? 'This course is full. Join the waitlist and we’ll let you know if a place opens.'
@@ -848,7 +876,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
           <p className="text-sm text-slate-600">Next, sign the course forms. On session days, the daily check-in appears on Today.</p>
           <Button fullWidth onClick={() => navigate(parentSwimmerPath(successResult.childId, { tab: 'waivers' }))}>Review forms & waivers</Button>
           <Button variant="secondary" fullWidth onClick={onFinished}>Done</Button>
-          <Button variant="ghost" fullWidth onClick={resetFlow}>Enroll another student</Button>
+          <Button variant="ghost" fullWidth onClick={resetFlow}>Enroll another {words.one}</Button>
         </div>
       ) : null}
     </div>

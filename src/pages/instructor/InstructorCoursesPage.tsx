@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { useEffect, useMemo, useState } from 'react'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { InstructorCourseCard } from '../../components/instructor/InstructorCourseCard'
@@ -18,6 +19,7 @@ interface InstructorCoursesPageProps {
 }
 
 export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCoursesPageProps) {
+  const words = useStudentWords()
   const { user } = useAuth()
   const instructorId = user?.id
   const instructorName = user?.fullName ?? 'Instructor'
@@ -71,7 +73,7 @@ export function InstructorCoursesPage({ onNavigate, onNewCourse }: InstructorCou
       </section>
 
       {coursesError ? <div className="space-y-2 px-margin-screen pb-2"><AlertMessage>{coursesError}</AlertMessage><Button variant="secondary" onClick={() => void refreshCourses()}>Retry Courses</Button></div> : null}
-      {!coursesLoading && !coursesError && courses.length > 0 && swimmersError ? <div className="space-y-2 px-margin-screen pb-2"><AlertMessage>{swimmersError}</AlertMessage><Button variant="secondary" onClick={() => void refreshSwimmers()}>Retry student counts</Button></div> : null}
+      {!coursesLoading && !coursesError && courses.length > 0 && swimmersError ? <div className="space-y-2 px-margin-screen pb-2"><AlertMessage>{swimmersError}</AlertMessage><Button variant="secondary" onClick={() => void refreshSwimmers()}>Retry {words.one} counts</Button></div> : null}
 
       <section className={`${coursesLoading ? '' : 'stagger '}${gridClassName} px-margin-screen`}>
         {coursesLoading ? (

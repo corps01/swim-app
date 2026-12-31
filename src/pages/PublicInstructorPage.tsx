@@ -16,7 +16,7 @@ import { CompactCourseHeader } from '../components/home/CompactCourseHeader'
 import { SkeletonCards } from '../components/ui/LoadingSkeleton'
 import { PublicPlace } from '../components/locations/PublicPlace'
 import { APP_NAME } from '../lib/brand'
-import { money } from '../lib/billing'
+import { bookingPriceLabel, money } from '../lib/billing'
 
 const primaryLink = 'flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-center text-sm font-semibold text-white hover:bg-primary-hover'
 
@@ -31,6 +31,7 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [openedAt] = useState(() => Date.now())
   useEffect(() => {
     let cancelled = false
     void fetchPublicInstructor(instructorId).then(result => {
@@ -68,7 +69,7 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
         <section id="profile" className="scroll-mt-20">
           <div className="flex flex-wrap items-center gap-4">
             <ProfileAvatar name={page.name} size="lg" />
-            <div className="min-w-0 flex-1 basis-48"><h1 className="break-words text-2xl sm:text-3xl font-bold tracking-tight text-primary">{page.name}</h1>{page.headline && <p className="mt-1 text-base text-slate-700">{page.headline}</p>}</div>
+            <div className="min-w-0 flex-1 basis-48"><h1 className="break-words text-2xl sm:text-3xl font-bold tracking-tight text-primary">{page.name}</h1>{page.business_name?.trim() && page.business_name.trim() !== page.name && <p className="mt-1 break-words text-base font-semibold text-slate-900">{page.business_name}</p>}{page.headline && <p className="mt-1 text-base text-slate-700">{page.headline}</p>}</div>
             <a href="#courses" className={primaryLink}><MaterialIcon name="event" size={20} /> Explore courses</a>
             {user?.role !== 'instructor' && <a href={familyWaitlistPath(instructorId)} onClick={followAppLink}
               className="inline-flex min-h-11 items-center rounded-xl border border-slate-300 px-4 text-sm font-semibold text-sky-900">Join instructor waitlist</a>}
@@ -87,20 +88,26 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
           <div className="flat-grid grid xl:grid-cols-2 xl:gap-x-10">{page.courses.map((course, index) => {
             const hasSchedule = course.schedule.length > 0
             const openSlots = (course.openSlots ?? []).filter(slot=>slot.remaining_spots>0)
-            const available = !course.full && hasSchedule && openSlots.length > 0
+            const wholeSession = course.slot_minutes == null
+            const early = Boolean(course.opensAt && new Date(course.opensAt).getTime() > openedAt), closed = Boolean(course.closesAt && new Date(course.closesAt).getTime() <= openedAt)
+            const available = !course.full && !early && !closed && hasSchedule && openSlots.length > 0
+            // Slots come back even when taken, so an empty list means these times cannot be booked here.
+            const full = course.full || Boolean(course.openSlots?.length && !openSlots.length)
+            const state = !hasSchedule ? 'No times' : early ? `Opens on ${new Date(course.opensAt!).toLocaleDateString(undefined, { timeZone: course.timezone, month: 'short', day: 'numeric', year: 'numeric' })}`
+              : closed ? 'Bookings closed' : full ? 'Full' : wholeSession ? 'Join with a code' : available ? `${openSlots.length} ${openSlots.length === 1 ? 'time' : 'times'} open` : 'No times open'
             return <article key={course.id}>
               <CompactCourseHeader
                 accent={accentForCourse(course.id, index)}
                 title={course.name}
                 aside={(
                   <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
-                    {available ? `${openSlots.length} ${openSlots.length === 1 ? 'time' : 'times'} open` : course.full || hasSchedule ? 'Full' : 'No times'}
+                    {state}
                   </span>
                 )}
               />
               <div className="flex flex-col gap-3 pt-2">
               <div>
-                  <p className="font-bold">{course.price == null ? 'Ask instructor for pricing' : `${money(course.price, course.currency)} per booking`}</p>
+                  <p className="font-bold">{wholeSession && Number(course.price) > 0 ? `${money(course.price, course.currency)} per Session` : bookingPriceLabel(course.price, course.currency)}</p>
                   <p className="mt-1 break-words text-sm text-slate-600">{[course.slot_minutes && `${course.slot_minutes}-minute sessions`, course.location || 'Location to be confirmed', timeZoneLabel(course.timezone)].filter(Boolean).join(' · ')}</p>
               </div>
               {course.description && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-600">{course.description}</p>}
@@ -112,6 +119,10 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
                   <p className="mt-1 text-xs text-slate-500">{seasonLabel(rule)}</p>
                 </li>)}
               </ul>}
+              {state === 'Join with a code' && <p className="text-sm text-slate-600">Ask your instructor for the course code to join.</p>}
+              {state === 'Full' && !wholeSession && course.waitlist_enabled && user?.role !== 'instructor' && <a onClick={followAppLink}
+                href={parentEnrollPath({ instructorId, offering: course.id, createAccount: !user })}
+                className="inline-flex min-h-11 items-center justify-self-start self-start rounded-xl border border-slate-300 px-4 text-sm font-semibold text-sky-900">Join waitlist</a>}
               {available && course.slot_minutes != null && <div>
                 <div className="grid gap-3">
                   {course.schedule.map((rule, index) => {

@@ -13,6 +13,7 @@ import { reviewBookingRequest } from '../../lib/api/bookingRequests'
 import { reviewScheduleRequest, type CoursePolicy, type DescribedItem, type ScheduleProblem, type ScheduleRequest } from '../../lib/api/schedule'
 import { INSTRUCTOR_HOME_PATH, instructorRequestsPath } from '../../lib/appNavigation'
 import { cn } from '../../lib/cn'
+import { closedForInstructor } from '../../lib/billing'
 import { formatAppError } from '../../lib/errors'
 import { requestLine, requestStudents, requestTitle, type PendingRequest } from '../../lib/instructorRequests'
 import { amountLabel, clockLabel, instantLabel, policyLines, problemText, weekdayLabel, whenLabel } from '../../lib/scheduleText'
@@ -57,7 +58,7 @@ function Times({ request }: { request: ScheduleRequest }) {
 }
 
 function bookingStatus(b: Booking): { tone: StatusTone; label: string } {
-  if (b.status === 'declined') return { tone: 'neutral', label: 'Declined' }
+  if (b.status === 'declined') return { tone: 'neutral', label: closedForInstructor(b.instructor_note)?.label ?? 'Declined' }
   return b.payment_status === 'refunded' ? { tone: 'neutral', label: 'Refunded' } : b.payment_status === 'paid' ? { tone: 'positive', label: 'Approved · Paid' }
     : b.payment_status === 'pending_paypal' ? { tone: 'attention', label: 'Approved · Payment processing' } : { tone: 'attention', label: 'Approved · Awaiting payment' }
 }
@@ -71,6 +72,7 @@ function RequestCard({ row, focused, onDone }: { row: PendingRequest; focused: b
   const who = booking ? booking.swimmer_name : requestStudents(request!.items), family = booking ? booking.parent_name : request!.family
   const status = booking ? bookingStatus(booking) : requestStatus[request!.status]
   const conflict = problems ?? request?.conflict, note = booking ? booking.parent_note : request!.note, answer = booking ? booking.instructor_note : request!.instructor_note
+  const automatic = closedForInstructor(answer)
   const titleId = `request-${row.id}`
 
   async function decide(action: 'approve' | 'decline') {
@@ -106,7 +108,7 @@ function RequestCard({ row, focused, onDone }: { row: PendingRequest; focused: b
         <a className="inline-flex min-h-11 items-center break-all text-sm text-action hover:underline" href={`mailto:${booking!.parent_email}`}>{booking!.parent_email}</a></>}
     </div>
     {note && <p className="break-words rounded-xl bg-slate-100 px-3 py-2 text-sm text-slate-700"><span className="font-semibold">Family note:</span> {note}</p>}
-    {answer && <p className="break-words text-sm text-slate-700"><span className="font-semibold">Your reply:</span> {answer}</p>}
+    {answer && !(automatic && !automatic.text) && <p className="break-words text-sm text-slate-700">{automatic ? automatic.text : <><span className="font-semibold">Your reply:</span> {answer}</>}</p>}
     {!pending && request?.decided_at && <p className="text-xs text-slate-600">{status.label} {instantLabel(request.decided_at, getDeviceTimeZone())}</p>}
     {pending && conflict && conflict.length > 0 && <Conflict request={request!} problems={conflict} />}
     {error && <AlertMessage>{error}</AlertMessage>}

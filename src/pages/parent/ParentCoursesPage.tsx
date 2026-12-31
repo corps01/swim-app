@@ -12,6 +12,7 @@ import type { ParentEnrollment, ParentSwimmer } from '../../lib/api/swimmers'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
 import { EmptyState, MaterialIcon } from '../../components/ui'
 import { OpenBookingCards } from '../../components/parent/OpenBookingCards'
+import { useOpenRequests } from '../../components/parent/openRequests'
 
 interface ParentCoursesPageProps {
   onNavigate: (path: string) => void
@@ -26,6 +27,8 @@ interface CourseGroup {
 export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
   const { user } = useAuth()
   const { swimmers, loading, error, refresh } = useParentSwimmers(user?.id)
+  const requests = useOpenRequests(user?.id, swimmers)
+  const waitingForCourses = loading || (!error && user?.id != null && requests === undefined)
 
   const courses = useMemo(() => {
     const groups = new Map<string, CourseGroup>()
@@ -57,7 +60,7 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
           </Button>
         </section>
 
-        {user?.id && !loading ? <OpenBookingCards parentId={user.id} version={swimmers} onNavigate={onNavigate} /> : null}
+        {waitingForCourses ? null : <OpenBookingCards rows={requests} onNavigate={onNavigate} />}
 
         {error ? (
           <p role="alert" className="rounded-2xl bg-error-container px-3 py-2 text-body-sm text-on-error-container">
@@ -66,9 +69,9 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
           </p>
         ) : null}
 
-        {loading ? (
+        {waitingForCourses ? (
           <SkeletonCards label="Loading courses" layout="course" gridClassName="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4" />
-        ) : error ? null : courses.length === 0 ? (
+        ) : error || (!courses.length && requests?.length !== 0) ? null : courses.length === 0 ? (
           <EmptyState icon="menu_book" title="No courses yet" description="Use Find a course to browse courses or enter a code." />
         ) : (
           <ul className="stagger flat-grid grid grid-cols-1 gap-x-10 md:grid-cols-2">
@@ -83,7 +86,7 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
               })
               const times = kids.map((kid) => {
                 const own = kid.enrollments.find((row) => row.courseId === courseId && row.status !== 'inactive') ?? enrollment
-                return { name: kid.firstName, time: own.datedOnly ? 'Single Sessions' : parentEnrollmentTimeLabel(own) }
+                return { name: kid.firstName, time: parentEnrollmentTimeLabel(own) }
               })
               const sameTime = times.every((row) => row.time === times[0].time)
 

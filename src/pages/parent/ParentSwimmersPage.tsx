@@ -1,5 +1,7 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { scrollBehavior } from '../../lib/motion'
 import { OpenBookingCards } from '../../components/parent/OpenBookingCards'
+import { useOpenRequests } from '../../components/parent/openRequests'
 import { InstructorSwimmersToolbar as StudentSearch } from '../../components/instructor/InstructorSwimmersToolbar'
 import { parentErrorMessage } from '../../lib/errors'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
@@ -23,9 +25,11 @@ interface ParentSwimmersPageProps {
 }
 
 export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
+  const words = useStudentWords()
   const { user } = useAuth()
   const parentId = user?.id
   const { swimmers, loading, error, refresh } = useParentSwimmers(parentId)
+  const requests = useOpenRequests(parentId, swimmers)
   const [search, setSearch] = useState('')
   const query = search.trim().toLowerCase()
   const matches = swimmers.filter(student =>
@@ -62,37 +66,37 @@ export function ParentSwimmersPage({ onNavigate }: ParentSwimmersPageProps) {
             leadingIcon={<MaterialIcon name="add" size={18} />}
             onClick={() => onNavigate(parentCreateSwimmerPath(PARENT_SWIMMERS_PATH))}
           >
-            Add student
+            Add {words.one}
           </Button>
         </section>
-        {swimmers.length > 0 && <StudentSearch familyView search={search} onSearchChange={setSearch} />}
+        <StudentSearch familyView disabled={!loading && swimmers.length === 0} search={search} onSearchChange={setSearch} />
 
-        {error ? <div className="space-y-2"><AlertMessage>{parentErrorMessage(error)}</AlertMessage><Button variant="secondary" onClick={() => void refresh()}>Retry students</Button></div> : null}
+        {error ? <div className="space-y-2"><AlertMessage>{parentErrorMessage(error)}</AlertMessage><Button variant="secondary" onClick={() => void refresh()}>Retry {words.many}</Button></div> : null}
 
         {loading ? (
-          <SkeletonCards label="Loading students" layout="student" gridClassName="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4" />
+          <SkeletonCards label={`Loading ${words.many}`} layout="student" gridClassName="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4" />
         ) : error ? null : swimmers.length === 0 ? (
           <EmptyState
-            title="No students yet"
+            title={`No ${words.many} yet`}
             description="Add yourself or a family member. You can choose a course next."
           />
         ) : matches.length === 0 ? (
           <div className="grid justify-items-center gap-3">
-            <EmptyState title="No matching students" description="Try another student or course name." />
+            <EmptyState title={`No matching ${words.many}`} description={`Try another ${words.one} or course name.`} />
             <Button variant="secondary" onClick={() => setSearch('')}>Clear search</Button>
           </div>
         ) : (
           <ul className="stagger flat-grid grid grid-cols-1 gap-x-10 md:grid-cols-2">
             {matches.map((swimmer) => (
               <li key={swimmer.id} className="min-w-0">
-                <ParentHomeSwimmerCard swimmer={swimmer}
+                <ParentHomeSwimmerCard swimmer={swimmer} waiting={requests?.some(row => row.children.includes(swimmer.id))}
                   onOpenSwimmer={() => onNavigate(parentSwimmerPath(swimmer.id))}
                   onEditSwimmer={() => onNavigate(parentEditSwimmerPath(swimmer.id))} />
               </li>
             ))}
           </ul>
         )}
-        {parentId && !loading && <OpenBookingCards parentId={parentId} version={swimmers} onNavigate={onNavigate} />}
+        {!loading && <OpenBookingCards rows={requests} onNavigate={onNavigate} />}
       </div>
 
       <Toast message={toast} />

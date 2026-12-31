@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
 import { Field, Popup, SectionCard } from '../../components/ui'
 import { controlClass } from '../../components/ui/styles'
@@ -15,6 +16,7 @@ type Props = {
 }
 
 export function PaymentReportFilters({ rows, students, from, through, rangeError, onStudentChange, onDateChange, onClear }: Props) {
+  const words = useStudentWords()
   const choices = new Map<string, { name: string; courses: Set<string> }>()
   for (const row of rows) {
     const choice = choices.get(row.childId) ?? { name: row.studentName, courses: new Set<string>() }
@@ -30,14 +32,14 @@ export function PaymentReportFilters({ rows, students, from, through, rangeError
     >
       <div className="grid items-start gap-3 md:grid-cols-3">
         <div className="min-w-0">
-          <span id="payment-report-students" className="block text-label-md text-on-surface">Students</span>
-          <Popup title="Choose students" description="Leave all unchecked to include everyone."
+          <span id="payment-report-students" className="block text-label-md text-on-surface">{words.Many}</span>
+          <Popup title={`Choose ${words.many}`} description="Leave all unchecked to include everyone."
             trigger={open => <button type="button" onClick={open} aria-describedby="payment-report-students" className="mt-1.5 flex min-h-[52px] w-full items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-3.5 text-left text-sm font-medium hover:bg-slate-50">
-              {students.size ? `${students.size} selected` : 'All students'}<span className="font-semibold text-sky-800">Choose</span>
+              {students.size ? `${students.size} selected` : `All ${words.many}`}<span className="font-semibold text-sky-800">Choose</span>
             </button>}>
             {close => <>
               <fieldset className="min-w-0">
-            <legend className="sr-only">Choose students</legend>
+            <legend className="sr-only">Choose {words.many}</legend>
             {sorted.map(([id, choice]) => (
               <label key={id} className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-slate-100 py-2 last:border-0">
                 <input type="checkbox" checked={students.has(id)} onChange={event => onStudentChange(id, event.target.checked)} className="size-4 shrink-0 accent-primary" />

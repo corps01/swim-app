@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../../contexts/useStudentWords'
 import { FamilyLink } from '../FamilyLink'
 import { timeZoneLabel } from '../../../lib/timeZone/calendar'
 import { CalendarEmpty } from './CalendarEmpty'
@@ -33,7 +34,7 @@ export interface CalendarStatusProps {
 }
 export interface CalendarActions {
   onOpen: (session: CalendarSession) => void
-  /** Book a student into this Session. */
+  /** Book student into this Session. */
   onAssign: (session: CalendarSession) => void
   onReview: (submissionId: string, session: CalendarSession) => void
   /** Move this Session for everyone in it. */
@@ -82,6 +83,7 @@ export function CalendarPrimaryAction({ sessions, agenda, checking, agendaError,
 export function CalendarStatusBar({ sessions, agenda, checking, agendaError, reminders, remindersLoading, reminderError, onRetry, onRetryAgenda }: {
   sessions: CalendarSession[]
 } & Omit<CalendarStatusProps, 'requests' | 'completions' | 'onCompletion'>) {
+  const words = useStudentWords()
   const entries = sessions.filter(s => !s.cancelled && s.childIds.length).map(session => ({ session, readiness: calendarSessionReadiness(session, agenda) }))
   const states = entries.map(entry => entry.readiness)
   const known = !checking && !agendaError && states.every(s => s.known)
@@ -101,7 +103,7 @@ export function CalendarStatusBar({ sessions, agenda, checking, agendaError, rem
       {flagged > 0 && <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-red-50 px-2 py-0.5 font-semibold text-red-700"><MaterialIcon name="priority_high" size={13}/>{flagged} to review</span>}
       {missing > 0 && <span className="whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-800">{missing} missing</span>}
       {forms > 0 && <span className="whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-amber-800">{forms} {forms === 1 ? 'form' : 'forms'} missing</span>}
-      {!entries.length ? <span className="text-slate-500">No assigned students</span> : !flagged && !missing && !forms ? <span className="text-slate-600">{states.some(s => !s.due) ? 'Due on Session day' : budsRequired ? 'Checks up to date' : 'No daily check-in assigned'}</span> : null}
+      {!entries.length ? <span className="text-slate-500">No assigned {words.many}</span> : !flagged && !missing && !forms ? <span className="text-slate-600">{states.some(s => !s.due) ? 'Due on Session day' : budsRequired ? 'Checks up to date' : 'No daily check-in assigned'}</span> : null}
     </>}
     <span className="hidden h-3 border-l border-slate-200 sm:block" aria-hidden="true"/>
     <span className="inline-flex items-center gap-1 text-slate-500"><MaterialIcon name="notifications_none" size={15}/>{!remindersLoading && !reminderError && !failed && !pending && !sent ? 'No reminders sent' : 'Reminders'}</span>
@@ -125,6 +127,7 @@ type AgendaStudent = ReturnType<typeof calendarSessionReadiness>['students'][num
 function SessionRow({ session: s, status, onOpen, onAssign, onReview, onMove, onMoveStudent, onChangeDay, showZone }: {
   session: CalendarSession; status: CalendarStatusProps; showZone: boolean
 } & CalendarActions) {
+  const words = useStudentWords()
   const ready = calendarSessionReadiness(s, status.agenda)
   const known = ready.known && !status.checking && !status.agendaError
   const assignable = isAssignableCalendarSession(s), movable = isMovableCalendarSession(s)
@@ -149,7 +152,7 @@ function SessionRow({ session: s, status, onOpen, onAssign, onReview, onMove, on
       <div className="flex min-h-11 min-w-0 flex-1 basis-40 items-center gap-2"><ProfileAvatar firstName={student.first_name} lastName={student.last_name} size="xs"/><div className="min-w-0"><p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-semibold text-slate-900">{student.first_name} {student.last_name}{detail?.hasMedicalFlag && <span role="img" aria-label="Medical note on file" title="Medical note on file"><MaterialIcon name="health_and_safety" size={16} className="text-amber-800"/></span>}{badge && <Badge tone={badge.tone}>{badge.label}</Badge>}</p>
         {facts.length > 0 && <p className="text-xs text-slate-600">{facts.join(' · ')}</p>}
       </div></div>
-      <div className="flex flex-wrap items-center gap-x-2 empty:hidden">{student.parent_id && <FamilyLink parentId={student.parent_id} name={student.parent_name || 'Family'} className="text-xs" />}{submissionId && <Button size="sm" variant="ghost" className="px-2 text-xs" onClick={() => go(() => onReview(submissionId, s))}>Review check-in</Button>}{movable && <Button size="sm" variant="ghost" className="px-2 text-xs" aria-label={`Move ${student.first_name} from ${time}`} onClick={() => go(() => onMoveStudent(student.id, s))}>Move student</Button>}</div>
+      <div className="flex flex-wrap items-center gap-x-2 empty:hidden">{student.parent_id && <FamilyLink parentId={student.parent_id} name={student.parent_name || 'Family'} className="text-xs" />}{submissionId && <Button size="sm" variant="ghost" className="px-2 text-xs" onClick={() => go(() => onReview(submissionId, s))}>Review check-in</Button>}{movable && <Button size="sm" variant="ghost" className="px-2 text-xs" aria-label={`Move ${student.first_name} from ${time}`} onClick={() => go(() => onMoveStudent(student.id, s))}>Move {words.one}</Button>}</div>
     </div>
   }
   return <article aria-label={`${time}${s.cancelled ? ', cancelled' : ''}`}
@@ -165,7 +168,7 @@ function SessionRow({ session: s, status, onOpen, onAssign, onReview, onMove, on
           {s.moved && <p className="text-xs text-slate-600">Usually {sessionDateLabel(s.baseDate)} · {formatTime12h(s.baseStart)}</p>}</div>
         <div className="flex w-full flex-wrap items-center gap-1.5 pt-2 sm:w-auto sm:shrink-0 sm:justify-end sm:pt-0">
           {s.cancelled ? <Button size="sm" variant="ghost" onClick={() => onChangeDay(s)} className="px-3 text-sm">Edit or restore</Button> : <>
-            {assignable && <Button size="sm" variant="secondary" onClick={() => onAssign(s)} aria-label={`Book a student into ${time}${s.remaining == null ? '' : `, ${s.remaining} open places`}`} className="flex-auto whitespace-nowrap px-2 text-sm sm:flex-none sm:px-3">{s.remaining == null ? 'Book' : `Book · ${s.remaining} open`}</Button>}
+            {assignable && <Button size="sm" variant="secondary" onClick={() => onAssign(s)} aria-label={`Book ${words.one} into ${time}${s.remaining == null ? '' : `, ${s.remaining} open places`}`} className="flex-auto whitespace-nowrap px-2 text-sm sm:flex-none sm:px-3">{s.remaining == null ? 'Book' : `Book · ${s.remaining} open`}</Button>}
             {movable && <Button size="sm" variant="secondary" onClick={() => onMove(s)} aria-label={`Move Session: ${time}`} className="flex-auto whitespace-nowrap px-2 text-sm sm:flex-none sm:px-3">Move</Button>}
             {s.childIds.length > 0 && <Button size="sm" onClick={() => onOpen(s)} aria-label={`Open roster for ${time}`} className="flex-auto whitespace-nowrap px-2 text-sm sm:flex-none sm:px-3">Roster</Button>}
           </>}
@@ -184,8 +187,8 @@ function SessionRow({ session: s, status, onOpen, onAssign, onReview, onMove, on
       </div>
       {!s.cancelled && students.length > 0 && <div className="mt-1">
         {students.slice(0, 3).map(student => studentRow(student))}
-        {students.length > 3 && <Popup title={`${students.length} students`} description={time}
-          trigger={show => <Button size="sm" variant="secondary" onClick={show} className="mt-1 px-3 text-sm">View all {students.length} students</Button>}>
+        {students.length > 3 && <Popup title={`${students.length} ${words.many}`} description={time}
+          trigger={show => <Button size="sm" variant="secondary" onClick={show} className="mt-1 px-3 text-sm">View all {students.length} {words.many}</Button>}>
           {close => <div className="divide-y divide-slate-100">{students.map(student => studentRow(student, close))}</div>}
         </Popup>}
       </div>}
@@ -198,6 +201,7 @@ function SessionRow({ session: s, status, onOpen, onAssign, onReview, onMove, on
 function OpenTimesRow({ sessions, requests, onAssign, onMove, showZone }: {
   sessions: CalendarSession[]; requests: PendingRequest[]; showZone: boolean
 } & Pick<CalendarActions, 'onAssign' | 'onMove'>) {
+  const words = useStudentWords()
   const first = sessions[0], last = sessions.at(-1)!
   const open = sessions.filter(s => isAssignableCalendarSession(s)).reduce((n, s) => n + (s.remaining ?? 0), 0)
   const zone = showZone ? calendarSessionZoneLabel(first) : null
@@ -206,7 +210,7 @@ function OpenTimesRow({ sessions, requests, onAssign, onMove, showZone }: {
     <div className="min-w-0">
       <h3 className="text-sm font-semibold text-slate-900">{first.courseName}</h3><p className="text-xs text-slate-600">{first.location}{first.locationDetail ? ` · ${first.locationDetail}` : ''}{first.changed && ' · Time changed'}</p>
       <Popup title={first.courseName} description={`${calendarDateLabel(first.date, { weekday: 'long', month: 'short', day: 'numeric' })} · ${formatTimeRange12h(first.start, last.end)}`}
-        trigger={show => <div className="flex flex-wrap items-center justify-between gap-2 pt-2"><span className="text-sm text-slate-700">{sessions.length} times{open ? ` · ${open} open places` : ' · No students'}</span><Button size="sm" variant="secondary" onClick={show} className="px-3 text-sm">View times</Button></div>}>
+        trigger={show => <div className="flex flex-wrap items-center justify-between gap-2 pt-2"><span className="text-sm text-slate-700">{sessions.length} times{open ? ` · ${open} open places` : ` · No ${words.many}`}</span><Button size="sm" variant="secondary" onClick={show} className="px-3 text-sm">View times</Button></div>}>
         {close => <OpenTimesList sessions={sessions} requests={requests} onAssign={s => { close(); onAssign(s) }} onMove={s => { close(); onMove(s) }}/>}
       </Popup>
       {first.note && <p className="text-xs text-slate-600">{first.note}</p>}
@@ -216,10 +220,11 @@ function OpenTimesRow({ sessions, requests, onAssign, onMove, showZone }: {
 
 /** Each empty time keeps its own Session, with the same Book and Move actions as a booked one. */
 export function OpenTimesList({ sessions, requests, onAssign, onMove }: { sessions: CalendarSession[]; requests: PendingRequest[] } & Pick<CalendarActions, 'onAssign' | 'onMove'>) {
+  const words = useStudentWords()
   return <ul className="divide-y divide-slate-100">{sessions.map(s => <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm first:pt-0 last:pb-0">
     <span className="whitespace-nowrap font-semibold">{formatTimeRange12h(s.start, s.end)}</span>
     <span className="flex flex-wrap items-center gap-1"><RequestChip session={s} requests={requests}/>
-      {isAssignableCalendarSession(s) ? <Button size="sm" variant="secondary" onClick={() => onAssign(s)} aria-label={`Book a student into ${s.courseName}, ${formatTimeRange12h(s.start, s.end)}`} className="px-3 text-sm">Book{s.remaining == null ? '' : ` · ${s.remaining} open`}</Button> : <span className="text-slate-600">{s.held ? 'Held for waitlist' : isMovableCalendarSession(s) ? 'No open places' : 'Past'}</span>}
+      {isAssignableCalendarSession(s) ? <Button size="sm" variant="secondary" onClick={() => onAssign(s)} aria-label={`Book ${words.one} into ${s.courseName}, ${formatTimeRange12h(s.start, s.end)}`} className="px-3 text-sm">Book{s.remaining == null ? '' : ` · ${s.remaining} open`}</Button> : <span className="text-slate-600">{s.held ? 'Held for waitlist' : isMovableCalendarSession(s) ? 'No open places' : 'Past'}</span>}
       {isMovableCalendarSession(s) && <Button size="sm" variant="ghost" onClick={() => onMove(s)} aria-label={`Move Session: ${s.courseName}, ${formatTimeRange12h(s.start, s.end)}`} className="px-3 text-sm">Move</Button>}
     </span>
   </li>)}</ul>
@@ -228,13 +233,14 @@ export function OpenTimesList({ sessions, requests, onAssign, onMove }: { sessio
 export function DaySchedule({ date, sessions, status, showSummary = true, showHeading = true, stagger = false, ...actions }: {
   date: string; sessions: CalendarSession[]; status: CalendarStatusProps; showSummary?: boolean; showHeading?: boolean; stagger?: boolean
 } & CalendarActions) {
+  const words = useStudentWords()
   const headingId = useId()
   const zones = [...new Set(sessions.map(s => s.timezone))].sort()
   const rows = collapseCancelledCalendarSessions(sessions)
   return <section aria-labelledby={showHeading ? headingId : undefined} aria-label={showHeading ? undefined : 'Daily Sessions'}>
     {showHeading && <div className="flex flex-wrap items-center justify-between gap-1 py-2">
       <h2 id={headingId} className="text-sm font-semibold text-slate-900">{calendarDateLabel(date, { weekday: 'long', month: 'short', day: 'numeric' })}</h2>
-      <span className="text-[11px] text-slate-500">{sessions.filter(s => s.childIds.length > 0 && !s.cancelled).length} with students</span>
+      <span className="text-[11px] text-slate-500">{sessions.filter(s => s.childIds.length > 0 && !s.cancelled).length} with {words.many}</span>
     </div>}
     {showSummary && <CalendarStatusBar sessions={sessions} {...status}/>}
     {!sessions.length ? <CalendarEmpty /> : <>

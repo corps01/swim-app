@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../contexts/useStudentWords'
 import { WorkspaceTabs } from '../../components/ui/WorkspaceTabs'
 import { scheduleRequest } from '../../lib/scheduleRequest'
 import { SkeletonCards, SkeletonLine } from '../../components/ui/LoadingSkeleton'
@@ -32,6 +33,7 @@ import { ParentShell } from '../../components/navigation/ParentShell'
 import { Badge, Button, MaterialIcon, ProfileAvatar, StatusBadge, Toast } from '../../components/ui'
 import { cn } from '../../lib/cn'
 import { OpenBookingCards } from '../../components/parent/OpenBookingCards'
+import { useOpenRequests } from '../../components/parent/openRequests'
 import { clearSignedNotice, readSignedNotice } from '../../lib/questionnaireNotice'
 
 type HubTab = 'activity' | 'courses' | 'waivers'
@@ -42,6 +44,7 @@ interface SwimmerDetailProps {
 }
 
 export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
+  const words = useStudentWords()
   const { search, goBack, replace } = useAppPath()
   const { user } = useAuth()
   const parentId = user?.id
@@ -51,6 +54,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
   const tab: HubTab = requestedTab === 'courses' || requestedTab === 'waivers' ? requestedTab : 'activity'
   const setTab = (tab: HubTab) => replace(parentSwimmerPath(childId, { tab, from: backTarget }))
   const [swimmer, setSwimmer] = useState<SwimmerRosterEntry | null>(null)
+  const requests = useOpenRequests(parentId, swimmer)
   const [logs, setLogs] = useState<ProgressLog[]>([])
   const [cheers, setCheers] = useState<Map<string, ProgressCheerState>>(new Map())
   const [courseForms, setCourseForms] = useState<Map<string, ParentCourseForm[]>>(new Map())
@@ -114,7 +118,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
   }
 
   const age = swimmer ? ageFromDateOfBirth(swimmer.dateOfBirth) : null
-  const fullName = swimmer ? `${swimmer.firstName} ${swimmer.lastName}`.trim() : 'Student'
+  const fullName = swimmer ? `${swimmer.firstName} ${swimmer.lastName}`.trim() : words.One
   const enrolled = swimmer ? swimmerHasActiveCourse(swimmer) : false
   const [toast, setToast] = useState<string | null>(() => readSignedNotice())
   useEffect(() => {
@@ -144,7 +148,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
     <ParentShell
       activePath={PARENT_SWIMMERS_PATH}
       onNavigate={onNavigate}
-      screenTitle="Student details"
+      screenTitle={`${words.One} details`}
       onBack={() => goBack(backTarget)}
     >
       <div className="flex flex-col pb-8 pt-5">
@@ -154,21 +158,21 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
               <ProfileAvatar firstName={swimmer?.firstName} lastName={swimmer?.lastName} avatarUrl={swimmer?.avatarUrl} size="xl" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="break-words text-2xl font-bold tracking-tight text-slate-900">{loading ? <SkeletonLine label="Loading student…" /> : fullName}</h2>
-                  {!loading && swimmer && <Badge tone={enrolled ? 'success' : 'warning'} size="sm">
+                  <h2 className="break-words text-2xl font-bold tracking-tight text-slate-900">{loading && !swimmer ? <SkeletonLine label={`Loading ${words.one}…`} /> : fullName}</h2>
+                  {swimmer && <Badge tone={enrolled ? 'success' : 'warning'} size="sm">
                     {enrolled ? 'Enrolled' : pendingEnrollment ? 'Pending' : 'Not enrolled'}
                   </Badge>}
                 </div>
                 <p className="mt-0.5 text-body-sm text-on-surface-variant">
-                  {age != null ? `Age ${age}` : 'Age not set'}
+                  {loading && !swimmer ? <SkeletonLine label="Loading age" /> : age != null ? `Age ${age}` : 'Age not set'}
                   {swimmer?.dateOfBirth ? ` · Born ${formatDateOfBirth(swimmer.dateOfBirth)}` : ''}
                 </p>
               </div>
             </div>
             <div className="flex shrink-0 flex-col items-end gap-2">
-              {!loading && swimmer ? <Button type="button" variant="secondary" size="sm"
+              {swimmer ? <Button type="button" variant="secondary" size="sm"
                 aria-label={`Edit ${fullName}’s profile`} onClick={() => onNavigate(parentEditSwimmerPath(childId))}>Edit profile</Button> : null}
-              {!loading && swimmer && !enrolled && !pendingEnrollment ? (
+              {swimmer && !enrolled && !pendingEnrollment ? (
                 <Button
                   type="button"
                   variant="secondary"
@@ -180,18 +184,17 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
               ) : null}
             </div>
           </div>
-          {swimmer ? (
+          {swimmer || loading ? (
             <HealthNotesCard
               className="mt-5"
-              notes={swimmer.notes}
+              notes={swimmer?.notes ?? ''}
+              loading={!swimmer}
               emptyText="None added. Include allergies or medications in Edit profile."
             />
           ) : null}
         </section>
 
-        {parentId && !loading ? <div className="mt-5"><OpenBookingCards parentId={parentId} childId={childId} version={swimmer} onNavigate={onNavigate} /></div> : null}
-
-        <WorkspaceTabs id="family-student" label="Student workspace" items={tabs} active={tab}
+        <WorkspaceTabs id="family-student" label={`${words.One} workspace`} items={tabs} active={tab}
           onSelect={setTab} className="mt-5 grid-cols-3" />
 
         {error ? (
@@ -202,7 +205,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
         ) : null}
 
         <div id="family-student-panel" role="tabpanel" aria-labelledby={`family-student-${tab}`}>
-        {loading ? <SkeletonCards layout="studentSummary" count={1} label="Loading student…" /> : null}
+        {loading ? <SkeletonCards layout="studentSummary" count={1} label={`Loading ${words.one}…`} /> : null}
 
         {!loading && tab === 'activity' ? (
           <section className="mt-5 pb-8" aria-label="Activity and photos">
@@ -248,8 +251,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
         ) : null}
 
         {!loading && tab === 'courses' ? (
-          <section className="mt-5 flex flex-col gap-3 pb-8" aria-label="Courses and schedule">
-            <ScheduleChangeNotices childId={childId} onNavigate={onNavigate} />
+          <section className="loaded-content mt-5 flex flex-col gap-3 pb-8" aria-label="Courses and schedule">
             {courses.length === 0 ? (
               <div className="rounded-2xl bg-surface-container-low p-card-padding flex flex-col items-center gap-3 text-center">
                 <p className="text-body-sm text-on-surface-variant">Not enrolled in a course yet.</p>
@@ -304,6 +306,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
               <MaterialIcon name="add" size={18} />
               Add another course
             </Button>
+            <ScheduleChangeNotices childId={childId} onNavigate={onNavigate} />
           </section>
         ) : null}
 
@@ -337,7 +340,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
                               <MaterialIcon name="description" size={20} className="shrink-0 text-amber-700" />
                               <span className="min-w-0 flex-1">
                                 <span className="block break-words text-sm font-semibold text-slate-900">{form.title}</span>
-                                <span className="mt-0.5 block text-xs text-slate-600">{form.isMandatoryForEnrollment ? 'Required to enroll' : 'Course form'}</span>
+                                <span className="mt-0.5 block text-xs text-slate-600">{form.isMandatoryForEnrollment ? 'Signature required' : 'Course form'}</span>
                               </span>
                               <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-amber-900">Sign <MaterialIcon name="chevron_right" size={18} /></span>
                             </button>
@@ -366,6 +369,7 @@ export function SwimmerDetail({ childId, onNavigate }: SwimmerDetailProps) {
           </section>
         ) : null}
         </div>
+        {!loading && requests?.some(row => row.children.includes(childId)) ? <div className="mt-5"><OpenBookingCards rows={requests} childId={childId} onNavigate={onNavigate} /></div> : null}
       </div>
       <Toast message={toast} />
     </ParentShell>

@@ -29,7 +29,7 @@ export async function fetchInstructorSwimmers(courseId?: string): Promise<Instru
 
   throwIfSupabaseError(authError)
   if (!user) {
-    throw new Error('You must be signed in to view students.')
+    throw new Error('Sign in to see your roster.')
   }
 
   const instructorId = user.id

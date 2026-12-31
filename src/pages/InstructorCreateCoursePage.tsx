@@ -19,6 +19,7 @@ import { INSTRUCTOR_CREATE_COURSE_PATH, instructorCourseTypesPath, instructorLoc
 import { fetchInstructorLocations, setCourseLocation, type InstructorLocation } from '../lib/api/instructorLocations'
 import { fetchCourseTypes } from '../lib/api/courseTypes'
 import { formatAppError } from '../lib/errors'
+import { coursePick, setCoursePick } from '../lib/coursePick'
 
 interface InstructorCreateCoursePageProps {
   onBack: () => void
@@ -36,7 +37,7 @@ const initialScheduleValues = (): CourseScheduleFormValues => ({
   seasonEnd: '',
   slotIntervalMinutes: 10,
   price: '',
-  payment_schedule: { kind: 'percent', totalAmount: 0, estimatedSessionCount: 1, stages: [{ name: 'Payment 1', value: 100, dueRule: 'enrollment', daysBefore: 0 }] },
+  payment_schedule: null,
 })
 
 export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCreateCoursePageProps) {
@@ -46,7 +47,7 @@ export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCrea
   const submitLock = useRef(false)
   const [draft] = useState(() => {
     const state = window.history.state as { splashpass?: boolean; depth?: number; courseDraft?: { kind?: string; created?: SwimCourse | null; name?: string; scheduleValues?: CourseScheduleFormValues; selectedLocationId?: string; selectedCourseTypeId?: string } } | null
-    return state?.splashpass && state.courseDraft?.kind === 'create' ? state.courseDraft : undefined
+    return state?.splashpass && state.courseDraft?.kind === 'create' ? { ...state.courseDraft, ...coursePick() } : undefined
   })
   /** Kept, also across the setup pages, so a retry after the location step fails does not create a second course. */
   const createdCourse = useRef<SwimCourse | null>(draft?.created ?? null)
@@ -105,6 +106,7 @@ export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCrea
   }, [instructorId, draft])
 
   useEffect(() => {
+    setCoursePick({})
     if (!draft) return
     const state = window.history.state
     if (state?.courseDraft) window.history.replaceState({ splashpass: true, depth: state.depth }, '', window.location.href)

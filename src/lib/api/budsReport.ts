@@ -51,9 +51,9 @@ export async function fetchBudsReportPayload({ childId, period, anchorDate }: Bu
   throwIfSupabaseError(childResult.error)
   throwIfSupabaseError(bankResult.error)
   throwIfSupabaseError(submissionsResult.error)
-  if (!childResult.data) throw new Error('Student not found.')
+  if (!childResult.data) throw new Error('This person is not on your roster.')
 
-  const childName = `${childResult.data.first_name ?? ''} ${childResult.data.last_name ?? ''}`.trim() || 'Swimmer'
+  const childName = `${childResult.data.first_name ?? ''} ${childResult.data.last_name ?? ''}`.trim() || 'Unknown name'
   const instructorName =
     profileResult.data?.role === 'instructor' ? profileResult.data.full_name?.trim() || undefined : undefined
 

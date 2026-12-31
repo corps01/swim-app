@@ -1,3 +1,4 @@
+import { useStudentWords } from '../../../contexts/useStudentWords'
 import { useLoaded } from '../../../hooks/useLoaded'
 import { fetchFamilyBilling, type FamilyRecord } from '../../../lib/api/families'
 import { billingEnrollmentPath, INSTRUCTOR_PAYMENTS_PATH } from '../../../lib/appNavigation'
@@ -12,13 +13,14 @@ import { FamilyBalances } from './FamilyBalances'
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 
 export function FamilyBillingTab({ family, onNavigate }: { family: FamilyRecord; onNavigate: (path: string) => void }) {
+  const words = useStudentWords()
   const { data, error, reload } = useLoaded(family.id, () => fetchFamilyBilling(family.id), true)
   if (error) return <div className="grid justify-items-start gap-2"><AlertMessage>{formatAppError(error)}</AlertMessage><ActionButton variant="secondary" onClick={reload}>Retry</ActionButton></div>
   if (!data) return <SkeletonRows label="Loading billing" count={4} />
   const receipts = data.payments.filter(payment => payment.receipt_number)
   return <div className="grid min-w-0 gap-6">
     <SectionCard title="Balances" icon="account_balance"><FamilyBalances {...data} /></SectionCard>
-    <SectionCard title="Student billing" icon="receipt_long">
+    <SectionCard title={`${words.One} billing`} icon="receipt_long">
       {!data.plans.length ? <p className="text-sm text-slate-600">No enrollments to bill.</p> : <ul className="flat-list">{data.plans.map(row => <li key={row.id} className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1 basis-44 break-words text-sm"><p className="font-semibold text-slate-900">{row.studentName}</p><p>{row.courseName}{row.enrollmentStatus === 'inactive' && ' · Ended'}</p>
           <p className="text-slate-600">{money(effectivePrice(row), effectiveCurrency(row))} per Session · {row.plans.length === 1 ? '1 plan' : `${row.plans.length} plans`}</p></div>

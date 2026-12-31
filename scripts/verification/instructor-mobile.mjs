@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { appLab } from './app-lab.mjs'
 import { business } from './metrics.mjs'
 const eq = assert.deepEqual, plus = (date, n) => new Date(Date.parse(date + 'T12:00Z') + n * 864e5).toISOString().slice(0, 10)
-const app = await appLab(), w = app.world, only = process.env.ONLY
+const app = await appLab({ dev: true }), w = app.world, only = process.env.ONLY
 let failed = 0
 const step = async (name, work) => {
   if (only && !name.includes(only)) return
