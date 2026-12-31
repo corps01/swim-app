@@ -411,6 +411,8 @@ html:has(.popup[open]) { overflow: hidden; }
   .auth-enter > * { animation: rise-in 320ms cubic-bezier(.2, .7, .2, 1) backwards; }
   .auth-enter > :nth-child(2) { animation-delay: 50ms; }
   .auth-enter > :nth-child(3) { animation-delay: 100ms; }
+  .auth-pool-drift { animation: auth-pool-drift 4.8s ease-in-out both; }
+  .auth-pool-drift:last-child { --auth-pool-drift-x: 4rem; --auth-pool-drift-y: -2rem; }
   /* Press in fast, then settle like a heavily damped spring with no overshoot. */
   #root button:not(:disabled), .interactive-card {
     transition: color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms, opacity 150ms, transform 150ms, scale 260ms cubic-bezier(.22, 1, .36, 1);
@@ -427,6 +429,10 @@ html:has(.popup[open]) { overflow: hidden; }
 @keyframes card-in { from { opacity: 0; transform: translateY(16px); } }
 @keyframes page-in { from { opacity: 0; } }
 @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes auth-pool-drift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(var(--auth-pool-drift-x, -3rem), var(--auth-pool-drift-y, 2rem)) scale(1.12); }
+}
 @keyframes confirm-save { 65% { transform: scale(1.18); } }
 @keyframes draw-check { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 

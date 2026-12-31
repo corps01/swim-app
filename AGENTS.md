@@ -12,7 +12,9 @@ Rules use **MUST** / **NEVER** / **PREFER**. Every rule carries a *why* — a ru
 
 - **Stripe and Square (2026-12-29):** Test checkout sits beside PayPal, with one account per instructor and the provider's own payment page. Migration 61, four new functions and the PayPal function update are live. Sandbox accounts, webhooks and test keys are set up, and the new functions use their own access checks. The client is live. Stripe and Square are connected for one test instructor. A real test payment with each provider remains open. Setup: [docs/sql/README.md](docs/sql/README.md#stripe-and-square-test-checkout).
 
-- **Sign-in artwork (2026-12-28):** Deep Goal sign-in and sign-up use the client’s pool artwork in a responsive side-by-side or stacked layout. Vercel deployed commit `6399c7f`. Both image sizes were verified on the production domain.
+- **Sign-in redesign (2026-12-31):** The client’s pool scene fills sign-in and sign-up, with a white Deep Goal SVG mark and separate Connect, Organize, and Achieve icons and labels. The pool GIF plays by default and visitors who prefer reduced motion receive the still image.
+
+- **Sign-in artwork (2026-12-28, layout superseded December 31):** Deep Goal sign-in and sign-up use the client’s pool artwork in a responsive side-by-side or stacked layout. Vercel deployed commit `6399c7f`. Both image sizes were verified on the production domain.
 
 - **Deep Goal design system (2026-12-28):** The product name is Deep Goal. The [shared palette and component rules](docs/design_system.md) keep Plus Jakarta Sans and the existing type scale. Course and family student records have labeled editing actions and desktop context menus. Settings opens grouped destinations directly. All 40 [interface audit](docs/DEEP_GOAL_INTERFACE_AUDIT.md) improvements are implemented locally across two passes. Native device and production checks remain open.
 

@@ -1,5 +1,10 @@
 # LOG — what happened
 
+## 2026-12-31 — Deep Goal sign-in redesign
+
+- Used ImageGen to remove the baked-in branding from the client’s pool artwork, then placed live text and separate SVGs on top. Sign-in and sign-up use the white mark. The original blue-and-orange variant remains available.
+- Added a subtle six-second loop for the water and clouds. Visitors who prefer reduced motion receive the still image. The three feature icons and labels sit directly over the artwork.
+
 ## 2026-12-29 — Stripe and Square test checkout
 
 - Added instructor connections, hosted card checkout, signed webhooks and shared receipts for Stripe and Square. Removed the old Square mock-up.
