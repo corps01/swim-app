@@ -1,14 +1,9 @@
 import { formatAppError } from '../errors'
 import { getSupabaseClient } from '../supabase'
+import type { LocationCard } from './schedule'
 
-export interface PublicFacility {
-  id: string
-  name: string
-  address: string | null
-  neighborhood: string | null
-  pool_type: 'indoor' | 'outdoor' | null
+export interface PublicFacility extends LocationCard {
   access_type: 'public' | 'private' | null
-  notes: string | null
 }
 
 export interface PublicOfferingSlot {
@@ -44,6 +39,8 @@ export interface PublicInstructorOfferings {
 export interface InstructorBookingRequest {
   id: string
   status: 'waitlisted' | 'pending_review' | 'approved' | 'declined' | 'enrolled'
+  /** Added by migration 66. */
+  parent_id?: string
   parent_name: string
   parent_email: string
   parent_phone: string | null

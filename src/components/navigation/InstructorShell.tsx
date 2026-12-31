@@ -24,6 +24,7 @@ import { useBranding } from '../../contexts/BrandingContext'
 import { capitalizeLabel } from '../../types/branding'
 import { useAuth } from '../../hooks/useAuth'
 import { getProfilePhotoUrl } from '../../lib/api/profile'
+import { OfflineNotice } from '../ui/OfflineNotice'
 
 const INSTRUCTOR_TABS: TabNavItem[] = [
   { id: 'agenda', label: 'Today', icon: 'today', href: INSTRUCTOR_HOME_PATH },
@@ -71,7 +72,8 @@ export function InstructorShell({
       ? { ...item, label: capitalizeLabel(branding.studentTermPlural) }
       : item),
     activeHref: pathname === SETTINGS_PATH ? SETTINGS_PATH : activePath,
-    onNavigate,
+    // Tabs, sidebar, breadcrumbs and the account menu all ask before unsaved work is lost.
+    onNavigate: confirmNavigation ? (path: string) => confirmNavigation(() => onNavigate(path)) : onNavigate,
     ariaLabel: 'Instructor navigation',
   }
 
@@ -107,7 +109,6 @@ export function InstructorShell({
         profileAvatarUrl={avatarUrl}
         profileMenuItems={[{ label: 'Account', href: INSTRUCTOR_ACCOUNT_PATH, icon: 'account_circle' }, { label: 'Settings', href: SETTINGS_PATH, icon: 'settings' }]}
         screenTitle={resolvedTitle}
-        confirmNavigation={confirmNavigation}
         breadcrumbParents={appBreadcrumbParents({
           pathname, search, instructor: true,
           activeSection: navProps.items.find(item => item.href === activePath),
@@ -117,6 +118,8 @@ export function InstructorShell({
       />
 
       <DesktopSidebar {...navProps} settingsHref={SETTINGS_PATH} brandName={branding.businessName || APP_NAME} accountRole="instructor" accountName={instructorName} branding={branding} />
+
+      <OfflineNotice>Progress notes are saved on this device and sent when you reconnect. Everything else needs a connection.</OfflineNotice>
 
       <main
         className={`${pageMotion} mx-auto flex w-full max-w-2xl flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-8 ${wideContent ? 'md:max-w-[1600px]' : 'md:max-w-4xl'}`}

@@ -34,6 +34,7 @@ import { fetchSlotOpenDays } from '../../lib/api/courseSlots'
 import { formatTime12h, parentEnrollmentTimeLabel, tidyScheduleDays, weekdayListLabel } from '../../lib/courseSchedule'
 import type { ChildEnrollmentDraft, EnrollChildResult } from '../../types/enrollment'
 import type { ResolvedCourseInvite } from '../../types/course'
+import { PolicyList } from '../../components/parent/schedule/PolicyList'
 import { Button, Card, MaterialIcon, ProfileAvatar, StatusBadge } from '../../components/ui'
 import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import { cn } from '../../lib/cn'
@@ -724,6 +725,7 @@ export function EnrollChild({ onBack, onFinished }: EnrollChildProps) {
           ) : null}
 
           {seasonRequest && <EnrollmentSeasonPreview {...preview} />}
+          {seasonRequest && resolvedCourse?.policy && <div className="grid gap-2"><h3 className="font-bold">Cancellation policy</h3><PolicyList policy={resolvedCourse.policy} /></div>}
 
           {codeError && courseReady ? (
             <Button type="button" variant="secondary" disabled={resolvingCourse} onClick={() => setCodeRetry(value => value + 1)}>Retry course lookup</Button>

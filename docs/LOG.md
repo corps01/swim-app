@@ -1,5 +1,12 @@
 # LOG — what happened
 
+## 2026-12-30 — Dated Sessions, cancellations, messages and offline notes
+
+- Built all nine parts of the Deep Goal implementation request on the `flat-layout` branch. Migrations 62 to 70 and the matching client and functions are local only.
+- One database resolver now supplies every dated Session. Families can book, reschedule and cancel. Instructors can move Sessions, record no-shows, send messages, open family records and see business figures. Progress notes work offline.
+- Two reviews by area tried to break the work. The first found capacity, billing, privacy and notice problems. The second tried to break those fixes and found 17 more, including a second refund for one cancelled Session and past rosters that would not open after a student left. All are fixed. Most have checks in `edge-cases.mjs`, `messages.mjs`, `completion.mjs` and `form-safety-browser.mjs`.
+- Ran the database and browser checks with made-up data, replayed 62 to 70, and completed lint and the build. No real provider, hosted project or phone was used.
+
 ## 2026-12-29 — Stripe and Square test checkout
 
 - Added instructor connections, hosted card checkout, signed webhooks and shared receipts for Stripe and Square. Removed the old Square mock-up.
@@ -17,6 +24,7 @@
 - Account shows “Loading…” until the saved phone number arrives. It briefly said “No number added”. The loaded state was viewed locally.
 - The same test instructor now has Stripe connected on the live site, with card payments and payouts active in Stripe's sandbox. Stripe asked for the last four SSN digits, then the full test number, then a simulated ID check before it turned cards on.
 - Released the changes above to the live site, first on their own and then together with the flat-layout redesign.
+- The first Stripe test payment completed on the live site: $25, receipt RCP-20261229-000004, marked as paid with Stripe, and `stripe-webhook` accepted the event. A full refund made in Stripe’s sandbox showed on the receipt within a minute. A full refund also ends the enrollment and notifies the parent. The Square refund could not be made: its sandbox dashboard answered “Failed to cancel and refund items” and shows no refund button for this simulated payment, so RCP-20261229-000003 stays paid. Square refunds are checked only with stand-in replies.
 
 ## 2026-12-28 — Deep Goal sign-in artwork
 

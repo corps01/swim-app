@@ -1,0 +1,175 @@
+// The instructor calendar, requests and move screens on synthetic data. See app-lab.mjs for setup. Set SHOTS to a folder to keep screenshots.
+import assert from 'node:assert/strict'
+import { mkdirSync } from 'node:fs'
+import { appLab } from './app-lab.mjs'
+import { family } from './dated-sessions.mjs'
+const shots = process.env.SHOTS, eq = assert.deepEqual
+if (shots) mkdirSync(shots, { recursive: true })
+const app = await appLab(), w = app.world, f = await family(w)
+let failed = 0
+const plus = (date, n) => new Date(Date.parse(date + 'T12:00Z') + n * 864e5).toISOString().slice(0, 10)
+const place = async name => (await w.one('insert into instructor_locations(instructor_id,name,is_public) values($1,$2,true) returning id', [f.teacher, name])).id
+const north = await place('North'), south = await place('South')
+// Far enough ahead that every weekday of the week is in the future.
+const monday = await w.nextDate(1, 1), wed = plus(monday, 2)
+const group = await w.course(f.teacher, { name: 'Group course', places: 2, facility: north, days: [1, 3] }), solo = await w.course(f.teacher, { name: 'Solo course', places: 1, facility: south, days: [3, 5], start: '13:00', end: '15:00' })
+const dee = await w.student(f.other, 'Dee')
+await w.enroll(group.id, f.ana, { 3: '09:00' }); await w.enroll(group.id, f.ben, { 3: '09:00' }); await w.enroll(group.id, dee, { 3: '10:00' }); await w.enroll(solo.id, f.cal, { 3: '13:00' })
+const shot = async (page, name) => { await page.waitForTimeout(150); if (shots) await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true }) }
+const check = async (name, work) => {
+  try { await work(); console.log('  ok  ', name) } catch (error) { failed++; console.log('  FAIL', name, '\n      ', String(error.message).split('\n').slice(0, 12).join('\n       ')) }
+}
+const day = async date => (await w.rpc(f.teacher, 'get_instructor_sessions', { p_from: date, p_to: date })).filter(s => s.students.length).map(s => `${s.course} ${s.start} ${s.place} ${s.students.map(x => x.first_name).sort().join('+')}`)
+const clean = async page => { const l = await app.layout(page); assert.ok(l.overflow <= 0, `sideways scroll ${l.overflow}px`); eq(l.small, []) }
+const button = (page, name) => page.locator('main').getByRole('button', { name })
+const original = ['Group course 09:00 North Ana+Ben', 'Group course 10:00 North Dee', 'Solo course 13:00 South Cal']
+
+for (const width of [390, 1280]) await check(`Day, Week and Month fit at ${width}px`, async () => {
+  for (const view of ['day', 'week', 'month']) {
+    const page = await app.open(f.teacher, `/instructor?date=${wed}&view=${view}`, { width, height: 900 })
+    await shot(page, `${view}-${width}`); await clean(page); await page.context().close()
+  }
+})
+await check('Course and location filters and the date survive a reload', async () => {
+  const page = await app.open(f.teacher, `/instructor?date=${wed}&view=day&location=${south}`, { width: 1280 })
+  const text = () => page.locator('main section[aria-label="Instructor calendar"]').innerText()
+  assert.ok(/Solo course/.test(await text()) && !/Group course/.test(await text()))
+  await page.reload(); await app.settle(page)
+  assert.ok(!/Group course/.test(await text()) && page.url().includes(wed))
+  await page.context().close()
+})
+await check('keyboard only: move a whole Session across locations', async () => {
+  const page = await app.open(f.teacher, `/instructor?date=${wed}&view=day`, { width: 390 })
+  await button(page, /^Move Session: Group course, 9:00/).focus(); await page.keyboard.press('Enter'); await app.settle(page)
+  assert.ok(page.url().includes('mode=session'))
+  await page.getByLabel('New date').fill(plus(wed, 1)); await page.getByLabel(/New start time/).fill('11:00')
+  await page.getByLabel('Location').focus(); await page.keyboard.type('South'); await page.keyboard.press('Tab')
+  await shot(page, 'move-form-390'); await clean(page)
+  await page.getByLabel(/New start time/).focus(); await page.keyboard.press('Enter'); await app.settle(page)
+  await shot(page, 'move-review-390'); await clean(page)
+  eq(await day(wed), original)
+  const confirm = button(page, 'Move Session for 2 students')
+  for (let i = 0; i < 8 && !(await confirm.evaluate(e => e === document.activeElement)); i++) await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter'); await app.settle(page)
+  await shot(page, 'move-done-390')
+  assert.match(await page.locator('main').innerText(), /Session moved/)
+  eq([await day(wed), await day(plus(wed, 1))], [original.slice(1), ['Group course 11:00 South Ana+Ben']])
+  await button(page, 'Back to Calendar').click(); await app.settle(page)
+  await page.getByText(/Usually/).first().waitFor()
+  await shot(page, 'moved-day-390')
+  assert.match(await page.locator('main').innerText(), /Usually/)
+  await page.context().close()
+})
+const nextWed = plus(wed, 7)
+await check('a drop opens the review, a refused move leaves the original', async () => {
+  const page = await app.open(f.teacher, `/instructor?date=${nextWed}&view=week`, { width: 1280, height: 900 })
+  const card = page.locator('article[draggable=true]').filter({ hasText: 'Solo course' }).first(), friday = page.locator(`[data-day="${plus(nextWed, 2)}"]`)
+  await card.scrollIntoViewIfNeeded()
+  const from = await card.boundingBox(), to = await friday.boundingBox()
+  await page.mouse.move(from.x + 30, from.y + 20); await page.mouse.down(); await page.mouse.move(from.x + 60, from.y + 30, { steps: 4 }); await page.waitForTimeout(100)
+  await page.mouse.move(to.x + 40, to.y + 30, { steps: 8 }); await page.waitForTimeout(100); await shot(page, 'week-drag-1280'); await page.mouse.up(); await app.settle(page)
+  assert.ok(page.url().includes(`toDate=${plus(nextWed, 2)}`), page.url())
+  await shot(page, 'drop-review-1280'); await clean(page)
+  eq(await day(nextWed), original)
+  await page.goto(`${app.url}/instructor/schedule/change?mode=session&courseId=${group.id}&session=${nextWed}&start=09:00&toDate=${nextWed}&toStart=10:00`); await app.settle(page)
+  await shot(page, 'refused-1280')
+  assert.match(await page.locator('main').innerText(), /can’t be saved. The schedule is unchanged/)
+  eq([await button(page, /^Move Session for/).count(), await day(nextWed)], [0, original])
+  await page.context().close()
+})
+await check('one student moves to another course; the scope is stated', async () => {
+  const page = await app.open(f.teacher, `/instructor/schedule/change?mode=student&courseId=${group.id}&session=${nextWed}&start=09:00&childId=${f.ana}`, { width: 390 })
+  await page.getByLabel('Move to').selectOption(solo.id); await app.settle(page)
+  await shot(page, 'student-times-390'); await clean(page)
+  await button(page, /^1:30/).first().click(); await app.settle(page)
+  await shot(page, 'student-review-390'); await clean(page)
+  assert.match(await page.locator('main').innerText(), /Only Ana Fixture moves, only this once\. Ben stays\./)
+  await button(page, 'Move Ana only').dblclick(); await app.settle(page)
+  eq(await day(nextWed), ['Group course 09:00 North Ben', 'Group course 10:00 North Dee', 'Solo course 13:00 South Cal', 'Solo course 13:30 South Ana'])
+  await page.context().close()
+})
+await check('booking: a lost connection keeps the review, and trying again books once', async () => {
+  const page = await app.open(f.teacher, `/instructor/schedule/change?mode=book&courseId=${group.id}&session=${plus(monday, 7)}&start=09:00`, { width: 1280 })
+  await page.getByLabel('Student', { exact: true }).selectOption(f.cal); await app.settle(page)
+  await shot(page, 'book-review-1280'); await clean(page)
+  app.fail = r => r.path.endsWith('submit_schedule_change') ? 503 : null
+  await button(page, 'Book Cal for this Session').click(); await app.settle(page)
+  assert.match(await page.locator('main').innerText(), /isn’t confirmed/)
+  app.fail = null
+  await button(page, 'Book Cal for this Session').click(); await app.settle(page)
+  eq(await day(plus(monday, 7)), ['Group course 09:00 North Cal'])
+  await page.context().close()
+})
+await check('a block names full dates and can skip them', async () => {
+  const from = plus(wed, 14)
+  await f.submit(f.teacher, 'one_time', [{ child: f.ana, class: solo.id, date: from, start: '14:00' }])
+  const page = await app.open(f.teacher, `/instructor/schedule/change?mode=book&courseId=${solo.id}&childId=${f.ben}&scope=block&day=3&toStart=14:00&from=${from}&until=${plus(from, 14)}`, { width: 390 })
+  await shot(page, 'block-conflict-390'); await clean(page)
+  await button(page, 'Skip 1 unavailable date').click(); await app.settle(page)
+  await shot(page, 'block-review-390')
+  await button(page, 'Book 2 Sessions for Ben').click(); await app.settle(page)
+  eq((await w.one("select count(*)::int n from session_places where child_id=$1 and class_id=$2", [f.ben, solo.id])).n, 2)
+  await page.context().close()
+})
+await check('requests show in context and are answered on their own page', async () => {
+  const when = plus(wed, 35), ask = (user, child, start) => f.submit(user, 'one_time', [{ child, class: solo.id, date: when, start }])
+  const a = await ask(f.parent, f.ana, '13:30'), b = await ask(f.other, dee, '13:30'), c = await ask(f.parent, f.ben, '14:30')
+  let page = await app.open(f.teacher, `/instructor?date=${when}&view=day`, { width: 390 })
+  await shot(page, 'day-requests-390'); await clean(page)
+  assert.match(await page.locator('#incoming-bookings').innerText(), /Requests to review/)
+  await page.context().close()
+  page = await app.open(f.teacher, `/instructor/requests?request=${a.id}`, { width: 390 })
+  await shot(page, 'requests-390'); await clean(page)
+  const card = id => page.locator(`[id="${id}"]`)
+  await card(a.id).getByRole('button', { name: 'Approve' }).click(); await app.settle(page)
+  await card(b.id).getByRole('button', { name: 'Approve' }).click(); await app.settle(page)
+  await shot(page, 'requests-conflict-390')
+  assert.match(await card(b.id).innerText(), /Not approved/)
+  await card(c.id).getByLabel('Reply (optional)').fill('Please try Friday.')
+  await card(c.id).getByRole('button', { name: 'Decline' }).click(); await card(c.id).getByRole('button', { name: 'Decline request' }).click(); await app.settle(page)
+  eq((await w.rows('select status from session_requests where id=any($1) order by array_position($1,id)', [[a.id, b.id, c.id]])).map(r => r.status), ['approved', 'pending', 'declined'])
+  await page.getByRole('tab', { name: 'History' }).click(); await app.settle(page)
+  await shot(page, 'requests-history-390'); await clean(page)
+  assert.match(await page.locator('main').innerText(), /Please try Friday/)
+  await page.context().close()
+  page = await app.open(f.teacher, '/instructor/requests', { width: 1280 }); await shot(page, 'requests-1280'); await clean(page); await page.context().close()
+})
+await check('a parent booking request is approved here, and a course day can be cancelled and restored', async () => {
+  const eli = await w.student(f.other, 'Eli')
+  const { id } = await w.rpc(f.other, 'request_course_booking', { p_course: solo.id, p_rule: solo.rules[5], p_time: '13:00', p_student: eli, p_expected_price: 40, p_accepted: true })
+  const page = await app.open(f.teacher, `/instructor/requests?request=${id}`, { width: 390 }), card = page.locator(`[id="${id}"]`)
+  await shot(page, 'booking-390'); await clean(page)
+  await card.getByRole('button', { name: 'Approve' }).click(); await app.settle(page)
+  eq((await w.one('select status from booking_requests where id=$1', [id])).status, 'approved')
+  await page.goto(`${app.url}/instructor/schedule/change?mode=session&courseId=${group.id}&session=${plus(monday, 14)}&start=09:00`); await app.settle(page)
+  await button(page, 'Cancel the day or change its hours').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Cancel all Sessions on this date').check(); await shot(page, 'cancel-day-390')
+  await dialog.getByRole('button', { name: 'Cancel all Sessions' }).click(); await app.settle(page)
+  await shot(page, 'cancelled-day-390')
+  await button(page, 'Edit or restore').first().click()
+  await dialog.getByRole('button', { name: 'Restore usual schedule' }).click(); await dialog.getByRole('button', { name: 'Restore', exact: true }).click(); await app.settle(page)
+  eq(await w.rows('select id from class_schedule_exceptions'), [])
+  await page.context().close()
+})
+await check('course roster labels a guest, enrolls them and links to the policy', async () => {
+  const page = await app.open(f.teacher, `/instructor/courses/${solo.id}?tab=roster`, { width: 390 })
+  await shot(page, 'roster-390'); await clean(page)
+  await button(page, 'Enroll Ben Fixture in this course').click(); await app.settle(page)
+  eq((await w.one('select dated_only from child_instructor_relationships where class_id=$1 and child_id=$2', [solo.id, f.ben])).dated_only, false)
+  await button(page, 'Cancellation policy').click(); await app.settle(page)
+  assert.ok(page.url().includes('policy'))
+  await page.context().close()
+})
+await check('a failed load offers a retry', async () => {
+  app.fail = r => r.path.endsWith('get_instructor_sessions') ? 503 : null
+  const page = await app.open(f.teacher, `/instructor?date=${wed}`, { width: 390 })
+  await shot(page, 'error-390'); app.fail = null
+  await button(page, /retry|try again/i).first().click(); await app.settle(page)
+  assert.match(await page.locator('main').innerText(), /Group course/)
+  await page.context().close()
+})
+if (app.errors.length) console.log([...new Set(app.errors)])
+await app.close()
+console.log(failed ? `${failed} failed` : 'Instructor calendar browser checks passed')
+process.exitCode = failed ? 1 : 0

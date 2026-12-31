@@ -3,9 +3,11 @@ import { TodayOpenings } from '../../components/parent/TodayOpenings'
 import { LoadingSkeleton, SkeletonCards } from '../../components/ui/LoadingSkeleton'
 import { useEffect, useMemo, useState } from 'react'
 import { fetchParentCourseOutlook, type ParentCourseOutlook } from '../../lib/api/budsClearance'
+import type { FamilySession } from '../../lib/api/schedule'
+import { sessionStatus, timeRange } from '../../lib/familySchedule'
 import { clearSignedNotice, readSignedNotice, signedNoticeText } from '../../lib/questionnaireNotice'
 import { formatAppError, parentErrorMessage } from '../../lib/errors'
-import { ProfileAvatar } from '../../components/ui'
+import { ProfileAvatar, StatusBadge } from '../../components/ui'
 import { ParentShell } from '../../components/navigation/ParentShell'
 import { TodayChildCard, type TodayBudsState } from '../../components/parent/TodayChildCard'
 import { ActionButton } from '../../components/ui/ActionButton'
@@ -19,7 +21,7 @@ import {
   parentEnrollPath,
   parentCreateSwimmerPath,
   parentEditSwimmerPath,
-  parentSwimmerCoursePath,
+  parentSessionPath,
   parentSwimmerPath,
   PARENT_FORM_SIGNED_PARAM,
   PARENT_HOME_PATH,
@@ -35,7 +37,7 @@ interface TodayHomeProps {
 
 interface TodaySession {
   swimmer: SwimmerRosterEntry
-  outlook: ParentCourseOutlook
+  outlook: ParentCourseOutlook & { today: FamilySession }
   location: string | null
   instructorName: string | null
 }
@@ -111,6 +113,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
     }
   }, [swimmers, loading, error])
 
+  const openSession = (session: FamilySession) => onNavigate(parentSessionPath({ childId: session.child_id, courseId: session.class_id, date: session.base_date, start: session.base_start }))
   const greeting = useMemo(() => (user?.fullName || 'there').split(' ')[0] || 'there', [user?.fullName])
 
   const now = useMinuteClock()
@@ -118,13 +121,13 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
     const sessions: TodaySession[] = []
     for (const swimmer of swimmers) {
       for (const row of outlook) {
-        if (row.childId !== swimmer.id || !row.meetsToday || !row.sessionStartsAt) continue
+        if (row.childId !== swimmer.id || !row.meetsToday || !row.today) continue
         const enrollment = swimmer.enrollments.find(e => e.courseId === row.courseId && e.status === 'active')
         if (!enrollment) continue
         sessions.push({
           swimmer,
-          outlook: row,
-          location: enrollment.location,
+          outlook: { ...row, today: row.today },
+          location: row.today.place ?? enrollment.location,
           instructorName: enrollment.instructorName,
         })
       }
@@ -137,6 +140,9 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
     })
     return sessions
   }, [now, outlook, swimmers])
+
+  const cancelledToday = outlook.filter(row => row.today?.cancelled && (!focusedChildId || row.childId === focusedChildId)
+    && swimmers.some(swimmer => swimmer.id === row.childId))
 
   const otherChildren = useMemo(() => {
     const todayIds = new Set(todaySessions.map((session) => session.swimmer.id))
@@ -151,7 +157,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
           nextStartsAt: upcoming[0]?.nextStartsAt,
           nextLabel: upcoming[0]?.nextLabel ?? null,
           courseName: upcoming[0]?.courseName ?? null,
-          courseId: upcoming[0]?.courseId,
+          next: upcoming[0]?.next ?? null,
         }
       })
       .sort((a,b) => (a.nextStartsAt ?? '9999').localeCompare(b.nextStartsAt ?? '9999'))
@@ -293,9 +299,9 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
           <>
             <section className="flex flex-col gap-3" aria-label="Today's sessions">
               <h3 className="text-headline-sm text-on-surface">Today&apos;s sessions</h3>
-              {visibleSessions.length === 0 ? (
+              {visibleSessions.length === 0 && cancelledToday.length === 0 ? (
                 <p className="text-body-sm text-on-surface-variant">Nothing scheduled today.</p>
-              ) : (
+              ) : visibleSessions.length > 0 && (
                 <ul className="stagger flat-grid grid grid-cols-1 items-start gap-x-10 lg:grid-cols-2">
                   {visibleSessions.map((session) => {
                     const buds: TodayBudsState | null =
@@ -307,6 +313,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                           }
                         : null
                     const student = session.swimmer
+                    const status = sessionStatus(session.outlook.today, now.getTime())
                     const fullName = `${student.firstName} ${student.lastName}`.trim()
                     const openProfile = () => onNavigate(parentSwimmerPath(student.id, { from: PARENT_HOME_PATH }))
                     const editProfile = () => onNavigate(parentEditSwimmerPath(student.id))
@@ -315,6 +322,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                         { label: 'View student', icon: 'person', onSelect: openProfile },
                         { label: 'Edit profile', icon: 'edit', onSelect: editProfile },
                       ]}>{handlers => <li {...handlers} className="min-w-0">
+                        {status && status.label !== 'Finished' && <p className="mb-1 flex flex-wrap items-center gap-2 text-sm text-on-surface-variant"><StatusBadge tone={status.tone}>{status.label}</StatusBadge>{session.outlook.today.note}</p>}
                         <TodayChildCard
                           child={{
                             id: session.swimmer.id,
@@ -337,11 +345,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                           onOpenChild={openProfile}
                           onEditChild={editProfile}
                           onOpenCourse={() =>
-                            onNavigate(
-                              parentSwimmerCoursePath(session.swimmer.id, session.outlook.courseId, {
-                                from: PARENT_HOME_PATH,
-                              }),
-                            )
+                            openSession(session.outlook.today)
                           }
                           onUpdateForm={session.outlook.templateId ? () => onNavigate(
                             parentBudsPath(session.swimmer.id, session.outlook.courseId, session.outlook.templateId!),
@@ -358,13 +362,22 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                   })}
                 </ul>
               )}
+              {cancelledToday.length > 0 && <ul className="flat-list">{cancelledToday.map(({ childId, courseId, courseName, today }) => <li key={childId + courseId}>
+                <button type="button" className="interactive-card flex min-h-11 w-full items-center gap-3 rounded-lg text-left text-sm" onClick={() => openSession(today!)}>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2"><span className="font-semibold line-through">{timeRange(today!)}</span><StatusBadge tone="danger">Cancelled</StatusBadge></span>
+                    <span className="block break-words text-on-surface-variant">{[today!.student, courseName, today!.note].filter(Boolean).join(' · ')}</span>
+                  </span>
+                  <MaterialIcon name="chevron_right" size={20} className="shrink-0 text-outline" />
+                </button>
+              </li>)}</ul>}
             </section>
 
             {visibleOthers.length > 0 ? (
               <section className="flex flex-col gap-3" aria-label="Upcoming sessions">
                 <h3 className="text-headline-sm text-on-surface">Coming up</h3>
                 <ul className="stagger flat-grid grid grid-cols-1 gap-x-10 lg:grid-cols-2">
-                  {visibleOthers.map(({ swimmer, nextLabel, courseName, courseId }) => {
+                  {visibleOthers.map(({ swimmer, nextLabel, courseName, next }) => {
                     const fullName = `${swimmer.firstName} ${swimmer.lastName}`.trim()
                     const openProfile = () => onNavigate(parentSwimmerPath(swimmer.id, { from: PARENT_HOME_PATH }))
                     const editProfile = () => onNavigate(parentEditSwimmerPath(swimmer.id))
@@ -386,7 +399,7 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                                 {swimmer.firstName} {swimmer.lastName}
                               </p>
                             </div>
-                            {!courseId && <p className="truncate text-body-sm text-on-surface-variant">
+                            {!next && <p className="truncate text-body-sm text-on-surface-variant">
                               {nextLabel
                                 ? `Next: ${[courseName, nextLabel].filter(Boolean).join(' · ')}`
                                 : 'No upcoming Session'}
@@ -394,9 +407,9 @@ export function TodayHome({ onNavigate }: TodayHomeProps) {
                           </div>
                           <MaterialIcon name="chevron_right" size={20} className="shrink-0 text-outline" />
                         </button>
-                        {courseId && nextLabel && (
+                        {next && nextLabel && (
                           <ActionButton variant="secondary" size="sm" className="w-full whitespace-normal order-last"
-                            onClick={() => onNavigate(parentSwimmerCoursePath(swimmer.id, courseId, { from: PARENT_HOME_PATH }))}>
+                            onClick={() => openSession(next)}>
                             {[courseName, nextLabel].filter(Boolean).join(' · ')}
                           </ActionButton>
                         )}

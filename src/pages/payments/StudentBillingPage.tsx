@@ -9,6 +9,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
 import { billingEnrollmentPath } from '../../lib/appNavigation'
 import { attachReceipt, recordPayment, saveStudentPrice } from '../../lib/api/billing'
+import { SessionOutcomes } from '../../components/payments/SessionOutcomes'
 import { ReceiptActions } from '../../components/payments/ReceiptActions'
 import { getCoursePaymentMethods } from '../../lib/api/profile'
 import { checkoutLink, paymentProviders } from '../../lib/paymentLinks'
@@ -48,6 +49,7 @@ export function StudentBillingPage({ id }: { id: string }) {
  <Input label="Reason or note (optional)" maxLength={500} value={note} onChange={e => setNote(e.target.value)} placeholder="Scholarship, discount, sponsored amount…" />
  <Button type="submit" disabled={busy}>{busy ? 'Saving…' : 'Save student price'}</Button></form>
  </SectionCard>}
+ <SessionOutcomes childId={row.childId} courseId={row.courseId}/>
  <SectionCard title="Session payment plans" icon="event" description="No automatic charges are made.">
  {isInstructor && row.enrollmentStatus !== 'inactive' && <Button className="mt-3" variant="secondary" onClick={() => navigate(billingEnrollmentPath(id, true, 'plan'))}>Configure payment plan</Button>}
  {!row.plans.length ? <p className="mt-3 text-sm text-slate-600">No plan issued yet. {isInstructor ? '' : 'Your instructor can set one up.'}</p> : row.plans.map(p => <div key={p.id} className="flat-row mt-4">

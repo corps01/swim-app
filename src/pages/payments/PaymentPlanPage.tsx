@@ -6,19 +6,21 @@ import { AlertMessage, EmptyState, Input, SectionCard } from '../../components/u
 import { useBillingWorkspace } from '../../hooks/useBillingWorkspace'
 import { useAppPath } from '../../hooks/useAppPath'
 import { billingEnrollmentPath } from '../../lib/appNavigation'
-import { defaultStages, effectiveCurrency, effectivePrice, money, validateStages, type PaymentStage, type StagePreview } from '../../lib/billing'
+import { defaultStages, effectiveCurrency, effectivePrice, money, validateStages, type BillingPlan, type PaymentStage, type StagePreview } from '../../lib/billing'
 import { previewPaymentPlan, savePaymentPlan } from '../../lib/api/billing'
 import { formatAppError } from '../../lib/errors'
 import { formatDateOnlyForDisplay } from '../../lib/dateOnly'
 import { DecimalValueInput } from '../../components/payments/DecimalValueInput'
+// A plan that only holds a cancellation fee has no stages yet.
+const planStages = (plan?: BillingPlan) => plan?.stages.length ? plan.stages : defaultStages
 export function PaymentPlanPage({ id }: { id: string }) {
  const { row, loading, error, reload } = useBillingWorkspace(id), { navigate, search } = useAppPath()
- const [session, setSession] = useState(new URLSearchParams(search).get('session') ?? ''), [stages, setStages] = useState<PaymentStage[]>(() => (row?.plans.find(p => p.session_date === session)?.stages ?? defaultStages).map(s => ({ ...s }))), [preview, setPreview] = useState<StagePreview[] | null>(null), [busy, setBusy] = useState(false), [problem, setProblem] = useState('')
+ const [session, setSession] = useState(new URLSearchParams(search).get('session') ?? ''), [stages, setStages] = useState<PaymentStage[]>(() => planStages(row?.plans.find(p => p.session_date === session)).map(s => ({ ...s }))), [preview, setPreview] = useState<StagePreview[] | null>(null), [busy, setBusy] = useState(false), [problem, setProblem] = useState('')
  const plan = row?.plans.find(p => p.session_date === session)
  const [sourcePlan, setSourcePlan] = useState(plan)
  if (sourcePlan !== plan) {
    setSourcePlan(plan)
-   setStages((plan?.stages ?? defaultStages).map(stage => ({ ...stage })))
+   setStages(planStages(plan).map(stage => ({ ...stage })))
    setPreview(null)
  }
  function patch(index: number, change: Partial<PaymentStage>) { setStages(current => current.map((s, i) => i === index ? { ...s, ...change } : s)); setPreview(null) }

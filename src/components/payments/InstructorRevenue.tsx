@@ -33,7 +33,9 @@ export function InstructorRevenue({ payments, bookings, open, plans, refresh, up
   const net = captured.some(p => p.net_amount == null) ? 'Awaiting provider' : amount((cents('net_amount') - refunds) / 100)
   const pending = bookings.filter(b => b.status === 'pending_review').length
   const unpaid = bookings.filter(b => ['approved','enrolled'].includes(b.status) && b.details.price > 0 &&
-    !['paid','refunded'].includes(b.payment_status)).length
+    !['paid','refunded'].includes(b.payment_status) &&
+    // The provider already has this money and is still confirming it.
+    !payments.some(p => p.booking_request_id === b.id && p.status === 'pending' && p.paypal_capture_id)).length
   const term = query.trim().toLowerCase()
   const rows = payments.filter(p => (!status || p.status === status) &&
     [p.receipt_number,providerName(p.provider),p.snapshot.parent,p.snapshot.swimmer,p.snapshot.course,p.paypal_capture_id,p.paypal_order_id]

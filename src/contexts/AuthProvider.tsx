@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -17,7 +18,9 @@ import {
   type AuthUser,
 } from '../lib/auth'
 import { formatAppError } from '../lib/errors'
-import { hasAuthenticatedSession, hasStoredSession } from '../lib/api/auth'
+import { hasAuthenticatedSession, rememberedIdentity, rememberIdentity, storedUserId } from '../lib/api/auth'
+import { isNetworkError, isReachable, setReachable } from '../lib/network'
+import { clearRosters } from '../lib/progressOutbox'
 import type { UserRole } from '../types/database'
 import type { Provider } from '@supabase/supabase-js'
 
@@ -45,19 +48,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  // Only the newest refresh may answer, so a slow one cannot bring back an account that was left.
+  const latest = useRef(0), busy = useRef(false)
+
   const refresh = useCallback(async () => {
+    const run = ++latest.current
+    busy.current = true
     try {
       const nextUser = await loadAuthUser()
+      if (run !== latest.current) return
+      setReachable(true)
+      if (nextUser) rememberIdentity(nextUser)
       setUser(nextUser)
       setError(null)
     } catch (err) {
-      const message = formatAppError(err)
-      setError(message)
+      if (run !== latest.current) return
+      setError(formatAppError(err))
       // A dropped connection must not close the account and lose an unfinished form.
       // Only an ended session signs the person out.
-      if (!(await hasStoredSession())) setUser(null)
+      const unreachable = isNetworkError(err), stored = storedUserId()
+      if (unreachable) setReachable(false)
+      const known = unreachable ? rememberedIdentity() : null
+      setUser(current => stored && current?.id === stored ? current : known)
     } finally {
-      setLoading(false)
+      if (run === latest.current) { busy.current = false; setLoading(false) }
     }
   }, [])
 
@@ -67,7 +81,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancel()
       cancel = scheduleRequest(refresh)
     })
-    return () => { cancel(); unsubscribe() }
+    // Open from the remembered name at once when offline, or when a weak connection keeps the check waiting.
+    const open = () => {
+      const known = latest.current && !busy.current ? null : rememberedIdentity()
+      if (known) { setUser(current => current ?? known); setLoading(false) }
+    }
+    const wait = window.setTimeout(open, navigator.onLine ? 4_000 : 0)
+    const online = () => { void refresh() }
+    const retry = window.setInterval(() => { if (!isReachable() && !busy.current) void refresh() }, 15_000)
+    window.addEventListener('online', online)
+    return () => { cancel(); unsubscribe(); clearTimeout(wait); clearInterval(retry); window.removeEventListener('online', online) }
   }, [refresh])
 
   const signIn = useCallback(async (email: string, password: string) => {
@@ -122,8 +145,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const signOut = useCallback(async () => {
+    const id = storedUserId()
+    latest.current++
+    busy.current = false
     setError(null)
     setUser(null)
+    if (id) void clearRosters(id).catch(() => undefined)
     await signOutRequest()
   }, [])
 

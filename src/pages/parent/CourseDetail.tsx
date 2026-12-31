@@ -1,6 +1,7 @@
 import { PAYMENTS_DEMO } from '../../lib/paymentMode'
 import { SkeletonCards, SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { useEffect, useMemo, useState } from 'react'
+import { CourseSessions } from '../../components/parent/schedule/CourseSessions'
 import { SectionHeader } from '../../components/common/SectionHeader'
 import { wavePhaseFor } from '../../components/graphics/wavePhaseFor'
 import { CourseContextBanner } from '../../components/home/CourseContextBanner'
@@ -19,7 +20,7 @@ import { clearSignedNotice, readSignedNotice } from '../../lib/questionnaireNoti
 import { accentForCourse } from '../../lib/courseAccent'
 import { formatSeasonRangeLabel, parentEnrollmentTimeLabel } from '../../lib/courseSchedule'
 import { formatAppError, parentErrorMessage } from '../../lib/errors'
-import type { SwimmerCourseEnrollment, SwimmerRosterEntry } from '../../lib/swimmers'
+import type { ParentEnrollment, ParentSwimmer } from '../../lib/api/swimmers'
 import type { ParentCourseForm } from '../../types/questionnaire'
 import type { PaymentMethod } from '../../types/database'
 import { cn } from '../../lib/cn'
@@ -58,9 +59,9 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
   const [paymentError, setPaymentError] = useState<string | null>(null)
 
   const match = useMemo(() => {
-    const kids: SwimmerRosterEntry[] = []
-    let student: SwimmerRosterEntry | null = null
-    let enrollment: SwimmerCourseEnrollment | null = null
+    const kids: ParentSwimmer[] = []
+    let student: ParentSwimmer | null = null
+    let enrollment: ParentEnrollment | null = null
     for (const swimmer of swimmers) {
       const row = swimmer.enrollments.find((item) => item.courseId === courseId && item.status !== 'inactive')
       if (!row) continue
@@ -186,9 +187,11 @@ export function CourseDetail({ childId, courseId, onBack, onNavigate }: CourseDe
             accent={accentForCourse(courseId)}
             title={match.enrollment.courseName ?? 'Course'}
             pill={match.student ? `${match.student.firstName} ${match.student.lastName}`.trim() : 'Course'}
-            subtitle={parentEnrollmentTimeLabel(match.enrollment)}
+            subtitle={match.enrollment.datedOnly ? 'Single Sessions' : parentEnrollmentTimeLabel(match.enrollment)}
             wavePhase={wavePhaseFor(courseId)}
           />
+
+          <CourseSessions key={studentId} childId={match.student!.id} courseId={courseId} enrollment={match.enrollment} onNavigate={onNavigate} />
 
           <section className="flex flex-col gap-3">
             <SectionHeader

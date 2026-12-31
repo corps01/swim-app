@@ -25,6 +25,9 @@ export interface AgendaSwimmerSummary {
 
 export interface AgendaSession {
   scheduleRuleId: string
+  /** A moved Session is its own row, so one rule can appear more than once a day. */
+  moved: boolean
+  baseDate: string | null
   courseId: string
   courseName: string
   courseCode: string
@@ -95,6 +98,8 @@ function parseAgendaSession(raw: unknown): AgendaSession | null {
 
   return {
     scheduleRuleId: row.schedule_rule_id,
+    moved: row.moved === true,
+    baseDate: typeof row.base_date === 'string' ? row.base_date : null,
     courseId: row.class_id,
     courseName: row.class_name,
     courseCode: typeof row.class_code === 'string' ? row.class_code : '',

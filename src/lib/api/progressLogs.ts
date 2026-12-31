@@ -1,6 +1,7 @@
 import { formatAppError, throwIfSupabaseError } from '../errors'
 import { getSupabaseClient } from '../supabase'
-import { uploadProgressPhotos, removeUploadedProgressPhoto } from './uploadProgressPhoto'
+import { isNetworkError } from '../network'
+import { validatedUpload } from './validatedUpload'
 
 export interface ProgressLog {
   id: string
@@ -52,58 +53,68 @@ async function instructorNamesForIds(ids: string[]): Promise<Map<string, string>
   return map
 }
 
-export interface CreateProgressLogInput {
-  childId: string
-  courseId?: string | null
-  note?: string
-  photoFile?: File | null
-  photoFiles?: File[]
+/** Why a saved note could not be posted, so the outbox knows whether to try again by itself. */
+export class ProgressPostError extends Error {
+  kind: 'network' | 'busy' | 'signin' | 'denied' | 'photo' | 'attachment' | 'invalid'
+  constructor(kind: ProgressPostError['kind'], cause: unknown) {
+    super(formatAppError(cause), { cause })
+    this.kind = kind
+  }
+}
+const REQUEST_LIMIT_MS = 45_000
+
+/** The account the server sees now, not the one the screen shows. */
+export async function confirmedUserId(): Promise<string> {
+  const { data, error } = await Promise.race([
+    getSupabaseClient().auth.getUser(),
+    new Promise<never>((_, reject) => setTimeout(() => reject(new ProgressPostError('network', new Error('Timed out'))), REQUEST_LIMIT_MS)),
+  ])
+  if (isNetworkError(error)) throw new ProgressPostError('network', error)
+  if (error || !data.user) throw new ProgressPostError('signin', error ?? new Error('Sign in again.'))
+  return data.user.id
 }
 
-export async function createProgressLog(input: CreateProgressLogInput): Promise<ProgressLog> {
-  const supabase = getSupabaseClient()
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser()
-  throwIfSupabaseError(authError)
-  if (!user) throw new Error('You must be signed in to post an update.')
-
-  const note = input.note?.trim() || null
-  const files = input.photoFiles?.length ? input.photoFiles : input.photoFile ? [input.photoFile] : []
-  if (files.length > 5) throw new Error('Choose no more than 5 photos for one update.')
-  const uploaded = files.length ? await uploadProgressPhotos(input.childId, files) : []
-  const photoUrls = uploaded.map((photo) => photo.objectPath)
-  const photoUrl = photoUrls[0] ?? null
-
-  if (!photoUrl && !note) {
-    throw new Error('Add a note or photo before posting.')
-  }
-
-  const { data, error } = await supabase
-    .from('progress_logs')
-    .insert({
-      child_id: input.childId,
-      instructor_id: user.id,
-      class_id: input.courseId ?? null,
-      photo_url: photoUrl,
-      photo_urls: photoUrls,
-      note,
-    })
-    .select('id, child_id, instructor_id, class_id, photo_url, photo_urls, note, created_at')
-    .single()
-
+export async function uploadProgressPhoto(childId: string, photo: Blob): Promise<string> {
+  const { data, error } = await validatedUpload('progress-photos', `${childId}/${crypto.randomUUID()}.jpg`, photo, AbortSignal.timeout(REQUEST_LIMIT_MS))
   if (error) {
-    if (uploaded.length) {
-      const cleanup = await Promise.allSettled(uploaded.map((photo) => removeUploadedProgressPhoto(photo.objectPath)))
-      if (cleanup.some((result) => result.status === 'rejected')) {
-        throw new Error(`${formatAppError(error)} Some uploaded photos could not be cleaned up; retry posting or contact support.`)
-      }
-    }
-    throw new Error(formatAppError(error))
+    const status: number | undefined = error.context?.status
+    throw new ProgressPostError(isNetworkError(error) ? 'network' : status === 401 ? 'signin' : status === 403 ? 'denied'
+      : status === 400 || status === 413 || status === 422 ? 'photo' : 'busy', error)
   }
-  const names = await instructorNamesForIds([user.id])
-  return mapRow(data as ProgressLogRow, names.get(user.id) ?? 'Instructor')
+  if (typeof data?.path !== 'string' || !data.path.startsWith(childId + '/')) throw new ProgressPostError('busy', new Error('Missing progress photo path.'))
+  return data.path
+}
+
+export interface NewProgressLog {
+  /** Made on the device when the note is written. Sending it again cannot post it twice. */
+  id: string
+  instructorId: string
+  childId: string
+  courseId: string | null
+  note: string
+  photoPaths: string[]
+  /** Set when the note was written well before it is sent; otherwise the server's clock is used. */
+  createdAt?: string
+}
+
+export async function insertProgressLog(log: NewProgressLog): Promise<void> {
+  const { error, status } = await getSupabaseClient().from('progress_logs').insert({
+    id: log.id, child_id: log.childId, instructor_id: log.instructorId, class_id: log.courseId, note: log.note.trim() || null,
+    photo_url: log.photoPaths[0] ?? null, photo_urls: log.photoPaths, ...(log.createdAt ? { created_at: log.createdAt } : {}),
+  }).abortSignal(AbortSignal.timeout(REQUEST_LIMIT_MS))
+  if (!error) return
+  // Access is checked before the key, so a post that did arrive can also be answered with a refusal.
+  if ((error.code === '23505' || error.code === '42501') && await progressLogExists(log)) return
+  throw new ProgressPostError(!status ? 'network' : status === 401 ? 'signin' : status >= 500 || status === 429 ? 'busy'
+    : error.code === '42501' ? /photo attachment/i.test(error.message) ? 'attachment' : 'denied' : 'invalid', error)
+}
+
+/** True when this exact post is already saved for this instructor. */
+export async function progressLogExists({ id, instructorId, childId }: Pick<NewProgressLog, 'id' | 'instructorId' | 'childId'>): Promise<boolean> {
+  const { data, error, status } = await getSupabaseClient().from('progress_logs').select('id').eq('id', id).eq('instructor_id', instructorId).eq('child_id', childId)
+    .abortSignal(AbortSignal.timeout(REQUEST_LIMIT_MS)).maybeSingle()
+  if (error) throw new ProgressPostError(status ? 'busy' : 'network', error)
+  return Boolean(data)
 }
 
 export async function fetchProgressLogsForChild(childId: string): Promise<ProgressLog[]> {

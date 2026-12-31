@@ -1,3 +1,4 @@
+import { planTotals } from '../../lib/billingTotals'
 import { BookingLedger } from '../../components/payments/BookingLedger'
 import { ParentPaymentCenter } from './ParentPaymentCenter'
 import { InstructorPaymentCenter } from './InstructorPaymentCenter'
@@ -8,7 +9,7 @@ import { useBillingWorkspace } from '../../hooks/useBillingWorkspace'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
 import { billingEnrollmentPath, INSTRUCTOR_PAYMENT_REPORTS_PATH } from '../../lib/appNavigation'
-import { money, providerStatus, recordedLabel, providerLabel } from '../../lib/billing'
+import { money, recordedLabel, providerLabel } from '../../lib/billing'
 import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { formatDateOnlyForDisplay, normalizeDateOnlyString } from '../../lib/dateOnly'
 import { PaymentReportFilters } from './PaymentReportFilters'
@@ -49,15 +50,7 @@ export function BillingOverviewPage({ reports = false }: { reports?: boolean }) 
   replaceFilters()
  }
 
- const totals = new Map<string, { expected: number; confirmed: number; recorded: number }>()
- visible.forEach(r => r.plans.forEach(p => p.obligations.forEach(o => {
- const t = totals.get(o.currency) ?? { expected: 0, confirmed: 0, recorded: 0 }
- const cents = Math.round(Number(o.amount) * 100)
- t.expected += cents
- if (providerStatus(o) === 'confirmed') t.confirmed += cents
- if (o.records.at(-1)?.status === 'recorded') t.recorded += cents
- totals.set(o.currency, t)
- })))
+ const totals = planTotals(visible)
  const query = new URLSearchParams(search)
  if (query.has('receipt') || (!isInstructor && query.has('booking'))) {
    return <PaymentShell title={query.has('receipt') ? 'Payment receipt' : 'Booking status'}><BookingLedger/></PaymentShell>

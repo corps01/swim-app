@@ -140,7 +140,7 @@ export function NotificationPanel({
                     {item.ids && <span className="text-xs">{item.ids.length} alerts</span>}
                   </span>
                   <span className={`text-sm font-semibold leading-5 text-primary ${compact ? 'line-clamp-2' : ''}`}>{item.title}</span>
-                  <span className={`text-pretty text-on-surface-variant ${compact ? 'line-clamp-2 text-xs leading-[1.125rem]' : 'text-sm leading-5'}`}>{item.body}</span>
+                  <span className={`text-pretty text-on-surface-variant ${compact ? 'line-clamp-2 text-xs leading-[1.125rem]' : 'whitespace-pre-line text-sm leading-5'}`}>{item.body}</span>
                 </span>
               </button>
               {unread && <button type="button" disabled={busy} title="Mark as read" className="group mt-1 mr-1 grid size-11 shrink-0 place-items-center rounded-lg"

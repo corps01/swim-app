@@ -49,6 +49,7 @@ export async function stripe(path: string, options: { account?: string; body?: R
       ...(options.account ? { 'Stripe-Account': options.account } : {}),
       ...(options.key ? { 'Idempotency-Key': options.key } : {}),
     },
+    signal: AbortSignal.timeout(30_000),
     body: options.body && (v2 ? JSON.stringify(options.body) : new URLSearchParams(options.body as Record<string, string>)),
   }))
 }
@@ -60,6 +61,7 @@ async function square(path: string, token: string | null, body?: unknown, method
       'Content-Type': 'application/json', 'Square-Version': SQUARE_VERSION,
       ...(token ? { Authorization: 'Bearer ' + token } : {}),
     },
+    signal: AbortSignal.timeout(30_000),
     body: body === undefined ? undefined : JSON.stringify(body),
   }))
 }
@@ -232,9 +234,11 @@ export async function disconnect(row: Connection) {
 
 // deno-lint-ignore no-explicit-any
 export type Attempt = any
+/** `ref` is our own marker on a refund sent from here, so a lost response can be found again. */
+export interface ProviderRefund { id: string; cents: number; at?: string; status: 'done' | 'pending' | 'failed'; ref?: string }
 export interface ProviderPayment {
   id: string; cents: number; currency: string; paidAt?: string; fee: number | null; email?: string
-  refunds: { id: string; cents: number; at?: string }[]
+  refunds: ProviderRefund[]
 }
 export interface CheckoutState { open: boolean; payment: ProviderPayment | null }
 
@@ -284,14 +288,15 @@ export async function readCheckout(payment: Attempt): Promise<CheckoutState> {
     if (session.client_reference_id !== payment.id || session.livemode === true) throw new Error('Checkout mismatch')
     const intent = session.payment_intent, charge = intent?.latest_charge
     if (session.payment_status !== 'paid' || !charge?.id) return { open: session.status === 'open', payment: null }
-    const refunds = charge.amount_refunded > 0
-      ? (await stripe('/v1/refunds?limit=100&payment_intent=' + encodeURIComponent(intent.id), { account })).data : []
+    const { data: refunds } = await stripe('/v1/refunds?limit=100&payment_intent=' + encodeURIComponent(intent.id), { account })
     return { open: false, payment: {
       id: intent.id, cents: session.amount_total, currency: String(session.currency).toUpperCase(),
       paidAt: new Date(charge.created * 1000).toISOString(), fee: charge.balance_transaction?.fee ?? null,
       email: session.customer_details?.email,
-      refunds: refunds.filter((r: { status: string }) => r.status === 'succeeded')
-        .map((r: { id: string; amount: number; created: number }) => ({ id: r.id, cents: r.amount, at: new Date(r.created * 1000).toISOString() })),
+      refunds: refunds.map((r: { id: string; amount: number; created: number; status: string; metadata?: Record<string, string> }) => ({
+        id: r.id, cents: r.amount, at: new Date(r.created * 1000).toISOString(), ref: r.metadata?.session_refund,
+        status: r.status === 'succeeded' ? 'done' : ['failed', 'canceled'].includes(r.status) ? 'failed' : 'pending',
+      })),
     } }
   }
   const token = await squareToken(await connection('square', { account: payment.provider_account_id }))
@@ -300,10 +305,11 @@ export async function readCheckout(payment: Attempt): Promise<CheckoutState> {
   for (const tender of order.tenders ?? []) {
     const { payment: paid } = await square('/v2/payments/' + encodeURIComponent(tender.payment_id ?? tender.id), token)
     if (paid.status !== 'COMPLETED' || paid.order_id !== order.id) continue
-    const refunds = []
+    const refunds: ProviderRefund[] = []
     for (const id of paid.refund_ids ?? []) {
       const { refund } = await square('/v2/refunds/' + encodeURIComponent(id), token)
-      if (refund.status === 'COMPLETED') refunds.push({ id: refund.id, cents: refund.amount_money.amount, at: refund.created_at })
+      refunds.push({ id: refund.id, cents: refund.amount_money.amount, at: refund.created_at, ref: refund.reason?.match(/^Session refund (\S+)$/)?.[1],
+        status: refund.status === 'COMPLETED' ? 'done' : refund.status === 'PENDING' ? 'pending' : 'failed' })
     }
     const fees = paid.processing_fee as { amount_money?: { amount: number } }[] | undefined
     return { open: false, payment: {
@@ -331,14 +337,17 @@ export async function endCheckout(payment: Attempt) {
   }
 }
 
-export async function refundPayment(payment: Attempt, paid: ProviderPayment) {
-  const key = 'refund-' + payment.id
+/** Returns the whole payment, or one part of it for a Session refund. */
+export async function refundPayment(payment: Attempt, paid: ProviderPayment, part?: { cents: number; key: string; ref: string }): Promise<string> {
+  const key = part?.key ?? 'refund-' + payment.id
   if (payment.provider === 'stripe') {
-    await stripe('/v1/refunds', { account: payment.provider_account_id, key, body: { payment_intent: paid.id } })
-    return
+    return (await stripe('/v1/refunds', { account: payment.provider_account_id, key, body: {
+      payment_intent: paid.id, ...(part ? { amount: String(part.cents), 'metadata[session_refund]': part.ref } : {}),
+    } })).id
   }
   const token = await squareToken(await connection('square', { account: payment.provider_account_id }))
-  await square('/v2/refunds', token, {
-    idempotency_key: key, payment_id: paid.id, amount_money: { amount: paid.cents, currency: paid.currency }, reason: 'Booking is no longer available',
-  })
+  return (await square('/v2/refunds', token, {
+    idempotency_key: key, payment_id: paid.id, amount_money: { amount: part?.cents ?? paid.cents, currency: paid.currency },
+    reason: part ? 'Session refund ' + part.ref : 'Booking is no longer available',
+  })).refund.id
 }

@@ -16,6 +16,7 @@ export interface SessionDeckSwimmer {
   lastName: string
   dateOfBirth: string | null
   notes: string
+  parentId: string | null
   parentName: string
   parentPhone: string | null
   enrollmentStatus: ChildInstructorStatus
@@ -45,6 +46,8 @@ export interface SessionDeckCourseMeta {
 export async function fetchSessionDeckSwimmers(
   courseId: string,
   dateKey?: string | null,
+  /** The students booked in one Session, including any who left the course since. */
+  booked?: string[],
 ): Promise<SessionDeckSwimmer[]> {
   const supabase = getSupabaseClient()
 
@@ -58,12 +61,12 @@ export async function fetchSessionDeckSwimmers(
 
   const instructorId = user.id
 
-  const { data: links, error: linksError } = await supabase
+  const enrollments = supabase
     .from('child_instructor_relationships')
     .select('child_id, status, slot_start_time')
     .eq('instructor_id', instructorId)
     .eq('class_id', courseId)
-    .in('status', ['active', 'pending'])
+  const { data: links, error: linksError } = await (booked ? enrollments.in('child_id', booked) : enrollments.in('status', ['active', 'pending']))
 
   throwIfSupabaseError(linksError)
   if (!links?.length) return []
@@ -110,7 +113,7 @@ export async function fetchSessionDeckSwimmers(
   throwIfSupabaseError(parentLinksError)
 
   const parentIds = [...new Set((parentLinks ?? []).map((row) => row.parent_id))]
-  const parentProfileById = new Map<string, { name: string; phone: string | null }>()
+  const parentProfileById = new Map<string, { id: string; name: string; phone: string | null }>()
 
   if (parentIds.length > 0) {
     const { data: parents, error: parentsError } = await supabase
@@ -121,13 +124,14 @@ export async function fetchSessionDeckSwimmers(
     throwIfSupabaseError(parentsError)
     for (const parent of parents ?? []) {
       parentProfileById.set(parent.id, {
+        id: parent.id,
         name: parent.full_name,
         phone: parent.phone ?? null,
       })
     }
   }
 
-  const parentByChild = new Map<string, { name: string; phone: string | null }>()
+  const parentByChild = new Map<string, { id: string; name: string; phone: string | null }>()
   for (const row of parentLinks ?? []) {
     const profile = parentProfileById.get(row.parent_id)
     if (profile) parentByChild.set(row.child_id, profile)
@@ -144,6 +148,7 @@ export async function fetchSessionDeckSwimmers(
         lastName: child.last_name,
         dateOfBirth: typeof child.date_of_birth === 'string' ? child.date_of_birth : null,
         notes,
+        parentId: parent?.id ?? null,
         parentName: parent?.name ?? 'Parent',
         parentPhone: parent?.phone ?? null,
         enrollmentStatus: status,

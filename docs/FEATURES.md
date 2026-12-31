@@ -3,6 +3,25 @@
 Audited December 28, 2026 against the code and the client requests from November 10 and December 15.
 "Checked" means used on screen at phone width against a local copy of the database with made-up data. It does not mean checked on the live site or on a real phone.
 
+## Added December 30, 2026 (local, not released)
+
+Checked on a disposable database and in Chrome at phone and desktop width with made-up data. Not checked on a real phone or with real providers.
+
+| Feature | Who | Notes |
+| --- | --- | --- |
+| Location details and timed gate codes | Both | Codes open at the chosen time and close after the Session. |
+| Single, block and weekly booking, siblings together | Families | The instructor approves. |
+| Reschedule and cancel | Families | The policy and its effect show first. |
+| Move, book and cancel on the calendar | Instructors | Drag on desktop, buttons on phones. |
+| Course policies, no-shows, credits, fees and refunds | Instructors | Refunds use test accounts only. |
+| Family record and preview | Instructors | Students, Sessions, billing, notes and messages. |
+| Messages, wording, reminders and history | Instructors | Email, text and push need provider setup. |
+| Notification choices and quiet hours | Both | Per kind and channel. |
+| Session completion and week view on phones | Instructors | |
+| Offline progress notes and photos | Instructors | Saved on the device and sent once. |
+| Business figures | Instructors | Each figure opens its rows. |
+| Public Session page and share link | Both | No private details. |
+
 ## Families
 
 | Feature | Status | Notes |
@@ -42,12 +61,11 @@ Audited December 28, 2026 against the code and the client requests from November
 
 ## Requested but not built
 
-- Parents reporting an absence ahead of time.
-- Messages between families and instructors, and announcements.
+- Replies from families to instructor messages.
 - Adding a student whose family has no account.
 - One report covering several chosen students over chosen dates.
-- Spanish.
+- Spanish screens. Automatic messages have Spanish text.
 - Season-ending alerts.
 - Assistant accounts and white-label pricing tiers.
-- Text, email and push notifications.
+- Provider accounts for text, email and push notifications.
 - App Store and Google Play releases.

@@ -1,3 +1,4 @@
+import type { CoursePolicy } from '../lib/api/schedule'
 import type { NewCourseScheduleInput } from '../lib/courseSchedule'
 
 export interface CoursePaymentInstallment {
@@ -57,6 +58,7 @@ export interface SwimCourseInsert {
 }
 
 export interface ResolvedCourseInvite {
+  policy: CoursePolicy | null
   courseId: string
   instructorId: string
   instructorName: string

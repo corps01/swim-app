@@ -82,13 +82,14 @@ export async function paypal(platform=false, seller?:string) {
         ...(key ? { 'PayPal-Request-Id': key, Prefer: 'return=representation' } : {}),
       },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30_000),
     })
     const data = await res.json()
     if (res.status===404 && path.includes('/merchant-integrations')) return {}
     if (!res.ok && res.status===400 && path==='/v1/notifications/verify-webhook-signature') return {verification_status:'FAILURE'}
     if (!res.ok) {
       console.error('PayPal', res.status, data.debug_id, data.details?.[0]?.issue)
-      throw new Error(data.details?.[0]?.issue || 'PayPal request failed')
+      throw Object.assign(new Error(data.details?.[0]?.issue || 'PayPal request failed'), {status:res.status})
     }
     return data
   }

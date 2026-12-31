@@ -145,6 +145,7 @@ export function BookingLedger({course,plans,openOnly=false,onRefresh}:{course?:s
         const [tone,label,help]:[BadgeTone,string,string]=
           b.status==='waitlisted'?['primary','On the waitlist','This time filled before your request was approved. If a place opens, we’ll ask if you still want it.']
           :b.status==='pending_review'?['warning','Waiting for approval','Your instructor has the request. We’ll let you know when they answer. Nothing has been charged.']
+          :closed&&paid?['neutral',b.payment_status==='refunded'?'Refunded':'Ended','This booking has ended. Your receipt is still here.']
           :closed?['neutral','Not approved',b.instructor_note?.trim()?'Instructor’s note: '+b.instructor_note.trim():'Your instructor couldn’t offer this time. You can request another one.']
           :b.payment_status==='refunded'?['neutral','Refunded','This payment was refunded.']
           :b.payment_status==='paid'?['success','Confirmed','The place is booked and paid.']
@@ -161,8 +162,7 @@ export function BookingLedger({course,plans,openOnly=false,onRefresh}:{course?:s
           <dl className="grid gap-2 text-sm">
             <div><dt className="text-on-surface-variant">Weekly time</dt><dd className="font-semibold">{time(b.day_of_week,b.slot_start_time,b.details.minutes)}</dd></div>
             {b.details.start && <div><dt className="text-on-surface-variant">Season</dt><dd className="font-semibold">{season(b.details.start,b.details.end)}</dd></div>}
-            {(b.details.facility || b.details.address) && <div><dt className="text-on-surface-variant">Location</dt><dd className="font-semibold">{placeLabel(b.details.facility,b.details.address)}</dd>
-              {b.details.notes && <dd>{b.details.notes}</dd>}</div>}
+            {(b.details.facility || b.details.address) && <div><dt className="text-on-surface-variant">Location</dt><dd className="font-semibold">{placeLabel(b.details.facility,b.details.address)}</dd></div>}
             {b.details.price>0 && <div><dt className="text-on-surface-variant">Booking price</dt><dd className="font-semibold tabular-nums">{usd(b.details.price)}</dd></div>}
           </dl>
           <p role="status" className="rounded-xl bg-aqua-mist p-3 text-sm">{help}</p>

@@ -36,7 +36,7 @@ export function BookingControls({course}:{course:string}){
   }
   return <Popup title="Public booking" trigger={open => <Button type="button" variant="secondary" className="self-start justify-self-start" leadingIcon={<MaterialIcon name="public" size={18}/>} onClick={open}>{settings?.is_public ? 'Public booking · On' : 'Public booking · Off'}</Button>}>
     {settings && <fieldset disabled={busy} className="grid gap-4">
-      <p className="text-sm text-slate-600">Families send a request and you accept it on your calendar before they can pay. Your instructor profile must be published first. The location, address and access notes become public.</p>
+      <p className="text-sm text-slate-600">Families send a request and you accept it on your calendar before they can pay. Your instructor profile must be published first. The location becomes public, except details you show only after booking.</p>
       <Field id="booking-facility" label="Booking location">
         <select id="booking-facility" value={facility} onChange={e=>select(e.target.value)} className={controlClass}>
           <option value="">Use course location</option>

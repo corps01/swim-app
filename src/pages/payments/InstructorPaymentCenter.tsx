@@ -4,6 +4,7 @@ import { AlertMessage, EmptyState, MaterialIcon, ProfileAvatar } from '../../com
 import { ActionButton as Button } from '../../components/ui/ActionButton'
 import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
 import { useAppPath } from '../../hooks/useAppPath'
+import { BillingReviewLink } from '../../components/payments/BillingReviewLink'
 import { PaymentProviderList } from '../../components/payments/PaymentProviderList'
 import { billingEnrollmentPath, instructorEditCoursePath,
   INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH, INSTRUCTOR_PAYMENT_SETTINGS_PATH, INSTRUCTOR_PAYMENT_REPORTS_PATH } from '../../lib/appNavigation'
@@ -43,7 +44,7 @@ function SessionPlans({ totals, loading, error, reload }: Pick<Props,'totals'|'l
 export function InstructorPaymentCenter({instructorId, rows, totals, loading, error, reload}: Props) {
   const { navigate } = useAppPath()
   return <div className="mx-auto grid w-full min-w-0 max-w-7xl grid-cols-1 gap-8 overflow-x-hidden bg-surface break-words font-sans text-ocean-navy sm:gap-10">
-    <section className="min-w-0"><PaymentProviderList/></section>
+    <section className="grid min-w-0 gap-3"><PaymentProviderList/><BillingReviewLink/></section>
     <BookingLedger onRefresh={reload} plans={<SessionPlans totals={totals} loading={loading} error={error} reload={reload}/>}/>
     <section className="grid min-w-0 gap-6" aria-labelledby="studio-billing-heading">
       <div className="flex min-w-0 flex-wrap items-start justify-between gap-3 border-t border-border pt-6">

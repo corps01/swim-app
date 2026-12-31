@@ -141,7 +141,6 @@ export function FamilyPayments({ bookings, payments, plans, refresh, refreshing,
               <p className="text-xs text-slate-600">{timeZoneLabel(d.timezone)}</p>
               <p className="mt-1 text-slate-600">{d.start && formatDateOnlyForDisplay(d.start)} – {d.end ? formatDateOnlyForDisplay(d.end) : 'Ongoing'}</p>
               <p className="text-slate-600">{placeLabel(d.facility,d.address)}</p>
-              {d.notes && <p className="text-slate-600">{d.notes}</p>}
               {status==='In review' && <p className="mt-1">Checkout opens after instructor approval.</p>}
               {status==='Processing' && <p className="mt-1">Refresh to check the payment before trying again.</p>}
               {receipt && <p className="mt-1 text-xs text-slate-600">{receipt.paid_at && 'Paid '+new Date(receipt.paid_at).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})+' · '}{receipt.receipt_number}</p>}

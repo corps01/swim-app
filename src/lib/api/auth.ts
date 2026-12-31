@@ -1,9 +1,11 @@
+import { releaseDevice } from './notifications'
 import { BOOKING_REVIEW_PATH, bookingReviewPath, PARENT_WAITLIST_PATH, familyWaitlistPath, waitlistInstructor, parentEnrollPath, PASSWORD_PATH } from '../appNavigation'
 import { publicAppOrigin } from '../env'
 import { getStoredPendingInviteCode, getStoredPendingSlot } from '../pendingInvite'
 import type { UserRole } from '../../types/database'
 import { fetchProfile, upsertProfile } from './profile'
 import { formatAppError } from '../errors'
+import { isNetworkError } from '../network'
 import { getSupabaseClient } from '../supabase'
 import type { Provider } from '@supabase/supabase-js'
 
@@ -57,7 +59,7 @@ export async function getAuthUser(): Promise<AuthUser | null> {
     data: { user },
     error,
   } = await supabase.auth.getUser()
-  if (error) throw new Error(formatAppError(error))
+  if (error) throw new Error(formatAppError(error), { cause: error })
   if (!user) return null
 
   const existing = await mapAuthUser(user.id)
@@ -172,8 +174,12 @@ export async function resendConfirmation(email: string, role: UserRole): Promise
 
 export async function signOut(): Promise<void> {
   const supabase = getSupabaseClient()
-  const { error } = await supabase.auth.signOut()
-  if (error) throw new Error(formatAppError(error))
+  localStorage.removeItem(IDENTITY_KEY)
+  await releaseDevice()
+  const { error } = navigator.onLine ? await supabase.auth.signOut() : { error: null }
+  // With no answer from the server the library can leave the session behind, and a reload would sign back in.
+  if (!error || isNetworkError(error)) localStorage.removeItem(sessionKey())
+  else throw new Error(formatAppError(error))
 }
 
 export function subscribeToAuthChanges(onChange: () => void): () => void {
@@ -201,14 +207,27 @@ export async function hasAuthenticatedSession(): Promise<boolean> {
   return Boolean(data.user)
 }
 
-/** Whether this device still holds a session, checked without the network. */
-export async function hasStoredSession(): Promise<boolean> {
+const IDENTITY_KEY = 'deepgoal:identity'
+const sessionKey = () => (getSupabaseClient().auth as unknown as { storageKey: string }).storageKey
+
+/** Account whose session is on this device. getSession() reports none once an expired token cannot be refreshed offline. */
+export function storedUserId(): string | null {
   try {
-    const { data } = await getSupabaseClient().auth.getSession()
-    return Boolean(data.session)
-  } catch {
-    return false
-  }
+    const id: unknown = JSON.parse(localStorage.getItem(sessionKey()) ?? 'null')?.user?.id
+    return typeof id === 'string' ? id : null
+  } catch { return null }
+}
+
+export function rememberIdentity({ id, fullName, role }: AuthUser) {
+  try { localStorage.setItem(IDENTITY_KEY, JSON.stringify({ id, fullName, role })) } catch { /* full or blocked storage */ }
+}
+
+/** Name and role last confirmed by the server, so the app can open offline. Every request is still checked by the server. */
+export function rememberedIdentity(): AuthUser | null {
+  try {
+    const known = JSON.parse(localStorage.getItem(IDENTITY_KEY) ?? 'null') as AuthUser | null
+    return known && known.id === storedUserId() && (known.role === 'instructor' || known.role === 'parent') ? known : null
+  } catch { return null }
 }
 
 /** Address this account signs in with, from the session already on the device. */

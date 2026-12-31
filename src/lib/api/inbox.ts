@@ -1,5 +1,5 @@
-import { events, resolveEvent, type Role } from '../../../supabase/functions/_shared/notificationEvents'
-import { bookingReviewPath, billingEnrollmentPath, instructorSubmissionPath, instructorSwimmerPath, instructorCourseWaitlistPath, parentSwimmerCoursePath, parentSwimmerPath, parentWaiverPath } from '../appNavigation'
+import { events, noticeRoute, resolveEvent, type Role } from '../../../supabase/functions/_shared/notificationEvents'
+import { billingEnrollmentPath, instructorSubmissionPath, instructorSwimmerPath, instructorCourseWaitlistPath, parentSwimmerCoursePath, parentSwimmerPath, parentWaiverPath } from '../appNavigation'
 import { getSupabaseClient } from '../supabase'
 import { formatAppError } from '../errors'
 import { formatDateOnlyForDisplay } from '../dateOnly'
@@ -20,19 +20,20 @@ export interface Notice {
   ids?: string[]
   metadata: {
     rule_id?: string; start?: string; opening?: string; child_id?: string; class_id?: string; submission_id?: string; enrollment_id?: string
-    template_id?: string; delivery?: string; date?: string; mark?: string
+    template_id?: string; delivery?: string; date?: string; mark?: string; request?: string; session?: { date: string; start: string }
   }
 }
+
+/** These open the exact Session, request or billing item. */
+const linkedNotices = new Set(['schedule_requested', 'schedule_declined', 'session_reminder', 'entry_ready', 'weekly_time_changed', 'instructor_opening', 'session_booked', 'session_moved', 'session_changed', 'session_restored',
+  'booking_session_cancelled', 'no_show', 'no_show_corrected', 'billing_review', 'announcement'])
 
 export function destination(item: Notice, role: Role) {
   const spec = resolveEvent(item.type, role)
   const { child_id: child, class_id: course } = item.metadata ?? {}
   const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
   const { submission_id: submission, enrollment_id: enrollment } = item.metadata ?? {}
-  if (role === 'parent' && item.type === 'instructor_opening' && course && uuid.test(course)) {
-    const {rule_id: rule, start} = item.metadata
-    if (rule && uuid.test(rule) && start && /^\d{2}:\d{2}:\d{2}$/.test(start)) return bookingReviewPath(course, rule, start)
-  }
+  if (linkedNotices.has(item.type)) return noticeRoute(item.type, role, item.metadata ?? {})
   if (role === 'instructor' && submission && uuid.test(submission)) return instructorSubmissionPath(submission)
   if (role === 'instructor' && child && uuid.test(child)) return instructorSwimmerPath(child)
   if (role === 'parent' && enrollment && uuid.test(enrollment))

@@ -1,6 +1,6 @@
 import { BookingControls } from '../../../components/payments/BookingControls'
 import { BookingLedger } from '../../../components/payments/BookingLedger'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   AlertMessage,
   EmptyState,
@@ -8,10 +8,11 @@ import {
   ProfileAvatar,
   StatusBadge,
 } from '../../../components/ui'
-import { assignChildToCourse, removeChildFromCourse } from '../../../lib/api/courseRoster'
+import { fetchCourseGuests, removeChildFromCourse } from '../../../lib/api/courseRoster'
+import { enrollLinkedStudent } from '../../../lib/api/schedule'
 import type { InstructorSwimmerEntry } from '../../../lib/api/instructorSwimmers'
 import type { SessionDeckSwimmer } from '../../../lib/api/sessionDeck'
-import { instructorCourseDetailPath, instructorCourseWaitlistPath, instructorSwimmerPath } from '../../../lib/appNavigation'
+import { instructorCourseDetailPath, instructorCoursePolicyPath, instructorCourseWaitlistPath, instructorSwimmerPath } from '../../../lib/appNavigation'
 import { formatSlotAssignmentsCondensed } from '../../../lib/courseSchedule'
 import { cn } from '../../../lib/cn'
 import { formatAppError } from '../../../lib/errors'
@@ -57,10 +58,17 @@ export function CourseDetailRosterPanel({
   const [assigning, setAssigning] = useState(false)
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null)
   const [removingId, setRemovingId] = useState<string | null>(null)
+  const [guests, setGuests] = useState<Set<string>>(new Set())
+  useEffect(() => {
+    let current = true
+    // Without this the roster still works; guests are only labelled less exactly.
+    fetchCourseGuests(courseId).then(ids => { if (current) setGuests(ids) }, () => {})
+    return () => { current = false }
+  }, [courseId, roster])
 
   const { swimmers: candidates, loading: candidatesLoading, error: candidatesError, refresh: refreshCandidates } = useInstructorSwimmers(undefined, addOpen)
 
-  const enrolledIds = useMemo(() => new Set(roster.map((swimmer) => swimmer.childId)), [roster])
+  const enrolledIds = useMemo(() => new Set(roster.map((swimmer) => swimmer.childId).filter(id => !guests.has(id))), [roster, guests])
   const available = useMemo(() => {
     const byChild = new Map<string, InstructorSwimmerEntry>()
     for (const entry of candidates) {
@@ -84,19 +92,18 @@ export function CourseDetailRosterPanel({
     onNavigate(instructorCourseDetailPath(courseId, { tab: 'schedule', from: 'courses', childId }))
   }
 
-  async function assignSelected() {
-    if (!selectedChildId) return
-    const swimmer = available.find((entry) => entry.childId === selectedChildId)
+  async function enroll(childId: string, name: string) {
+    if (assigning) return
     setAssigning(true)
     setError(null)
     try {
-      await assignChildToCourse({ courseId, childId: selectedChildId })
+      await enrollLinkedStudent(courseId, childId)
       await onRosterChanged()
       if (addOpen) void refreshCandidates()
       setSelectedChildId(null)
       setCandidateQuery('')
-      setJustAdded({ childId: selectedChildId, name: swimmer?.firstName ?? 'Student' })
-      onToast(`${swimmer ? swimmer.firstName : 'Student'} added to the course.`)
+      setJustAdded({ childId, name })
+      onToast(`${name} enrolled in the course.`)
     } catch (err) {
       setError(formatAppError(err))
     } finally {
@@ -121,7 +128,7 @@ export function CourseDetailRosterPanel({
     }
   }
 
-  const enrolledCount = roster.length
+  const enrolledCount = enrolledIds.size
   const capacity = maxCapacity
   const overCapacity = capacity != null && enrolledCount >= capacity
 
@@ -167,10 +174,10 @@ export function CourseDetailRosterPanel({
               </button>
               {confirming ? <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3"><span className="text-sm font-semibold text-on-error-container">Remove {fullName} from this course?</span><div className="flex items-center gap-2"><ActionButton variant="secondary" onClick={() => setConfirmRemoveId(null)}>Cancel</ActionButton><ActionButton className="bg-error text-on-error hover:bg-error/90" disabled={removingId === swimmer.childId} onClick={() => void removeSwimmer(swimmer)}>{removingId === swimmer.childId ? 'Removing…' : 'Confirm remove'}</ActionButton></div></div> : <div className="flex flex-wrap items-center gap-2 sm:shrink-0 ">
                 {swimmer.enrollmentStatus === 'pending' ? <StatusBadge tone="attention">Pending</StatusBadge> : null}
-                {slot ? <span className="text-sm text-on-surface-variant">{slot}</span> : (
+                {guests.has(swimmer.childId) ? <><StatusBadge tone="neutral">Single Sessions</StatusBadge><ActionButton variant="secondary" size="sm" disabled={assigning} aria-label={`Enroll ${fullName} in this course`} onClick={() => void enroll(swimmer.childId, swimmer.firstName)}>Enroll</ActionButton></> : slot ? <span className="text-sm text-on-surface-variant">{slot}</span> : (
                   <StatusBadge tone={slotIntervalMinutes ? 'attention' : 'neutral'}>{slotIntervalMinutes ? 'Unassigned' : 'Whole Session'}</StatusBadge>
                 )}
-                {slotIntervalMinutes ? <ActionButton variant="secondary" size="sm" onClick={() => chooseTime(swimmer.childId)}
+                {slotIntervalMinutes && !guests.has(swimmer.childId) ? <ActionButton variant="secondary" size="sm" onClick={() => chooseTime(swimmer.childId)}
                   aria-label={`${slot ? 'Change' : 'Choose'} weekly time for ${fullName}`}>{slot ? 'Change weekly time' : 'Choose weekly time'}</ActionButton> : null}
                 <ActionButton variant="ghost" size="sm" className="text-error" onClick={() => setConfirmRemoveId(swimmer.childId)}
                   disabled={Boolean(rosterError)} aria-label={`Remove ${fullName} from course`}>Remove</ActionButton>
@@ -191,12 +198,15 @@ export function CourseDetailRosterPanel({
             return <li key={entry.childId} role="option" aria-selected={selected}><button type="button" onClick={() => setSelectedChildId(selected ? null : entry.childId)} className={cn('flex min-h-11 w-full items-center gap-3 px-3 py-2 text-left', selected ? 'bg-primary-fixed/40' : 'hover:bg-surface-container-low')}><ProfileAvatar firstName={entry.firstName} lastName={entry.lastName} size="sm" /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-on-surface">{entry.firstName} {entry.lastName}</span><span className="block truncate text-xs text-on-surface-variant">{entry.courseLabel} · Parent: {entry.parentName}</span></span>{selected ? <MaterialIcon name="check_circle" size={20} className="text-primary" filled /> : null}</button></li>
           })}
         </ul>}
-        <ActionButton className="mt-2 w-full sm:w-auto" disabled={!selectedChildId || assigning || candidatesLoading || Boolean(candidatesError) || Boolean(rosterError)} onClick={() => void assignSelected()}><MaterialIcon name="person_add" size={18} />{assigning ? 'Adding…' : 'Assign student'}</ActionButton>
+        <ActionButton className="mt-2 w-full sm:w-auto" disabled={!selectedChildId || assigning || candidatesLoading || Boolean(candidatesError) || Boolean(rosterError)} onClick={() => { const student = available.find(entry => entry.childId === selectedChildId); if (student) void enroll(student.childId, student.firstName) }}><MaterialIcon name="person_add" size={18} />{assigning ? 'Enrolling…' : 'Enroll student'}</ActionButton>
       </section> : null}
 
       <section aria-label="Course bookings" className="mt-3 grid gap-3 border-t border-border pt-4">
         <h3 className="text-title-lg text-on-surface">Bookings</h3>
-      <ActionButton variant="secondary" className="self-start" onClick={() => onNavigate(instructorCourseWaitlistPath(courseId))}>Booking rules &amp; waitlist</ActionButton>
+      <div className="flex flex-wrap gap-2">
+        <ActionButton variant="secondary" onClick={() => onNavigate(instructorCourseWaitlistPath(courseId))}>Booking rules &amp; waitlist</ActionButton>
+        <ActionButton variant="secondary" onClick={() => onNavigate(instructorCoursePolicyPath(courseId))}>Cancellation policy</ActionButton>
+      </div>
       <BookingControls key={courseId} course={courseId}/><BookingLedger course={courseId}/>
       </section>
     </div>

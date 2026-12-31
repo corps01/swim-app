@@ -14,7 +14,7 @@ import { formatAppError } from '../lib/errors'
 import { accentForCourse } from '../lib/courseAccent'
 import { CompactCourseHeader } from '../components/home/CompactCourseHeader'
 import { SkeletonCards } from '../components/ui/LoadingSkeleton'
-import { directionsUrl } from '../lib/directions'
+import { PublicPlace } from '../components/locations/PublicPlace'
 import { APP_NAME } from '../lib/brand'
 import { money } from '../lib/billing'
 
@@ -138,8 +138,7 @@ export function PublicInstructorPage({ instructorId }: { instructorId: string })
         {page.facilities.length > 0 && <section className="flex flex-col gap-3"><h2 className="text-xl font-bold text-primary">Teaching locations</h2>
           <div className="flat-grid grid sm:grid-cols-2 sm:gap-x-10">{page.facilities.map(facility => <article key={facility.id}>
             <h3 className="font-semibold text-primary">{facility.name}</h3>
-            <p className="mt-1 text-sm text-slate-600">{[facility.neighborhood, facility.address].filter(Boolean).join(' · ') || 'Location details available after booking'}</p>
-            {directionsUrl(facility.address) && <a href={directionsUrl(facility.address)!} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-sky-800 underline"><MaterialIcon name="directions" size={18} />Get directions</a>}
+            <PublicPlace place={facility}/>
             {(facility.pool_type || facility.access_type) && <div className="mt-2 flex flex-wrap gap-2 text-xs font-semibold capitalize">{[facility.pool_type, facility.access_type].filter(Boolean).map(tag => <span key={tag} className="rounded-lg bg-slate-100 px-2 py-1">{tag}</span>)}</div>}
           </article>)}</div></section>}
         <section id="registration" className="flex scroll-mt-20 flex-col gap-3 rounded-2xl bg-slate-100 p-4 sm:p-5">

@@ -20,7 +20,6 @@ export function InstructorSwimmerCard({ entry, onOpen }: InstructorSwimmerCardPr
       <div className="min-w-0 flex-1">
         <h3 className="truncate text-title-lg text-on-surface">{fullName}</h3>
         <p className="truncate text-body-sm text-on-surface-variant">{entry.courseLabel}</p>
-        <p className="truncate text-body-sm text-on-surface-variant"><span className="sr-only">Parent: </span>{entry.parentName}</p>
       </div>
       <MaterialIcon name="chevron_right" size={20} className="shrink-0 text-outline" />
     </button>

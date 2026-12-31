@@ -8,9 +8,11 @@ Rules use **MUST** / **NEVER** / **PREFER**. Every rule carries a *why* — a ru
 
 ## Project card
 
+- **Dated Sessions and messages (2026-12-30):** Family booking, rescheduling and cancelling, calendar moves, policies and refunds, family records, messages, offline progress notes and business figures are built locally on `flat-layout`. Migrations 62–70, functions and client are not released, and must go out together: [order and setup](docs/sql/README.md#dated-sessions-locations-and-cancellations--december-30). Dates always come from `src/lib/api/schedule.ts`, never from weekly rules. Provider accounts and phone checks remain open.
+
 - **Flat layout (2026-12-29):** Bordered and nested cards became flat sections and divided rows on both roles’ screens, with shorter copy. Live December 29; checked at phone and desktop width with synthetic data. Rules: [DESIGN_PRINCIPLES.md](docs/DESIGN_PRINCIPLES.md).
 
-- **Stripe and Square (2026-12-29):** Test checkout sits beside PayPal, with one account per instructor and the provider's own payment page. Migration 61, four new functions and the PayPal function update are live. Sandbox accounts, webhooks and test keys are set up, and the new functions use their own access checks. The client is live. Stripe and Square are connected for one test instructor. A real test payment with each provider remains open. Setup: [docs/sql/README.md](docs/sql/README.md#stripe-and-square-test-checkout).
+- **Stripe and Square (2026-12-29):** Test checkout sits beside PayPal, with one account per instructor and the provider's own payment page. Migration 61, four new functions and the PayPal function update are live. Sandbox accounts, webhooks and test keys are set up, and the new functions use their own access checks. The client is live. Stripe and Square are connected for one test instructor. A test payment with each provider and a Stripe refund are confirmed on the live site. Square’s sandbox dashboard would not refund its simulated payment, so a live Square refund is unconfirmed. Setup: [docs/sql/README.md](docs/sql/README.md#stripe-and-square-test-checkout).
 
 - **Sign-in artwork (2026-12-28):** Deep Goal sign-in and sign-up use the client’s pool artwork in a responsive side-by-side or stacked layout. Vercel deployed commit `6399c7f`. Both image sizes were verified on the production domain.
 

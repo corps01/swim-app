@@ -6,23 +6,14 @@ import {
   type ParentClearanceStatus,
 } from '../budsFitness'
 import { formatAppError, throwIfSupabaseError } from '../errors'
-import { shiftClockForScheduleOverride } from '../courseSchedule'
 import { ISR_BUDS_CATEGORY } from '../formQuestions'
 import { getSupabaseClient } from '../supabase'
-import {
-  addCalendarDays,
-  formatCalendarDateKey,
-  isoWeekdayFromDateKey,
-} from '../timeZone/calendar'
+import { shiftCalendarDate } from '../instructorCalendar'
+import { clockLabel, sessionDateLabel } from '../scheduleText'
+import { formatCalendarDateKey, formatDeviceCalendarDateKey } from '../timeZone/calendar'
 import { POOL_TIMEZONE_API_FALLBACK } from '../timeZone/pool'
 import { zonedWallTimeToUtc } from '../timeZone/zonedTime'
-import {
-  assignedSlotRange,
-  formatTime12h,
-  parseSlotInterval,
-  type SessionSlotAssignment,
-} from '../courseSchedule'
-import { assignmentForWeekday, fetchSlotAssignments } from './courseSlots'
+import { fetchFamilySessions, fetchInstructorSessions, type FamilySession } from './schedule'
 import type { AnswerSnapshot } from '../../types/questionnaire'
 
 export interface TodayClearance {
@@ -55,23 +46,6 @@ interface ClearanceEnrollment {
   childId: string
   swimmerName: string
   courseId: string
-}
-
-interface ScheduleRule {
-  courseId: string
-  dayOfWeek: number
-  startTime: string
-  endTime: string | null
-  effectiveFrom: string
-  effectiveUntil: string | null
-}
-
-interface ScheduleException {
-  courseId: string
-  date: string
-  isCancelled: boolean
-  overrideStartTime: string | null
-  overrideEndTime: string | null
 }
 
 function dateOnly(value: unknown): string {
@@ -129,137 +103,6 @@ async function loadBudsTemplateIds(courseIds: string[]): Promise<Map<string, str
     templatesByCourse.set(record.class_id, list)
   }
   return templatesByCourse
-}
-
-async function loadSchedule(
-  courseIds: string[],
-): Promise<{ rules: ScheduleRule[]; exceptions: ScheduleException[] }> {
-  const supabase = getSupabaseClient()
-  const [rulesResult, exceptionsResult] = await Promise.all([
-    supabase
-      .from('class_schedule_rules')
-      .select('class_id, day_of_week, start_time, end_time, effective_from, effective_until')
-      .in('class_id', courseIds),
-    supabase
-      .from('class_schedule_exceptions')
-      .select('class_id, exception_date, is_cancelled, override_start_time, override_end_time')
-      .in('class_id', courseIds),
-  ])
-  throwIfSupabaseError(rulesResult.error)
-  throwIfSupabaseError(exceptionsResult.error)
-
-  const rules: ScheduleRule[] = (rulesResult.data ?? []).flatMap((row) => {
-    const record = row as Record<string, unknown>
-    if (typeof record.class_id !== 'string' || typeof record.day_of_week !== 'number') return []
-    if (typeof record.start_time !== 'string' || typeof record.effective_from !== 'string') return []
-    return [
-      {
-        courseId: record.class_id,
-        dayOfWeek: record.day_of_week,
-        startTime: record.start_time,
-        endTime: typeof record.end_time === 'string' ? record.end_time : null,
-        effectiveFrom: dateOnly(record.effective_from),
-        effectiveUntil: record.effective_until ? dateOnly(record.effective_until) : null,
-      },
-    ]
-  })
-
-  const exceptions: ScheduleException[] = (exceptionsResult.data ?? []).flatMap((row) => {
-    const record = row as Record<string, unknown>
-    if (typeof record.class_id !== 'string') return []
-    const date = dateOnly(record.exception_date)
-    if (!date) return []
-    return [
-      {
-        courseId: record.class_id,
-        date,
-        isCancelled: record.is_cancelled !== false,
-        overrideStartTime: typeof record.override_start_time === 'string' ? record.override_start_time : null,
-        overrideEndTime: typeof record.override_end_time === 'string' ? record.override_end_time : null,
-      },
-    ]
-  })
-
-  return { rules, exceptions }
-}
-
-function slotForDay(courseId: string, dateKey: string, rules: ScheduleRule[], exceptions: ScheduleException[]): { startTime: string; endTime: string | null; recurringStartTime: string } | null {
-  const exception = exceptions.find(row => row.courseId === courseId && row.date === dateKey)
-  if (exception?.isCancelled && !exception.overrideStartTime) return null
-  const weekday = isoWeekdayFromDateKey(dateKey)
-  const rule = rules.filter(row => row.courseId === courseId && row.dayOfWeek === weekday && dateKey >= row.effectiveFrom && (!row.effectiveUntil || dateKey <= row.effectiveUntil)).sort((a,b)=>a.startTime.localeCompare(b.startTime))[0]
-  if (!rule) return null
-  return { startTime: exception?.overrideStartTime ?? rule.startTime, endTime: exception?.overrideEndTime ?? rule.endTime, recurringStartTime: rule.startTime }
-}
-
-function startTimeForDay(
-  courseId: string,
-  dateKey: string,
-  rules: ScheduleRule[],
-  exceptions: ScheduleException[],
-): string | null {
-  return slotForDay(courseId, dateKey, rules, exceptions)?.startTime ?? null
-}
-
-function sessionKey(childId: string, courseId: string): string {
-  return `${childId}:${courseId}`
-}
-
-function applyAssignedSession(
-  block: { startTime: string; endTime: string | null; recurringStartTime?: string },
-  assigned: { startTime: string; endTime: string | null } | undefined,
-): { startTime: string; endTime: string | null } {
-  if (!assigned) return block
-  const startTime = block.recurringStartTime && block.startTime !== block.recurringStartTime
-    ? shiftClockForScheduleOverride(assigned.startTime, block.recurringStartTime, block.startTime)
-    : assigned.startTime
-  return { startTime, endTime: assigned.endTime }
-}
-
-async function loadAssignedSessionMaps(
-  pairs: Array<{ childId: string; courseId: string }>,
-): Promise<{
-  assignments: Map<string, SessionSlotAssignment[]>
-  intervalByCourse: Map<string, number | null>
-}> {
-  const empty = {
-    assignments: new Map<string, SessionSlotAssignment[]>(),
-    intervalByCourse: new Map<string, number | null>(),
-  }
-  const courseIds = [...new Set(pairs.map((row) => row.courseId))]
-  const childIds = [...new Set(pairs.map((row) => row.childId))]
-  if (courseIds.length === 0 || childIds.length === 0) return empty
-
-  const supabase = getSupabaseClient()
-  const [courseResult, assignments] = await Promise.all([
-    supabase.from('classes').select('id, slot_interval_minutes').in('id', courseIds),
-    fetchSlotAssignments(courseIds, childIds),
-  ])
-  if (courseResult.error) {
-    if (missingSchema(courseResult.error, 'slot_interval_minutes')) return empty
-    throwIfSupabaseError(courseResult.error)
-  }
-
-  const intervalByCourse = new Map<string, number | null>()
-  for (const row of courseResult.data ?? []) {
-    const record = row as Record<string, unknown>
-    if (typeof record.id === 'string') {
-      intervalByCourse.set(record.id, parseSlotInterval(record.slot_interval_minutes))
-    }
-  }
-  return { assignments, intervalByCourse }
-}
-
-function assignedSessionOnDay(
-  childId: string,
-  courseId: string,
-  dateKey: string,
-  assignments: Map<string, SessionSlotAssignment[]>,
-  intervalByCourse: Map<string, number | null>,
-): { startTime: string; endTime: string | null } | undefined {
-  const match = assignmentForWeekday(assignments.get(sessionKey(childId, courseId)), isoWeekdayFromDateKey(dateKey))
-  const range = assignedSlotRange(match?.slotStartTime, intervalByCourse.get(courseId) ?? null)
-  return range ? { startTime: range.start, endTime: range.end } : undefined
 }
 
 interface DaySubmission {
@@ -375,81 +218,6 @@ function decideStatus(
   return { status: evaluation.status, clearanceTimeLabel, reasons }
 }
 
-/** Clearance cards for swimmers who have a session today in the pool's timezone. */
-export async function fetchTodayClearances(enrollments: ClearanceEnrollment[]): Promise<TodayClearance[]> {
-  const pairs = enrollments.filter((row) => row.childId && row.courseId)
-  const courseIds = [...new Set(pairs.map((row) => row.courseId))]
-  const childIds = [...new Set(pairs.map((row) => row.childId))]
-  if (courseIds.length === 0) return []
-
-  const supabase = getSupabaseClient()
-  const { data: courseRows, error: courseError } = await supabase
-    .from('classes')
-    .select('id, name, timezone')
-    .in('id', courseIds)
-  throwIfSupabaseError(courseError)
-
-  const courseById = new Map<string, { name: string; timeZone: string }>()
-  for (const row of courseRows ?? []) {
-    const record = row as Record<string, unknown>
-    if (typeof record.id !== 'string') continue
-    courseById.set(record.id, {
-      name: typeof record.name === 'string' ? record.name : 'Course',
-      timeZone: typeof record.timezone === 'string' && record.timezone ? record.timezone : POOL_TIMEZONE_API_FALLBACK,
-    })
-  }
-
-  const [templatesByCourse, schedule, assignedMaps] = await Promise.all([
-    loadBudsTemplateIds(courseIds),
-    loadSchedule(courseIds),
-    loadAssignedSessionMaps(pairs),
-  ])
-  const templateIds = [...new Set([...templatesByCourse.values()].flat())]
-  const submissions = await loadSubmissions(courseIds, childIds, templateIds)
-  const now = new Date()
-  const cards: TodayClearance[] = []
-
-  for (const pair of pairs) {
-    const swimCourse = courseById.get(pair.courseId)
-    const templateId = templatesByCourse.get(pair.courseId)?.[0]
-    if (!swimCourse || !templateId) continue
-    const sessionDate = formatCalendarDateKey(now, swimCourse.timeZone)
-    const blockStart = startTimeForDay(pair.courseId, sessionDate, schedule.rules, schedule.exceptions)
-    if (!blockStart) continue
-    const childAssignments = assignedMaps.assignments.get(sessionKey(pair.childId, pair.courseId)) ?? []
-    const assignedToday = assignedSessionOnDay(
-      pair.childId,
-      pair.courseId,
-      sessionDate,
-      assignedMaps.assignments,
-      assignedMaps.intervalByCourse,
-    )
-    if (childAssignments.length > 0 && !assignedToday) continue
-    const block = slotForDay(pair.courseId, sessionDate, schedule.rules, schedule.exceptions)
-    const session = applyAssignedSession(block ?? { startTime: blockStart, endTime: null }, assignedToday)
-    const startTime = session.startTime
-    const sessionStart = zonedWallTimeToUtc(sessionDate, startTime, swimCourse.timeZone)
-    const submission = submissionForDay(submissions, pair.childId, pair.courseId, sessionDate, swimCourse.timeZone)
-    const decision = decideStatus(submission, sessionStart, swimCourse.timeZone)
-    cards.push({
-      childId: pair.childId,
-      swimmerName: pair.swimmerName,
-      courseId: pair.courseId,
-      courseName: swimCourse.name,
-      templateId,
-      timeZone: swimCourse.timeZone,
-      sessionDate,
-      sessionTimeLabel: formatTime12h(startTime),
-      sessionStartsAt: sessionStart.toISOString(),
-      status: decision.status,
-      clearanceTimeLabel: decision.clearanceTimeLabel,
-      reasons: decision.reasons,
-    })
-  }
-
-  return cards
-}
-
 export interface ParentCourseOutlook {
   childId: string
   courseId: string
@@ -467,30 +235,9 @@ export interface ParentCourseOutlook {
   /** Next meeting after today, such as "Fri, Jan 8, 4:00 PM". */
   nextLabel: string | null
   nextStartsAt: string | null
-}
-
-function nextMeetingAfterToday(
-  courseId: string,
-  childId: string,
-  timeZone: string,
-  rules: ScheduleRule[],
-  exceptions: ScheduleException[],
-  todayKey: string,
-  assignments: Map<string, SessionSlotAssignment[]>,
-  intervalByCourse: Map<string, number | null>,
-): { dateKey: string; startTime: string } | null {
-  const childAssignments = assignments.get(sessionKey(childId, courseId)) ?? []
-  let dateKey = todayKey
-  for (let step = 0; step < 120; step += 1) {
-    dateKey = addCalendarDays(dateKey, 1, timeZone)
-    const blockStart = startTimeForDay(courseId, dateKey, rules, exceptions)
-    if (!blockStart) continue
-    const assigned = childAssignments.length > 0 ? assignedSessionOnDay(childId, courseId, dateKey, assignments, intervalByCourse) : undefined
-    if (childAssignments.length > 0 && !assigned) continue
-    const block = slotForDay(courseId, dateKey, rules, exceptions)
-    return { dateKey, startTime: applyAssignedSession(block ?? { startTime: blockStart, endTime: null }, assigned).startTime }
-  }
-  return null
+  /** Today's Session as the server resolved it, cancelled or not. */
+  today: FamilySession | null
+  next: FamilySession | null
 }
 
 /** Today's session, when the pool calendar has one, plus the next meeting for other days. */
@@ -500,152 +247,77 @@ export async function fetchParentCourseOutlook(enrollments: ClearanceEnrollment[
   const childIds = [...new Set(pairs.map((row) => row.childId))]
   if (courseIds.length === 0) return []
 
-  const supabase = getSupabaseClient()
-  const { data: courseRows, error: courseError } = await supabase
-    .from('classes')
-    .select('id, name, timezone')
-    .in('id', courseIds)
-  throwIfSupabaseError(courseError)
-
-  const courseById = new Map<string, { name: string; timeZone: string }>()
-  for (const row of courseRows ?? []) {
-    const record = row as Record<string, unknown>
-    if (typeof record.id !== 'string') continue
-    courseById.set(record.id, {
-      name: typeof record.name === 'string' ? record.name : 'Course',
-      timeZone: typeof record.timezone === 'string' && record.timezone ? record.timezone : POOL_TIMEZONE_API_FALLBACK,
-    })
-  }
-
-  const [templatesByCourse, schedule, assignedMaps] = await Promise.all([
-    loadBudsTemplateIds(courseIds),
-    loadSchedule(courseIds),
-    loadAssignedSessionMaps(pairs),
-  ])
-  const templateIds = [...new Set([...templatesByCourse.values()].flat())]
-  const submissions = await loadSubmissions(courseIds, childIds, templateIds)
   const now = new Date()
-  const outlook: ParentCourseOutlook[] = []
+  // A day either side covers every pool time zone.
+  const yesterday = shiftCalendarDate(formatDeviceCalendarDateKey(now), -1)
+  const [courses, templatesByCourse, sessions] = await Promise.all([
+    getSupabaseClient().from('classes').select('id, name, timezone').in('id', courseIds),
+    loadBudsTemplateIds(courseIds),
+    fetchFamilySessions(yesterday, shiftCalendarDate(yesterday, 122)),
+  ])
+  throwIfSupabaseError(courses.error)
+  const submissions = await loadSubmissions(courseIds, childIds, [...new Set([...templatesByCourse.values()].flat())])
 
-  for (const pair of pairs) {
-    const swimCourse = courseById.get(pair.courseId)
-    if (!swimCourse) continue
-    const sessionDate = formatCalendarDateKey(now, swimCourse.timeZone)
-    const slot = slotForDay(pair.courseId, sessionDate, schedule.rules, schedule.exceptions)
-    const childAssignments = assignedMaps.assignments.get(sessionKey(pair.childId, pair.courseId)) ?? []
-    const assignedSession = assignedSessionOnDay(
-      pair.childId,
-      pair.courseId,
-      sessionDate,
-      assignedMaps.assignments,
-      assignedMaps.intervalByCourse,
-    )
+  return pairs.flatMap((pair) => {
+    const course = (courses.data ?? []).find((row) => row.id === pair.courseId)
+    if (!course) return []
+    const timeZone = course.timezone || POOL_TIMEZONE_API_FALLBACK
+    const dateKey = formatCalendarDateKey(now, timeZone)
+    const own = sessions.filter((row) => row.child_id === pair.childId && row.class_id === pair.courseId && row.date >= dateKey)
+    const today = own.find((row) => row.date === dateKey && !row.cancelled) ?? own.find((row) => row.date === dateKey) ?? null
+    const next = own.find((row) => row.date > dateKey && !row.cancelled) ?? null
+    const meets = today && !today.cancelled ? today : null
     const templateId = templatesByCourse.get(pair.courseId)?.[0] ?? null
-    if (slot && (childAssignments.length === 0 || assignedSession)) {
-      const { startTime, endTime } = applyAssignedSession(slot, assignedSession)
-      const sessionStart = zonedWallTimeToUtc(sessionDate, startTime, swimCourse.timeZone)
-      const decision = templateId
-        ? decideStatus(
-            submissionForDay(submissions, pair.childId, pair.courseId, sessionDate, swimCourse.timeZone),
-            sessionStart,
-            swimCourse.timeZone,
-          )
-        : null
-      outlook.push({
-        childId: pair.childId,
-        courseId: pair.courseId,
-        courseName: swimCourse.name,
-        meetsToday: true,
-        sessionTimeLabel: formatTime12h(startTime),
-        sessionEndLabel: endTime ? formatTime12h(endTime) : null,
-        sessionStartsAt: sessionStart.toISOString(),
-        sessionEndsAt: endTime ? zonedWallTimeToUtc(sessionDate, endTime, swimCourse.timeZone).toISOString() : null,
-        templateId,
-        status: decision?.status ?? null,
-        clearanceTimeLabel: decision?.clearanceTimeLabel ?? null,
-        reasons: decision?.reasons ?? [],
-        nextLabel: null,
-        nextStartsAt: null,
-      })
-      continue
-    }
-
-    const upcoming = nextMeetingAfterToday(
-      pair.courseId,
-      pair.childId,
-      swimCourse.timeZone,
-      schedule.rules,
-      schedule.exceptions,
-      sessionDate,
-      assignedMaps.assignments,
-      assignedMaps.intervalByCourse,
-    )
-    outlook.push({
+    const decision = meets && templateId
+      ? decideStatus(submissionForDay(submissions, pair.childId, pair.courseId, dateKey, timeZone), new Date(meets.starts_at), timeZone)
+      : null
+    return [{
       childId: pair.childId,
       courseId: pair.courseId,
-      courseName: swimCourse.name,
-      meetsToday: false,
-      sessionTimeLabel: null,
-      sessionEndLabel: null,
-      sessionStartsAt: null,
-      sessionEndsAt: null,
+      courseName: course.name ?? 'Course',
+      meetsToday: Boolean(meets),
+      sessionTimeLabel: meets && clockLabel(meets.start),
+      sessionEndLabel: meets && clockLabel(meets.end),
+      sessionStartsAt: meets && meets.starts_at,
+      sessionEndsAt: meets && meets.ends_at,
       templateId,
-      status: null,
-      clearanceTimeLabel: null,
-      reasons: [],
-      nextLabel: upcoming
-        ? `${new Date(`${upcoming.dateKey}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}, ${formatTime12h(upcoming.startTime)}`
-        : null,
-      nextStartsAt: upcoming
-        ? zonedWallTimeToUtc(upcoming.dateKey, upcoming.startTime, swimCourse.timeZone).toISOString()
-        : null,
-    })
-  }
-
-  return outlook
+      status: decision?.status ?? null,
+      clearanceTimeLabel: decision?.clearanceTimeLabel ?? null,
+      reasons: decision?.reasons ?? [],
+      nextLabel: next && `${sessionDateLabel(next.date)}, ${clockLabel(next.start)}`,
+      nextStartsAt: next && next.starts_at,
+      today,
+      next,
+    }]
+  })
 }
 
-/** Color-coded fitness for every enrolled swimmer on a deck date. */
+/** Color-coded fitness for the students booked on a deck date. */
 export async function fetchDeckFitness(input: {
   courseId: string
   childIds: string[]
   dateKey: string
   timeZone: string
+  /** Used for students on the roster who have no time of their own yet. */
   startTime: string | null
 }): Promise<Map<string, DeckFitness>> {
   const result = new Map<string, DeckFitness>()
   const childIds = [...new Set(input.childIds.filter(Boolean))]
   if (childIds.length === 0) return result
 
-  const templatesByCourse = await loadBudsTemplateIds([input.courseId])
-  const templateIds = templatesByCourse.get(input.courseId) ?? []
+  const templateIds = (await loadBudsTemplateIds([input.courseId])).get(input.courseId) ?? []
   if (templateIds.length === 0) return result
 
-  const schedule = await loadSchedule([input.courseId])
-  const scheduledBlock = slotForDay(input.courseId, input.dateKey, schedule.rules, schedule.exceptions)
-  let blockStart = input.startTime ?? scheduledBlock?.startTime
-  if (!blockStart) return result
-
-  const assignedMaps = await loadAssignedSessionMaps(
-    childIds.map((childId) => ({ childId, courseId: input.courseId })),
-  )
-  const submissions = await loadSubmissions([input.courseId], childIds, templateIds)
-
+  const [sessions, submissions] = await Promise.all([
+    fetchInstructorSessions(input.dateKey, input.dateKey, input.courseId),
+    loadSubmissions([input.courseId], childIds, templateIds),
+  ])
   for (const childId of childIds) {
-    const block = scheduledBlock && input.startTime ? { ...scheduledBlock, startTime: input.startTime } : scheduledBlock
-    const session = applyAssignedSession(
-      block ?? { startTime: blockStart, endTime: null },
-      assignedSessionOnDay(
-        childId,
-        input.courseId,
-        input.dateKey,
-        assignedMaps.assignments,
-        assignedMaps.intervalByCourse,
-      ),
-    )
-    const sessionStart = zonedWallTimeToUtc(input.dateKey, session.startTime, input.timeZone)
+    const booked = sessions.find((row) => !row.cancelled && row.students.some((student) => student.id === childId))
+    const start = booked ? new Date(booked.starts_at) : input.startTime ? zonedWallTimeToUtc(input.dateKey, input.startTime, input.timeZone) : null
+    if (!start) continue
     const submission = submissionForDay(submissions, childId, input.courseId, input.dateKey, input.timeZone)
-    const decision = decideStatus(submission, sessionStart, input.timeZone)
+    const decision = decideStatus(submission, start, input.timeZone)
     result.set(childId, {
       childId,
       status: decision.status,

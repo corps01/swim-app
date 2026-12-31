@@ -24,10 +24,10 @@ export async function rasterFile(file: File): Promise<File> {
   }
 }
 
-export async function validatedUpload(bucket: string, path: string, file: Blob) {
+export async function validatedUpload(bucket: string, path: string, file: Blob, signal?: AbortSignal) {
   const body = new FormData()
   body.set('bucket', bucket)
   body.set('path', path)
   body.set('file', file, 'upload')
-  return getSupabaseClient().functions.invoke('validated-upload', { body })
+  return getSupabaseClient().functions.invoke('validated-upload', { body, signal })
 }

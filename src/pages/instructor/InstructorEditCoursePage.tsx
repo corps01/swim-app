@@ -24,7 +24,8 @@ import { courseMeetingDayCount } from '../../lib/courseSchedule'
 import { estimateCourseTotal, validateCoursePaymentSchedule } from '../../lib/coursePaymentSchedule'
 import { formatAppError } from '../../lib/errors'
 import { AlertMessage, Button, MaterialIcon } from '../../components/ui'
-import { fetchInstructorLocations, type InstructorLocation } from '../../lib/api/instructorLocations'
+import { placeLabel } from '../../lib/directions'
+import { fetchCourseLocationId, fetchInstructorLocations, setCourseLocation, type InstructorLocation } from '../../lib/api/instructorLocations'
 import { fetchCourseTypes } from '../../lib/api/courseTypes'
 import type { CourseType } from '../../types/course'
 import { formatDateOnlyForDisplay } from '../../lib/dateOnly'
@@ -102,7 +103,7 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
         setLocations(rows)
         setLocationsError(null)
         const selected = rows.find(location => location.id === draft?.selectedLocationId)
-        if (selected) setScheduleValues(current => current ? { ...current, location: selected.name } : current)
+        if (selected) setScheduleValues(current => current ? { ...current, location: selected.name, locationId: selected.id } : current)
       }).catch(err => { if (!cancelled) setLocationsError(formatAppError(err)) }).finally(() => { if (!cancelled) setLocationsLoading(false) })
     return () => { cancelled = true }
   }, [instructorId, draft])
@@ -149,7 +150,7 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
         if (!courseRow || courseRow.instructor_id !== instructorId) {
           throw new Error('Course not found.')
         }
-        const rules = await fetchCourseScheduleRules(courseId)
+        const [rules, locationId] = await Promise.all([fetchCourseScheduleRules(courseId), fetchCourseLocationId(courseId)])
         const schedule = scheduleInputFromRules(rules)
         if (cancelled) return
 
@@ -161,11 +162,12 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
         const paymentSchedule = courseRow.payment_schedule ?? defaultPaymentSchedule
         const interval = parseSlotInterval(courseRow.slot_interval_minutes)
         const loadedValues: CourseScheduleFormValues = schedule
-          ? { ...scheduleFormValuesFromInput({ ...schedule, slotIntervalMinutes: interval }, courseRow.location ?? '', courseRow.timezone), maxCapacity: courseRow.max_capacity, price: courseRow.price == null ? '' : String(courseRow.price), payment_schedule: paymentSchedule, course_type_id: courseRow.course_type_id }
+          ? { ...scheduleFormValuesFromInput({ ...schedule, slotIntervalMinutes: interval }, courseRow.location ?? '', courseRow.timezone), locationId, maxCapacity: courseRow.max_capacity, price: courseRow.price == null ? '' : String(courseRow.price), payment_schedule: paymentSchedule, course_type_id: courseRow.course_type_id }
           : {
             timezone: courseRow.timezone,
             maxCapacity: courseRow.max_capacity,
             location: courseRow.location ?? '',
+            locationId,
             laneDetail: '',
             daysOfWeek: [],
             startTime: '16:00',
@@ -216,6 +218,8 @@ export function InstructorEditCoursePage({ courseId, onBack }: InstructorEditCou
 
     setSubmitting(true)
     try {
+      // First, so a location this course cannot use stops the save before anything changes.
+      await setCourseLocation(courseId, scheduleValues.locationId ?? null)
       await updateInstructorCourseWithSchedule(courseId, {
         name,
         course_type_id: scheduleValues.course_type_id ?? null,
@@ -351,7 +355,7 @@ function CourseEditWorkspace({
   const capacitySummary = !scheduleValues.slotIntervalMinutes
     ? 'Whole Session'
     : new Set(dailyCapacities).size > 1 ? 'Varies by weekday' : `${dailyCapacities[0] ?? 1} per Session`
-  const location = locations.find(row => row.name === scheduleValues.location)
+  const location = locations.find(row => row.id === scheduleValues.locationId)
   const courseType = courseTypes.find(row => row.id === scheduleValues.course_type_id)
   const seasonLabel = scheduleValues.seasonStart && scheduleValues.seasonEnd
     ? `${formatDateOnlyForDisplay(scheduleValues.seasonStart)} – ${formatDateOnlyForDisplay(scheduleValues.seasonEnd)}`
@@ -408,7 +412,7 @@ function CourseEditWorkspace({
                 <SummaryFact label="Weekly schedule" value={weekdayNames.join(' · ') || 'Days not selected'} detail={scheduleLabel}/>
                 <SummaryFact label="Season dates" value={seasonLabel} detail={meetingDays == null ? 'Add dates to estimate totals' : `${meetingDays} teaching days`}/>
               </div>
-              <div><SummaryFact label="Location & time zone" value={scheduleValues.location || 'Location not selected'} detail={[location?.address, scheduleValues.timezone && timeZoneLabel(scheduleValues.timezone)].filter(Boolean).join(' · ') || 'Timezone not set'}/></div>
+              <div><SummaryFact label="Location & time zone" value={scheduleValues.location || 'Location not selected'} detail={[location && placeLabel(location.address, location.city), scheduleValues.timezone && timeZoneLabel(scheduleValues.timezone)].filter(Boolean).join(' · ') || 'Timezone not set'}/></div>
               <div className="grid grid-cols-2 gap-4">
                 <SummaryFact label="Session capacity" value={capacitySummary} detail={timeSlotsPerDay == null ? 'No individual time slots' : `${timeSlotsPerDay} time${timeSlotsPerDay===1?'':'s'} per selected day`}/>
                 <SummaryFact label="Enrollment cap" value={scheduleValues.maxCapacity ? `Max ${scheduleValues.maxCapacity} students` : 'No limit set'} detail="Across selected weekly days"/>

@@ -35,6 +35,7 @@ export function appBreadcrumbParents({ pathname, search, instructor, activeSecti
 
   if (!instructor) {
     const route = paths.parseParentRoute(path)
+    if (path === paths.PARENT_SESSION_PATH || path === paths.PARENT_SCHEDULE_PATH) return [courseSection, { label: 'My bookings', href: paths.PARENT_BOOKINGS_PATH }]
     if (path === paths.BOOKING_REVIEW_PATH) return [courseSection, { label: 'Find a course', href: paths.PARENT_ENROLL_PATH }]
     if (path === paths.PARENT_WAITLIST_PATH && paths.waitlistInstructor(search)) {
       return [courseSection, { label: 'My waitlists', href: paths.PARENT_WAITLIST_PATH }]
@@ -52,6 +53,12 @@ export function appBreadcrumbParents({ pathname, search, instructor, activeSecti
   if (path === paths.INSTRUCTOR_LOCATIONS_PATH || path === paths.INSTRUCTOR_COURSE_TYPES_PATH) {
     return [account, settings, { label: 'Teaching setup', href: paths.TEACHING_SETTINGS_PATH }]
   }
+
+  const messages = paths.matchInstructorMessagesPath(path)
+  if (messages && messages !== 'history') return [...root, { label: 'Messages', href: paths.INSTRUCTOR_MESSAGES_PATH }]
+  const policyCourse = paths.matchInstructorCoursePolicyPath(path)
+  if (policyCourse) return [courseSection, { label: 'Course details', href: paths.instructorCourseDetailPath(policyCourse, { from: 'courses' }) }]
+  if (path === paths.INSTRUCTOR_PROGRESS_QUEUE_PATH) return [...root, { label: 'Log progress', href: paths.INSTRUCTOR_PROGRESS_LOG_PATH }]
 
   const courseDetail = paths.matchInstructorCourseDetailPath(path)
   if (courseDetail) return [courseSection]

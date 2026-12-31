@@ -26,7 +26,6 @@ interface AppNavigationHeaderProps {
   screenTitle?: string
   onBack?: () => void
   breadcrumbParents?: BreadcrumbLink[]
-  confirmNavigation?: (proceed: () => void) => void
   fullWidth?: boolean
 }
 
@@ -41,7 +40,6 @@ export function AppNavigationHeader({
   screenTitle,
   onBack,
   breadcrumbParents,
-  confirmNavigation,
   fullWidth = false,
 }: AppNavigationHeaderProps) {
   const [profileOpen, setProfileOpen] = useState(false)
@@ -78,10 +76,7 @@ export function AppNavigationHeader({
           </div>
           {breadcrumbParents ? (
             <div className="hidden min-w-0 flex-1 md:block">
-              <AppBreadcrumbs parents={breadcrumbParents} title={screenTitle} onNavigate={path => {
-                if (confirmNavigation) confirmNavigation(() => onNavigate(path))
-                else onNavigate(path)
-              }} />
+              <AppBreadcrumbs parents={breadcrumbParents} title={screenTitle} onNavigate={onNavigate} />
             </div>
           ) : null}
         </> : <div />}

@@ -3,35 +3,42 @@ import { endCheckout, isHosted, readCheckout, refundPayment, type Attempt, type 
 
 const usd = (cents: number) => ({ value: (cents / 100).toFixed(2), currency_code: 'USD' })
 
-async function record(payment: Attempt, paid: ProviderPayment, eventId?: string) {
+const captureOf = (payment: Attempt, paid: ProviderPayment) => {
   if (paid.currency !== 'USD') throw new Error('Unexpected currency')
-  const capture = {
+  return {
     id: paid.id, custom_id: payment.booking_request_id, amount: usd(paid.cents), status: 'COMPLETED', create_time: paid.paidAt,
     ...(paid.fee === null ? {} : { seller_receivable_breakdown: { paypal_fee: usd(paid.fee), net_amount: usd(paid.cents - paid.fee) } }),
   }
-  const payer = paid.email ? { email_address: paid.email } : {}
-  let saved = await settle(payment.paypal_order_id, capture, payer, eventId ? { id: payment.provider + ':' + eventId, event_type: 'PAYMENT.CONFIRMED' } : null)
-  for (const refund of paid.refunds) {
-    saved = await settle(payment.paypal_order_id, capture, payer, {
+}
+/** Save every completed refund the provider reports. Each one counts once, whoever sent it. */
+export async function recordRefunds(payment: Attempt, paid: ProviderPayment) {
+  let saved = payment
+  for (const refund of paid.refunds.filter(r => r.status === 'done')) {
+    saved = await settle(payment.paypal_order_id, captureOf(payment, paid), paid.email ? { email_address: paid.email } : {}, {
       id: payment.provider + ':refund:' + refund.id, event_type: 'PAYMENT.CAPTURE.REFUNDED', create_time: refund.at,
       resource: { id: refund.id, amount: usd(refund.cents) },
     })
   }
   return saved as Attempt
 }
+async function record(payment: Attempt, paid: ProviderPayment, eventId?: string) {
+  const saved = await settle(payment.paypal_order_id, captureOf(payment, paid), paid.email ? { email_address: paid.email } : {},
+    eventId ? { id: payment.provider + ':' + eventId, event_type: 'PAYMENT.CONFIRMED' } : null)
+  return recordRefunds(saved, paid)
+}
 
 /**
  * Read the provider's own record and save what it says. The browser and webhook bodies are never trusted
- * for an amount or status. A payment that arrives after the booking closed is returned in full.
+ * for an amount or status. A payment that first completes after the booking closed is returned in full.
+ * One that was already completed never is: the course policy decides what happens to it.
  */
 export async function reconcile(payment: Attempt, eventId?: string): Promise<{ payment: Attempt; open: boolean }> {
   const state = await readCheckout(payment)
   if (!state.payment) return { payment, open: state.open }
   let saved = await record(payment, state.payment, eventId)
-  const { data: booking, error } = await db.from('booking_requests').select('status').eq('id', payment.booking_request_id).single()
-  if (error) throw error
-  const unusable = saved.status === 'failed' || (saved.status === 'completed' && !['approved', 'enrolled'].includes(booking.status))
-  if (unusable && !state.payment.refunds.length) {
+  // The database sets captured_late with the first capture, so a retry after a crash still returns the money.
+  const unusable = saved.status === 'failed' || (saved.status === 'completed' && saved.captured_late)
+  if (unusable && !state.payment.refunds.some(r => r.status !== 'failed')) {
     await refundPayment(payment, state.payment)
     const after = await readCheckout(payment)
     if (after.payment?.refunds.length) saved = await record(payment, after.payment)

@@ -15,6 +15,7 @@ import { Field, Input, MaterialIcon } from '../ui'
 import { cn } from '../../lib/cn'
 import type { CoursePaymentSchedule } from '../../types/course'
 import { courseInstallmentAmounts, estimateCourseTotal } from '../../lib/coursePaymentSchedule'
+import { placeLabel } from '../../lib/directions'
 import type { InstructorLocation } from '../../lib/api/instructorLocations'
 import type { CourseType } from '../../types/course'
 import { Button } from '../ui'
@@ -39,6 +40,8 @@ export interface CourseScheduleFormValues {
   timezone: string
   maxCapacity?: number | null
   location: string
+  /** The saved location. Null when the course only has a written location. */
+  locationId?: string | null
   laneDetail: string
   daysOfWeek: number[]
   capacityByDay?: Record<number, number>
@@ -106,6 +109,8 @@ export function CourseScheduleFormFields({
     onChange({ daysOfWeek: next })
   }
 
+  const locationId = (values.locationId === undefined ? locations.find(location => location.name === values.location)
+    : locations.find(location => location.id === values.locationId))?.id
   const scheduleInput = scheduleInputFromFormValues(values)
   const availableSlotCount = courseSlotCount(scheduleInput)
   const meetingDayCount = courseMeetingDayCount(values.daysOfWeek, values.seasonStart, values.seasonEnd)
@@ -276,10 +281,13 @@ export function CourseScheduleFormFields({
 
       {showSection('location') ? <FormSection id="course-location-heading" title="Location" compact={compact}>
         <Field id="course-location" label="Saved location" hint={locationsLoading ? 'Loading saved locations…' : undefined}>
-          <select id="course-location" value={values.location} onChange={(event) => onChange({ location: event.target.value })} className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-4 text-body-md text-on-surface">
+          <select id="course-location" value={locationId || (values.location ? 'written' : '')} onChange={(event) => {
+            const chosen = locations.find(location => location.id === event.target.value)
+            onChange({ locationId: chosen?.id ?? null, location: chosen?.name ?? '' })
+          }} className="h-12 w-full rounded-lg border border-slate-300 bg-surface-container-lowest px-4 text-body-md text-on-surface">
             <option value="">Choose a location</option>
-            {values.location && !locations.some(location => location.name === values.location) ? <option value={values.location}>{values.location} · current course location</option> : null}
-            {locations.map(location => <option key={location.id} value={location.name}>{location.name}{location.address ? ` — ${location.address}` : ''}</option>)}
+            {!locationId && values.location ? <option value="written">{values.location} · not a saved location</option> : null}
+            {locations.map(location => <option key={location.id} value={location.id}>{location.name}{location.address ? ` — ${placeLabel(location.address, location.city)}` : ''}</option>)}
           </select>
         </Field>
         <div className="flex flex-wrap items-center gap-2">

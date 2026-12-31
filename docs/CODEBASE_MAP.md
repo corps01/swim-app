@@ -153,9 +153,10 @@ Private routes require sign-in and one active role per account. Public instructo
 | `progressLogs.ts`, `progressCheers.ts` | Progress posts (photo upload then insert) and parent "cheers" | 1,588 |
 | `profile.ts`, `sessionGuards.ts` | Profile read/update, parent-session assertion | 697 |
 | `notificationPreferences.ts` | Read/save `notification_preferences` (defaults if no row) | 594 |
-| `notificationsSchedule.ts` | Client-side reminder planner. **No callers.** | 2,897 |
+| `schedule.ts` | Dated Sessions, openings, requests, moves, cancellations, policies and outcomes. Every screen reads dates here | |
+| `messages.ts`, `messageAudiences.ts` | Announcements, wording, reminders, delivery history | |
 
-**Dependency hubs:** `supabase.ts` and `errors.ts` are used by every module. `courseSlots.ts` feeds `budsClearance`, `sessionDeck`, `swimmers`, `instructorStudent`, `notificationsSchedule` and `services/sessionAlarmSchedule`. `instructorStudent.ts` combines `budsClearance`, `forms`, `progressLogs` and `courseSlots`.
+**Dependency hubs:** `supabase.ts` and `errors.ts` are used by every module. `courseSlots.ts` feeds `budsClearance`, `sessionDeck`, `swimmers`, `instructorStudent` and `services/sessionAlarmSchedule`. `instructorStudent.ts` combines `budsClearance`, `forms`, `progressLogs` and `courseSlots`.
 
 ### Domain helpers (`src/lib/`, `src/utils/`, `src/types/`)
 
@@ -372,7 +373,7 @@ sequenceDiagram
 7. **`progress-photos` is private.** Migration 50 restricts reads. The timeline resolves old URLs and new keys via authenticated downloads.
 8. **Instructors keep read access to former students** (any-status helper on `children`, `progress_logs`, cheers).
 9. **`NativeNotificationEngine`** re-registers the foreground listener on each user change without cleanup.
-10. **Unused code:** `ParentClearanceCard`, `FitnessDeckBadge`, `fetchUpcomingSessionReminders`, `fetchLatestProgressLogsByChildIds` and `cycleAttendanceMark` currently have no callers. Inert biometric, fake makeup-request, and check-in chat buttons were removed.
+10. **Unused code:** `ParentClearanceCard`, `FitnessDeckBadge`, `fetchLatestProgressLogsByChildIds` and `cycleAttendanceMark` currently have no callers. Inert biometric, fake makeup-request, and check-in chat buttons were removed.
 11. **Misleading names:** `InstructorInviteCodeBanner` is parent-facing; `FormComplianceBadge` lives in `instructor/` but is used by a parent page; `useAuthNavigationGate` is not a hook.
 12. **Questionnaire toast:** `markQuestionnaireSigned()` fires for every form type, so `TodayHome` can show "Daily check-in saved." after a waiver.
 13. **Stale generated types:** `src/types/database.ts` lacks `class_id` / `slot_start_time`; use the domain types and API mappers for those values until the generated database types are refreshed.

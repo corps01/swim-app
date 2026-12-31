@@ -1,4 +1,5 @@
 import { WorkspaceTabs } from '../../components/ui/WorkspaceTabs'
+import { FamilyLink } from '../../components/instructor/FamilyLink'
 import { PrivateNoteCard } from '../../components/instructor/PrivateNoteCard'
 import { scheduleRequest } from '../../lib/scheduleRequest'
 import { SkeletonCards } from '../../components/ui/LoadingSkeleton'
@@ -120,10 +121,7 @@ export function InstructorSwimmerDetail({ childId, tab, onNavigate }: Instructor
               <div className="flex flex-col gap-3 md:min-w-72">
                 <div>
                   <p className="text-xs font-semibold text-slate-500">Parent contact</p>
-                  <p className="mt-1 flex items-center gap-1.5 font-semibold text-slate-900">
-                    <MaterialIcon name="family_restroom" size={18} className="text-sky-700" />
-                    {profile.parentName}
-                  </p>
+                  <div className="flex flex-wrap gap-x-4">{profile.families.map(family => <FamilyLink key={family.id} parentId={family.id} name={family.name} />)}</div>
                   <p className="mt-0.5 text-sm text-slate-600">{profile.parentPhone ?? 'No phone on file'}</p>
                 </div>
                 {phone ? (

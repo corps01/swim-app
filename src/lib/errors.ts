@@ -1,3 +1,4 @@
+import { isNetworkError } from './network'
 import { sessionQuestionLabel } from './sessionTerminology'
 type SupabaseLikeError = {
   message?: string
@@ -22,6 +23,7 @@ export function formatAppError(err: unknown): string {
 }
 
 function formatRawAppError(err: unknown): string {
+  if (isNetworkError(err)) return 'Couldn’t connect. Check your connection and try again.'
   if (typeof err === 'string' && err.trim()) return err.trim()
 
   if (err instanceof Error && err.message.trim()) {

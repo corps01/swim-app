@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react'
 import { InstructorShell } from '../../components/navigation/InstructorShell'
 import { InstructorSwimmersToolbar } from '../../components/instructor/InstructorSwimmersToolbar'
 import { InstructorSwimmerCard } from '../../components/instructor/InstructorSwimmerCard'
+import { FamilyLink } from '../../components/instructor/FamilyLink'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useInstructorCourses } from '../../hooks/useInstructorCourses'
 import { useInstructorSwimmers } from '../../hooks/useInstructorSwimmers'
 import {
   INSTRUCTOR_COURSES_PATH,
-  INSTRUCTOR_SWIMMERS_PATH,
+  INSTRUCTOR_SWIMMERS_PATH, INSTRUCTOR_MESSAGES_PATH, instructorMessagesPath,
   instructorSwimmerPath,
   instructorSwimmersPath,
   parseInstructorSwimmersCourseId,
@@ -79,6 +80,7 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
             {filteredCourse || courseNotFound ? (
               <Button variant="secondary" size="sm" onClick={() => onNavigate(INSTRUCTOR_SWIMMERS_PATH)}>Show all</Button>
             ) : null}
+            <Button variant="secondary" size="sm" className="ml-auto" onClick={() => onNavigate(filteredCourse ? `${instructorMessagesPath('new')}?course=${filteredCourse.id}` : INSTRUCTOR_MESSAGES_PATH)}>{filteredCourse ? 'Message families' : 'Messages'}</Button>
           </div>
         ) : null}
         <InstructorSwimmersToolbar
@@ -117,6 +119,7 @@ export function InstructorSwimmersPage({ onNavigate }: InstructorSwimmersPagePro
                     )
                   }
                 />
+                <div className="flex flex-wrap gap-x-4 pl-[52px]">{entry.families.map(family => <FamilyLink key={family.id} parentId={family.id} name={family.name} />)}</div>
               </li>
             ))}
           </ul>

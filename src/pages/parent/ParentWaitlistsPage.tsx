@@ -3,6 +3,9 @@ import { scheduleRequest } from '../../lib/scheduleRequest'
 import { useMinuteClock } from '../../hooks/useMinuteClock'
 import { useAppPath } from '../../hooks/useAppPath'
 import { MyInstructorLists } from './FamilyOpeningPreferences'
+import { PolicyList } from '../../components/parent/schedule/PolicyList'
+import { useLoaded } from '../../hooks/useLoaded'
+import { fetchCoursePolicy } from '../../lib/api/schedule'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
 import { AlertMessage, EmptyState, MaterialIcon } from '../../components/ui'
@@ -12,6 +15,14 @@ import { bookingPaymentPath, parentSwimmerCoursePath, PARENT_COURSES_PATH, paren
 import { weekdayLong, formatTime12h } from '../../lib/courseSchedule'
 import { formatAppError, parentErrorMessage } from '../../lib/errors'
 import { SkeletonRows } from '../../components/ui/LoadingSkeleton'
+
+/** Accepting a place also accepts these terms, so they show first. */
+function OfferPolicy({ courseId }: { courseId: string }) {
+  const { data, error, loading, reload } = useLoaded(courseId, () => fetchCoursePolicy(courseId))
+  return <div className="grid gap-1.5"><h3 className="text-sm font-bold">Cancellation policy</h3>
+    {data ? <PolicyList policy={data} /> : error ? <div className="grid justify-items-start gap-2"><AlertMessage>Couldn’t load the cancellation policy.</AlertMessage>
+      <Button variant="secondary" size="sm" disabled={loading} onClick={reload}>Try again</Button></div> : <p role="status" className="text-sm">Loading policy…</p>}</div>
+}
 
 export function ParentWaitlistsPage({onNavigate}:{onNavigate:(path:string)=>void}) {
   const { goBack } = useAppPath()
@@ -85,6 +96,7 @@ export function ParentWaitlistsPage({onNavigate}:{onNavigate:(path:string)=>void
               <p className="font-bold text-sky-800">Reserved until {expires?.toLocaleString()}</p>
               <p className="text-sm">{row.requested ? 'Waiting for instructor approval before the hold expires.' :
                 row.booking_id ? 'Accept to send this time to your instructor for approval before the hold expires.' : 'Accept to enroll your student in this course.'}</p>
+              {!row.requested && <OfferPolicy courseId={row.class_id} />}
             </>}
             <div className="flex flex-wrap gap-2">
               {offered && !expired && (row.requested && row.booking_id ?

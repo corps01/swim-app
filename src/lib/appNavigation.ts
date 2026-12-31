@@ -35,6 +35,77 @@ export function bookingReviewPath(course:string, rule:string, start:string, chil
   if(childId) params.set('childId',childId)
   return BOOKING_REVIEW_PATH+'?'+params
 }
+
+// ---- Dated Sessions, families, messages and business figures ----
+/** Names one Session in a URL. Dates and times are where the weekly schedule first put it, so a moved Session keeps its link. */
+export interface SessionLink { courseId: string; date: string; start: string; childId?: string }
+function sessionParams(link: SessionLink) {
+  return new URLSearchParams({ courseId: link.courseId, session: link.date, start: link.start.slice(0, 5), ...(link.childId ? { childId: link.childId } : {}) })
+}
+export function parseSessionLink(search: string): SessionLink | null {
+  const query = new URLSearchParams(search), courseId = query.get('courseId'), date = query.get('session'), start = query.get('start')
+  if (!courseId || !date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !start || !/^\d{2}:\d{2}$/.test(start)) return null
+  return { courseId, date, start, childId: query.get('childId') ?? undefined }
+}
+/** One booked Session for a family: place, policy, entry details, cancel and change. */
+export const PARENT_SESSION_PATH = '/bookings/session'
+export const parentSessionPath = (link: SessionLink & { childId: string }) => `${PARENT_SESSION_PATH}?${sessionParams(link)}`
+/** Find and request times. With a Session link it reschedules that Session. With `day` it changes a weekly time. */
+export const PARENT_SCHEDULE_PATH = '/bookings/schedule'
+export function parentSchedulePath(options: { courseId?: string; childId?: string; kind?: 'one_time' | 'block' | 'weekly' | 'reschedule'; session?: { date: string; start: string }; day?: number; start?: string } = {}) {
+  const query = new URLSearchParams()
+  if (options.kind) query.set('kind', options.kind)
+  if (options.childId) query.set('childId', options.childId)
+  if (options.courseId) query.set('courseId', options.courseId)
+  if (options.session) { query.set('session', options.session.date); query.set('start', options.session.start.slice(0, 5)) }
+  if (options.day) query.set('day', String(options.day))
+  if (options.start) query.set('start', options.start.slice(0, 5))
+  return query.size ? `${PARENT_SCHEDULE_PATH}?${query}` : PARENT_SCHEDULE_PATH
+}
+/** Anyone can open this. It shows only what the instructor made public. */
+export const publicSessionPath = (link: SessionLink) => `/sessions/${link.courseId}/${link.date}/${link.start.slice(0, 5).replace(':', '')}`
+export function matchPublicSessionPath(pathname: string): SessionLink | null {
+  const m = pathname.match(/^\/sessions\/([a-f0-9-]{36})\/(\d{4}-\d{2}-\d{2})\/(\d{2})(\d{2})\/?$/i)
+  return m ? { courseId: m[1], date: m[2], start: `${m[3]}:${m[4]}` } : null
+}
+export const INSTRUCTOR_REQUESTS_PATH = '/instructor/requests'
+export const instructorRequestsPath = (options: { view?: 'pending' | 'history'; request?: string } = {}) => {
+  const query = new URLSearchParams(options as Record<string, string>)
+  return query.size ? `${INSTRUCTOR_REQUESTS_PATH}?${query}` : INSTRUCTOR_REQUESTS_PATH
+}
+/** Review screen for booking a student, moving one student, or moving one Session. `to*` prefill a drag result. */
+export const INSTRUCTOR_SCHEDULE_CHANGE_PATH = '/instructor/schedule/change'
+export function instructorScheduleChangePath(options: { mode: 'book' | 'student' | 'session'; courseId?: string; session?: { date: string; start: string }; childId?: string; to?: { date?: string; start?: string; courseId?: string; locationId?: string }; returnTo?: string }) {
+  const query = new URLSearchParams({ mode: options.mode })
+  if (options.courseId) query.set('courseId', options.courseId)
+  if (options.session) { query.set('session', options.session.date); query.set('start', options.session.start.slice(0, 5)) }
+  if (options.childId) query.set('childId', options.childId)
+  if (options.to?.date) query.set('toDate', options.to.date)
+  if (options.to?.start) query.set('toStart', options.to.start.slice(0, 5))
+  if (options.to?.courseId) query.set('toCourseId', options.to.courseId)
+  if (options.to?.locationId) query.set('toLocationId', options.to.locationId)
+  if (options.returnTo) query.set('returnTo', options.returnTo)
+  return `${INSTRUCTOR_SCHEDULE_CHANGE_PATH}?${query}`
+}
+export type FamilyTab = 'overview' | 'sessions' | 'billing' | 'notes' | 'messages' | 'preview'
+export const instructorFamilyPath = (parentId: string, tab: FamilyTab = 'overview') => `/instructor/families/${parentId}${tab === 'overview' ? '' : `/${tab}`}`
+export function matchInstructorFamilyPath(pathname: string): { parentId: string; tab: FamilyTab } | null {
+  const m = pathname.match(/^\/instructor\/families\/([^/]+)(?:\/(sessions|billing|notes|messages|preview))?\/?$/)
+  return m ? { parentId: m[1], tab: (m[2] as FamilyTab) ?? 'overview' } : null
+}
+export type MessagesTab = 'history' | 'new' | 'templates' | 'reminders'
+export const INSTRUCTOR_MESSAGES_PATH = '/instructor/messages'
+export const instructorMessagesPath = (tab: MessagesTab = 'history') => tab === 'history' ? INSTRUCTOR_MESSAGES_PATH : `${INSTRUCTOR_MESSAGES_PATH}/${tab}`
+export function matchInstructorMessagesPath(pathname: string): MessagesTab | null {
+  const m = pathname.match(/^\/instructor\/messages(?:\/(new|templates|reminders))?\/?$/)
+  return m ? (m[1] as MessagesTab) ?? 'history' : null
+}
+export const INSTRUCTOR_METRICS_PATH = '/instructor/business'
+export const INSTRUCTOR_BILLING_REVIEWS_PATH = '/instructor/payments/reviews'
+export const INSTRUCTOR_PROGRESS_QUEUE_PATH = '/instructor/progress/queue'
+export const instructorCoursePolicyPath = (courseId: string) => `/instructor/courses/${courseId}/policy`
+export const matchInstructorCoursePolicyPath = (pathname: string) => pathname.match(/^\/instructor\/courses\/([^/]+)\/policy\/?$/)?.[1] ?? null
+
 export const SETTINGS_PATH = '/settings'
 export const NOTIFICATION_SETTINGS_PATH = `${SETTINGS_PATH}?tab=notifications`
 export const GENERAL_SETTINGS_PATH = `${SETTINGS_PATH}?tab=general`
@@ -229,7 +300,7 @@ export function courseDetailBackPath(search: string, courseId?: string | null): 
 
 export function matchInstructorCourseDetailPath(pathname: string): string | null {
   if (pathname === INSTRUCTOR_CREATE_COURSE_PATH) return null
-  if (/\/(?:edit|share|slots|manage)\/?$/.test(pathname)) return null
+  if (/\/(?:edit|share|slots|manage|policy)\/?$/.test(pathname)) return null
   return pathname.match(INSTRUCTOR_COURSE_DETAIL_PATTERN)?.[1] ?? null
 }
 
@@ -372,6 +443,11 @@ export function isKnownInstructorPath(pathname: string): boolean {
     pathname === INSTRUCTOR_PAYMENT_PROVIDERS_PATH ||
     pathname === INSTRUCTOR_PAYMENT_DOCUMENT_SETTINGS_PATH ||
     pathname === INSTRUCTOR_OPENINGS_PATH ||
+    pathname === INSTRUCTOR_REQUESTS_PATH ||
+    pathname === INSTRUCTOR_SCHEDULE_CHANGE_PATH ||
+    pathname === INSTRUCTOR_METRICS_PATH ||
+    pathname === INSTRUCTOR_BILLING_REVIEWS_PATH ||
+    pathname === INSTRUCTOR_PROGRESS_QUEUE_PATH ||
     pathname === INSTRUCTOR_PUBLIC_PAGE_PATH ||
     pathname === INSTRUCTOR_BRANDING_PATH ||
     pathname === INSTRUCTOR_LOCATIONS_PATH ||
@@ -384,6 +460,7 @@ export function isKnownInstructorPath(pathname: string): boolean {
   }
   return (
     Boolean(matchBillingEnrollmentPath(pathname, true)) ||
+    Boolean(matchInstructorFamilyPath(pathname) ?? matchInstructorMessagesPath(pathname) ?? matchInstructorCoursePolicyPath(pathname)) ||
     INSTRUCTOR_DECK_PATTERN.test(pathname) ||
     /^\/instructor\/courses\/[^/]+\/edit\/?$/.test(pathname) ||
     /^\/instructor\/courses\/[^/]+\/waitlist\/?$/.test(pathname) ||
@@ -408,6 +485,8 @@ export function isKnownParentPath(pathname: string): boolean {
     pathname === PARENT_WAITLIST_PATH ||
     pathname === PARENT_BOOKINGS_PATH ||
     pathname === BOOKING_REVIEW_PATH ||
+    pathname === PARENT_SESSION_PATH ||
+    pathname === PARENT_SCHEDULE_PATH ||
     pathname === NOTIFICATIONS_PATH ||
     pathname === SETTINGS_PATH ||
     pathname === PARENT_ACCOUNT_PATH ||

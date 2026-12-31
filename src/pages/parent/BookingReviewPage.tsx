@@ -1,4 +1,8 @@
-import { ActionLink } from '../../components/ui/ActionLink'
+import { PlaceDetails } from '../../components/parent/schedule/PlaceDetails'
+import { PolicyList } from '../../components/parent/schedule/PolicyList'
+import { ActionButton } from '../../components/ui/ActionButton'
+import { useLoaded } from '../../hooks/useLoaded'
+import { fetchCoursePolicy, type LocationCard } from '../../lib/api/schedule'
 import { Field } from '../../components/ui/Field'
 import { controlClass } from '../../components/ui/styles'
 import { timeZoneLabel } from '../../lib/timeZone/calendar'
@@ -9,7 +13,6 @@ import { ParentShell } from '../../components/navigation/ParentShell'
 import { BookingPolicy } from '../../components/payments/BookingPolicy'
 import { AlertMessage, Button, Input, ProfileAvatar } from '../../components/ui'
 import { money } from '../../lib/billing'
-import { directionsUrl, placeLabel } from '../../lib/directions'
 import { useAppPath } from '../../hooks/useAppPath'
 import { useAuth } from '../../hooks/useAuth'
 import { useParentSwimmers } from '../../hooks/useParentSwimmers'
@@ -51,6 +54,7 @@ export default function BookingReviewPage() {
   const slot = course?.slots.find(s => s.id === params.get('rule') && s.start === params.get('start') && (s.remaining > 0 || s.waitlist))
   const preview = useEnrollmentSeason(course && slot
     ? {course: course.id, rule: slot.id, start: slot.start} : null, attempt)
+  const policy = useLoaded(course?.id ?? null, () => fetchCoursePolicy(course!.id))
   const waiting = slot?.remaining === 0
   const isNew = adding || !swimmers.length
   const student = swimmers.find(s => s.id === studentId) ?? (!studentId && swimmers.length === 1 ? swimmers[0] : undefined)
@@ -58,7 +62,7 @@ export default function BookingReviewPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (lock.current || !preview.ready || !user || !course || !slot || !accepted || loading || error) return
+    if (lock.current || !preview.ready || !policy.data || !user || !course || !slot || !accepted || loading || error) return
     lock.current = true
     setBusy(true)
     setProblem('')
@@ -107,9 +111,10 @@ export default function BookingReviewPage() {
             <p className="text-sm">{course.minutes} minutes · {timeZoneLabel(course.timezone)}</p>
           </div>
           <EnrollmentSeasonPreview {...preview} />
-          <div><strong>{slot.venue || 'Location to confirm'}</strong><p>{placeLabel(slot.address)}</p>
-            {directionsUrl(slot.address) && <ActionLink href={directionsUrl(slot.address)!} target="_blank" rel="noopener noreferrer">Get directions</ActionLink>}
-            {slot.notes && <p className="text-sm text-slate-600">{slot.notes}</p>}</div>
+          <PlaceDetails place={slot.venue} location={slot as Partial<LocationCard>} />
+          <div className="grid gap-2"><h3 className="font-bold">Cancellation policy</h3>
+            {policy.data ? <PolicyList policy={policy.data} /> : policy.error ? <div className="grid justify-items-start gap-2"><AlertMessage>Couldn’t load the cancellation policy.</AlertMessage>
+              <ActionButton variant="secondary" size="sm" disabled={policy.loading} onClick={policy.reload}>Try again</ActionButton></div> : <p role="status" className="text-sm">Loading policy…</p>}</div>
           <div className="flex flex-wrap justify-between gap-2 border-t border-border pt-3 font-bold">
             <span>Booking price</span><span>{course.price > 0 ? money(course.price, 'USD') : 'Free'}</span>
           </div>
@@ -142,7 +147,7 @@ export default function BookingReviewPage() {
               {!waiting && slot.waitlist && ' If another student gets the last spot first, we’ll add you to the waitlist.'}
               {course.price > 0 && ' Checkout opens after acceptance. Nothing is charged now.'}</p>
             {problem && <AlertMessage>{problem}</AlertMessage>}
-            <Button type="submit" fullWidth disabled={busy || !preview.ready || !accepted || (!isNew && !student)}>
+            <Button type="submit" fullWidth disabled={busy || !preview.ready || !policy.data || !accepted || (!isNew && !student)}>
               {busy ? 'Sending request…' : waiting ? 'Join waitlist' : 'Request booking'}
             </Button>
           </fieldset>

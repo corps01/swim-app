@@ -1,4 +1,4 @@
-import { INSTRUCTOR_HOME_PATH } from '../lib/appNavigation'
+import { INSTRUCTOR_HOME_PATH, INSTRUCTOR_SCHEDULE_CHANGE_PATH, matchInstructorDeckPath } from '../lib/appNavigation'
 import { setPageMotion } from '../lib/motion'
 import { useCallback, useSyncExternalStore } from 'react'
 
@@ -50,6 +50,13 @@ function commitHistory(path: string, mode: 'push' | 'replace') {
 }
 
 function getRouteSearch() {
+  // These two screens read their own query, so changing a filter or a choice must not remount them.
+  if (getPathname() === INSTRUCTOR_SCHEDULE_CHANGE_PATH) return ''
+  if (matchInstructorDeckPath(getPathname())) {
+    const query = new URLSearchParams(getSearch())
+    query.delete('show')
+    return query.size ? `?${query}` : ''
+  }
   if (getPathname() !== INSTRUCTOR_HOME_PATH) return getSearch()
   const query = new URLSearchParams(getSearch())
   for (const key of ['date', 'view', 'course', 'location', 'available']) query.delete(key)

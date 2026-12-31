@@ -51,6 +51,22 @@
 | [`public.attendance_logs`](#publicattendance_logs) | Present/absent marks from the deck | `11` |
 | [`public.class_slot_assignments`](#publicclass_slot_assignments) | A swimmer's lesson slot on a given weekday | `12` |
 
+### Added by migrations 62 to 70 (local)
+
+These tables have RLS and no direct client access unless noted. The app reads them through functions. Columns are in the migration files.
+
+| Table | Holds |
+| --- | --- |
+| `private.location_access` | Gate codes, entry instructions and release hours |
+| `session_requests`, `session_request_items` | Family and instructor schedule requests |
+| `session_places` | Single bookings (`added`) and absences (`removed`) for one date |
+| `session_moves`, `session_history` | Moved Sessions and what changed |
+| `private.past_sessions`, `private.kept_courses` | Past Sessions as they happened |
+| `course_policies` | Numbered policy versions, pinned to bookings |
+| `session_outcomes`, `billing_adjustments` | Cancellations, no-shows and their credit, fee or refund |
+| `session_completions` | Sessions marked complete |
+| `message_templates`, `message_settings`, `notification_kind_preferences`, `announcements` | Wording, reminder switches, choices and announcements |
+
 ## Foreign keys and delete behavior
 
 Each line reads *referencing column → referenced key* and what happens when the referenced row is deleted. `CASCADE` deletes the referencing rows, `RESTRICT` blocks the delete, `SET NULL` clears the column. *Not in repo* means the base-table export showed no delete action and no repo script defines one, so assume Postgres's default (`NO ACTION`, which also blocks the delete).

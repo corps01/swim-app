@@ -8,7 +8,7 @@ import { useParentSwimmers } from '../../hooks/useParentSwimmers'
 import { PARENT_COURSES_PATH, PARENT_BOOKINGS_PATH, PARENT_WAITLIST_PATH, parentEnrollPath, parentSwimmerCoursePath } from '../../lib/appNavigation'
 import { accentForCourse } from '../../lib/courseAccent'
 import { formatSeasonRangeLabel, parentEnrollmentTimeLabel } from '../../lib/courseSchedule'
-import type { SwimmerCourseEnrollment, SwimmerRosterEntry } from '../../lib/swimmers'
+import type { ParentEnrollment, ParentSwimmer } from '../../lib/api/swimmers'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
 import { EmptyState, MaterialIcon } from '../../components/ui'
 import { OpenBookingCards } from '../../components/parent/OpenBookingCards'
@@ -19,8 +19,8 @@ interface ParentCoursesPageProps {
 
 interface CourseGroup {
   courseId: string
-  enrollment: SwimmerCourseEnrollment
-  swimmers: SwimmerRosterEntry[]
+  enrollment: ParentEnrollment
+  swimmers: ParentSwimmer[]
 }
 
 export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
@@ -81,10 +81,10 @@ export function ParentCoursesPage({ onNavigate }: ParentCoursesPageProps) {
                   name: `${swimmer.firstName} ${swimmer.lastName}`.trim(),
                 }
               })
-              const times = kids.map((kid) => ({
-                name: kid.firstName,
-                time: parentEnrollmentTimeLabel(kid.enrollments.find((row) => row.courseId === courseId && row.status !== 'inactive') ?? enrollment),
-              }))
+              const times = kids.map((kid) => {
+                const own = kid.enrollments.find((row) => row.courseId === courseId && row.status !== 'inactive') ?? enrollment
+                return { name: kid.firstName, time: own.datedOnly ? 'Single Sessions' : parentEnrollmentTimeLabel(own) }
+              })
               const sameTime = times.every((row) => row.time === times[0].time)
 
               return (

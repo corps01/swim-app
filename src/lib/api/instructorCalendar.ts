@@ -1,9 +1,10 @@
 import { fetchInstructorCourse, fetchInstructorCourses, type InstructorCourse } from './courses'
 import { getSupabaseClient } from '../supabase'
 import { formatAppError, throwIfSupabaseError } from '../errors'
-import { isCalendarDateKey } from '../timeZone/calendar'
+import { isCalendarDateKey, isoWeekdayFromDateKey } from '../timeZone/calendar'
 import { normalizeClock } from '../courseSchedule'
-import { buildInstructorCalendar, calendarDates, type InstructorCalendarSource, type CalendarSession } from '../instructorCalendar'
+import { calendarDates, toCalendarSession, type CalendarSession } from '../instructorCalendar'
+import { fetchInstructorSessions } from './schedule'
 
 type QueryError = { message: string; code?: string; details?: string; hint?: string }
 /** All rows, with stable ordering supplied by each caller; PostgREST defaults can truncate a roster. */
@@ -18,46 +19,58 @@ export async function readCalendarRows(query: (from: number, to: number) => Prom
 }
 
 /** Enrolled students a timed Course can't place on any day, so no calendar or roster lists them. */
-function studentsWithoutTime(source: InstructorCalendarSource, courses: InstructorCourse[]): { courseId: string; count: number }[] {
-  const placed = new Set(source.assignments.map(row => `${row.courseId}:${row.childId}`))
-  return courses
-    .filter(course => course.slot_interval_minutes && course.status !== 'cancelled' && course.status !== 'completed' && source.rules.some(rule => rule.courseId === course.id))
-    .map(course => ({ courseId: course.id, count: new Set(source.enrollments.filter(row => row.courseId === course.id && !placed.has(`${row.courseId}:${row.childId}`)).map(row => row.childId)).size }))
-    .filter(row => row.count > 0)
-}
+type WaitingStudents = { courseId: string; count: number }
+export interface InstructorCalendar { courses: InstructorCourse[]; sessions: CalendarSession[]; unassigned: WaitingStudents[] }
 
-export async function fetchInstructorCalendar(instructorId: string, start: string, end: string, courseId?: string): Promise<{ courses: InstructorCourse[]; sessions: CalendarSession[]; unassigned: { courseId: string; count: number }[] }> {
+/** One schedule for every course and location. Places, moves and rosters come from the server; the rest is context for the screen. */
+export async function fetchInstructorCalendar(instructorId: string, start: string, end: string, courseId?: string): Promise<InstructorCalendar> {
   calendarDates(start, end)
   const course = courseId ? await fetchInstructorCourse(courseId) : null
   const courses = courseId ? (course?.instructor_id === instructorId ? [course] : []) : await fetchInstructorCourses(instructorId)
   if (!courses.length) return { courses, sessions: [], unassigned: [] }
-  const supabase = getSupabaseClient(), source: InstructorCalendarSource = { courses, rules: [], exceptions: [], enrollments: [], assignments: [] }
+  const supabase = getSupabaseClient(), scheduled = fetchInstructorSessions(start, end, courseId)
+  // Awaited below. This keeps an early failure from being reported as unhandled.
+  scheduled.catch(() => {})
+  const windows = new Map<string, { day: number; from: string; until: string; start: string; end: string; detail: string | null }[]>()
+  const changes = new Map<string, { start: string | null; end: string | null }>(), unassigned: WaitingStudents[] = []
   // Keep URL filters bounded even for instructors with a large Course catalog.
   for (let offset = 0; offset < courses.length; offset += 80) {
-    const ids = courses.slice(offset, offset + 80).map(c => c.id)
+    const batch = courses.slice(offset, offset + 80), ids = batch.map(c => c.id)
     const [rules, exceptions, links, assignments] = await Promise.all([
-      readCalendarRows((a, b) => supabase.from('class_schedule_rules').select('id,class_id,day_of_week,start_time,end_time,effective_from,effective_until,max_students,location_detail').in('class_id', ids).lte('effective_from', end).or(`effective_until.is.null,effective_until.gte.${start}`).order('id').range(a, b)),
-      readCalendarRows((a, b) => supabase.from('class_schedule_exceptions').select('id,class_id,exception_date,is_cancelled,override_start_time,override_end_time,note').in('class_id', ids).gte('exception_date', start).lte('exception_date', end).order('id').range(a, b)),
-      readCalendarRows((a, b) => supabase.from('child_instructor_relationships').select('id,class_id,child_id,status').eq('instructor_id', instructorId).in('class_id', ids).in('status', ['active', 'pending']).order('id').range(a, b)),
-      readCalendarRows((a, b) => supabase.from('class_slot_assignments').select('class_id,child_id,day_of_week,slot_start_time').in('class_id', ids).order('class_id').order('child_id').order('day_of_week').range(a, b)),
+      readCalendarRows((a, b) => supabase.from('class_schedule_rules').select('id,class_id,day_of_week,start_time,end_time,effective_from,effective_until,location_detail').in('class_id', ids).lte('effective_from', end).or(`effective_until.is.null,effective_until.gte.${start}`).order('id').range(a, b)),
+      readCalendarRows((a, b) => supabase.from('class_schedule_exceptions').select('id,class_id,exception_date,override_start_time,override_end_time').in('class_id', ids).eq('is_cancelled', false).gte('exception_date', start).lte('exception_date', end).order('id').range(a, b)),
+      readCalendarRows((a, b) => supabase.from('child_instructor_relationships').select('id,class_id,child_id').eq('instructor_id', instructorId).in('class_id', ids).in('status', ['active', 'pending']).eq('dated_only', false).order('id').range(a, b)),
+      readCalendarRows((a, b) => supabase.from('class_slot_assignments').select('class_id,child_id').in('class_id', ids).order('class_id').order('child_id').order('day_of_week').range(a, b)),
     ])
     for (const r of rules) {
-      const from = String(r.effective_from ?? '').slice(0, 10), until = r.effective_until ? String(r.effective_until).slice(0, 10) : null
-      const ruleStart = normalizeClock(String(r.start_time ?? '')), ruleEnd = normalizeClock(String(r.end_time ?? ''))
-      if (!r.id || !r.class_id || !ruleStart || !ruleEnd || !isCalendarDateKey(from) || (until && !isCalendarDateKey(until))) throw new Error('A Course schedule could not be read. Open Course schedule to review it.')
-      source.rules.push({ id: String(r.id), courseId: String(r.class_id), day: Number(r.day_of_week), start: ruleStart, end: ruleEnd, from, until, capacity: Number(r.max_students ?? 1), locationDetail: typeof r.location_detail === 'string' ? r.location_detail : null })
+      const list = windows.get(String(r.class_id)) ?? []
+      list.push({ day: Number(r.day_of_week), from: String(r.effective_from).slice(0, 10), until: r.effective_until ? String(r.effective_until).slice(0, 10) : '9999-12-31',
+        start: normalizeClock(String(r.start_time)) ?? '', end: normalizeClock(String(r.end_time)) ?? '', detail: typeof r.location_detail === 'string' ? r.location_detail : null })
+      windows.set(String(r.class_id), list)
     }
-    for (const e of exceptions) source.exceptions.push({ courseId: String(e.class_id), date: String(e.exception_date).slice(0, 10), cancelled: e.is_cancelled === true, start: normalizeClock(e.override_start_time as string), end: normalizeClock(e.override_end_time as string), note: typeof e.note === 'string' ? e.note : null })
-    for (const l of links) source.enrollments.push({ courseId: String(l.class_id), childId: String(l.child_id) })
-    for (const a of assignments) {
-      const time = normalizeClock(a.slot_start_time as string)
-      if (time) source.assignments.push({ courseId: String(a.class_id), childId: String(a.child_id), day: Number(a.day_of_week), start: time })
+    for (const e of exceptions) changes.set(`${e.class_id}:${String(e.exception_date).slice(0, 10)}`, { start: normalizeClock(e.override_start_time as string), end: normalizeClock(e.override_end_time as string) })
+    const placed = new Set(assignments.map(row => `${row.class_id}:${row.child_id}`))
+    for (const c of batch) {
+      if (!c.slot_interval_minutes || c.status === 'cancelled' || c.status === 'completed' || !windows.has(c.id)) continue
+      const count = new Set(links.filter(row => row.class_id === c.id && !placed.has(`${c.id}:${row.child_id}`)).map(row => row.child_id)).size
+      if (count) unassigned.push({ courseId: c.id, count })
     }
   }
-  // A closed Course has no places left to offer.
-  const closed = new Set(courses.filter(course => course.status === 'cancelled' || course.status === 'completed').map(course => course.id))
-  const sessions = buildInstructorCalendar(source, start, end).filter(session => !closed.has(session.courseId) || session.childIds.length > 0)
-  return { courses, sessions, unassigned: studentsWithoutTime(source, courses) }
+  const byId = new Map(courses.map(c => [c.id, c]))
+  const sessions = (await scheduled).map(row => {
+    const usual = windows.get(row.class_id)?.find(w => w.day === isoWeekdayFromDateKey(row.date) && w.from <= row.date && row.date <= w.until)
+    const change = changes.get(`${row.class_id}:${row.date}`)
+    return toCalendarSession(row, { course: byId.get(row.class_id), locationDetail: usual?.detail, dayChanged: Boolean(change),
+      window: usual && { start: change?.start ?? usual.start, end: change?.end ?? usual.end } })
+  })
+  return { courses, sessions, unassigned }
+}
+
+/** Saved places for the location filter and the move form. */
+export async function fetchLocationNames(instructorId: string): Promise<{ id: string; name: string }[]> {
+  const { data, error } = await getSupabaseClient().from('instructor_locations').select('id,name').eq('instructor_id', instructorId).order('name')
+  throwIfSupabaseError(error)
+  return data ?? []
 }
 
 export interface InstructorReminderStatus {

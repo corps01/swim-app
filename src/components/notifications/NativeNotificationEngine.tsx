@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react'
 import { App as CapApp } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
 import { useAuth } from '../../hooks/useAuth'
-import { fetchNotificationPreferences } from '../../lib/api/notificationPreferences'
 import { startOneSignal } from '../../lib/notifications'
-import { fetchUpcomingSessionAlarms } from '../../services/sessionAlarmSchedule'
+import { refreshSessionAlarms } from '../../services/sessionAlarmSchedule'
 import {
   listenForForegroundReminders,
   requestLocalNotificationPermissions,
@@ -44,15 +43,7 @@ export function NativeNotificationEngine() {
         await syncSessionReminders([], 2)
         return
       }
-      const preferences = await fetchNotificationPreferences(userId)
-      if (cancelled) return
-      if (!preferences.pushNotificationsEnabled || preferences.reminderFrequency !== 'per_session') {
-        await syncSessionReminders([], preferences.notifyBeforeHours)
-        return
-      }
-      const upcoming = await fetchUpcomingSessionAlarms(userId)
-      if (cancelled) return
-      await syncSessionReminders(upcoming, preferences.notifyBeforeHours)
+      if (!cancelled) await refreshSessionAlarms(userId)
     }
 
     void sync().catch(() => {

@@ -1,4 +1,5 @@
 import { timeZoneLabel } from '../../lib/timeZone/calendar'
+import { SessionOutcomes } from '../../components/payments/SessionOutcomes'
 import { BookingLedger } from '../../components/payments/BookingLedger'
 import { AlertMessage, ProfileAvatar } from '../../components/ui'
 import { ActionButton as Button } from '../../components/ui/ActionButton'
@@ -41,6 +42,7 @@ export function ParentPaymentCenter({ rows, totals, loading, error, reload }: Pr
 
   return <div className="mx-auto grid w-full min-w-0 max-w-7xl grid-cols-1 gap-8 font-sans text-ocean-navy [overflow-wrap:anywhere] sm:gap-10">
     <BookingLedger plans={plans} onRefresh={reload}/>
+    <SessionOutcomes/>
     <section id="student-plans" className="min-w-0 scroll-mt-32 border-t border-border pt-6">
       <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Student plans &amp; documents</h2>
       <p className="mb-4 text-sm text-slate-600">Rates apply to future Sessions only.</p>

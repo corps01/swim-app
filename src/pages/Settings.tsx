@@ -1,15 +1,11 @@
-import { SkeletonRows } from '../components/ui/LoadingSkeleton'
 import { useEffect, useState } from 'react'
-import { Surface } from '@cladd-ui/react'
 import { ParentShell } from '../components/navigation/ParentShell'
 import { InstructorShell } from '../components/navigation/InstructorShell'
-import { INSTRUCTOR_PAYMENT_PROVIDERS_PATH, INSTRUCTOR_ACCOUNT_PATH, INSTRUCTOR_BRANDING_PATH, INSTRUCTOR_COURSE_TYPES_PATH, INSTRUCTOR_LOCATIONS_PATH, INSTRUCTOR_PAYMENT_SETTINGS_PATH, INSTRUCTOR_PUBLIC_PAGE_PATH, NOTIFICATION_SETTINGS_PATH, PARENT_ACCOUNT_PATH, PARENT_PAYMENTS_PATH, SETTINGS_PATH } from '../lib/appNavigation'
-import { SettingsToggle } from '../components/settings/SettingsToggle'
-import { AlertMessage, Button, EmptyState, Input, MaterialIcon } from '../components/ui'
+import { INSTRUCTOR_PAYMENT_PROVIDERS_PATH, INSTRUCTOR_ACCOUNT_PATH, INSTRUCTOR_BRANDING_PATH, INSTRUCTOR_COURSE_TYPES_PATH, INSTRUCTOR_LOCATIONS_PATH, INSTRUCTOR_MESSAGES_PATH, INSTRUCTOR_PAYMENT_SETTINGS_PATH, INSTRUCTOR_PUBLIC_PAGE_PATH, NOTIFICATION_SETTINGS_PATH, PARENT_ACCOUNT_PATH, PARENT_PAYMENTS_PATH, SETTINGS_PATH } from '../lib/appNavigation'
+import { NotificationSettings } from '../components/settings/NotificationSettings'
+import { EmptyState, Input, MaterialIcon } from '../components/ui'
 import { useAuth } from '../hooks/useAuth'
-import { useNotificationPreferences } from '../hooks/useNotificationPreferences'
 import { useAppPath } from '../hooks/useAppPath'
-import { NOTIFY_BEFORE_HOURS_OPTIONS } from '../types/settings'
 
 interface SettingsProps { onBack: () => void }
 type SettingsTab = 'notifications' | 'teaching' | 'business'
@@ -23,10 +19,18 @@ interface SettingItem {
 
 const notifications: SettingItem = {
   title: 'Notifications',
-  description: 'Inbox alerts and Session reminders',
+  description: 'App, push, email, texts and quiet hours',
   icon: 'notifications',
-  keywords: 'reminder settings push BUDS check-in in-app timing alarms',
+  keywords: 'reminder settings push email sms text phone quiet hours BUDS check-in in-app timing alarms',
   path: NOTIFICATION_SETTINGS_PATH,
+}
+
+const messages: SettingItem = {
+  title: 'Messages to families',
+  description: 'Announcements, wording, reminders and delivery history',
+  icon: 'forum',
+  keywords: 'announcement template broadcast email text push reminder',
+  path: INSTRUCTOR_MESSAGES_PATH,
 }
 
 const providers: SettingItem = {
@@ -87,73 +91,6 @@ function SettingRows({ items, onNavigate, heading }: { items: SettingItem[]; onN
   )
 }
 
-function NotificationsDetails() {
-  const { user } = useAuth()
-  const { preferences, loading, saving, error, saved, update, save } = useNotificationPreferences(user?.id)
-  return (
-    <Surface as="section" variant="transparent" outline={false} aria-labelledby="notification-preferences"
-      className="w-full text-primary"
-      contentClassName="h-auto p-2 sm:p-4">
-      <h2 id="notification-preferences" className="px-3 py-3 text-base font-semibold text-primary">
-        How you get notified
-      </h2>
-      {loading || !preferences ? <SkeletonRows label="Loading notification settings…" count={3} /> : (
-        <form onSubmit={event => { event.preventDefault(); void save() }}>
-          <fieldset className="min-w-0 space-y-1" disabled={saving}>
-            {preferences.inAppEnabled !== undefined && (
-              <SettingsToggle title="In-app notifications" icon="notifications" tone="blue"
-                description="Show new alerts in the bell and inbox. Turning this off keeps your history."
-                checked={preferences.inAppEnabled} disabled={saving}
-                onChange={checked => update({ inAppEnabled: checked })} />
-            )}
-            <SettingsToggle title="Push reminders" icon="notifications_active" tone="teal"
-              description={user?.role === 'instructor'
-                ? 'Get Session reminders on your device.'
-                : 'Get check-in and Session reminders on your device.'}
-              checked={preferences.pushNotificationsEnabled} disabled={saving}
-              onChange={checked => update({ pushNotificationsEnabled: checked })} />
-            <div className="rounded-xl bg-aqua-mist-strong p-3">
-              <div className="flex items-start gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-900">
-                  <MaterialIcon name="schedule" size={18} />
-                </span>
-                <div>
-                  <h3 id="reminder-timing" className="text-sm font-semibold leading-5 text-primary">Reminder timing</h3>
-                  <p className="mt-1 text-xs leading-[1.125rem] text-on-surface-variant">
-                    Choose how long before a Session your device reminds you.
-                  </p>
-                </div>
-              </div>
-              <div role="radiogroup" aria-labelledby="reminder-timing"
-                className="mt-2 grid grid-cols-2 gap-x-1 sm:ml-12 sm:flex sm:flex-wrap">
-                {NOTIFY_BEFORE_HOURS_OPTIONS.map(option => (
-                  <label key={option.value} className="flex min-h-11 cursor-pointer items-center">
-                    <input type="radio" name="notify-before-hours" value={option.value}
-                      checked={preferences.notifyBeforeHours === option.value}
-                      onChange={() => update({ notifyBeforeHours: option.value })} className="peer sr-only" />
-                    <span className="w-full rounded-full bg-white px-4 py-2 text-center text-xs font-semibold text-primary transition-colors hover:bg-secondary-fixed peer-checked:bg-primary peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
-                      {option.label}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </div>
-          </fieldset>
-          {error && <div className="mt-3"><AlertMessage>{error}</AlertMessage></div>}
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
-            {saved && <p role="status" className="flex items-center gap-1.5 px-2 text-xs font-semibold text-teal-900">
-              <MaterialIcon name="check_circle" size={16} /> Settings saved
-            </p>}
-            <Button type="submit" size="sm" className="w-full sm:w-auto" disabled={saving}>
-              {saving ? 'Saving…' : 'Save notification settings'}
-            </Button>
-          </div>
-        </form>
-      )}
-    </Surface>
-  )
-}
-
 export function Settings({ onBack }: SettingsProps) {
   const { user } = useAuth()
   const { search, navigate, replace, goBack } = useAppPath()
@@ -168,7 +105,7 @@ export function Settings({ onBack }: SettingsProps) {
   const roleCanViewTab = instructor || requestedTab === 'notifications'
   const tab = roleCanViewTab && validTabs.includes(requestedTab as SettingsTab) ? requestedTab as SettingsTab : null
   const groups = [
-    { title: '', items: instructor ? [notifications, providers] : [notifications] },
+    { title: '', items: instructor ? [notifications, messages, providers] : [notifications] },
     ...(instructor ? Object.values(SETUP_GROUPS) : []),
   ]
   const matchingGroups = groups
@@ -190,7 +127,7 @@ export function Settings({ onBack }: SettingsProps) {
       ))}
       {!matchingGroups.length && <EmptyState icon="search_off" title="No settings found" />}
     </> : <>
-      {tab === 'notifications' ? <NotificationsDetails /> : null}
+      {tab === 'notifications' ? <NotificationSettings /> : null}
       {(tab === 'teaching' || tab === 'business') && <SettingRows items={SETUP_GROUPS[tab].items} onNavigate={navigate} />}
     </>}
   </div>

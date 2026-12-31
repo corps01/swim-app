@@ -9,6 +9,10 @@ import { getSupabaseClient } from '../supabase'
 import { normalizePaymentTermsNote } from '../coursePaymentSchedule'
 import { getChildPhotoUrl } from './children'
 
+/** A parent's view of an enrollment, including students who only hold single Sessions. */
+export interface ParentEnrollment extends SwimmerCourseEnrollment { datedOnly: boolean }
+export interface ParentSwimmer extends SwimmerRosterEntry { enrollments: ParentEnrollment[] }
+
 type CourseRow = {
   id: string
   name: string
@@ -27,6 +31,7 @@ type InstructorLinkRow = {
   instructor_id: string
   class_id: string | null
   slot_start_time: string | null
+  dated_only: boolean
   classes: CourseRow | CourseRow[] | null
 }
 
@@ -41,7 +46,7 @@ function mapLinkToEnrollment(
   instructorNameById: Map<string, string>,
   seasonByCourseId: Map<string, { seasonStart: string; seasonEnd: string | null }>,
   assignmentsByKey: Map<string, SessionSlotAssignment[]>,
-): SwimmerCourseEnrollment {
+): ParentEnrollment {
   const swimCourse = normalizeEmbeddedCourse(link.classes)
   const season = link.class_id ? seasonByCourseId.get(link.class_id) : undefined
   const assignments =
@@ -60,13 +65,14 @@ function mapLinkToEnrollment(
       typeof swimCourse?.slot_interval_minutes === 'number' ? swimCourse.slot_interval_minutes : null,
     slotAssignments: assignments,
     status: link.status,
+    datedOnly: link.dated_only,
     price: swimCourse?.price ?? null,
     currency: swimCourse?.currency ?? 'USD',
     paymentTermsNotes: normalizePaymentTermsNote(swimCourse?.payment_terms_notes),
   }
 }
 
-export async function fetchParentSwimmers(parentId: string): Promise<SwimmerRosterEntry[]> {
+export async function fetchParentSwimmers(parentId: string): Promise<ParentSwimmer[]> {
   const supabase = getSupabaseClient()
 
   const { data: parentLinks, error: parentError } = await supabase
@@ -95,6 +101,7 @@ export async function fetchParentSwimmers(parentId: string): Promise<SwimmerRost
       instructor_id,
       class_id,
       slot_start_time,
+      dated_only,
       classes (
         id,
         name,

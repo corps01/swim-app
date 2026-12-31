@@ -10,6 +10,8 @@ import { getSupabaseClient } from '../supabase'
 import { formatCalendarDateKey } from '../timeZone/calendar'
 import type { AnswerSnapshot, FormInputType } from '../../types/questionnaire'
 import { getChildPhotoUrl } from './children'
+import { fetchStudentFamilies } from './families'
+import type { StudentFamily } from './instructorSwimmers'
 
 export interface InstructorStudentCourse {
   courseId: string
@@ -26,6 +28,7 @@ export interface InstructorStudentProfile {
   dateOfBirth: string | null
   notes: string
   parentName: string
+  families: StudentFamily[]
   parentPhone: string | null
   courses: InstructorStudentCourse[]
   avatarUrl: string | null
@@ -102,12 +105,11 @@ export async function fetchInstructorStudent(childId: string): Promise<Instructo
   throwIfSupabaseError(authError)
   if (!user) throw new Error('You must be signed in.')
 
-  const [{ data: links, error: linksError }, { data: child, error: childError }, { data: parentLinks, error: parentError }] = await Promise.all([
+  const [{ data: links, error: linksError }, { data: child, error: childError }] = await Promise.all([
     supabase.from('child_instructor_relationships').select('class_id, slot_start_time')
       .eq('instructor_id', user.id).eq('child_id', childId).eq('status', 'active'),
     supabase.from('children').select('id, first_name, last_name, date_of_birth, notes, avatar_path')
       .eq('id', childId).maybeSingle(),
-    supabase.from('parent_child_relationships').select('parent_id').eq('child_id', childId),
   ])
   throwIfSupabaseError(linksError)
   throwIfSupabaseError(childError)
@@ -117,9 +119,8 @@ export async function fetchInstructorStudent(childId: string): Promise<Instructo
     return { profile: null, logs: [], cheerCounts: new Map(), todayFitness: null, healthDays: [], waivers: [] }
   }
 
-  throwIfSupabaseError(parentError)
-  const parentId = parentLinks?.[0]?.parent_id ?? null
-
+  const families = await fetchStudentFamilies([childId])
+  const parentId = families[0]?.parent_id
   const [assignmentsByCourse, parentResult, courseResult] = await Promise.all([
     fetchSlotAssignments(courseIds, [childId]),
     parentId ? supabase.from('profiles').select('full_name, phone').eq('id', parentId).maybeSingle() : null,
@@ -261,6 +262,7 @@ export async function fetchInstructorStudent(childId: string): Promise<Instructo
       dateOfBirth: child.date_of_birth,
       notes: child.notes?.trim() ?? '',
       parentName,
+      families: families.map(row => ({ id: row.parent_id, name: row.name ?? 'Parent' })),
       parentPhone,
       courses,
       avatarUrl: await getChildPhotoUrl(child.avatar_path),

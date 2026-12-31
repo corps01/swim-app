@@ -1,3 +1,4 @@
+import type { CoursePolicy } from './schedule'
 import type { CoursePaymentSchedule, ResolvedCourseInvite, SwimCourse, SwimCourseInsert } from '../../types/course'
 import { schedulePayloadForRpc } from './courseSchedule'
 import { POOL_TIMEZONE_API_FALLBACK } from '../timeZone/pool'
@@ -69,6 +70,7 @@ function parseResolvedCourse(data: unknown): ResolvedCourseInvite | null {
     return null
   }
   return {
+    policy: row.policy && typeof row.policy === 'object' ? row.policy as CoursePolicy : null,
     courseId,
     instructorId,
     instructorName,

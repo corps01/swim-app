@@ -240,3 +240,22 @@ Secrets, test values only: `STRIPE_TEST_SECRET_KEY` and `STRIPE_TEST_WEBHOOK_SEC
 
 - Stripe: enable Connect in the sandbox. Add a webhook for **connected accounts** at `/functions/v1/stripe-webhook` with `checkout.session.completed`, `checkout.session.expired`, `charge.updated`, `charge.refunded`, `refund.updated` and `account.updated`.
 - Square: set the sandbox OAuth redirect URL to `https://swim-app-corps01s-projects.vercel.app/instructor/payments/providers`. Add a sandbox webhook at `/functions/v1/square-webhook` with `payment.created`, `payment.updated`, `refund.created`, `refund.updated` and `oauth.authorization.revoked`. The URL must match exactly because it is part of the signature.
+
+### Dated Sessions, locations and cancellations · December 30
+
+Local only until applied. Run in number order after 61, then deploy the matching client. Each is safe to replay, but later files adjust functions from earlier ones. After replaying any file, also replay every later one through 70. Replaying anything from 03 to 60 restores older booking rules, so run 62 to 70 again.
+
+- [62](../../supabase/migrations/20261230000100_62_locations_and_access.sql): more fields for saved locations, and gate codes in a private table. It moves existing location notes and access notes into the private entry instructions, and removes them from saved booking and payment snapshots. A course that points at another instructor's location loses that link, and the database refuses new ones. Instructors should check which details they want to show publicly afterwards.
+- [63](../../supabase/migrations/20261230000200_63_dated_sessions.sql): one resolver for every dated Session, plus requests, group reviews, reschedules and moves. Families and instructors can no longer write enrollments directly, so older clients cannot enroll a linked student after this runs. Release the client at the same time.
+- [64](../../supabase/migrations/20261230000300_64_cancellations_and_outcomes.sql): versioned course policies, dated cancellations, no-shows and one billing record for each. Existing courses start at version 1 with their current deadline and no fees, credits or refunds.
+
+- [65](../../supabase/migrations/20261230000400_65_payment_refunds.sql): Session refunds through Stripe, Square and PayPal test accounts. Apply it before deploying functions. Deploy `payment-refund` with `verify_jwt=false` (it checks the user itself). Redeploy `hosted-checkout`, `payment-accounts`, `stripe-webhook`, `square-webhook`, `paypal-create-order`, `paypal-capture-order`, `paypal-seller`, `paypal-webhook`, `paypal-sandbox-webhook` and `paypal-platform-webhook`. PayPal sellers connected earlier may need to reconnect to allow refunds.
+- [66](../../supabase/migrations/20261230000500_66_family_records.sql): family record functions and location rename.
+- [67](../../supabase/migrations/20261230000600_67_session_completion.sql): Session completion.
+- [68](../../supabase/migrations/20261230000700_68_owner_metrics.sql): business figures. Reads only.
+- [69](../../supabase/migrations/20261230000800_69_messages.sql): message wording, consent, quiet hours, reminders, delivery log, announcements and public Session pages. Deploy `notification-worker` and `send-form-reminders` with it. Setup: [NOTIFICATIONS.md](../NOTIFICATIONS.md).
+- [70](../../supabase/migrations/20261230000900_70_message_audiences.sql): several courses, chosen families and channel setup status.
+
+65 to 70 need no backfill. Changing a weekly time, course hours, zone, location or enrollment first saves that course's past Sessions in `private.past_sessions`, so history does not change.
+
+A Session keeps the date and time its weekly schedule first gave it as its identity, even after a move. Checks: `scripts/verification/pg-lab.mjs` starts a disposable PostgreSQL server with every migration, then run the scripts beside it. Database checks: `locations`, `dated-sessions`, `cancellations`, `payment-refunds`, `families`, `completion`, `metrics`, `messages`, `message-audiences`, `instructor-calendar` and `edge-cases`. Browser checks use the real client on that database in Chrome through `app-lab.mjs`: `parent-schedule-browser`, `instructor-calendar-browser`, `billing-outcomes-browser`, `instructor-mobile`, `messages-browser`, `offline-progress` and `form-safety-browser`. Stop the server with `pg-lab.mjs stop`. Provider replies are stand-ins.

@@ -1,15 +1,14 @@
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
 
-/** A single upcoming session, with the start clock in the pool's IANA timezone. */
+/** One upcoming Session. Never add entry details: the device keeps alarms after access ends. */
 export interface UpcomingSessionAlarm {
   courseId: string
   childId: string
   childName: string
   /** YYYY-MM-DD in `timeZone`, not the device timezone. */
   sessionDate: string
-  /** Pool-local start, `HH:MM` or `HH:MM:SS`. */
-  startTime: string
+  startsAt: string
   /** IANA zone from `courses.timezone`. */
   timeZone: string
 }
@@ -48,32 +47,6 @@ function alarmId(session: UpcomingSessionAlarm): number {
     hash = (Math.imul(hash, 31) + input.charCodeAt(index)) >>> 0
   }
   return ID_BASE + (hash % ID_SPAN)
-}
-
-function timezoneOffsetMs(date: Date, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(date)
-  const read = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0)
-  const wallAsUtc = Date.UTC(read('year'), read('month') - 1, read('day'), read('hour'), read('minute'), read('second'))
-  return wallAsUtc - Math.floor(date.getTime() / 1000) * 1000
-}
-
-/** Pool-local wall clock → UTC instant. Two passes cover a DST gap. */
-export function zonedWallTimeToUtc(dateKey: string, time: string, timeZone: string): Date {
-  const [year, month, day] = dateKey.split('-').map(Number)
-  const [hour, minute, second] = time.split(':').map(Number)
-  const guess = Date.UTC(year, month - 1, day, hour, minute, second || 0)
-  let utc = guess - timezoneOffsetMs(new Date(guess), timeZone)
-  utc = guess - timezoneOffsetMs(new Date(utc), timeZone)
-  return new Date(utc)
 }
 
 async function ensureAndroidChannel(): Promise<void> {
@@ -142,21 +115,20 @@ export async function syncSessionReminders(
   const byId = new Map<number, { at: Date; title: string; body: string; extra: Record<string, string> }>()
 
   for (const session of upcomingSessions) {
-    if (!session.timeZone || !session.sessionDate || !session.startTime) continue
-    let startsAt: Date
-    try {
-      startsAt = zonedWallTimeToUtc(session.sessionDate, session.startTime, session.timeZone)
-    } catch {
-      continue
-    }
+    const startsAt = new Date(session.startsAt)
     if (Number.isNaN(startsAt.getTime())) continue
     const triggerAt = new Date(startsAt.getTime() - notifyBeforeHours * 3_600_000)
     if (triggerAt.getTime() <= now + 5_000) continue
 
-    const timeLabel = new Intl.DateTimeFormat(undefined, {
+    // The alarm can ring the day before, so it names the date.
+    const startLabel = new Intl.DateTimeFormat(undefined, {
       timeZone: session.timeZone,
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
       hour: 'numeric',
       minute: '2-digit',
+      timeZoneName: 'short',
     }).format(startsAt)
     const childName = session.childName.trim() || 'your student'
     const id = alarmId(session)
@@ -165,8 +137,8 @@ export async function syncSessionReminders(
 
     byId.set(id, {
       at: triggerAt,
-      title: `Session Today — ${childName}`,
-      body: `Session starts at ${timeLabel}. Please complete today’s check-in.`,
+      title: `Session for ${childName}`,
+      body: `Starts ${startLabel}. Complete the check-in that day.`,
       extra: {
         kind: SESSION_ALARM_KIND,
         courseId: session.courseId,

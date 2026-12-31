@@ -9,6 +9,28 @@ One entry per decision that someone will later ask "why on earth…" about. Not 
 - Status and open tasks do **not** live here; those are rewritten in place in `AGENTS.md`.
 - Only `user decided` lines are binding. Anything marked `[inferred]` was reconstructed by an agent from code/docs and has not been confirmed — correct or delete it.
 
+## 2026-12-30 — Dated Sessions, family rescheduling and automated messages
+
+**User decided:** families can book one date, a block or a weekly time, ask to reschedule, and cancel under a course policy. Instructors can move Sessions on the calendar, including by dragging, and send messages. This supersedes the 2026-12-09 rules against drag rescheduling, one-off bookings and parent make-ups, and the 2026-11-20 removal of parents leaving a course. External sending uses provider test accounts until approved.
+
+**How:** one database resolver turns weekly times, changes and single bookings into dated Sessions. Every screen, reminder and report reads it. Requests keep the original place until the instructor approves.
+
+**Why:** the calendar, booking screens and reminders had each worked out dates separately and could disagree.
+
+`[inferred]` Chosen where the request left policy open:
+
+- A single booking does not use a weekly course place, but that weekly time cannot be sold again until the date passes.
+- Family reschedules stay in one course. Instructors can move a student to another course.
+- Moving onto another group's time is refused. An overlap with the instructor's other courses is only a warning.
+- Existing courses start with no fees, credits or refunds. Amounts are always entered, never worked out.
+- A cancellation by the instructor never charges the family.
+- Credits are recorded, and the instructor marks them used. They are not taken off a bill automatically.
+- An instructor sends each Session refund. Only a payment that arrives after its booking closed is returned automatically.
+- Taking a cancelled Session back removes its unsent refund, credit or unpaid fee. Money that already moved waits for the instructor.
+- Email and texts start off and need recorded consent.
+
+**Rules out:** automatic charges, live payment keys and rewriting past Sessions.
+
 ## 2026-12-29 — No demo wording in the app
 
 `user decided` The client already knows this is a demo, so sign-up and payment screens no longer say so. Receipts keep the short title “Test receipt” so nobody mistakes one for proof of a real payment. Payments remain test only.
@@ -80,6 +102,8 @@ Instructors' own payment links move real money, so families cannot see them whil
 **Why:** instructors need to address readiness first and find usable scheduled places quickly. A blank calendar area does not establish instructor availability.
 
 **User decided refinement (2026-12-09):** retain the greeting/wave banner and morning/afternoon/evening grouping. Put open counts on day pills and available places, BUDS and reminder indicators inside the actual Session rows/cells. Use one calendar workspace rather than detached readiness, reminder and availability sections. *Why: staff should scan and act within the schedule itself.*
+
+**Superseded in part 2026-12-30 by:** Dated Sessions, family rescheduling and automated messages.
 
 **Rules out:** drag rescheduling, new one-off bookings, parent make-ups and inferred lane/location capacity in this change. Assignment changes a recurring weekly placement and must say so. Reminder outcomes describe recorded attempts; provider acceptance does not establish device delivery. The approved two-hour BUDS window is best-effort on the existing cron cadence.
 

@@ -142,6 +142,7 @@ export async function fetchCourseSlotBoard(courseId: string): Promise<CourseSlot
     .from('child_instructor_relationships')
     .select('child_id, status')
     .eq('class_id', courseId)
+    .eq('dated_only', false)
     .in('status', ['active', 'pending'])
   throwIfSupabaseError(linksError)
 

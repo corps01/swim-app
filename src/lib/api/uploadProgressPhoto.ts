@@ -1,4 +1,3 @@
-import { validatedUpload } from './validatedUpload'
 import { formatAppError } from '../errors'
 import { progressPhotoPath } from '../progressPhotoPath'
 import { getSupabaseClient } from '../supabase'
@@ -52,21 +51,6 @@ export async function compressProgressPhoto(file: File): Promise<Blob> {
   return blob
 }
 
-export async function uploadProgressPhoto(childId: string, file: File): Promise<{ objectPath: string }> {
-  const compressed = await compressProgressPhoto(file)
-  const requestedPath = `${childId}/${crypto.randomUUID()}.jpg`
-
-  const { data: uploaded, error: uploadError } = await validatedUpload(BUCKET, requestedPath, compressed)
-
-  if (uploadError) {
-    throw new Error(formatAppError(uploadError))
-  }
-
-  const objectPath: string = uploaded?.path
-  if (!objectPath?.startsWith(childId + '/')) throw new Error('Missing progress photo path.')
-  return { objectPath }
-}
-
 export async function downloadProgressPhoto(childId: string, reference: string): Promise<Blob> {
   const path = progressPhotoPath(childId, reference)
   const { data, error } = await getSupabaseClient().storage.from(BUCKET).download(path)
@@ -74,26 +58,8 @@ export async function downloadProgressPhoto(childId: string, reference: string):
   return data
 }
 
-export async function uploadProgressPhotos(
-  childId: string,
-  files: File[],
-): Promise<Array<{ objectPath: string }>> {
-  const uploaded: Array<{ objectPath: string }> = []
-  try {
-    for (const file of files) uploaded.push(await uploadProgressPhoto(childId, file))
-    return uploaded
-  } catch (uploadError) {
-    const cleanup = await Promise.allSettled(uploaded.map((photo) => removeUploadedProgressPhoto(photo.objectPath)))
-    if (cleanup.some((result) => result.status === 'rejected')) {
-      throw new Error(`${formatAppError(uploadError)} Some earlier photos could not be cleaned up; retry posting or contact support.`)
-    }
-    throw uploadError
-  }
-}
-
-
 /** Only unattached uploads owned by the caller can be removed. */
 export async function removeUploadedProgressPhoto(objectPath: string): Promise<void> {
   const { error } = await getSupabaseClient().storage.from(BUCKET).remove([objectPath])
-  if (error) throw new Error(formatAppError(error))
+  if (error) throw new Error(formatAppError(error), { cause: error })
 }

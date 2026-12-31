@@ -6,6 +6,7 @@ import { fetchDiscoveryPhotos, type DiscoveryPhotos, type DiscoverCatalog, type 
 import { formatTime12h, formatTimeRange12h, weekdayLong } from '../../../lib/courseSchedule'
 import { formatDateOnlyForDisplay } from '../../../lib/dateOnly'
 import { bookingReviewPath, familyWaitlistPath } from '../../../lib/appNavigation'
+import { PublicPlace } from '../../../components/locations/PublicPlace'
 import { useAppPath } from '../../../hooks/useAppPath'
 
 export function DiscoverProfile({catalog,instructorId,locationId,offering,error,retry}:{
@@ -68,8 +69,7 @@ export function DiscoverProfile({catalog,instructorId,locationId,offering,error,
           className="aspect-[5/3] max-h-60 w-full object-cover" onError={event=>{event.currentTarget.hidden=true;setPhotoFailed(true)}} key={photos.locations?.[id]}/>}
         <div className="grid gap-1 break-words p-4">
           <h3 className="text-lg font-bold">{venue.venue || 'Location to confirm'}</h3>
-          {venue.address && <p className="text-sm">{venue.address}</p>}
-          {venue.notes && <p className="whitespace-pre-line text-sm text-slate-600">{venue.notes}</p>}
+          {venue.facilityId && <PublicPlace place={venue}/>}
         </div>
       </aside>
       <div className="grid min-w-0 gap-3 lg:col-start-1 lg:row-start-1">

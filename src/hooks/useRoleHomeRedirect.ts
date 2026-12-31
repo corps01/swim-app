@@ -5,6 +5,7 @@ import {
   PASSWORD_PATH,
   PASSWORD_RECOVERY_PATH,
   matchPublicInstructorPath,
+  matchPublicSessionPath,
   instructorCourseDetailPath,
   matchLegacyCourseDetailPath,
   PARENT_WAITLIST_PATH,
@@ -30,7 +31,7 @@ export function getRoleCorrectionPath(
   if (!authReady || !user) return null
 
   const pathname = window.location.pathname
-  if (matchPublicInstructorPath(pathname) || pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH || (import.meta.env.DEV && (pathname === DEMO_PARENT_PAYMENTS_PATH || pathname === DEMO_PARENT_PAYMENT_CHECKOUT_PATH))) return null
+  if (matchPublicInstructorPath(pathname) || matchPublicSessionPath(pathname) || pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH || (import.meta.env.DEV && (pathname === DEMO_PARENT_PAYMENTS_PATH || pathname === DEMO_PARENT_PAYMENT_CHECKOUT_PATH))) return null
   const canonicalPath = canonicalCoursePath(pathname, window.location.search)
   if (canonicalPath) return canonicalPath
   const isInstructor = user.role === 'instructor'
@@ -57,7 +58,7 @@ function readPendingInviteEnrollPath(user: AuthUser | null): string | null {
   if (!user || user.role === 'instructor') return null
 
   const pathname = window.location.pathname
-  if (matchPublicInstructorPath(pathname) || pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH) return null
+  if (matchPublicInstructorPath(pathname) || matchPublicSessionPath(pathname) || pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH) return null
   if (pathname === PARENT_WAITLIST_PATH) return null
   const invite = readPendingInvite()
   if (!invite || (pathname === PARENT_ENROLL_PATH && new URLSearchParams(window.location.search).has('invite'))) return null
@@ -74,7 +75,7 @@ export function useRoleHomeRedirect(options: {
   const { authReady, user, pathname, replace } = options
 
   useEffect(() => {
-    if (!authReady || matchPublicInstructorPath(pathname) || pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH || (import.meta.env.DEV && (pathname === DEMO_PARENT_PAYMENTS_PATH || pathname === DEMO_PARENT_PAYMENT_CHECKOUT_PATH))) return
+    if (!authReady || matchPublicInstructorPath(pathname) || matchPublicSessionPath(pathname) || pathname === PASSWORD_PATH || pathname === PASSWORD_RECOVERY_PATH || (import.meta.env.DEV && (pathname === DEMO_PARENT_PAYMENTS_PATH || pathname === DEMO_PARENT_PAYMENT_CHECKOUT_PATH))) return
 
     // Once a signed-in parent reaches the invite it lives in the URL. Keeping a second copy
     // would pull every later page load back to it.

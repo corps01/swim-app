@@ -1,8 +1,11 @@
 import { getSupabaseClient } from '../supabase'
 import { formatAppError } from '../errors'
+import { placeLabel } from '../directions'
+import type { LocationCard } from './schedule'
 import { weekdayShort, formatTimeRange12h } from '../courseSchedule'
 
-export interface OpenSession {
+/** The public part of the saved location. Missing details are shown after booking. */
+export interface OpenSession extends Partial<Pick<LocationCard, 'address'|'lat'|'lng'|'map_url'|'parking'|'directions'|'what_to_bring'|'city'|'neighborhood'>> {
   id:string
   day:number
   start:string
@@ -11,10 +14,6 @@ export interface OpenSession {
   until:string|null
   facilityId:string|null
   venue:string
-  address:string
-  notes:string|null
-  lat:number|null
-  lng:number|null
   remaining:number
   waitlist?:boolean
 }
@@ -99,7 +98,7 @@ export async function fetchDiscoverCatalog(): Promise<DiscoverCatalog> {
     const locationIds=slots.map(slot=>{
       const id=slot.facilityId || row.id
       if(!catalog.locations.some(l=>l.id===id)) catalog.locations.push({
-        id,ownerInstructorId:row.instructorId,name:slot.venue || 'Location to confirm',area:slot.address,mapped:slot.lat!=null && slot.lng!=null,
+        id,ownerInstructorId:row.instructorId,name:slot.venue || 'Location to confirm',area:placeLabel(slot.address,slot.neighborhood,slot.city),mapped:slot.lat!=null && slot.lng!=null,
         lat:slot.lat ?? discoverCenter.lat,lng:slot.lng ?? discoverCenter.lng,
       })
       if(!catalog.venues.some(v=>v.locationId===id && v.instructorId===row.instructorId))

@@ -2,12 +2,16 @@ import type { ChildInstructorStatus } from '../../types/database'
 import { throwIfSupabaseError } from '../errors'
 import { getSupabaseClient } from '../supabase'
 import { getChildPhotoUrl } from './children'
+import { fetchStudentFamilies } from './families'
+
+export interface StudentFamily { id: string; name: string }
 
 export interface InstructorSwimmerEntry {
   childId: string
   firstName: string
   lastName: string
   parentName: string
+  families: StudentFamily[]
   courseLabel: string
   courseId: string | null
   status: ChildInstructorStatus
@@ -69,35 +73,7 @@ export async function fetchInstructorSwimmers(courseId?: string): Promise<Instru
 
   throwIfSupabaseError(childrenError)
 
-  const { data: parentLinks, error: parentLinksError } = await supabase
-    .from('parent_child_relationships')
-    .select('child_id, parent_id')
-    .in('child_id', childIds)
-
-  throwIfSupabaseError(parentLinksError)
-
-  const parentIds = [...new Set((parentLinks ?? []).map((row) => row.parent_id))]
-  const parentNameById = new Map<string, string>()
-
-  if (parentIds.length > 0) {
-    const { data: parents, error: parentsError } = await supabase
-      .from('profiles')
-      .select('id, full_name')
-      .in('id', parentIds)
-
-    throwIfSupabaseError(parentsError)
-    for (const parent of parents ?? []) {
-      parentNameById.set(parent.id, parent.full_name)
-    }
-  }
-
-  const parentByChild = new Map<string, string>()
-  for (const row of parentLinks ?? []) {
-    const name = parentNameById.get(row.parent_id)
-    if (name) {
-      parentByChild.set(row.child_id, name)
-    }
-  }
+  const families = await fetchStudentFamilies(childIds)
 
   const childById = new Map(await Promise.all((children ?? []).map(async (child) =>
     [child.id, { ...child, avatarUrl: await getChildPhotoUrl(child.avatar_path) }] as const)))
@@ -105,12 +81,14 @@ export async function fetchInstructorSwimmers(courseId?: string): Promise<Instru
   return links.flatMap((link) => {
     const child = childById.get(link.child_id)
     if (!child) return []
+    const own = families.filter(row => row.child_id === child.id).map(row => ({ id: row.parent_id, name: row.name ?? 'Parent' }))
     const linkedCourseId = link.class_id as string | null
     return [{
       childId: child.id,
       firstName: child.first_name,
       lastName: child.last_name,
-      parentName: parentByChild.get(child.id) ?? 'Parent',
+      parentName: own.map(family => family.name).join(', ') || 'Parent',
+      families: own,
       courseLabel: linkedCourseId ? (courseNameById.get(linkedCourseId) ?? 'Course') : 'No Course yet',
       courseId: linkedCourseId,
       status: link.status as ChildInstructorStatus,

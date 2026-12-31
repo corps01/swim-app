@@ -42,3 +42,7 @@ verify_jwt = false
 
 [functions.square-webhook]
 verify_jwt = false
+
+# Checks the signed-in instructor and takes only the review item, never an amount.
+[functions.payment-refund]
+verify_jwt = false

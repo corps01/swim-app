@@ -8,6 +8,7 @@ import {
   PARENT_PAYMENTS_PATH,
   PARENT_SWIMMERS_PATH,
   SETTINGS_PATH,
+  matchPublicSessionPath,
 } from '../../lib/appNavigation'
 import { useAuth } from '../../hooks/useAuth'
 import { useAppPath } from '../../hooks/useAppPath'
@@ -17,6 +18,7 @@ import { AppNavigationHeader } from './AppNavigationHeader'
 import { useBranding } from '../../contexts/BrandingContext'
 import { capitalizeLabel } from '../../types/branding'
 import { fetchProfile, getProfilePhotoUrl } from '../../lib/api/profile'
+import { OfflineNotice } from '../ui/OfflineNotice'
 
 const PARENT_TABS: TabNavItem[] = [
   { id: 'today', label: 'Today', icon: 'today', href: PARENT_HOME_PATH },
@@ -76,7 +78,8 @@ export function ParentShell({
       ? { ...item, label: capitalizeLabel(branding.studentTermPlural) }
       : item),
     activeHref: pathname === SETTINGS_PATH ? SETTINGS_PATH : activePath,
-    onNavigate,
+    // Tabs, sidebar, breadcrumbs and the account menu all ask before unsaved work is lost.
+    onNavigate: confirmNavigation ? (path: string) => confirmNavigation(() => onNavigate(path)) : onNavigate,
     ariaLabel: 'Parent navigation',
   }
 
@@ -89,7 +92,6 @@ export function ParentShell({
         profileAvatarUrl={avatarUrl}
         profileMenuItems={[{ label: 'Account', href: PARENT_ACCOUNT_PATH, icon: 'account_circle' }, { label: 'Settings', href: SETTINGS_PATH, icon: 'settings' }]}
         screenTitle={resolvedTitle}
-        confirmNavigation={confirmNavigation}
         breadcrumbParents={publicPreview ? undefined : appBreadcrumbParents({
           pathname, search, instructor: false,
           activeSection: navProps.items.find(item => item.href === activePath),
@@ -103,11 +105,13 @@ export function ParentShell({
 
       {!publicPreview ? <DesktopSidebar {...navProps} accountRole="parent" accountName={user?.fullName} settingsHref={SETTINGS_PATH} branding={branding} /> : null}
 
+      <OfflineNotice>Bookings, payments and gate codes need a connection.</OfflineNotice>
+
       <main className={`${pageMotion} mx-auto w-full flex-1 ${contentHasPadding ? '' : 'px-margin-screen'} pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-8 ${wideContent ? 'md:max-w-[1600px] md:px-gutter-desktop' : 'max-w-md md:max-w-4xl'}`}>
         {children}
       </main>
 
-      {publicPreview ? (
+      {publicPreview ? matchPublicSessionPath(pathname) ? null : (
         <nav aria-label="Instructor preview sections" className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-slate-200 bg-white px-3 pb-safe">
           <a href="#profile" className="flex min-h-14 items-center px-3 text-sm font-semibold text-sky-800">Profile</a>
           <a href="#courses" className="flex min-h-14 items-center px-3 text-sm font-semibold text-sky-800">Courses</a>

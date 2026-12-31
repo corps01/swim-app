@@ -9,14 +9,14 @@ import {
 import { DiscardChangesPrompt } from '../components/instructor/DiscardChangesPrompt'
 import { useUnsavedWarning } from '../components/instructor/useUnsavedWarning'
 import { useAuth } from '../hooks/useAuth'
-import { createInstructorCourse } from '../lib/api/courses'
+import { createInstructorCourse, updateInstructorCourseWithSchedule } from '../lib/api/courses'
 import { courseMeetingDayCount, validateCourseSchedule } from '../lib/courseSchedule'
 import { estimateCourseTotal, validateCoursePaymentSchedule } from '../lib/coursePaymentSchedule'
 import type { CourseType, SwimCourse } from '../types/course'
 import { Button, MaterialIcon } from '../components/ui'
 import { useAppPath } from '../hooks/useAppPath'
 import { INSTRUCTOR_CREATE_COURSE_PATH, instructorCourseTypesPath, instructorLocationsPath } from '../lib/appNavigation'
-import { fetchInstructorLocations, type InstructorLocation } from '../lib/api/instructorLocations'
+import { fetchInstructorLocations, setCourseLocation, type InstructorLocation } from '../lib/api/instructorLocations'
 import { fetchCourseTypes } from '../lib/api/courseTypes'
 import { formatAppError } from '../lib/errors'
 
@@ -45,9 +45,11 @@ export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCrea
 
   const submitLock = useRef(false)
   const [draft] = useState(() => {
-    const state = window.history.state as { splashpass?: boolean; depth?: number; courseDraft?: { kind?: string; name?: string; scheduleValues?: CourseScheduleFormValues; selectedLocationId?: string; selectedCourseTypeId?: string } } | null
+    const state = window.history.state as { splashpass?: boolean; depth?: number; courseDraft?: { kind?: string; created?: SwimCourse | null; name?: string; scheduleValues?: CourseScheduleFormValues; selectedLocationId?: string; selectedCourseTypeId?: string } } | null
     return state?.splashpass && state.courseDraft?.kind === 'create' ? state.courseDraft : undefined
   })
+  /** Kept, also across the setup pages, so a retry after the location step fails does not create a second course. */
+  const createdCourse = useRef<SwimCourse | null>(draft?.created ?? null)
   const [name, setName] = useState(draft?.name ?? '')
   const [scheduleValues, setScheduleValues] = useState(() => draft?.scheduleValues ?? initialScheduleValues())
   const [submitting, setSubmitting] = useState(false)
@@ -70,7 +72,7 @@ export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCrea
 
   /** Keep the draft on this history entry too, so browser Back from a setup page restores it. */
   function leaveForSetup(path: string) {
-    const courseDraft = { kind: 'create', name, scheduleValues }
+    const courseDraft = { kind: 'create', created: createdCourse.current, name, scheduleValues }
     window.history.replaceState({ ...(window.history.state ?? {}), splashpass: true, courseDraft }, '', window.location.href)
     navigate(path)
     window.history.replaceState({ ...(window.history.state ?? {}), courseDraft }, '', window.location.href)
@@ -84,7 +86,7 @@ export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCrea
         setLocations(rows)
         setLocationsError(null)
         const selected = rows.find(location => location.id === draft?.selectedLocationId)
-        if (selected) setScheduleValues(current => current ? { ...current, location: selected.name } : current)
+        if (selected) setScheduleValues(current => current ? { ...current, location: selected.name, locationId: selected.id } : current)
       }).catch(err => { if (!cancelled) setLocationsError(formatAppError(err)) }).finally(() => { if (!cancelled) setLocationsLoading(false) })
     return () => { cancelled = true }
   }, [instructorId, draft])
@@ -153,7 +155,7 @@ export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCrea
     submitLock.current = true
     setSubmitting(true)
     try {
-      const created = await createInstructorCourse(instructorId, {
+      const input = {
         name,
         course_type_id: scheduleValues.course_type_id ?? null,
         timezone: scheduleValues.timezone.trim(),
@@ -164,10 +166,14 @@ export function InstructorCreateCoursePage({ onBack, onCreated }: InstructorCrea
         payment_schedule: scheduleValues.payment_schedule ? { ...scheduleValues.payment_schedule, totalAmount: estimate.amount, estimatedSessionCount: estimate.sessionCount } : null,
         location: scheduleValues.location || null,
         schedule,
-      })
+      }
+      // After a failed location step the form can still be edited, so a retry saves it all.
+      const created = createdCourse.current = createdCourse.current ? await updateInstructorCourseWithSchedule(createdCourse.current.id, input) : await createInstructorCourse(instructorId, input)
+      const locationId = scheduleValues.locationId === undefined ? locations.find(place => place.name === scheduleValues.location)?.id : scheduleValues.locationId
+      if (locationId) await setCourseLocation(created.id, locationId)
       onCreated(created)
     } catch (err) {
-      setError(formatAppError(err))
+      setError(createdCourse.current ? `The course was created, but your latest changes or its location were not saved. ${formatAppError(err)}` : formatAppError(err))
     } finally {
       submitLock.current = false
       setSubmitting(false)

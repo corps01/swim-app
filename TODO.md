@@ -13,6 +13,10 @@ This is the canonical backlog. Track active work here.
 - [ ] Confirm the production setup and ship the updated reminder function.
 - [ ] Verify sign-up, account recovery, and access for each role in production.
 
+- [ ] Review the local [December 30 work](docs/FEATURES.md#added-december-30-2026-local-not-released), then release [migrations 62–70](docs/sql/README.md#dated-sessions-locations-and-cancellations--december-30), the functions and the client together.
+- [ ] Set up test accounts for email, text and push, then check one delivery on each. [Setup](docs/NOTIFICATIONS.md#setup).
+- [ ] On an Android phone, check reminders, offline progress notes with photos, the share sheet and Back.
+
 ## 2. Make it easy for families to sign up
 
 - [ ] Make instructor links and Course codes easy for new families to use. Local code and link parsing, sign-in context and suggested times are covered by [offline checks](scripts/verification/course-invites.mjs). Verify the email return and public instructor links on a phone.
